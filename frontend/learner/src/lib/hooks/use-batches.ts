@@ -244,20 +244,12 @@ export function useMyBatchProgress(batchId: string | null, enabled = true) {
   });
 }
 
-export function useBatchCurriculum(
-  batchId: string | null,
-  full = false,
-  enabled = true,
-) {
+export function useBatchCurriculum(batchId: string | null, enabled = true) {
   const empty: CurriculumSubject[] = [];
   return useQuery({
-    queryKey: ["batches", "curriculum", batchId, full] as const,
-    queryFn: () => {
-      if (batchId === null) return Promise.resolve(empty);
-      return full
-        ? batchesApi.curriculumFull(batchId)
-        : batchesApi.curriculum(batchId);
-    },
+    queryKey: ["batches", "curriculum", batchId] as const,
+    queryFn: () =>
+      batchId === null ? Promise.resolve(empty) : batchesApi.curriculum(batchId),
     enabled: !!batchId && enabled,
     ...liveOpts(SLOW_REFETCH_MS),
   });

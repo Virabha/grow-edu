@@ -318,7 +318,7 @@ function PurchaseCard({
       : null;
 
   const ctaHref = batch.isEnrolled
-    ? `/batches/${slug}`
+    ? `/courses/${slug}/learn`
     : batch.pendingPaymentId
       ? `/batches/${slug}/checkout`
       : isLoggedIn
@@ -481,12 +481,8 @@ function DescriptionSection({
   );
 }
 
-function LessonTypeIcon({
-  type,
-}: {
-  type: "VIDEO" | "DOCUMENT" | "QUIZ" | "LIVE" | "TEXT";
-}) {
-  if (type === "VIDEO" || type === "LIVE") {
+function LessonTypeIcon({ type }: { type: string }) {
+  if (type === "VIDEO" || type === "AUDIO" || type.startsWith("LIVE")) {
     return <Video className="size-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />;
   }
   if (type === "DOCUMENT" || type === "TEXT") {
@@ -504,12 +500,12 @@ function CurriculumSubjectItem({
 }) {
   const [open, setOpen] = useState(defaultOpen);
 
-  const totalDuration = subject.topics.reduce((acc, topic) => {
-    return (
-      acc +
-      topic.lessons.reduce((la, l) => la + (l.durationSeconds ?? 0), 0)
-    );
-  }, 0);
+  const lessons = subject.lessons;
+  const lessonCount = lessons.length;
+  const totalDuration = lessons.reduce(
+    (acc, lesson) => acc + (lesson.duration ?? 0),
+    0,
+  );
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
@@ -521,21 +517,14 @@ function CurriculumSubjectItem({
         aria-label={`${open ? "Collapse" : "Expand"} ${subject.name}`}
       >
         <div className="flex min-w-0 items-center gap-3">
-          {subject.color && (
-            <span
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ background: subject.color }}
-              aria-hidden="true"
-            />
-          )}
           <span className="font-display text-sm font-semibold text-foreground">
             {subject.name}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <span className="text-[11px] text-muted-foreground">
-            {subject.lessonCount} lesson
-            {subject.lessonCount === 1 ? "" : "s"}
+            {lessonCount} lesson
+            {lessonCount === 1 ? "" : "s"}
             {totalDuration > 0 && ` · ${formatDuration(totalDuration)}`}
           </span>
           <ChevronDown
@@ -549,53 +538,39 @@ function CurriculumSubjectItem({
       </CollapsibleTrigger>
 
       <CollapsibleContent>
-        <div className="divide-y divide-border/50">
-          {subject.topics.map((topic) => (
-            <div key={topic.topicId} className="bg-background/40">
-              {topic.title && (
-                <p className="px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-                  {topic.title}
-                </p>
+        <ul className="divide-y divide-border/50">
+          {lessons.map((lesson) => (
+            <li
+              key={lesson.lessonId}
+              className="flex items-center gap-3 px-4 py-2.5"
+            >
+              {lesson.isFreePreview ? (
+                <Play className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              ) : (
+                <LessonTypeIcon type={lesson.type} />
               )}
-              <ul>
-                {topic.lessons.map((lesson) => (
-                  <li
-                    key={lesson.lessonId}
-                    className="flex items-center gap-3 px-4 py-2.5"
+              <span className="min-w-0 flex-1 truncate text-xs text-foreground/80">
+                {lesson.title}
+              </span>
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {lesson.isFreePreview && (
+                  <Badge
+                    variant="outline"
+                    className="h-4 border-primary/40 px-1.5 text-[9px] font-semibold text-primary"
                   >
-                    {lesson.isFreePreview ? (
-                      <Play
-                        className="size-3.5 shrink-0 text-primary"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <LessonTypeIcon type={lesson.contentType} />
-                    )}
-                    <span className="min-w-0 flex-1 truncate text-xs text-foreground/80">
-                      {lesson.title}
-                    </span>
-                    <div className="ml-auto flex shrink-0 items-center gap-2">
-                      {lesson.isFreePreview && (
-                        <Badge
-                          variant="outline"
-                          className="h-4 border-primary/40 px-1.5 text-[9px] font-semibold text-primary"
-                        >
-                          Preview
-                        </Badge>
-                      )}
-                      {lesson.durationSeconds !== null && (
-                        <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground">
-                          <Clock className="size-3 shrink-0" aria-hidden="true" />
-                          {formatDuration(lesson.durationSeconds)}
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                    Preview
+                  </Badge>
+                )}
+                {lesson.duration !== null && lesson.duration > 0 && (
+                  <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground">
+                    <Clock className="size-3 shrink-0" aria-hidden="true" />
+                    {formatDuration(lesson.duration)}
+                  </span>
+                )}
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -608,7 +583,7 @@ function CurriculumSection({
   batchId: string;
   subjects: BatchSubject[];
 }) {
-  const { data: curriculum, isLoading } = useBatchCurriculum(batchId, true);
+  const { data: curriculum, isLoading } = useBatchCurriculum(batchId);
 
   const hasCurriculum = Array.isArray(curriculum) && curriculum.length > 0;
   const hasSubjects = subjects.length > 0;
@@ -616,11 +591,14 @@ function CurriculumSection({
   if (!hasCurriculum && !hasSubjects && !isLoading) return null;
 
   const totalLessons = hasCurriculum
-    ? curriculum.reduce((a, s) => a + s.lessonCount, 0)
+    ? curriculum.reduce((a, s) => a + s.lessons.length, 0)
     : 0;
 
   const totalDuration = hasCurriculum
-    ? curriculum.reduce((a, s) => a + s.durationSeconds, 0)
+    ? curriculum.reduce(
+        (a, s) => a + s.lessons.reduce((la, l) => la + (l.duration ?? 0), 0),
+        0,
+      )
     : 0;
 
   return (

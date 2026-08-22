@@ -96,6 +96,7 @@ export function Header() {
 
   const LOGGED_IN_LINKS = [
     { href: "/dashboard", label: "Dashboard" },
+    { href: "/my-courses", label: "My Courses" },
     { href: "/my-batches", label: "My Batches" },
     { href: "/profile", label: "Profile" },
   ];
@@ -107,8 +108,16 @@ export function Header() {
   ];
 
   const navLinks = isLoggedIn
-    ? [{ href: "/batches", label: "Batches" }, ...LOGGED_IN_LINKS]
-    : [...NAV_LINKS, { href: "/batches", label: "Batches" }];
+    ? [
+        { href: "/courses", label: "Courses" },
+        { href: "/batches", label: "Batches" },
+        ...LOGGED_IN_LINKS,
+      ]
+    : [
+        ...NAV_LINKS,
+        { href: "/courses", label: "Courses" },
+        { href: "/batches", label: "Batches" },
+      ];
 
   const navLinksWithoutCourses = navLinks.filter((l) => l.href !== "/batches");
 

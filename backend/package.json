@@ -41,7 +41,11 @@
     "e2e:assignments": "node scripts/e2e-assignments.mjs",
     "e2e:doubts-reviews": "node scripts/e2e-doubts-reviews.mjs",
     "e2e:settings": "node scripts/e2e-settings.mjs",
-    "e2e:course-authoring": "node scripts/e2e-course-authoring.mjs"
+    "e2e:course-authoring": "node scripts/e2e-course-authoring.mjs",
+    "e2e:batch-subscription": "node scripts/e2e-batch-subscription.mjs",
+    "e2e:identity": "node scripts/e2e-identity.mjs",
+    "e2e:learning-journey": "node scripts/e2e-learning-journey.mjs",
+    "e2e:tests-doubts-news": "node scripts/e2e-tests-doubts-news.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^10.3.0",

@@ -21,7 +21,8 @@ function formatDate(iso: string): string {
 
 export default function MyBatchesPage() {
   const router = useRouter();
-  const { data: batches = [], isLoading } = useMyBatches();
+  const { data: enrolments = [], isLoading } = useMyBatches();
+  const batches = enrolments.filter((item) => item.deliveryMode !== "RECORDED");
 
   return (
     <PageLayout

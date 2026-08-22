@@ -192,6 +192,36 @@ export interface BatchDoubtDetail extends BatchDoubt {
   replies: BatchDoubtReply[];
 }
 
+export interface CurriculumLesson {
+  lessonId: string;
+  topicId: string;
+  title: string;
+  contentType: "VIDEO" | "DOCUMENT" | "QUIZ" | "LIVE" | "TEXT";
+  durationSeconds: number | null;
+  isFreePreview: boolean;
+  displayOrder: number;
+}
+
+export interface CurriculumTopic {
+  topicId: string;
+  subjectId: string;
+  title: string;
+  displayOrder: number;
+  lessonCount: number;
+  lessons: CurriculumLesson[];
+}
+
+export interface CurriculumSubject {
+  subjectId: string;
+  name: string;
+  color: string | null;
+  displayOrder: number;
+  topicCount: number;
+  lessonCount: number;
+  durationSeconds: number;
+  topics: CurriculumTopic[];
+}
+
 export type QuizQuestionType = "MCQ_SINGLE" | "MCQ_MULTI" | "NUMERICAL";
 
 export interface QuizOption {
@@ -384,6 +414,14 @@ export const batchesApi = {
           revokedAt: string | null;
         } | null;
       }>(`/batches/${batchId}/my-certificate`)
+      .then((r) => r.data),
+  curriculum: (batchId: string) =>
+    apiClient
+      .get<CurriculumSubject[]>(`/batches/${batchId}/curriculum`)
+      .then((r) => r.data),
+  curriculumFull: (batchId: string) =>
+    apiClient
+      .get<CurriculumSubject[]>(`/batches/${batchId}/curriculum/full`)
       .then((r) => r.data),
   dashboard: () =>
     apiClient

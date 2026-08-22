@@ -1,11 +1,17 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { CalendarDays, GraduationCap, Search, X } from "lucide-react";
+import {
+  BookOpen,
+  Globe,
+  Search,
+  X,
+  ChevronDown,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -21,21 +27,12 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { cn } from "@/lib/utils";
 import { useBatches } from "@/lib/hooks/use-batches";
 import { useCategories } from "@/lib/hooks/use-categories";
-import type { Batch, BatchStatus } from "@/lib/api/services/batches";
+import type { Batch } from "@/lib/api/services/batches";
 
-const STATUS_FILTERS: { label: string; value: BatchStatus | "all" }[] = [
-  { label: "All", value: "all" },
-  { label: "Upcoming", value: "UPCOMING" },
-  { label: "Ongoing", value: "ONGOING" },
-];
+type PriceFilter = "all" | "free" | "paid";
+type SortBy = "default" | "price-asc" | "price-desc";
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+const PAGE_SIZE = 12;
 
 export default function CoursesPage() {
   return (
@@ -51,7 +48,9 @@ function CoursesContent() {
   const categoryId = searchParams.get("category") ?? undefined;
 
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<BatchStatus | "all">("all");
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
+  const [sortBy, setSortBy] = useState<SortBy>("default");
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const debouncedSearch = useDebounce(search, 400);
 
   const { data: categories = [] } = useCategories();
@@ -61,18 +60,45 @@ function CoursesContent() {
 
   const { data, isLoading, isFetching } = useBatches({
     search: debouncedSearch.trim() || undefined,
-    status: status === "all" ? undefined : status,
     categoryId,
-    limit: 30,
+    deliveryMode: "RECORDED",
+    limit,
   });
 
-  const batches = data?.data ?? [];
   const total = data?.pagination?.total ?? 0;
-  const hasFilters = !!debouncedSearch.trim() || status !== "all" || !!categoryId;
+
+  const displayed = useMemo(() => {
+    const batches = data?.data ?? [];
+    let result = batches;
+
+    if (priceFilter === "free") {
+      result = result.filter((b) => b.price === 0);
+    } else if (priceFilter === "paid") {
+      result = result.filter((b) => b.price > 0);
+    }
+
+    if (sortBy === "price-asc") {
+      result = [...result].sort((a, b) => a.price - b.price);
+    } else if (sortBy === "price-desc") {
+      result = [...result].sort((a, b) => b.price - a.price);
+    }
+
+    return result;
+  }, [data?.data, priceFilter, sortBy]);
+
+  const hasMore = (data?.data?.length ?? 0) < total;
+
+  const hasFilters =
+    !!debouncedSearch.trim() ||
+    priceFilter !== "all" ||
+    sortBy !== "default" ||
+    !!categoryId;
 
   function resetFilters() {
     setSearch("");
-    setStatus("all");
+    setPriceFilter("all");
+    setSortBy("default");
+    setLimit(PAGE_SIZE);
     router.push("/courses");
   }
 
@@ -98,7 +124,7 @@ function CoursesContent() {
           >
             <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-background/70">
               <span className="inline-block h-px w-6 bg-background/30" />
-              Course catalogue
+              Self-paced courses
               <span className="inline-block h-px w-6 bg-background/30" />
             </p>
             <h1 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight sm:text-4xl md:text-5xl">
@@ -109,15 +135,15 @@ function CoursesContent() {
                 </>
               ) : (
                 <>
-                  Browse <em className="text-primary">all courses.</em>
+                  Learn at{" "}
+                  <em className="text-primary">your own pace.</em>
                 </>
               )}
             </h1>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-background/80 sm:text-base">
               {selectedCategory?.description ??
-                "Explore our full catalogue of batches across every discipline."}
+                "Recorded lectures, practice tests, and doubt support — learn on your schedule."}
             </p>
-
             <form
               className="mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-full border border-white/20 bg-white/95 p-1.5 pl-4 shadow-lg backdrop-blur"
               onSubmit={(e) => e.preventDefault()}
@@ -189,40 +215,57 @@ function CoursesContent() {
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground sm:text-sm">
               <span className="font-display text-base text-foreground">
-                {total}
-              </span>{" "}
-              batch{total === 1 ? "" : "es"}
+                {displayed.length}
+              </span>
+              {total > displayed.length && (
+                <span className="text-muted-foreground"> of {total}</span>
+              )}{" "}
+              course{displayed.length === 1 ? "" : "s"}
               {debouncedSearch.trim() && (
                 <span>
-                  {" "}
-                  matching{" "}
+                  {" "}for{" "}
                   <span className="text-foreground">
                     &ldquo;{debouncedSearch.trim()}&rdquo;
                   </span>
                 </span>
               )}
-              {selectedCategory && !debouncedSearch.trim() && (
-                <span>
-                  {" "}
-                  in{" "}
-                  <span className="text-foreground">{selectedCategory.name}</span>
-                </span>
-              )}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <Select
-                value={status}
-                onValueChange={(v) => setStatus(v as BatchStatus | "all")}
+              <div
+                role="group"
+                aria-label="Price filter"
+                className="flex items-center gap-0.5 rounded-full border border-border p-0.5"
               >
-                <SelectTrigger className="h-8 w-[140px] text-xs">
-                  <SelectValue />
+                {(["all", "free", "paid"] as PriceFilter[]).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setPriceFilter(f)}
+                    aria-pressed={priceFilter === f}
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                      priceFilter === f
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {f === "all" ? "All" : f === "free" ? "Free" : "Paid"}
+                  </button>
+                ))}
+              </div>
+              <Select
+                value={sortBy}
+                onValueChange={(v) => setSortBy(v as SortBy)}
+              >
+                <SelectTrigger className="h-8 w-[148px] text-xs">
+                  <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
-                  {STATUS_FILTERS.map((f) => (
-                    <SelectItem key={f.value} value={f.value}>
-                      {f.label}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="default">Recommended</SelectItem>
+                  <SelectItem value="price-asc">Price: Low to High</SelectItem>
+                  <SelectItem value="price-desc">
+                    Price: High to Low
+                  </SelectItem>
                 </SelectContent>
               </Select>
               {hasFilters && (
@@ -241,17 +284,32 @@ function CoursesContent() {
 
           {isLoading ? (
             <CardGridSkeleton />
-          ) : batches.length > 0 ? (
-            <div
-              className={cn(
-                "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
-                isFetching && "opacity-70 transition-opacity",
+          ) : displayed.length > 0 ? (
+            <>
+              <div
+                className={cn(
+                  "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4",
+                  isFetching && "opacity-70 transition-opacity",
+                )}
+              >
+                {displayed.map((b) => (
+                  <CourseCard key={b.batchId} batch={b} />
+                ))}
+              </div>
+              {hasMore && priceFilter === "all" && (
+                <div className="mt-8 flex justify-center">
+                  <Button
+                    variant="outline"
+                    onClick={() => setLimit((prev) => prev + PAGE_SIZE)}
+                    disabled={isFetching}
+                    className="gap-2"
+                  >
+                    <ChevronDown className="size-4" />
+                    {isFetching ? "Loading…" : "Load more courses"}
+                  </Button>
+                </div>
               )}
-            >
-              {batches.map((b) => (
-                <BatchCard key={b.batchId} batch={b} />
-              ))}
-            </div>
+            </>
           ) : (
             <EmptyState onReset={resetFilters} hasFilters={hasFilters} />
           )}
@@ -261,7 +319,7 @@ function CoursesContent() {
   );
 }
 
-function BatchCard({ batch }: { batch: Batch }) {
+function CourseCard({ batch }: { batch: Batch }) {
   const compareAt = batch.compareAtPrice;
   const discount =
     compareAt && compareAt > batch.price
@@ -270,10 +328,10 @@ function BatchCard({ batch }: { batch: Batch }) {
 
   return (
     <Link
-      href={`/batches/${batch.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+      href={`/courses/${batch.slug}`}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+      <div className="relative aspect-video overflow-hidden bg-muted">
         {batch.thumbnail ? (
           <SecureImage
             src={batch.thumbnail}
@@ -282,25 +340,14 @@ function BatchCard({ batch }: { batch: Batch }) {
           />
         ) : (
           <div className="flex h-full items-center justify-center">
-            <GraduationCap className="size-8 text-muted-foreground/30" />
+            <BookOpen className="size-8 text-muted-foreground/30" />
           </div>
         )}
         {discount !== null && discount > 0 && (
           <span className="absolute left-2 top-2 rounded-full bg-foreground px-2 py-0.5 text-[10px] font-semibold text-background">
-            -{discount}%
+            −{discount}%
           </span>
         )}
-        <span
-          className={cn(
-            "absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-            batch.status === "ONGOING" && "bg-emerald-500/95 text-white",
-            batch.status === "UPCOMING" && "bg-amber-500/95 text-white",
-            (batch.status === "COMPLETED" || batch.status === "ARCHIVED") &&
-              "bg-zinc-500/95 text-white",
-          )}
-        >
-          {batch.status}
-        </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5 p-3">
@@ -312,12 +359,18 @@ function BatchCard({ batch }: { batch: Batch }) {
         <h3 className="font-display line-clamp-2 text-sm font-medium leading-snug text-foreground group-hover:text-primary">
           {batch.title}
         </h3>
-        <p className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
-          <CalendarDays className="size-3 shrink-0" />
-          {formatDate(batch.startDate)} – {formatDate(batch.endDate)}
-        </p>
-
-        <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-border/60 pt-2">
+        {batch.shortDescription && (
+          <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+            {batch.shortDescription}
+          </p>
+        )}
+        <div className="mt-auto flex items-center gap-1 pt-1.5">
+          <Globe className="size-3 shrink-0 text-muted-foreground/50" />
+          <span className="text-[11px] text-muted-foreground">
+            {batch.language}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-2 border-t border-border/60 pt-2">
           <div className="flex items-baseline gap-1.5">
             {batch.price === 0 ? (
               <span className="font-display text-base font-medium text-emerald-600">
@@ -336,8 +389,11 @@ function BatchCard({ batch }: { batch: Batch }) {
               </>
             )}
           </div>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors group-hover:text-primary">
-            View
+          <span
+            aria-hidden="true"
+            className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors group-hover:text-primary"
+          >
+            View →
           </span>
         </div>
       </div>
@@ -347,17 +403,17 @@ function BatchCard({ batch }: { batch: Batch }) {
 
 function CardGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {Array.from({ length: 10 }).map((_, i) => (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
           className="overflow-hidden rounded-2xl border border-border bg-card"
         >
-          <Skeleton className="aspect-[4/3] w-full rounded-none" />
+          <Skeleton className="aspect-video w-full rounded-none" />
           <div className="space-y-2 p-3">
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-4 w-4/5" />
-            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-3 w-3/5" />
             <Skeleton className="mt-3 h-4 w-2/3" />
           </div>
         </div>
@@ -380,7 +436,7 @@ function EmptyState({
       className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-16 text-center"
     >
       <div className="grid size-16 place-items-center rounded-full bg-muted">
-        <GraduationCap className="size-7 text-muted-foreground/50" />
+        <BookOpen className="size-7 text-muted-foreground/50" />
       </div>
       <p className="font-display text-lg font-medium">No courses found.</p>
       <p className="max-w-sm text-sm text-muted-foreground">

@@ -6,6 +6,7 @@ import {
   type BatchResourceType,
   type BatchSessionType,
   type BatchesListParams,
+  type CurriculumSubject,
 } from "@/lib/api/services/batches";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -238,6 +239,25 @@ export function useMyBatchProgress(batchId: string | null, enabled = true) {
   return useQuery({
     queryKey: ["batches", "my-progress", batchId],
     queryFn: () => batchesApi.myProgress(batchId!),
+    enabled: !!batchId && enabled,
+    ...liveOpts(SLOW_REFETCH_MS),
+  });
+}
+
+export function useBatchCurriculum(
+  batchId: string | null,
+  full = false,
+  enabled = true,
+) {
+  const empty: CurriculumSubject[] = [];
+  return useQuery({
+    queryKey: ["batches", "curriculum", batchId, full] as const,
+    queryFn: () => {
+      if (batchId === null) return Promise.resolve(empty);
+      return full
+        ? batchesApi.curriculumFull(batchId)
+        : batchesApi.curriculum(batchId);
+    },
     enabled: !!batchId && enabled,
     ...liveOpts(SLOW_REFETCH_MS),
   });

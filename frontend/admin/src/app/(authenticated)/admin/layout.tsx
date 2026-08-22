@@ -21,6 +21,7 @@ import {
   Menu as MenuIcon,
   Newspaper,
   Palette,
+  PlayCircle,
   ScrollText,
   Send,
   Sparkles,
@@ -48,6 +49,11 @@ const ADMIN_NAV: NavItem[] = [
     label: "Batches",
     href: "/admin/batches",
     icon: <GraduationCap className="h-4 w-4" />,
+  },
+  {
+    label: "Courses",
+    href: "/admin/courses/new",
+    icon: <PlayCircle className="h-4 w-4" />,
   },
   {
     label: "Users",
@@ -161,6 +167,11 @@ const INSTRUCTOR_NAV: NavItem[] = [
     label: "Dashboard",
     href: "/instructor/dashboard",
     icon: <LayoutDashboard className="h-4 w-4" />,
+  },
+  {
+    label: "Create course",
+    href: "/admin/courses/new",
+    icon: <PlayCircle className="h-4 w-4" />,
   },
   {
     label: "Batches",

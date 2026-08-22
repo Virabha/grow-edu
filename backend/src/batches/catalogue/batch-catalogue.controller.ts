@@ -61,13 +61,13 @@ export class BatchCatalogueController {
     return this.catalogue.findAll(query, user ?? {});
   }
 
-  @ApiOperation({ summary: "Create a batch (admin)" })
+  @ApiOperation({ summary: "Create a batch (admin or instructor)" })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
   @Post()
   create(@Body() dto: CreateBatchDto, @CurrentUser() user: AuthedUser) {
-    return this.catalogue.create(dto, user.userId);
+    return this.catalogue.create(dto, user.userId, user.role);
   }
 
   @ApiOperation({ summary: "Update a batch (admin)" })

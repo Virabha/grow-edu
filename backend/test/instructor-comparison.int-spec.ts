@@ -57,7 +57,7 @@ describe('instructor-comparison', () => {
         batchId,
         title: 'Session 1',
         type: 'LIVE' as never,
-        status: 'COMPLETED' as never,
+        status: 'ENDED' as never,
       });
       await database.db.insert(batchAttendance).values({
         batchId,

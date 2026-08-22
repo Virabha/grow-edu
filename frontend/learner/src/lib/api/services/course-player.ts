@@ -1,0 +1,169 @@
+import { apiClient } from "../client";
+
+export type LessonType =
+  | "VIDEO"
+  | "TEXT"
+  | "QUIZ"
+  | "DOCUMENT"
+  | "AUDIO"
+  | "RICH"
+  | "LIVE_SESSION";
+
+export interface CurriculumItem {
+  kind: "LESSON" | "TEST";
+  placementId: string;
+  order: number;
+  title: string;
+  type: string;
+  lessonId: string | null;
+  testId: string | null;
+  sessionId: string | null;
+  scheduledStartAt: string | null;
+  locked: boolean;
+  unlocksAt: string | null;
+}
+
+export interface CourseSubjectWithItems {
+  subjectId: string;
+  name: string;
+  items: CurriculumItem[];
+}
+
+export interface ContentLesson {
+  lessonId: string;
+  subjectId: string;
+  title: string;
+  type: LessonType;
+  duration: number | null;
+  audioDuration: number | null;
+  status: string;
+  isFreePreview: boolean;
+  locked: boolean;
+  unlocksAt: string | null;
+  quizId: string | null;
+  sessionId: string | null;
+  documentFileKey: string | null;
+  documentPageCount: number | null;
+  textContent: string | null;
+  videoUrl: string | null;
+  audioUrl: string | null;
+  description: string | null;
+  order: number;
+}
+
+export interface ContentSubject {
+  subjectId: string;
+  name: string;
+  color: string | null;
+  displayOrder: number;
+  lessons: ContentLesson[];
+}
+
+export interface LessonDetail extends Omit<ContentLesson, "order"> {
+  playbackUrl: string | null;
+  session?: {
+    sessionId: string;
+    title: string;
+    joinUrl: string | null;
+    scheduledStartAt: string | null;
+    scheduledEndAt: string | null;
+    status: string;
+  } | null;
+}
+
+export interface LessonProgressRow {
+  userId: string;
+  lessonId: string;
+  batchId: string;
+  completed: boolean;
+  completedAt: string | null;
+  timeSpent: number;
+  lastPosition: number | null;
+  positionRecordedAt: string | null;
+  watchedSeconds: number;
+  listenedSeconds: number;
+  pagesViewed: number;
+  lastAccessed: string;
+  updatedAt: string;
+}
+
+export interface RichBlock {
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface RichLessonContent {
+  richContentId: string;
+  lessonId: string;
+  blocks: RichBlock[];
+  inlineQuestionIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LessonNote {
+  noteId: string;
+  userId: string;
+  lessonId: string;
+  batchId: string;
+  body: string;
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const coursePlayerApi = {
+  getContent: (batchId: string) =>
+    apiClient
+      .get<ContentSubject[]>(`/batches/${batchId}/content`)
+      .then((r) => r.data),
+
+  getLesson: (batchId: string, lessonId: string) =>
+    apiClient
+      .get<LessonDetail>(`/batches/${batchId}/lessons/${lessonId}`)
+      .then((r) => r.data),
+
+  getLessonProgress: (batchId: string) =>
+    apiClient
+      .get<LessonProgressRow[]>(`/batches/${batchId}/progress`)
+      .then((r) => r.data),
+
+  recordProgress: (
+    batchId: string,
+    lessonId: string,
+    dto: {
+      completed?: boolean;
+      timeSpent?: number;
+      lastPosition?: number;
+      watchedSeconds?: number;
+    },
+  ) =>
+    apiClient
+      .put<LessonProgressRow>(
+        `/batches/${batchId}/lessons/${lessonId}/progress`,
+        dto,
+      )
+      .then((r) => r.data),
+
+  getRichContent: (batchId: string, lessonId: string) =>
+    apiClient
+      .get<RichLessonContent>(
+        `/batches/${batchId}/lessons/${lessonId}/rich-content`,
+      )
+      .then((r) => r.data),
+
+  getLessonNote: (batchId: string, lessonId: string) =>
+    apiClient
+      .get<LessonNote | null>(`/batches/${batchId}/lessons/${lessonId}/note`)
+      .then((r) => r.data),
+
+  upsertLessonNote: (batchId: string, lessonId: string, body: string) =>
+    apiClient
+      .put<LessonNote>(`/batches/${batchId}/lessons/${lessonId}/note`, { body })
+      .then((r) => r.data),
+
+  deleteLessonNote: (batchId: string, lessonId: string) =>
+    apiClient
+      .delete(`/batches/${batchId}/lessons/${lessonId}/note`)
+      .then((r) => r.data),
+};

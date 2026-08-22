@@ -10,6 +10,8 @@ import { Button } from "./button";
 
 interface SecureVideoPlayerProps {
   lessonId?: string;
+  batchId?: string;
+  playbackUrl?: string | null;
   className?: string;
   autoPlay?: boolean;
 }
@@ -31,6 +33,8 @@ const WATERMARK_POSITIONS = [
 
 export function SecureVideoPlayer({
   lessonId,
+  batchId,
+  playbackUrl,
   className,
   autoPlay = false,
 }: SecureVideoPlayerProps) {
@@ -60,18 +64,24 @@ export function SecureVideoPlayer({
   useEffect(() => {
     let isMounted = true;
     async function fetchUrl() {
-      if (!lessonId) {
+      if (playbackUrl) {
+        setSignedUrl(playbackUrl);
+        setError(null);
+        setIsLoading(false);
+        return;
+      }
+      if (!lessonId || !batchId) {
         setIsLoading(false);
         return;
       }
       try {
         setIsLoading(true);
         setError(null);
-        const { data } = await apiClient.get<{ signedUrl: string }>(
-          `/lessons/${lessonId}/play`,
+        const { data } = await apiClient.get<{ playbackUrl: string | null }>(
+          `/batches/${batchId}/lessons/${lessonId}`,
         );
         if (isMounted) {
-          setSignedUrl(data.signedUrl);
+          setSignedUrl(data.playbackUrl);
           setError(null);
         }
       } catch (err: unknown) {
@@ -99,7 +109,7 @@ export function SecureVideoPlayer({
     return () => {
       isMounted = false;
     };
-  }, [lessonId]);
+  }, [lessonId, batchId, playbackUrl]);
 
   if (isLoading) {
     return (

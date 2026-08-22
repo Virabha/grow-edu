@@ -40,7 +40,8 @@
     "e2e:live-sessions": "node scripts/e2e-live-sessions.mjs",
     "e2e:assignments": "node scripts/e2e-assignments.mjs",
     "e2e:doubts-reviews": "node scripts/e2e-doubts-reviews.mjs",
-    "e2e:settings": "node scripts/e2e-settings.mjs"
+    "e2e:settings": "node scripts/e2e-settings.mjs",
+    "e2e:course-authoring": "node scripts/e2e-course-authoring.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^10.3.0",

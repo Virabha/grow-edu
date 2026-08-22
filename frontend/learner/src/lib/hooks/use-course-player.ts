@@ -1,0 +1,120 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { coursePlayerApi } from "@/lib/api/services/course-player";
+
+const CONTENT_REFETCH_MS = 120_000;
+const PROGRESS_REFETCH_MS = 30_000;
+const NOTE_REFETCH_MS = 60_000;
+
+function liveOpts(ms: number) {
+  return {
+    refetchInterval: ms,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true as const,
+    refetchOnReconnect: true as const,
+  };
+}
+
+export function useCourseContent(batchId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["course-player", "content", batchId],
+    queryFn: () => coursePlayerApi.getContent(batchId!),
+    enabled: !!batchId && enabled,
+    ...liveOpts(CONTENT_REFETCH_MS),
+  });
+}
+
+export function useLessonProgress(batchId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["course-player", "progress", batchId],
+    queryFn: () => coursePlayerApi.getLessonProgress(batchId!),
+    enabled: !!batchId && enabled,
+    ...liveOpts(PROGRESS_REFETCH_MS),
+  });
+}
+
+export function useCurrentLesson(
+  batchId: string | null,
+  lessonId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["course-player", "lesson", batchId, lessonId],
+    queryFn: () => coursePlayerApi.getLesson(batchId!, lessonId!),
+    enabled: !!batchId && !!lessonId && enabled,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: 300_000,
+  });
+}
+
+export function useRichContent(
+  batchId: string | null,
+  lessonId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["course-player", "rich-content", batchId, lessonId],
+    queryFn: () => coursePlayerApi.getRichContent(batchId!, lessonId!),
+    enabled: !!batchId && !!lessonId && enabled,
+    staleTime: 300_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useLessonNote(
+  batchId: string | null,
+  lessonId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["course-player", "note", batchId, lessonId],
+    queryFn: () => coursePlayerApi.getLessonNote(batchId!, lessonId!),
+    enabled: !!batchId && !!lessonId && enabled,
+    ...liveOpts(NOTE_REFETCH_MS),
+  });
+}
+
+export function useUpsertLessonNote(batchId: string, lessonId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) =>
+      coursePlayerApi.upsertLessonNote(batchId, lessonId, body),
+    onSuccess: () =>
+      qc.invalidateQueries({
+        queryKey: ["course-player", "note", batchId, lessonId],
+      }),
+  });
+}
+
+export function useDeleteLessonNote(batchId: string, lessonId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => coursePlayerApi.deleteLessonNote(batchId, lessonId),
+    onSuccess: () =>
+      qc.invalidateQueries({
+        queryKey: ["course-player", "note", batchId, lessonId],
+      }),
+  });
+}
+
+export function useRecordProgress(batchId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      lessonId,
+      ...dto
+    }: {
+      lessonId: string;
+      completed?: boolean;
+      timeSpent?: number;
+      lastPosition?: number;
+      watchedSeconds?: number;
+    }) => coursePlayerApi.recordProgress(batchId, lessonId, dto),
+    onSuccess: () =>
+      qc.invalidateQueries({
+        queryKey: ["course-player", "progress", batchId],
+      }),
+  });
+}

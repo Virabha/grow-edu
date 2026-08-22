@@ -215,11 +215,16 @@ export class BatchCatalogueService {
     };
   }
 
-  async create(dto: CreateBatchDto, createdBy: string) {
+  async create(dto: CreateBatchDto, createdBy: string, creatorRole?: string) {
     if (new Date(dto.endDate) <= new Date(dto.startDate)) {
       throw new BadRequestException("endDate must be after startDate");
     }
     await this.assertSlugFree(dto.slug);
+
+    const isInstructorCreated = creatorRole === "INSTRUCTOR";
+    const effectiveStatus = isInstructorCreated
+      ? "DRAFT"
+      : (dto.status ?? "DRAFT");
 
     const created = await this.db.transaction(async (tx) => {
       const [batch] = await tx
@@ -244,18 +249,31 @@ export class BatchCatalogueService {
           endDate: new Date(dto.endDate),
           deliveryMode: dto.deliveryMode ?? "LIVE",
           categoryId: dto.categoryId,
-          status: dto.status ?? "DRAFT",
+          status: effectiveStatus,
           createdBy,
           publishedAt:
-            dto.status === "UPCOMING" || dto.status === "ONGOING"
+            effectiveStatus === "UPCOMING" || effectiveStatus === "ONGOING"
               ? new Date()
               : undefined,
         })
         .returning();
 
-      if (dto.instructors && dto.instructors.length > 0) {
+      if (isInstructorCreated) {
+        await tx.insert(batchInstructors).values({
+          batchId: batch.batchId,
+          instructorId: createdBy,
+          role: "LEAD",
+          assignedBy: createdBy,
+        });
+      }
+
+      const dtoInstructors = (dto.instructors ?? []).filter(
+        (i) => !isInstructorCreated || i.instructorId !== createdBy,
+      );
+
+      if (dtoInstructors.length > 0) {
         await tx.insert(batchInstructors).values(
-          dto.instructors.map((i) => ({
+          dtoInstructors.map((i) => ({
             batchId: batch.batchId,
             instructorId: i.instructorId,
             role: i.role ?? ("SUBJECT" as const),

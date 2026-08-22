@@ -7,7 +7,7 @@ import { createTestDatabase, truncateAll, TestDatabase } from './support/test-da
 import { createTestApp, authHeader, TestActor } from './support/test-app';
 import { TestClock } from './support/test-clock';
 import { createUser, createCompany, createCorporateAdmin, createBatch, enrol } from './support/factories';
-import { users } from '../src/database/schema';
+import { users, batchEnrollments } from '../src/database/schema';
 import {
   SSO_PROVIDER,
   SsoTokenClaims,
@@ -277,6 +277,44 @@ describe('single sign-on (tickets 24, 25, 26)', () => {
 
     const res = await signIn(companyId);
     expect(res.status).toBe(401);
+  });
+
+  it('ticket 25: linked SSO account keeps existing enrolments and progress', async () => {
+    const admin = await createUser(database, 'PLATFORM_ADMIN');
+    const companyId = await createCompany(database);
+    await setupSso(companyId, admin);
+
+    const userId = randomUUID();
+    const email = `enrolled-sso-${run}@example.test`;
+    await database.db.insert(users).values({
+      userId,
+      email,
+      password: 'not-a-real-hash',
+      role: 'LEARNER',
+      emailVerified: true,
+    });
+
+    const batchId = await createBatch(database, admin.userId);
+    await enrol(database, batchId, userId);
+
+    claimsToReturn = {
+      subject: ssoSubject(),
+      email,
+      emailVerified: true,
+    };
+
+    const res = await signIn(companyId);
+    expect(res.status).toBe(200);
+    expect(res.body.user.id).toBe(userId);
+
+    const enrolmentRows = await database.db
+      .select()
+      .from(batchEnrollments)
+      .where(eq(batchEnrollments.userId, userId));
+
+    expect(enrolmentRows.length).toBeGreaterThan(0);
+    expect(enrolmentRows[0].status).toBe('ACTIVE');
+    expect(enrolmentRows[0].batchId).toBe(batchId);
   });
 
   it('ticket 25: signing in twice with the same subject returns the same userId', async () => {

@@ -113,7 +113,10 @@ export function useCourseAutosave(
       }
 
       if (api.statusCode !== null && api.statusCode < 500) {
-        pending.current = { ...patch, ...pending.current };
+        setHeldBack((previous) => [
+          ...previous.filter((field) => !fields.includes(field)),
+          ...fields,
+        ]);
         setStatus({ kind: "idle" });
         return;
       }

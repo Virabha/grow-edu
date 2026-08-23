@@ -112,10 +112,12 @@ describe('content blocks to rich document', () => {
   });
 
   it('drops a block it does not recognise rather than throwing', () => {
-    const document = contentBlocksToRichDocument([
-      { type: 'TEXT', text: 'kept' },
-      { type: 'WHAT_IS_THIS' } as unknown as RichLessonBlock,
-    ]);
+    const withStranger: RichLessonBlock[] = [{ type: 'TEXT', text: 'kept' }];
+    const strangers: unknown[] = [...withStranger, { type: 'WHAT_IS_THIS' }];
+
+    const document = contentBlocksToRichDocument(
+      strangers as RichLessonBlock[],
+    );
 
     expect(document).toHaveLength(1);
   });

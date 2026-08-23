@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
+import { queryKeys } from "@/lib/query-keys";
 import { BookOpen, Check, Layers, Rocket, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { batchesApi } from "@/features/batches/api/batches.api";
@@ -45,7 +46,7 @@ export function CourseWizard({
   initialStep = 1,
   mode = "author",
 }: CourseWizardProps) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const [batch, setBatch] = useState<Batch>(initialBatch);
   const [step, setStep] = useState<StepId>(initialStep);
 
@@ -90,8 +91,10 @@ export function CourseWizard({
 
   const onReloaded = useCallback(() => {
     autosave.reload();
-    router.refresh();
-  }, [autosave, router]);
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.batches.detail(batch.batchId),
+    });
+  }, [autosave, queryClient, batch.batchId]);
 
   const stepProps = useMemo(
     () => ({

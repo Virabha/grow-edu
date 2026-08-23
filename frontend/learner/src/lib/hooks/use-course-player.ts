@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { coursePlayerApi } from "@/lib/api/services/course-player";
+import { playerApi, type PositionUpdate } from "@/lib/api/services/player";
 
 const CONTENT_REFETCH_MS = 120_000;
 const PROGRESS_REFETCH_MS = 30_000;
@@ -116,5 +117,27 @@ export function useRecordProgress(batchId: string) {
       qc.invalidateQueries({
         queryKey: ["course-player", "progress", batchId],
       }),
+  });
+}
+
+export function useResumePosition(
+  batchId: string | null,
+  lessonId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["course-player", "position", batchId, lessonId],
+    queryFn: () => playerApi.getPosition(batchId!, lessonId!),
+    enabled: !!batchId && !!lessonId && enabled,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+export function useRecordPositions(batchId: string) {
+  return useMutation({
+    mutationFn: (positions: PositionUpdate[]) =>
+      playerApi.recordPositions(batchId, positions),
   });
 }

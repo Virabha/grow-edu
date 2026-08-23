@@ -28,6 +28,23 @@ const EVERY_HOUR = 60 * 60 * 1000;
 
 type CriteriaRow = typeof batchCompletionCriteria.$inferSelect;
 
+export interface EligibilityRequirement {
+  key: "lessons" | "attendance" | "tests";
+  label: string;
+  required: number;
+  achieved: number | null;
+  met: boolean;
+}
+
+export interface Eligibility {
+  batchId: string;
+  userId: string;
+  eligible: boolean;
+  hasCriteria: boolean;
+  alreadyIssued: boolean;
+  requirements: EligibilityRequirement[];
+}
+
 @Injectable()
 export class CertificateIssuanceService implements OnModuleInit {
   private readonly logger = new Logger(CertificateIssuanceService.name);
@@ -88,6 +105,82 @@ export class CertificateIssuanceService implements OnModuleInit {
     }
 
     return issued;
+  }
+
+  async evaluate(batchId: string, userId: string): Promise<Eligibility> {
+    const [criterion] = await this.db
+      .select()
+      .from(batchCompletionCriteria)
+      .where(eq(batchCompletionCriteria.batchId, batchId))
+      .limit(1);
+
+    const [issued] = await this.db
+      .select({ certificateId: batchCertificates.certificateId })
+      .from(batchCertificates)
+      .where(
+        and(
+          eq(batchCertificates.batchId, batchId),
+          eq(batchCertificates.userId, userId),
+        ),
+      )
+      .limit(1);
+
+    const alreadyIssued = issued !== undefined;
+
+    if (!criterion) {
+      return {
+        batchId,
+        userId,
+        eligible: false,
+        hasCriteria: false,
+        alreadyIssued,
+        requirements: [],
+      };
+    }
+
+    const requirements: EligibilityRequirement[] = [];
+
+    if (criterion.minLessonCompletionPercent > 0) {
+      const achieved = await this.lessonCompletionPercent(batchId, userId);
+      requirements.push({
+        key: "lessons",
+        label: "Lessons completed",
+        required: criterion.minLessonCompletionPercent,
+        achieved,
+        met: achieved >= criterion.minLessonCompletionPercent,
+      });
+    }
+
+    if (criterion.minAttendancePercent > 0) {
+      const { percent } = await this.scheduling.attendanceFor(batchId, userId);
+      requirements.push({
+        key: "attendance",
+        label: "Live class attendance",
+        required: criterion.minAttendancePercent,
+        achieved: percent,
+        met: percent !== null && percent >= criterion.minAttendancePercent,
+      });
+    }
+
+    if (criterion.minTestAveragePercent > 0) {
+      const achieved = await this.testAveragePercent(batchId, userId);
+      requirements.push({
+        key: "tests",
+        label: "Average test score",
+        required: criterion.minTestAveragePercent,
+        achieved,
+        met: achieved !== null && achieved >= criterion.minTestAveragePercent,
+      });
+    }
+
+    return {
+      batchId,
+      userId,
+      eligible: requirements.every((requirement) => requirement.met),
+      hasCriteria: true,
+      alreadyIssued,
+      requirements,
+    };
   }
 
   private async criteriaMetFor(

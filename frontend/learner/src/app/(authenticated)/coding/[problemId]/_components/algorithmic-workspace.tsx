@@ -1,0 +1,687 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronUp,
+  Clock,
+  Cpu,
+  FileCode2,
+  History,
+  Loader2,
+  Play,
+  RotateCcw,
+  Send,
+  XCircle,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { cn } from "@/lib/utils";
+import { getApiError } from "@/lib/api/errors";
+import type {
+  CodeRun,
+  ProblemDetail,
+  Verdict,
+} from "@/lib/api/services/coding";
+import {
+  useDraft,
+  useEditorial,
+  useGiveUp,
+  useJudgeSubmission,
+  useRunCode,
+  useRunPolling,
+  useSaveDraft,
+  useSubmissions,
+} from "@/lib/hooks/use-coding";
+import { ContentBlockList } from "./content-block";
+
+const LazyCodeEditor = dynamic(
+  () => import("@/components/editor/code-editor").then((m) => m.CodeEditor),
+  { ssr: false, loading: () => <div className="min-h-0 flex-1 bg-[#282c34]" /> },
+);
+
+const VERDICT_COPY: Record<Verdict, { label: string; tone: string }> = {
+  ACCEPTED: {
+    label: "Accepted",
+    tone: "text-emerald-700 bg-emerald-50 border-emerald-200",
+  },
+  WRONG_ANSWER: {
+    label: "Wrong Answer",
+    tone: "text-red-700 bg-red-50 border-red-200",
+  },
+  TIME_LIMIT_EXCEEDED: {
+    label: "Time Limit Exceeded",
+    tone: "text-amber-700 bg-amber-50 border-amber-200",
+  },
+  MEMORY_LIMIT_EXCEEDED: {
+    label: "Memory Limit Exceeded",
+    tone: "text-amber-700 bg-amber-50 border-amber-200",
+  },
+  RUNTIME_ERROR: {
+    label: "Runtime Error",
+    tone: "text-red-700 bg-red-50 border-red-200",
+  },
+  COMPILATION_ERROR: {
+    label: "Compilation Error",
+    tone: "text-red-700 bg-red-50 border-red-200",
+  },
+  INTERNAL_ERROR: {
+    label: "Judge Error",
+    tone: "text-zinc-700 bg-zinc-50 border-zinc-200",
+  },
+};
+
+function difficultyLabel(d: number): string {
+  if (d <= 3) return "Easy";
+  if (d <= 7) return "Medium";
+  return "Hard";
+}
+
+function difficultyClass(d: number): string {
+  if (d <= 3) return "bg-emerald-100 text-emerald-800 border-emerald-200";
+  if (d <= 7) return "bg-amber-100 text-amber-800 border-amber-200";
+  return "bg-red-100 text-red-800 border-red-200";
+}
+
+function IoBlock({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div>
+      <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+      <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-xs">
+        {value === null || value === "" ? "—" : value}
+      </pre>
+    </div>
+  );
+}
+
+export function AlgorithmicWorkspace({
+  problem,
+  problemId,
+}: {
+  problem: ProblemDetail;
+  problemId: string;
+}) {
+  const languages = problem.languages;
+  const [language, setLanguage] = useState(
+    languages[0]?.language ?? "python",
+  );
+  const [code, setCode] = useState("");
+  const [leftPct, setLeftPct] = useState(42);
+  const [consoleOpen, setConsoleOpen] = useState(true);
+  const [leftTab, setLeftTab] = useState<"problem" | "submissions" | "editorial">(
+    "problem",
+  );
+  const [consoleTab, setConsoleTab] = useState<"cases" | "result">("cases");
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  const [lastKind, setLastKind] = useState<"run" | "submit">("run");
+  const [selectedCase, setSelectedCase] = useState(0);
+
+  const { data: draft } = useDraft(problemId, language);
+  const saveDraft = useSaveDraft(problemId);
+  const runCode = useRunCode(problemId);
+  const judge = useJudgeSubmission(problemId);
+  const { data: run } = useRunPolling(activeRunId);
+  const { data: submissions } = useSubmissions(problemId);
+  const [editorialOpen, setEditorialOpen] = useState(false);
+  const { data: editorial } = useEditorial(problemId, editorialOpen);
+  const giveUp = useGiveUp(problemId);
+
+  const languageEntry = languages.find((l) => l.language === language);
+  const dragging = useRef(false);
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (draft) setCode(draft.sourceCode);
+  }, [draft]);
+
+  useEffect(() => {
+    if (!code) return;
+    const timer = setTimeout(() => {
+      saveDraft.mutate({ language, sourceCode: code });
+    }, 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, language]);
+
+  useEffect(() => {
+    if (run?.status === "COMPLETE") {
+      setConsoleTab("result");
+      setConsoleOpen(true);
+    }
+  }, [run?.status]);
+
+  const onPointerMove = useCallback((event: PointerEvent) => {
+    if (!dragging.current || !shellRef.current) return;
+    const rect = shellRef.current.getBoundingClientRect();
+    const pct = ((event.clientX - rect.left) / rect.width) * 100;
+    setLeftPct(Math.min(70, Math.max(22, pct)));
+  }, []);
+
+  useEffect(() => {
+    const stop = () => {
+      dragging.current = false;
+      document.body.style.userSelect = "";
+    };
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", stop);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", stop);
+    };
+  }, [onPointerMove]);
+
+  const busy =
+    runCode.isPending ||
+    judge.isPending ||
+    (activeRunId !== null && run?.status !== "COMPLETE");
+
+  function start(kind: "run" | "submit") {
+    if (!code.trim()) {
+      toast.error("Write some code first");
+      return;
+    }
+    setLastKind(kind);
+    setActiveRunId(null);
+    setConsoleOpen(true);
+    setConsoleTab("result");
+
+    const mutation = kind === "run" ? runCode : judge;
+    mutation.mutate(
+      { language, sourceCode: code },
+      {
+        onSuccess: (created: CodeRun) => setActiveRunId(created.runId),
+        onError: (error) =>
+          toast.error(
+            getApiError(error, "Could not run your code").message,
+          ),
+      },
+    );
+  }
+
+  const visibleCases = problem.cases;
+  const runCases = run?.cases ?? [];
+  const passedCount = runCases.filter((c) => c.passed).length;
+
+  return (
+    <div className="flex h-[calc(100dvh-0px)] flex-col bg-background">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
+        <Link
+          href="/coding"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Problems
+        </Link>
+
+        <div className="mx-1 h-4 w-px bg-border" />
+
+        <h1 className="truncate text-sm font-semibold">{problem.title}</h1>
+        <span
+          className={cn(
+            "rounded-full border px-2 py-0.5 text-[10px] font-medium",
+            difficultyClass(problem.difficulty),
+          )}
+        >
+          {difficultyLabel(problem.difficulty)}
+        </span>
+
+        <div className="ml-auto flex items-center gap-2">
+          <select
+            value={language}
+            onChange={(event) => setLanguage(event.target.value)}
+            aria-label="Language"
+            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+          >
+            {languages.map((entry) => (
+              <option key={entry.language} value={entry.language}>
+                {entry.language}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setCode(languageEntry?.starterCode ?? "")}
+            title="Reset to starter code"
+            aria-label="Reset to starter code"
+            className="inline-flex size-8 items-center justify-center rounded-md border border-input text-muted-foreground hover:bg-muted"
+          >
+            <RotateCcw className="size-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => start("run")}
+            disabled={busy}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-3 text-xs font-medium hover:bg-muted disabled:opacity-50"
+          >
+            {busy && lastKind === "run" ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Play className="size-3.5" />
+            )}
+            Run
+          </button>
+
+          <button
+            type="button"
+            onClick={() => start("submit")}
+            disabled={busy}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-emerald-600 px-3 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {busy && lastKind === "submit" ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Send className="size-3.5" />
+            )}
+            Submit
+          </button>
+        </div>
+      </header>
+
+      <div ref={shellRef} className="flex min-h-0 flex-1">
+        <section
+          style={{ width: `${leftPct}%` }}
+          className="flex min-h-0 flex-col border-r border-border bg-card"
+        >
+          <div className="flex shrink-0 items-center gap-1 border-b border-border px-2">
+            {(
+              [
+                ["problem", "Problem", FileCode2],
+                ["submissions", "Submissions", History],
+                ["editorial", "Editorial", CheckCircle2],
+              ] as const
+            ).map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setLeftTab(key);
+                  if (key === "editorial") setEditorialOpen(true);
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
+                  leftTab === key
+                    ? "border-primary text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+            {leftTab === "problem" && (
+              <div className="space-y-4">
+                <ContentBlockList blocks={problem.statement} />
+
+                {problem.constraints.length > 0 && (
+                  <div>
+                    <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Constraints
+                    </h2>
+                    <ContentBlockList blocks={problem.constraints} />
+                  </div>
+                )}
+
+                {visibleCases.length > 0 && (
+                  <div className="space-y-3">
+                    <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Sample cases
+                    </h2>
+                    {visibleCases.map((testCase) => (
+                      <div
+                        key={testCase.ordinal}
+                        className="space-y-2 rounded-lg border border-border p-2.5"
+                      >
+                        <p className="text-xs font-medium">
+                          Sample {testCase.ordinal}
+                        </p>
+                        <IoBlock label="Input" value={testCase.input} />
+                        <IoBlock
+                          label="Expected output"
+                          value={testCase.expectedOutput}
+                        />
+                        {testCase.explanation && (
+                          <p className="text-xs text-muted-foreground">
+                            {testCase.explanation}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {problem.hiddenCaseCount > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Submitting also runs {problem.hiddenCaseCount} hidden test
+                    case{problem.hiddenCaseCount === 1 ? "" : "s"}.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {leftTab === "submissions" && (
+              <div className="space-y-2">
+                {!submissions || submissions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    You have not submitted this problem yet.
+                  </p>
+                ) : (
+                  submissions.map((entry) => {
+                    const copy = entry.verdict
+                      ? VERDICT_COPY[entry.verdict]
+                      : null;
+                    return (
+                      <button
+                        key={entry.runId}
+                        type="button"
+                        onClick={() => {
+                          setCode(entry.sourceCode);
+                          setLanguage(entry.language);
+                          toast.success("Loaded that submission into the editor");
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-md border border-border px-2.5 py-2 text-left hover:bg-muted/50"
+                      >
+                        <span
+                          className={cn(
+                            "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                            copy?.tone ??
+                              "border-zinc-200 bg-zinc-50 text-zinc-600",
+                          )}
+                        >
+                          {copy?.label ?? entry.status}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {entry.language} ·{" "}
+                          {new Date(entry.queuedAt).toLocaleString()}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {leftTab === "editorial" && (
+              <div className="space-y-3">
+                {editorial ? (
+                  <>
+                    <ContentBlockList blocks={editorial.body} />
+                    <div className="flex gap-3 text-xs text-muted-foreground">
+                      <span>Time: {editorial.timeComplexity}</span>
+                      <span>Space: {editorial.spaceComplexity}</span>
+                    </div>
+                    <pre className="overflow-auto rounded-md border border-border bg-muted/40 p-2.5 font-mono text-xs">
+                      {editorial.modelSolution}
+                    </pre>
+                  </>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      The editorial unlocks once you solve the problem — or you
+                      can give up to read it now.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        giveUp.mutate(undefined, {
+                          onSuccess: () => setEditorialOpen(true),
+                        })
+                      }
+                      className="rounded-md border border-input px-2.5 py-1.5 text-xs hover:bg-muted"
+                    >
+                      Give up and show me
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize panels"
+          onPointerDown={() => {
+            dragging.current = true;
+            document.body.style.userSelect = "none";
+          }}
+          className="w-1 shrink-0 cursor-col-resize bg-border transition-colors hover:bg-primary/40"
+        />
+
+        <section className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <LazyCodeEditor
+              value={code}
+              onChange={setCode}
+              language={language}
+              className="h-full text-sm"
+            />
+          </div>
+
+          <div
+            className={cn(
+              "flex shrink-0 flex-col border-t border-border bg-card",
+              consoleOpen ? "h-[42%]" : "h-9",
+            )}
+          >
+            <div className="flex shrink-0 items-center gap-1 border-b border-border px-2">
+              {(
+                [
+                  ["cases", "Test cases"],
+                  ["result", "Result"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setConsoleTab(key);
+                    setConsoleOpen(true);
+                  }}
+                  className={cn(
+                    "border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
+                    consoleTab === key && consoleOpen
+                      ? "border-primary text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+
+              {run?.status === "COMPLETE" && run.verdict && (
+                <span
+                  className={cn(
+                    "ml-2 rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                    VERDICT_COPY[run.verdict].tone,
+                  )}
+                >
+                  {VERDICT_COPY[run.verdict].label}
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setConsoleOpen((open) => !open)}
+                aria-label={consoleOpen ? "Collapse console" : "Expand console"}
+                className="ml-auto inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+              >
+                <ChevronUp
+                  className={cn(
+                    "size-4 transition-transform",
+                    consoleOpen && "rotate-180",
+                  )}
+                />
+              </button>
+            </div>
+
+            {consoleOpen && (
+              <div className="min-h-0 flex-1 overflow-y-auto p-3">
+                {consoleTab === "cases" && (
+                  <div className="space-y-3">
+                    {visibleCases.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        This problem has no visible sample cases.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap gap-1.5">
+                          {visibleCases.map((testCase, index) => (
+                            <button
+                              key={testCase.ordinal}
+                              type="button"
+                              onClick={() => setSelectedCase(index)}
+                              className={cn(
+                                "rounded-md border px-2.5 py-1 text-xs transition-colors",
+                                selectedCase === index
+                                  ? "border-primary bg-primary/10 text-foreground"
+                                  : "border-border text-muted-foreground hover:bg-muted",
+                              )}
+                            >
+                              Case {testCase.ordinal}
+                            </button>
+                          ))}
+                        </div>
+                        {visibleCases[selectedCase] && (
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            <IoBlock
+                              label="Input"
+                              value={visibleCases[selectedCase].input}
+                            />
+                            <IoBlock
+                              label="Expected output"
+                              value={
+                                visibleCases[selectedCase].expectedOutput
+                              }
+                            />
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {consoleTab === "result" && (
+                  <div className="space-y-3">
+                    {!activeRunId && (
+                      <p className="text-xs text-muted-foreground">
+                        Press Run to try the sample cases, or Submit to be
+                        judged against every case.
+                      </p>
+                    )}
+
+                    {activeRunId && run?.status !== "COMPLETE" && (
+                      <p className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                        <Loader2 className="size-3.5 animate-spin" />
+                        {run?.status === "RUNNING"
+                          ? "Running your code…"
+                          : "Queued…"}
+                      </p>
+                    )}
+
+                    {run?.status === "COMPLETE" && (
+                      <>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {run.verdict && (
+                            <span
+                              className={cn(
+                                "rounded-md border px-2 py-1 text-xs font-semibold",
+                                VERDICT_COPY[run.verdict].tone,
+                              )}
+                            >
+                              {VERDICT_COPY[run.verdict].label}
+                            </span>
+                          )}
+                          {runCases.length > 0 && (
+                            <span className="text-xs text-muted-foreground">
+                              {passedCount} / {runCases.length} passed
+                            </span>
+                          )}
+                          {run.runtimeMs != null && (
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                              <Clock className="size-3" />
+                              {run.runtimeMs} ms
+                            </span>
+                          )}
+                          {run.memoryKb != null && run.memoryKb > 0 && (
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                              <Cpu className="size-3" />
+                              {(run.memoryKb / 1024).toFixed(1)} MB
+                            </span>
+                          )}
+                        </div>
+
+                        {run.failureDetail && (
+                          <pre className="whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-xs">
+                            {run.failureDetail}
+                          </pre>
+                        )}
+
+                        <div className="space-y-2">
+                          {runCases.map((result) => (
+                            <div
+                              key={result.ordinal}
+                              className={cn(
+                                "rounded-lg border p-2.5",
+                                result.passed
+                                  ? "border-emerald-200 bg-emerald-50/50"
+                                  : "border-red-200 bg-red-50/50",
+                              )}
+                            >
+                              <div className="flex items-center gap-2">
+                                {result.passed ? (
+                                  <CheckCircle2 className="size-3.5 text-emerald-600" />
+                                ) : (
+                                  <XCircle className="size-3.5 text-red-600" />
+                                )}
+                                <span className="text-xs font-medium">
+                                  Case {result.ordinal}
+                                  {result.visibility === "HIDDEN"
+                                    ? " (hidden)"
+                                    : ""}
+                                </span>
+                                {result.runtimeMs != null && (
+                                  <span className="ml-auto text-[11px] text-muted-foreground">
+                                    {result.runtimeMs} ms
+                                  </span>
+                                )}
+                              </div>
+
+                              {result.visibility === "VISIBLE" && (
+                                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                                  <IoBlock label="Input" value={result.input} />
+                                  <IoBlock
+                                    label="Expected"
+                                    value={result.expectedOutput}
+                                  />
+                                  <IoBlock
+                                    label="Yours"
+                                    value={result.actualOutput}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

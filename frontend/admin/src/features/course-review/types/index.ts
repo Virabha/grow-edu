@@ -54,6 +54,27 @@ export interface ReviewHistoryEntry {
   createdAt: string;
 }
 
+export interface ReviewComment {
+  commentId: string;
+  batchId: string;
+  subjectId: string | null;
+  subjectName: string | null;
+  lessonId: string | null;
+  lessonTitle: string | null;
+  body: string;
+  authorId: string;
+  authorName: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  createdAt: string;
+}
+
+export interface CreateCommentPayload {
+  body: string;
+  subjectId?: string;
+  lessonId?: string;
+}
+
 export interface SubmitForReviewPayload {
   notes?: string;
   reviewerIds?: string[];

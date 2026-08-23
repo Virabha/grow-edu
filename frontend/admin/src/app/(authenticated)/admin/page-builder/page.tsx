@@ -2,75 +2,127 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { useQuery } from "@tanstack/react-query";
-import { FileText, Layers, Plus, Search } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, FileText, Globe, Plus, Trash2 } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormSheet } from "@/components/ui/form-sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusPill } from "@/components/admin/status-pill";
-import { apiClient } from "@/lib/api/client";
-import {
-  useCreateResource,
-  useResourceList,
-  useUpdateResource,
-  type ResourceRow,
-} from "@/lib/hooks/use-resource";
 import { getApiError } from "@/lib/api/errors";
-import { formatDate } from "@/lib/format";
+import { env } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
-interface SectionTemplate {
-  id: string;
-  group: string;
-  name: string;
-  description: string;
-}
+import { BlocksEditor } from "@/features/page-builder/components/blocks-editor";
+import { MetadataForm } from "@/features/page-builder/components/metadata-form";
+import { PagePreviewDialog } from "@/features/page-builder/components/page-preview-dialog";
+import {
+  useCreatePage,
+  useDeletePage,
+  usePage,
+  usePages,
+  usePublishPage,
+  useUnpublishPage,
+  useUpdatePage,
+  usePaletteSections,
+} from "@/features/page-builder/hooks/use-page-builder";
+import type { PageBlock, UpdatePageDto } from "@/features/page-builder/types";
 
 export default function PageBuilderPage() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
   const [title, setTitle] = React.useState("");
   const [slug, setSlug] = React.useState("");
-  const [libraryFilter, setLibraryFilter] = React.useState("");
+  const [deleteConfirm, setDeleteConfirm] = React.useState(false);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
 
-  const pages = useResourceList("pages", { limit: 50 });
-  const create = useCreateResource("pages");
-  const update = useUpdateResource("pages");
+  const pages = usePages();
+  const detail = usePage(selectedId);
+  const palette = usePaletteSections();
 
-  const library = useQuery({
-    queryKey: ["page-sections"],
-    queryFn: () =>
-      apiClient.get<SectionTemplate[]>("/page-sections").then((r) => r.data),
-  });
+  const createPage = useCreatePage();
+  const updatePage = useUpdatePage();
+  const publishPage = usePublishPage();
+  const unpublishPage = useUnpublishPage();
+  const deletePage = useDeletePage();
 
   const rows = pages.data?.data ?? [];
-  const selected =
-    rows.find((p) => String(p.id) === selectedId) ?? rows[0] ?? null;
+  const selectedRow = rows.find((p) => p.id === selectedId) ?? null;
+  const pageDetail = detail.data ?? null;
 
-  const templates = (library.data ?? []).filter(
-    (t) =>
-      !libraryFilter ||
-      t.name.toLowerCase().includes(libraryFilter.toLowerCase()) ||
-      t.group.toLowerCase().includes(libraryFilter.toLowerCase()),
-  );
-  const groups = Array.from(new Set(templates.map((t) => t.group)));
+  React.useEffect(() => {
+    if (selectedId === null && rows.length > 0) {
+      const first = rows[0];
+      if (first !== undefined) setSelectedId(first.id);
+    }
+  }, [rows, selectedId]);
 
-  function addSection(template: SectionTemplate) {
-    if (!selected) return;
-    update.mutate(
-      { id: String(selected.id), sections: Number(selected.sections ?? 0) + 1 },
+  function handleBlocksChange(blocks: PageBlock[]) {
+    if (selectedId === null) return;
+    updatePage.mutate(
+      { id: selectedId, dto: { blocks } },
       {
-        onSuccess: () =>
-          toast.success(`"${template.name}" added to ${String(selected.title)}`),
+        onSuccess: () => toast.success("Sections saved"),
         onError: (err) =>
-          toast.error(getApiError(err, "Could not add").message),
+          toast.error(getApiError(err, "Could not save sections").message),
       },
+    );
+  }
+
+  function handleMetadataSave(dto: UpdatePageDto) {
+    if (selectedId === null) return;
+    updatePage.mutate(
+      { id: selectedId, dto },
+      {
+        onSuccess: () => toast.success("Metadata saved"),
+        onError: (err) =>
+          toast.error(getApiError(err, "Could not save metadata").message),
+      },
+    );
+  }
+
+  function handlePublish() {
+    if (selectedId === null) return;
+    publishPage.mutate(selectedId, {
+      onSuccess: () => toast.success("Page published"),
+      onError: (err) =>
+        toast.error(getApiError(err, "Could not publish").message),
+    });
+  }
+
+  function handleUnpublish() {
+    if (selectedId === null) return;
+    unpublishPage.mutate(selectedId, {
+      onSuccess: () => toast.success("Page unpublished"),
+      onError: (err) =>
+        toast.error(getApiError(err, "Could not unpublish").message),
+    });
+  }
+
+  function handleDelete() {
+    if (selectedId === null) return;
+    deletePage.mutate(selectedId, {
+      onSuccess: () => {
+        toast.success("Page deleted");
+        setSelectedId(null);
+      },
+      onError: (err) =>
+        toast.error(getApiError(err, "Could not delete").message),
+    });
+  }
+
+  function openLivePage() {
+    if (selectedRow === null) return;
+    window.open(
+      `${env.NEXT_PUBLIC_LEARNER_URL}/pages/public/${selectedRow.slug}`,
+      "_blank",
+      "noopener,noreferrer",
     );
   }
 
@@ -80,27 +132,29 @@ export default function PageBuilderPage() {
       toast.error("Give the page a title.");
       return;
     }
-    create.mutate(
+    createPage.mutate(
       {
         title: title.trim(),
-        slug: (slug.trim() || title.trim().toLowerCase().replace(/\s+/g, "-")),
-        status: "DRAFT",
-        sections: 0,
-        updatedAt: new Date().toISOString(),
+        slug: slug.trim() || undefined,
       },
       {
-        onSuccess: (row) => {
+        onSuccess: (page) => {
           toast.success("Page created");
           setCreating(false);
           setTitle("");
           setSlug("");
-          setSelectedId(String((row as ResourceRow).id));
+          setSelectedId(page.id);
         },
         onError: (err) =>
-          toast.error(getApiError(err, "Could not create").message),
+          toast.error(getApiError(err, "Could not create page").message),
       },
     );
   }
+
+  const isSaving =
+    updatePage.isPending ||
+    publishPage.isPending ||
+    unpublishPage.isPending;
 
   return (
     <PageLayout
@@ -115,7 +169,6 @@ export default function PageBuilderPage() {
       }
     >
       <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-[300px_1fr]">
-        {/* Pages */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Pages</CardTitle>
@@ -136,14 +189,14 @@ export default function PageBuilderPage() {
             ) : (
               <ul className="space-y-1" role="listbox" aria-label="Pages">
                 {rows.map((row) => {
-                  const active = String(row.id) === String(selected?.id);
+                  const active = row.id === selectedId;
                   return (
-                    <li key={String(row.id)}>
+                    <li key={row.id}>
                       <button
                         type="button"
                         role="option"
                         aria-selected={active}
-                        onClick={() => setSelectedId(String(row.id))}
+                        onClick={() => setSelectedId(row.id)}
                         className={cn(
                           "flex w-full items-start gap-2 rounded-md border px-2.5 py-2 text-left transition-colors",
                           active
@@ -154,20 +207,22 @@ export default function PageBuilderPage() {
                         <FileText
                           className={cn(
                             "mt-0.5 h-4 w-4 shrink-0",
-                            active ? "text-primary" : "text-muted-foreground/50",
+                            active
+                              ? "text-primary"
+                              : "text-muted-foreground/50",
                           )}
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">
-                            {String(row.title)}
+                            {row.title}
                           </span>
                           <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                            /{String(row.slug)}
+                            /{row.slug}
                           </span>
                           <span className="mt-1 flex items-center gap-2">
-                            <StatusPill value={String(row.status)} />
+                            <StatusPill value={row.status} />
                             <span className="text-[11px] text-muted-foreground">
-                              {String(row.sections ?? 0)} sections
+                              {row.sections} sections
                             </span>
                           </span>
                         </span>
@@ -180,91 +235,120 @@ export default function PageBuilderPage() {
           </CardContent>
         </Card>
 
-        {/* Section library */}
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle className="text-sm">
-                  Section library
-                  {selected && (
-                    <span className="ml-1.5 font-normal text-muted-foreground">
-                      → {String(selected.title)}
-                    </span>
+        {selectedId !== null && pageDetail !== null ? (
+          <Card>
+            <CardHeader className="pb-2">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <CardTitle className="text-sm">{pageDetail.title}</CardTitle>
+                  <p className="font-mono text-xs text-muted-foreground">
+                    /{pageDetail.slug}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPreviewOpen(true)}
+                  >
+                    <Eye className="mr-1.5 h-3.5 w-3.5" />
+                    Preview
+                  </Button>
+                  {pageDetail.status === "PUBLISHED" && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={openLivePage}
+                    >
+                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                      View live
+                    </Button>
                   )}
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  {selected
-                    ? `Last edited ${formatDate(String(selected.updatedAt ?? ""))} · ${String(selected.sections ?? 0)} sections in this page`
-                    : "Choose a page on the left, then add sections to it."}
-                </p>
+                  {pageDetail.status === "DRAFT" ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handlePublish}
+                      disabled={isSaving}
+                    >
+                      <Globe className="mr-1.5 h-3.5 w-3.5" />
+                      {publishPage.isPending ? "Publishing…" : "Publish"}
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleUnpublish}
+                      disabled={isSaving}
+                    >
+                      <EyeOff className="mr-1.5 h-3.5 w-3.5" />
+                      {unpublishPage.isPending ? "Unpublishing…" : "Unpublish"}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    onClick={() => setDeleteConfirm(true)}
+                    disabled={isSaving}
+                    aria-label="Delete page"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
-              <div className="relative w-full max-w-[220px]">
-                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={libraryFilter}
-                  onChange={(e) => setLibraryFilter(e.target.value)}
-                  placeholder="Filter sections…"
-                  className="h-9 pl-8 text-sm"
-                  aria-label="Filter sections"
-                />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {library.isLoading ? (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="h-20 w-full rounded-md" />
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="sections">
+                <TabsList className="mb-4">
+                  <TabsTrigger value="sections">Sections</TabsTrigger>
+                  <TabsTrigger value="metadata">Metadata &amp; SEO</TabsTrigger>
+                </TabsList>
+                <TabsContent value="sections">
+                  <BlocksEditor
+                    blocks={pageDetail.blocks}
+                    templates={palette.data ?? []}
+                    templatesLoading={palette.isLoading}
+                    saving={updatePage.isPending}
+                    onBlocksChange={handleBlocksChange}
+                  />
+                </TabsContent>
+                <TabsContent value="metadata">
+                  <MetadataForm
+                    key={pageDetail.id}
+                    page={pageDetail}
+                    saving={updatePage.isPending}
+                    onSave={handleMetadataSave}
+                  />
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        ) : selectedId !== null && detail.isLoading ? (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="space-y-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full rounded-md" />
                 ))}
               </div>
-            ) : templates.length === 0 ? (
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="flex h-60 items-center justify-center">
               <EmptyState
-                title="No sections match"
-                description="Try a different search term."
+                title="No page selected"
+                description="Choose a page from the list on the left."
                 className="py-8"
               />
-            ) : (
-              groups.map((group) => (
-                <div key={group}>
-                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    {group}
-                  </h3>
-                  <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                    {templates
-                      .filter((t) => t.group === group)
-                      .map((template) => (
-                        <div
-                          key={template.id}
-                          className="flex flex-col gap-2 rounded-md border border-border p-2.5"
-                        >
-                          <div className="flex items-start gap-2">
-                            <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium">{template.name}</p>
-                              <p className="text-[11px] leading-snug text-muted-foreground">
-                                {template.description}
-                              </p>
-                            </div>
-                          </div>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 w-full text-xs"
-                            disabled={!selected || update.isPending}
-                            onClick={() => addSection(template)}
-                          >
-                            <Plus className="mr-1 h-3 w-3" />
-                            Add to page
-                          </Button>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <FormSheet
@@ -274,7 +358,7 @@ export default function PageBuilderPage() {
         description="Create the page first, then stack sections onto it."
         onSubmit={submitCreate}
         submitLabel="Create page"
-        submitting={create.isPending}
+        submitting={createPage.isPending}
         size="sm"
       >
         <div className="space-y-4">
@@ -301,6 +385,25 @@ export default function PageBuilderPage() {
           </div>
         </div>
       </FormSheet>
+
+      <ConfirmDialog
+        open={deleteConfirm}
+        onOpenChange={setDeleteConfirm}
+        title="Delete page?"
+        description={`"${selectedRow?.title ?? ""}" will be permanently deleted and cannot be recovered.`}
+        onConfirm={handleDelete}
+        confirmText="Delete"
+        variant="destructive"
+      />
+
+      {pageDetail !== null && (
+        <PagePreviewDialog
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+          page={pageDetail}
+          templates={palette.data ?? []}
+        />
+      )}
     </PageLayout>
   );
 }

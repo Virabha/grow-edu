@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Post,
@@ -23,6 +24,8 @@ import {
   WithdrawSubmissionDto,
 } from "./course-review.dto";
 import { CourseReviewService } from "./course-review.service";
+import { CreateReviewCommentDto } from "./review-comment.dto";
+import { ReviewCommentService } from "./review-comment.service";
 
 interface AuthedUser {
   userId: string;
@@ -34,7 +37,69 @@ interface AuthedUser {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller()
 export class CourseReviewController {
-  constructor(private readonly review: CourseReviewService) {}
+  constructor(
+    private readonly review: CourseReviewService,
+    private readonly comments: ReviewCommentService,
+  ) {}
+
+  @ApiOperation({ summary: "Review notes left on a course, section by section" })
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @RequirePermissions("courses:read")
+  @Get("admin/courses/:batchId/comments")
+  listComments(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.comments.list(batchId, user);
+  }
+
+  @ApiOperation({ summary: "Leave a note on a course, a section or a lesson" })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions("courses:publish")
+  @Post("admin/courses/:batchId/comments")
+  addComment(
+    @Param("batchId") batchId: string,
+    @Body() dto: CreateReviewCommentDto,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.comments.add(batchId, dto, user);
+  }
+
+  @ApiOperation({ summary: "Mark a review note as dealt with" })
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @RequirePermissions("courses:write")
+  @Post("admin/courses/:batchId/comments/:commentId/resolve")
+  resolveComment(
+    @Param("batchId") batchId: string,
+    @Param("commentId") commentId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.comments.resolve(batchId, commentId, user);
+  }
+
+  @ApiOperation({ summary: "Reopen a review note" })
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @RequirePermissions("courses:write")
+  @Post("admin/courses/:batchId/comments/:commentId/reopen")
+  reopenComment(
+    @Param("batchId") batchId: string,
+    @Param("commentId") commentId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.comments.reopen(batchId, commentId, user);
+  }
+
+  @ApiOperation({ summary: "Delete a review note" })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions("courses:publish")
+  @Delete("admin/courses/:batchId/comments/:commentId")
+  removeComment(
+    @Param("batchId") batchId: string,
+    @Param("commentId") commentId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.comments.remove(batchId, commentId, user);
+  }
 
   @ApiOperation({ summary: "Courses waiting for a review decision" })
   @Roles(UserRole.PLATFORM_ADMIN)

@@ -12,16 +12,17 @@ export default function NewCoursePage() {
       subtitle="Courses"
       header="Create a course"
       description="Self-paced, recorded curriculum — no fixed schedule required."
+      className="py-4 sm:py-5"
       actions={
         <Button asChild variant="outline" size="sm">
-          <Link href="/admin/batches">
+          <Link href="/admin/courses">
             <ArrowLeft className="size-3.5 mr-1.5" />
-            All batches
+            All courses
           </Link>
         </Button>
       }
     >
-      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-border bg-card shadow-sm">
+      <div className="mx-auto w-full max-w-4xl overflow-hidden rounded-xl border border-border bg-card">
         <CourseWizard />
       </div>
     </PageLayout>

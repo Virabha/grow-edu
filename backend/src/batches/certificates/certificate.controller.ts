@@ -17,6 +17,7 @@ import { BatchAccess } from "../access/batch-access.decorator";
 import { Roles, UserRole } from "../../auth/decorators/roles.decorator";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../../auth/guards/roles.guard";
+import { CertificateIssuanceService } from "./certificate-issuance.service";
 import { CertificateService } from "./certificate.service";
 
 interface AuthedUser {
@@ -28,7 +29,22 @@ interface AuthedUser {
 @ApiBearerAuth()
 @Controller("batches")
 export class CertificateController {
-  constructor(private readonly certificates: CertificateService) {}
+  constructor(
+    private readonly certificates: CertificateService,
+    private readonly issuance: CertificateIssuanceService,
+  ) {}
+
+  @BatchAccess("READ")
+  @ApiOperation({
+    summary: "What I still have to do before this certificate is issued",
+  })
+  @Get(":batchId/my-certificate/eligibility")
+  myEligibility(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.issuance.evaluate(batchId, user.userId);
+  }
 
   @BatchAccess("READ")
   @ApiOperation({ summary: "Get my certificate metadata for a batch" })

@@ -42,6 +42,7 @@ import { ApprovalsService } from "./lifecycle/approvals.service";
 import { PublicationService } from "./lifecycle/publication.service";
 import { CourseReviewController } from "./lifecycle/course-review.controller";
 import { CourseReviewService } from "./lifecycle/course-review.service";
+import { ReviewCommentService } from "./lifecycle/review-comment.service";
 import { CloneBatchController } from "./lifecycle/clone-batch.controller";
 import { CloneBatchService } from "./lifecycle/clone-batch.service";
 import { BatchReportingController } from "./reporting/batch-reporting.controller";
@@ -99,6 +100,7 @@ import { TimetableService } from "./scheduling/timetable.service";
   ],
   providers: [
     CourseReviewService,
+    ReviewCommentService,
     BatchAccessService,
     BatchCapacityService,
     BatchMediaService,

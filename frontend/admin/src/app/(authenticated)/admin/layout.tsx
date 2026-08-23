@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Users,
   Building2,
+  ClipboardCheck,
   Code2,
   CreditCard,
   Shield,
@@ -16,6 +17,7 @@ import {
   User,
   Award,
   Banknote,
+  BarChart3,
   Blocks,
   Languages,
   Menu as MenuIcon,
@@ -36,6 +38,7 @@ interface NavItem {
   href: string;
   icon: React.ReactNode;
   roles?: Role[];
+  children?: NavItem[];
 }
 
 interface NavGroup {
@@ -54,6 +57,11 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
         href: "/admin/dashboard",
         icon: <LayoutDashboard className="h-4 w-4" />,
       },
+      {
+        label: "Reports",
+        href: "/admin/reports",
+        icon: <BarChart3 className="h-4 w-4" />,
+      },
     ],
   },
   {
@@ -62,13 +70,37 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       {
         label: "Courses",
-        href: "/admin/courses/new",
+        href: "/admin/courses",
         icon: <PlayCircle className="h-4 w-4" />,
+        children: [
+          {
+            label: "All courses",
+            href: "/admin/courses",
+            icon: <PlayCircle className="h-4 w-4" />,
+          },
+          {
+            label: "Approve courses",
+            href: "/admin/courses/review",
+            icon: <ClipboardCheck className="h-4 w-4" />,
+          },
+        ],
       },
       {
         label: "Batches",
         href: "/admin/batches",
         icon: <GraduationCap className="h-4 w-4" />,
+        children: [
+          {
+            label: "All batches",
+            href: "/admin/batches",
+            icon: <GraduationCap className="h-4 w-4" />,
+          },
+          {
+            label: "Approve batches",
+            href: "/admin/batches/review",
+            icon: <ClipboardCheck className="h-4 w-4" />,
+          },
+        ],
       },
       {
         label: "Categories",
@@ -81,8 +113,8 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
         icon: <Languages className="h-4 w-4" />,
       },
       {
-        label: "Certificate builder",
-        href: "/admin/certificate-builder",
+        label: "Certificate",
+        href: "/admin/certificates",
         icon: <ScrollText className="h-4 w-4" />,
       },
       {

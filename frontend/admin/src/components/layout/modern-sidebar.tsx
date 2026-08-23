@@ -27,6 +27,7 @@ interface SidebarItem {
   href: string;
   icon?: ReactNode;
   badge?: string | number;
+  children?: SidebarItem[];
 }
 
 interface NavGroup {
@@ -94,14 +95,14 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
 
   useEffect(() => {
     if (!groups) return;
+    const matches = (item: SidebarItem): boolean =>
+      pathname === item.href ||
+      (item.href !== "/" && pathname.startsWith(item.href + "/")) ||
+      (item.children ?? []).some(matches);
+
     const updates: Record<string, boolean> = {};
     for (const group of groups) {
-      const hasActive = group.items.some(
-        (item) =>
-          pathname === item.href ||
-          (item.href !== "/" && pathname.startsWith(item.href + "/")),
-      );
-      if (hasActive) {
+      if (group.items.some(matches)) {
         updates[group.label] = true;
       }
     }
@@ -120,8 +121,30 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
   const toggleTheme = () =>
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
 
-  const isActive = (href: string) =>
-    pathname === href || (pathname?.startsWith(href + "/") && href !== "/");
+  const collectHrefs = (navItems: SidebarItem[]): string[] =>
+    navItems.flatMap((item) => [
+      item.href,
+      ...(item.children ? collectHrefs(item.children) : []),
+    ]);
+
+  const allHrefs = [
+    ...collectHrefs(items),
+    ...(groups?.flatMap((group) => collectHrefs(group.items)) ?? []),
+  ];
+
+  // Exact match wins; prefix match only when no more-specific nav href matches
+  // (avoids "/admin/courses" lighting up on "/admin/courses/review").
+  const isActive = (href: string) => {
+    if (!pathname) return false;
+    if (pathname === href) return true;
+    if (href === "/" || !pathname.startsWith(`${href}/`)) return false;
+    return !allHrefs.some(
+      (other) =>
+        other !== href &&
+        other.length > href.length &&
+        (pathname === other || pathname.startsWith(`${other}/`)),
+    );
+  };
 
   const toggleGroup = (label: string) => {
     setOpenGroups((prev) => {
@@ -154,6 +177,9 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
   );
 
   const NavItem = ({ item }: { item: SidebarItem }) => {
+    if (item.children && item.children.length > 0 && !collapsed) {
+      return <NavItemWithChildren item={item} />;
+    }
     const active = isActive(item.href);
     return (
       <Link
@@ -194,12 +220,84 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
     );
   };
 
+  const NavItemWithChildren = ({ item }: { item: SidebarItem }) => {
+    const submenuId = `nav-sub-${item.label.replace(/[^a-z0-9]/gi, "-").toLowerCase()}`;
+    const children = item.children ?? [];
+    const hasActiveChild = children.some((child) => isActive(child.href));
+    const isOpen = openGroups[submenuId] ?? hasActiveChild;
+
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={() => toggleGroup(submenuId)}
+          aria-expanded={isOpen}
+          aria-controls={submenuId}
+          className={cn(
+            "group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            hasActiveChild
+              ? "text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          {item.icon && (
+            <span className="flex size-4 shrink-0 items-center justify-center">
+              {item.icon}
+            </span>
+          )}
+          <span className="flex-1 truncate text-left">{item.label}</span>
+          <ChevronDown
+            className={cn(
+              "size-3.5 shrink-0 transition-transform duration-200",
+              isOpen && "rotate-180",
+            )}
+          />
+        </button>
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              id={submenuId}
+              role="group"
+              aria-label={item.label}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.18, ease: "easeInOut" }}
+              className="overflow-hidden"
+            >
+              <div className="ml-3 mt-0.5 space-y-0.5 border-l border-border pl-2 pb-1">
+                {children.map((child) => (
+                  <NavItem key={child.href} item={child} />
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  };
+
   const NavGroupSection = ({ group }: { group: NavGroup }) => {
     const groupId = `nav-group-${group.label.replace(/[^a-z0-9]/gi, "-").toLowerCase()}`;
     const isOpen = openGroups[group.label] ?? false;
-    const hasActive = group.items.some((item) => isActive(item.href));
+    const anyActive = (item: SidebarItem): boolean =>
+      isActive(item.href) || (item.children ?? []).some(anyActive);
+    const hasActive = group.items.some(anyActive);
 
-    if (collapsed || group.items.length <= 1) {
+    if (collapsed) {
+      const flat = group.items.flatMap((item) =>
+        item.children && item.children.length > 0 ? item.children : [item],
+      );
+      return (
+        <>
+          {flat.map((item) => (
+            <NavItem key={item.href} item={item} />
+          ))}
+        </>
+      );
+    }
+
+    if (group.items.length <= 1) {
       return (
         <>
           {group.items.map((item) => (

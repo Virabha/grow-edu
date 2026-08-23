@@ -23,6 +23,8 @@ import {
   useBatchDoubt,
   useReplyToDoubt,
 } from "@/lib/hooks/use-batches";
+import { useEscalateDoubt } from "@/lib/hooks/use-doubts";
+import { AiAnswerPanel } from "@/components/doubts/ai-answer-panel";
 
 interface AuthorLike {
   firstName: string | null;
@@ -98,9 +100,19 @@ export default function LearnerDoubtPage(props: {
     doubtId,
   );
   const reply = useReplyToDoubt(batch?.batchId ?? "", doubtId);
+  const escalate = useEscalateDoubt(batch?.batchId ?? "", doubtId);
   const [body, setBody] = useState("");
   const [bodyTouched, setBodyTouched] = useState(false);
   const bodyError = bodyTouched && !body.trim() ? "Reply cannot be empty" : undefined;
+
+  async function handleEscalate() {
+    try {
+      await escalate.mutateAsync();
+      toast.success("Sent to an instructor — they will reply soon.");
+    } catch (err) {
+      toast.error(getApiError(err, "Could not escalate your doubt").message);
+    }
+  }
 
   async function postReply() {
     setBodyTouched(true);
@@ -195,6 +207,15 @@ export default function LearnerDoubtPage(props: {
           {doubt.body}
         </p>
       </article>
+
+      {doubt.aiAnswer !== null && (
+        <AiAnswerPanel
+          aiAnswer={doubt.aiAnswer}
+          batchSlug={slug}
+          onEscalate={handleEscalate}
+          isEscalating={escalate.isPending}
+        />
+      )}
 
       {/* Replies */}
       <div className="mt-4 flex items-center gap-2">

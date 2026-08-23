@@ -7,6 +7,7 @@ import { getApiError } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { courseReviewApi } from "../api/course-review.api";
 import type {
+  CreateCommentPayload,
   ReviewDecisionPayload,
   SubmitForReviewPayload,
 } from "../types";
@@ -16,6 +17,8 @@ const reviewKeys = {
   reviewers: (batchId: string) =>
     ["course-review", "reviewers", batchId] as const,
   history: (batchId: string) => ["course-review", "history", batchId] as const,
+  comments: (batchId: string) =>
+    ["course-review", "comments", batchId] as const,
 };
 
 function useRefresh() {
@@ -49,6 +52,73 @@ export function useReviewHistory(batchId: string | null) {
     queryKey: reviewKeys.history(batchId ?? ""),
     queryFn: () => courseReviewApi.history(batchId!),
     enabled: !!batchId,
+  });
+}
+
+export function useReviewComments(batchId: string | null) {
+  return useQuery({
+    queryKey: reviewKeys.comments(batchId ?? ""),
+    queryFn: () => courseReviewApi.comments(batchId!),
+    enabled: !!batchId,
+  });
+}
+
+export function useAddReviewComment() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({
+      batchId,
+      payload,
+    }: {
+      batchId: string;
+      payload: CreateCommentPayload;
+    }) => courseReviewApi.addComment(batchId, payload),
+    onSuccess: (_data, { batchId }) => {
+      refresh(batchId);
+      toast.success("Note added");
+    },
+    onError: (err) =>
+      toast.error(getApiError(err, "Could not add the note").message),
+  });
+}
+
+export function useResolveReviewComment() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({
+      batchId,
+      commentId,
+      reopen,
+    }: {
+      batchId: string;
+      commentId: string;
+      reopen?: boolean;
+    }) =>
+      reopen
+        ? courseReviewApi.reopenComment(batchId, commentId)
+        : courseReviewApi.resolveComment(batchId, commentId),
+    onSuccess: (_data, { batchId }) => refresh(batchId),
+    onError: (err) =>
+      toast.error(getApiError(err, "Could not update the note").message),
+  });
+}
+
+export function useDeleteReviewComment() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({
+      batchId,
+      commentId,
+    }: {
+      batchId: string;
+      commentId: string;
+    }) => courseReviewApi.removeComment(batchId, commentId),
+    onSuccess: (_data, { batchId }) => {
+      refresh(batchId);
+      toast.success("Note deleted");
+    },
+    onError: (err) =>
+      toast.error(getApiError(err, "Could not delete the note").message),
   });
 }
 

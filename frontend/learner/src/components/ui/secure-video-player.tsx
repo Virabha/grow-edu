@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { Hourglass, Loader2, Lock, RefreshCw } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
+import { playerApi, type PositionUpdate } from "@/lib/api/services/player";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -31,6 +32,50 @@ const WATERMARK_POSITIONS = [
   { top: "75%", left: "60%" },
 ];
 
+const FLUSH_INTERVAL_MS = 15_000;
+const MIN_RESUME_SECONDS = 5;
+const BUNNY_ORIGINS = ["mediadelivery.net", "bunnycdn.com"];
+
+interface BunnyEventData {
+  context: string;
+  event?: string;
+  currentTime?: number;
+}
+
+function postToPlayer(iframe: HTMLIFrameElement, method: string, value?: unknown): void {
+  const msg: Record<string, unknown> = {
+    context: "player.js",
+    version: "0.0.4",
+    method,
+  };
+  if (value !== undefined) msg.value = value;
+  iframe.contentWindow?.postMessage(JSON.stringify(msg), "*");
+}
+
+function parseBunnyEvent(
+  event: MessageEvent,
+  targetWindow: Window | null,
+): BunnyEventData | null {
+  if (!targetWindow || event.source !== targetWindow) return null;
+  const originOk = BUNNY_ORIGINS.some((o) => event.origin.includes(o));
+  if (!originOk) return null;
+  try {
+    const raw: unknown =
+      typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+    if (typeof raw !== "object" || raw === null) return null;
+    const data = raw as Record<string, unknown>;
+    if (data.context !== "player.js") return null;
+    return {
+      context: "player.js",
+      event: typeof data.event === "string" ? data.event : undefined,
+      currentTime:
+        typeof data.currentTime === "number" ? data.currentTime : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function SecureVideoPlayer({
   lessonId,
   batchId,
@@ -43,9 +88,12 @@ export function SecureVideoPlayer({
   const [isLoading, setIsLoading] = useState(true);
   const [posIdx, setPosIdx] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const currentTimeRef = useRef<number>(0);
+  const readyRef = useRef<boolean>(false);
+  const resumePositionRef = useRef<number | null>(null);
   const user = useAuthStore((s) => s.user);
 
-  // Disable right-click on the player container
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -111,6 +159,76 @@ export function SecureVideoPlayer({
     };
   }, [lessonId, batchId, playbackUrl]);
 
+  useEffect(() => {
+    if (!batchId || !lessonId || !signedUrl) return;
+
+    const currentBatchId = batchId;
+    const currentLessonId = lessonId;
+
+    readyRef.current = false;
+    currentTimeRef.current = 0;
+    resumePositionRef.current = null;
+
+    playerApi
+      .getPosition(currentBatchId, currentLessonId)
+      .then((pos) => {
+        if (pos !== null && pos.positionSeconds > MIN_RESUME_SECONDS) {
+          resumePositionRef.current = pos.positionSeconds;
+          if (readyRef.current && iframeRef.current) {
+            postToPlayer(iframeRef.current, "setCurrentTime", pos.positionSeconds);
+          }
+        }
+      })
+      .catch(() => undefined);
+
+    function flushPosition() {
+      const pos = currentTimeRef.current;
+      if (pos < MIN_RESUME_SECONDS) return;
+      const update: PositionUpdate = {
+        lessonId: currentLessonId,
+        positionSeconds: Math.floor(pos),
+        recordedAt: new Date().toISOString(),
+      };
+      playerApi.recordPositions(currentBatchId, [update]).catch(() => undefined);
+    }
+
+    const onMessage = (event: MessageEvent) => {
+      const parsed = parseBunnyEvent(event, iframeRef.current?.contentWindow ?? null);
+      if (!parsed) return;
+
+      if (parsed.event === "ready" && !readyRef.current) {
+        readyRef.current = true;
+        if (iframeRef.current) {
+          postToPlayer(iframeRef.current, "addEventListener", "timeupdate");
+          const resumeAt = resumePositionRef.current;
+          if (resumeAt !== null && resumeAt > MIN_RESUME_SECONDS) {
+            postToPlayer(iframeRef.current, "setCurrentTime", resumeAt);
+          }
+        }
+      }
+
+      if (parsed.event === "timeupdate" && parsed.currentTime !== undefined) {
+        currentTimeRef.current = parsed.currentTime;
+      }
+    };
+
+    window.addEventListener("message", onMessage);
+    const flushInterval = setInterval(flushPosition, FLUSH_INTERVAL_MS);
+
+    return () => {
+      readyRef.current = false;
+      window.removeEventListener("message", onMessage);
+      clearInterval(flushInterval);
+      flushPosition();
+    };
+  }, [signedUrl, batchId, lessonId]);
+
+  const handleIframeLoad = () => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    postToPlayer(iframe, "addEventListener", "ready");
+  };
+
   if (isLoading) {
     return (
       <div
@@ -169,22 +287,22 @@ export function SecureVideoPlayer({
       style={{ userSelect: "none", WebkitUserSelect: "none" }}
     >
       <iframe
+        ref={iframeRef}
         src={embedUrl}
         loading="lazy"
+        onLoad={handleIframeLoad}
         className="absolute inset-0 h-full w-full border-0"
         allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
         allowFullScreen
         referrerPolicy="origin"
       />
 
-      {/* Transparent interaction-blocker — prevents iframe focus stealing */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{ zIndex: 1 }}
         aria-hidden
       />
 
-      {/* Rotating user-identity watermark — anti-piracy */}
       {watermarkLabel && (
         <div
           aria-hidden

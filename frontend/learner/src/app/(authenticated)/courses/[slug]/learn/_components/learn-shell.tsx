@@ -11,6 +11,7 @@ import {
   PenLine,
   PanelLeftClose,
   PanelLeftOpen,
+  Sparkles,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import type { ContentSubject, LessonDetail, LessonProgressRow } from "@/lib/api/services/course-player";
 import { CourseSidebar } from "./sidebar";
 import { LessonViewer } from "./lesson-viewer";
-import { NotesPanel, QAPanel, ResourcesPanel } from "./side-panels";
+import { NotesPanel, QAPanel, ResourcesPanel, SummaryPanel } from "./side-panels";
 import type { FlatLesson } from "./learn-helpers";
 import {
   playerEyebrowClass,
@@ -29,12 +30,13 @@ import {
   playerToolbarClass,
 } from "./player-ui";
 
-type PanelId = "notes" | "qa" | "resources";
+type PanelId = "notes" | "qa" | "resources" | "summary";
 
 const PANEL_LABELS: Record<PanelId, { label: string; icon: ElementType }> = {
   notes: { label: "Notes", icon: PenLine },
   qa: { label: "Q&A", icon: MessageCircle },
   resources: { label: "Resources", icon: Download },
+  summary: { label: "Summary", icon: Sparkles },
 };
 
 const SIDEBAR_WIDTH = "w-[min(18.5rem,88vw)]";
@@ -295,6 +297,9 @@ export function LearnShell({
                     />
                   )}
                   {activePanel === "resources" && <ResourcesPanel batchId={batchId} />}
+                  {activePanel === "summary" && selectedLessonId && (
+                    <SummaryPanel lessonId={selectedLessonId} />
+                  )}
                 </div>
               </aside>
             </>

@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -9,6 +10,7 @@ import {
   Loader2,
   ChevronDown,
   BookOpen,
+  Send,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -16,15 +18,25 @@ import { getApiError } from "@/lib/api/errors";
 import {
   useProblem,
   useAssertions,
-  useDraft,
+  useDrafts,
   usePastResults,
   useEditorial,
   useSaveDraft,
   useSubmitResult,
   useGiveUp,
 } from "@/lib/hooks/use-coding";
-import type { LanguageEntry, VisibleAssertion } from "@/lib/api/services/coding";
+import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
+import { AssertionRunner } from "@/components/sandbox/assertion-runner";
 import { ContentBlockList } from "./_components/content-block";
+import { AlgorithmicWorkspace } from "./_components/algorithmic-workspace";
+
+const LazyCodeEditor = dynamic(
+  () => import("@/components/editor/code-editor").then((m) => m.CodeEditor),
+  {
+    ssr: false,
+    loading: () => <div className="min-h-0 flex-1 bg-[#1e1e1e]" />,
+  },
+);
 
 function difficultyLabel(d: number): string {
   if (d <= 3) return `Easy · ${d}`;
@@ -44,99 +56,6 @@ interface CheckResult {
   passed: boolean;
 }
 
-function safeJsonForScript(value: unknown): string {
-  return JSON.stringify(value)
-    .replace(/</g, "\\u003c")
-    .replace(/>/g, "\\u003e")
-    .replace(/&/g, "\\u0026");
-}
-
-function buildPreviewSrcdoc(
-  codes: Record<string, string>,
-  languages: LanguageEntry[],
-): string {
-  if (languages.length === 0) return "";
-
-  if (languages.length === 1) {
-    const lang = languages[0];
-    if (lang === undefined) return "";
-    return codes[lang.language] ?? lang.starterCode;
-  }
-
-  const htmlEntry = languages.find(
-    (l) => l.language.toLowerCase() === "html",
-  );
-  const cssEntry = languages.find(
-    (l) => l.language.toLowerCase() === "css",
-  );
-  const jsEntry = languages.find((l) =>
-    ["js", "javascript"].includes(l.language.toLowerCase()),
-  );
-
-  const html = htmlEntry
-    ? (codes[htmlEntry.language] ?? htmlEntry.starterCode)
-    : "";
-  const css = cssEntry
-    ? (codes[cssEntry.language] ?? cssEntry.starterCode)
-    : "";
-  const js = jsEntry
-    ? (codes[jsEntry.language] ?? jsEntry.starterCode)
-    : "";
-
-  return [
-    "<!DOCTYPE html>",
-    "<html>",
-    "<head>",
-    '<meta charset="utf-8">',
-    `<style>${css}</style>`,
-    "</head>",
-    "<body>",
-    html,
-    `<script>${js}</script>`,
-    "</body>",
-    "</html>",
-  ].join("\n");
-}
-
-function buildAssertionSrcdoc(
-  codes: Record<string, string>,
-  languages: LanguageEntry[],
-  assertions: VisibleAssertion[],
-): string {
-  const base = buildPreviewSrcdoc(codes, languages);
-  const payload = assertions.map((a) => ({
-    ordinal: a.ordinal,
-    script: a.script,
-  }));
-  const json = safeJsonForScript(payload);
-  const injected =
-    `<script>` +
-    `(function(){` +
-    `var _a=${json};` +
-    `var _p=[];` +
-    `function _run(){` +
-    `_a.forEach(function(a){` +
-    `var ok=false;` +
-    `try{ok=!!(new Function(a.script)());}catch(_e){}` +
-    `if(ok)_p.push(a.ordinal);` +
-    `});` +
-    `window.parent.postMessage({type:"GROTUTOR_ASSERTION_RESULTS",passedOrdinals:_p},"*");` +
-    `}` +
-    `if(document.readyState==="loading"){` +
-    `document.addEventListener("DOMContentLoaded",function(){setTimeout(_run,200);});` +
-    `}else{` +
-    `setTimeout(_run,200);` +
-    `}` +
-    `})();` +
-    `</script>`;
-
-  const closeBody = base.lastIndexOf("</body>");
-  if (closeBody !== -1) {
-    return base.slice(0, closeBody) + injected + base.slice(closeBody);
-  }
-  return base + injected;
-}
-
 export default function CodingProblemPage(props: {
   params: Promise<{ problemId: string }>;
 }) {
@@ -150,82 +69,47 @@ export default function CodingProblemPage(props: {
   const { data: assertionsData } = useAssertions(problemId);
   const { data: pastResults = [] } = usePastResults(problemId);
 
-  const [activeLanguage, setActiveLanguage] = useState<string | null>(null);
-  const [codes, setCodes] = useState<Record<string, string>>({});
-  const [previewSrcdoc, setPreviewSrcdoc] = useState<string>("");
+  const problemLanguages = problem?.languages ?? [];
+  const draftQueries = useDrafts(
+    problemId,
+    problemLanguages.map((l) => l.language),
+  );
+
+  const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
+  const [userEdits, setUserEdits] = useState<Record<string, string>>({});
   const [runKey, setRunKey] = useState(0);
-  const [assertionSrcdoc, setAssertionSrcdoc] = useState<string>("");
   const [isRunning, setIsRunning] = useState(false);
   const [checkResults, setCheckResults] = useState<CheckResult[] | null>(null);
+  const [lastPassedOrdinals, setLastPassedOrdinals] = useState<number[] | null>(null);
   const [rightTab, setRightTab] = useState<"preview" | "results">("preview");
   const [editorialOpen, setEditorialOpen] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
 
-  const assertionIframeRef = useRef<HTMLIFrameElement>(null);
   const saveDraftTimerRef = useRef<number>(0);
-  const previewTimerRef = useRef<number>(0);
-  const runTimerRef = useRef<number>(0);
-  const initializedLangsRef = useRef<Set<string>>(new Set());
 
-  const { data: draft } = useDraft(problemId, activeLanguage);
-  const { data: editorial } = useEditorial(
-    problemId,
-    editorialOpen || gaveUp,
-  );
+  const activeLanguage = selectedLanguage ?? (problemLanguages[0]?.language ?? null);
+
+  const draftMap: Record<string, string> = {};
+  problemLanguages.forEach((l, i) => {
+    const result = draftQueries[i];
+    if (result !== undefined && result.data !== undefined) {
+      draftMap[l.language] = result.data.sourceCode;
+    }
+  });
+
+  const codes: Record<string, string> = {};
+  if (problem) {
+    for (const entry of problem.languages) {
+      codes[entry.language] =
+        userEdits[entry.language] ?? draftMap[entry.language] ?? entry.starterCode;
+    }
+  }
+
+  const { data: editorial } = useEditorial(problemId, editorialOpen || gaveUp);
 
   const saveDraftMutation = useSaveDraft(problemId);
   const submitMutation = useSubmitResult(problemId);
   const giveUpMutation = useGiveUp(problemId);
-
-  useEffect(() => {
-    if (!problem) return;
-    setActiveLanguage((prev) => {
-      if (prev !== null) return prev;
-      const first = problem.languages[0];
-      return first !== undefined ? first.language : null;
-    });
-    setCodes((prev) => {
-      const next = { ...prev };
-      for (const entry of problem.languages) {
-        if (next[entry.language] === undefined) {
-          next[entry.language] = entry.starterCode;
-        }
-      }
-      return next;
-    });
-  }, [problem]);
-
-  useEffect(() => {
-    if (
-      draft !== undefined &&
-      activeLanguage !== null &&
-      !initializedLangsRef.current.has(activeLanguage)
-    ) {
-      initializedLangsRef.current.add(activeLanguage);
-      setCodes((prev) => ({ ...prev, [activeLanguage]: draft.sourceCode }));
-    }
-  }, [draft, activeLanguage]);
-
-  useEffect(() => {
-    if (!problem) return;
-    if (previewTimerRef.current) {
-      clearTimeout(previewTimerRef.current);
-    }
-    previewTimerRef.current = window.setTimeout(() => {
-      setPreviewSrcdoc(buildPreviewSrcdoc(codes, problem.languages));
-    }, 500);
-    return () => {
-      if (previewTimerRef.current) {
-        clearTimeout(previewTimerRef.current);
-      }
-    };
-  }, [codes, problem]);
-
-  useEffect(() => {
-    if (checkResults !== null) {
-      setRightTab("results");
-    }
-  }, [checkResults]);
 
   useEffect(() => {
     if (problemError) {
@@ -233,50 +117,29 @@ export default function CodingProblemPage(props: {
     }
   }, [problemError]);
 
-  const handleMessage = useCallback(
-    (event: MessageEvent) => {
-      if (event.source !== assertionIframeRef.current?.contentWindow) return;
+  function handleAssertionResult(passedOrdinals: number[]) {
+    setIsRunning(false);
+    setLastPassedOrdinals(passedOrdinals);
+    setRightTab("results");
+    const visibleAssertions = assertionsData?.assertions;
+    if (visibleAssertions !== undefined) {
+      setCheckResults(
+        visibleAssertions.map((a) => ({
+          ordinal: a.ordinal,
+          description: a.description,
+          passed: passedOrdinals.includes(a.ordinal),
+        })),
+      );
+    }
+  }
 
-      const data: unknown = event.data;
-      if (typeof data !== "object" || data === null) return;
-
-      const obj = data as Record<string, unknown>;
-      if (obj["type"] !== "GROTUTOR_ASSERTION_RESULTS") return;
-
-      const raw = obj["passedOrdinals"];
-      const passedOrdinals = Array.isArray(raw)
-        ? raw.filter((v): v is number => typeof v === "number")
-        : [];
-
-      if (runTimerRef.current) {
-        clearTimeout(runTimerRef.current);
-        runTimerRef.current = 0;
-      }
-      setIsRunning(false);
-
-      const visibleAssertions = assertionsData?.assertions;
-      if (visibleAssertions !== undefined) {
-        setCheckResults(
-          visibleAssertions.map((a) => ({
-            ordinal: a.ordinal,
-            description: a.description,
-            passed: passedOrdinals.includes(a.ordinal),
-          })),
-        );
-      }
-
-      submitMutation.mutate(passedOrdinals);
-    },
-    [assertionsData, submitMutation],
-  );
-
-  useEffect(() => {
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
-  }, [handleMessage]);
+  function handleAssertionTimeout() {
+    setIsRunning(false);
+    toast.error("Checks timed out. Your code may contain an infinite loop.");
+  }
 
   function handleCodeChange(lang: string, code: string) {
-    setCodes((prev) => ({ ...prev, [lang]: code }));
+    setUserEdits((prev) => ({ ...prev, [lang]: code }));
     if (saveDraftTimerRef.current) {
       clearTimeout(saveDraftTimerRef.current);
     }
@@ -286,29 +149,19 @@ export default function CodingProblemPage(props: {
   }
 
   function handleRunChecks() {
-    if (
-      problem === undefined ||
-      assertionsData === undefined ||
-      isRunning
-    )
-      return;
-    const srcdoc = buildAssertionSrcdoc(
-      codes,
-      problem.languages,
-      assertionsData.assertions,
-    );
-    setAssertionSrcdoc(srcdoc);
+    if (problem === undefined || assertionsData === undefined || isRunning) return;
     setRunKey((k) => k + 1);
     setIsRunning(true);
     setCheckResults(null);
+    setLastPassedOrdinals(null);
+  }
 
-    if (runTimerRef.current) {
-      clearTimeout(runTimerRef.current);
-    }
-    runTimerRef.current = window.setTimeout(() => {
-      setIsRunning(false);
-      toast.error("Checks timed out. Your code may contain an infinite loop.");
-    }, 5000);
+  function handleSubmit() {
+    if (lastPassedOrdinals === null) return;
+    submitMutation.mutate(lastPassedOrdinals, {
+      onSuccess: () => toast.success("Solution submitted!"),
+      onError: (err) => toast.error(getApiError(err).message),
+    });
   }
 
   async function handleGiveUp() {
@@ -343,30 +196,15 @@ export default function CodingProblemPage(props: {
     );
   }
 
-  if (problem.kind !== "FRONTEND") {
-    return (
-      <div className="flex h-[calc(100dvh-3.5rem)] flex-col items-center justify-center gap-4 bg-background lg:h-[calc(100dvh-4rem)]">
-        <p className="font-semibold text-foreground">
-          This problem type is not yet available.
-        </p>
-        <p className="max-w-sm text-center text-sm text-muted-foreground">
-          Only frontend problems can be run in the browser right now.
-          Algorithmic problems are coming soon.
-        </p>
-        <Link
-          href="/coding"
-          className="mt-1 text-sm font-medium text-primary hover:underline"
-        >
-          Back to problems
-        </Link>
-      </div>
-    );
+  if (problem.kind === "ALGORITHMIC") {
+    return <AlgorithmicWorkspace problem={problem} problemId={problemId} />;
   }
 
   const isSolved = pastResults.some((r) => r.passed);
   const canGiveUp = !isSolved && !gaveUp;
   const assertionCount = assertionsData?.assertions.length ?? 0;
   const passedCount = checkResults?.filter((r) => r.passed).length ?? 0;
+  const canSubmit = lastPassedOrdinals !== null && !submitMutation.isPending;
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-background lg:h-[calc(100dvh-4rem)]">
@@ -398,19 +236,34 @@ export default function CodingProblemPage(props: {
             </span>
           )}
         </div>
-        <button
-          type="button"
-          onClick={handleRunChecks}
-          disabled={isRunning || assertionsData === undefined}
-          className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isRunning ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <CheckCircle2 className="size-3.5" />
-          )}
-          {isRunning ? "Running…" : "Run checks"}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRunChecks}
+            disabled={isRunning || assertionsData === undefined}
+            className="flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isRunning ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <CheckCircle2 className="size-3.5" />
+            )}
+            {isRunning ? "Running…" : "Run checks"}
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!canSubmit}
+            className="flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {submitMutation.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Send className="size-3.5" />
+            )}
+            {submitMutation.isPending ? "Submitting…" : "Submit"}
+          </button>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -520,7 +373,7 @@ export default function CodingProblemPage(props: {
                   <button
                     key={lang.language}
                     type="button"
-                    onClick={() => setActiveLanguage(lang.language)}
+                    onClick={() => setSelectedLanguage(lang.language)}
                     className={cn(
                       "rounded px-3 py-1 text-xs font-medium transition-colors",
                       activeLanguage === lang.language
@@ -533,28 +386,16 @@ export default function CodingProblemPage(props: {
                 ))}
               </div>
             )}
-            <textarea
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              className="min-h-0 flex-1 resize-none bg-[#1e1e1e] px-4 py-3 font-mono text-xs leading-relaxed text-[#d4d4d4] outline-none placeholder:text-[#555]"
-              value={
-                activeLanguage !== null
-                  ? (codes[activeLanguage] ?? "")
-                  : ""
-              }
-              onChange={(e) => {
-                if (activeLanguage !== null) {
-                  handleCodeChange(activeLanguage, e.target.value);
-                }
-              }}
-              placeholder="Write your code here…"
-              aria-label={
-                activeLanguage !== null
-                  ? `${activeLanguage} editor`
-                  : "Code editor"
-              }
-            />
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <LazyCodeEditor
+                language={activeLanguage ?? ""}
+                value={activeLanguage !== null ? (codes[activeLanguage] ?? "") : ""}
+                onChange={(val) => {
+                  if (activeLanguage !== null) handleCodeChange(activeLanguage, val);
+                }}
+                className="h-full"
+              />
+            </div>
           </div>
 
           <div
@@ -601,10 +442,10 @@ export default function CodingProblemPage(props: {
             </div>
 
             {rightTab === "preview" ? (
-              <iframe
+              <SandboxFrame
+                codes={codes}
+                languages={problem.languages}
                 title="Code preview"
-                sandbox="allow-scripts"
-                srcDoc={previewSrcdoc}
                 className="min-h-0 flex-1 w-full border-0 bg-white"
               />
             ) : (
@@ -655,20 +496,16 @@ export default function CodingProblemPage(props: {
         </div>
       </div>
 
-      <iframe
-        key={runKey}
-        ref={assertionIframeRef}
-        title="Assertion runner"
-        aria-hidden="true"
-        sandbox="allow-scripts"
-        srcDoc={assertionSrcdoc}
-        style={{
-          display: "none",
-          width: 0,
-          height: 0,
-          position: "absolute",
-        }}
-      />
+      {assertionsData !== undefined && (
+        <AssertionRunner
+          codes={codes}
+          languages={problem.languages}
+          assertions={assertionsData.assertions}
+          runKey={runKey}
+          onResult={handleAssertionResult}
+          onTimeout={handleAssertionTimeout}
+        />
+      )}
     </div>
   );
 }

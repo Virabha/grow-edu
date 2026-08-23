@@ -5,6 +5,7 @@ import Script from "next/script";
 import "../../globals.css";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { ServiceWorkerRegister } from "@/components/providers/service-worker-register";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -218,6 +219,7 @@ export default async function RootLayout({
         <QueryProvider>
           {children}
           <Toaster position="top-center" richColors closeButton />
+          <ServiceWorkerRegister />
         </QueryProvider>
         {gtmId && (
           <Script

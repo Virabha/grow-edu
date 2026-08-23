@@ -153,6 +153,26 @@ export interface BatchResource {
 
 export type BatchDoubtStatus = "OPEN" | "ANSWERED" | "CLOSED";
 
+export type AiDoubtAnswerStatus =
+  | "PENDING"
+  | "ANSWERED"
+  | "ESCALATED"
+  | "FAILED"
+  | "REJECTED";
+
+export interface DoubtCitation {
+  lessonId: string;
+  title: string;
+}
+
+export interface AiDoubtAnswer {
+  status: AiDoubtAnswerStatus;
+  source: "AI";
+  answerText: string | null;
+  citations: DoubtCitation[];
+  markedUnhelpfulAt: string | null;
+}
+
 export interface BatchDoubt {
   doubtId: string;
   batchId: string;
@@ -190,6 +210,7 @@ export interface BatchDoubtReply {
 
 export interface BatchDoubtDetail extends BatchDoubt {
   replies: BatchDoubtReply[];
+  aiAnswer: AiDoubtAnswer | null;
 }
 
 export interface ListBatchDoubtsParams {
@@ -363,6 +384,10 @@ export const batchesApi = {
   replyToDoubt: (batchId: string, doubtId: string, body: string) =>
     apiClient
       .post<BatchDoubtReply>(`/batches/${batchId}/doubts/${doubtId}/replies`, { body })
+      .then((r) => r.data),
+  escalateDoubt: (batchId: string, doubtId: string) =>
+    apiClient
+      .post<{ escalated: boolean }>(`/batches/${batchId}/doubts/${doubtId}/escalate`)
       .then((r) => r.data),
   listQuizzes: (batchId: string) =>
     apiClient.get<BatchQuiz[]>(`/batches/${batchId}/quizzes`).then((r) => r.data),

@@ -18,8 +18,18 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  LiveStateBadge,
+  ReviewStateBadge,
+} from "@/features/course-review/components/review-state-badge";
+import { SubmitForReviewDialog } from "@/features/course-review/components/submit-for-review-dialog";
+import {
+  usePublishCourse,
+  useSetCourseActive,
+} from "@/features/course-review/hooks/use-course-review";
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -33,10 +43,15 @@ import {
 import {
   BookOpen,
   GraduationCap,
+  Eye,
   MoreHorizontal,
   Pencil,
   Plus,
+  Power,
+  PowerOff,
+  Send,
   Trash2,
+  Upload,
   ExternalLink,
 } from "lucide-react";
 import {
@@ -79,6 +94,9 @@ export default function AdminBatchesPage() {
     limit: 50,
   });
   const removeBatch = useDeleteBatch();
+  const publish = usePublishCourse();
+  const setActive = useSetCourseActive();
+  const [submitting, setSubmitting] = useState<Batch | null>(null);
 
   const items = data?.data ?? [];
 
@@ -220,9 +238,18 @@ export default function AdminBatchesPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge className={STATUS_TONE[b.status]}>
-                        {b.status}
-                      </Badge>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge className={STATUS_TONE[b.status]}>
+                          {b.status}
+                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <ReviewStateBadge state={b.reviewState} />
+                          <LiveStateBadge
+                            publishedAt={b.publishedAt}
+                            isActive={b.isActive}
+                          />
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -253,6 +280,53 @@ export default function AdminBatchesPage() {
                               Edit
                             </DropdownMenuItem>
                           ) : null}
+                          <DropdownMenuSeparator />
+                          {b.reviewState === "PENDING_REVIEW" ? (
+                            <DropdownMenuItem asChild>
+                              <Link href={`/admin/courses/review/${b.batchId}`}>
+                                <Eye className="h-4 w-4 mr-2" />
+                                Open review
+                              </Link>
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem onClick={() => setSubmitting(b)}>
+                              <Send className="h-4 w-4 mr-2" />
+                              Send for approval
+                            </DropdownMenuItem>
+                          )}
+                          {isAdmin && !b.publishedAt && (
+                            <DropdownMenuItem
+                              disabled={b.reviewState !== "APPROVED"}
+                              onClick={() => publish.mutate(b.batchId)}
+                            >
+                              <Upload className="h-4 w-4 mr-2" />
+                              {b.reviewState === "APPROVED"
+                                ? "Publish"
+                                : "Publish (needs approval)"}
+                            </DropdownMenuItem>
+                          )}
+                          {isAdmin && b.publishedAt && (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setActive.mutate({
+                                  batchId: b.batchId,
+                                  isActive: !b.isActive,
+                                })
+                              }
+                            >
+                              {b.isActive ? (
+                                <>
+                                  <PowerOff className="h-4 w-4 mr-2" />
+                                  Make inactive
+                                </>
+                              ) : (
+                                <>
+                                  <Power className="h-4 w-4 mr-2" />
+                                  Make active
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                          )}
                           {isAdmin && (
                             <DropdownMenuItem
                               className="text-destructive"
@@ -295,6 +369,10 @@ export default function AdminBatchesPage() {
         onConfirm={onConfirmDelete}
         onOpenChange={setConfirmOpen}
         description={`Delete "${deleting?.title}"? Enrolled students will lose access.`}
+      />
+      <SubmitForReviewDialog
+        course={submitting}
+        onClose={() => setSubmitting(null)}
       />
     </PageLayout>
   );

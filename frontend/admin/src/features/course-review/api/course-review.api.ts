@@ -2,6 +2,8 @@ import { apiClient } from "@/lib/api/client";
 import type {
   CourseLifecycle,
   CourseReviewer,
+  CreateCommentPayload,
+  ReviewComment,
   ReviewDecisionPayload,
   ReviewHistoryEntry,
   ReviewQueueEntry,
@@ -61,5 +63,33 @@ export const courseReviewApi = {
   history: (batchId: string) =>
     apiClient
       .get<ReviewHistoryEntry[]>(`${base(batchId)}/review-history`)
+      .then((r) => r.data),
+
+  comments: (batchId: string) =>
+    apiClient
+      .get<ReviewComment[]>(`${base(batchId)}/comments`)
+      .then((r) => r.data),
+
+  addComment: (batchId: string, payload: CreateCommentPayload) =>
+    apiClient
+      .post<ReviewComment>(`${base(batchId)}/comments`, payload)
+      .then((r) => r.data),
+
+  resolveComment: (batchId: string, commentId: string) =>
+    apiClient
+      .post<ReviewComment>(
+        `${base(batchId)}/comments/${commentId}/resolve`,
+        {},
+      )
+      .then((r) => r.data),
+
+  reopenComment: (batchId: string, commentId: string) =>
+    apiClient
+      .post<ReviewComment>(`${base(batchId)}/comments/${commentId}/reopen`, {})
+      .then((r) => r.data),
+
+  removeComment: (batchId: string, commentId: string) =>
+    apiClient
+      .delete<{ success: boolean }>(`${base(batchId)}/comments/${commentId}`)
       .then((r) => r.data),
 };

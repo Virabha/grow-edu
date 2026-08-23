@@ -1092,6 +1092,19 @@ CREATE TABLE IF NOT EXISTS "batch_resources" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "batch_review_comments" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"comment_id" text PRIMARY KEY NOT NULL,
+	"batch_id" text NOT NULL,
+	"subject_id" text,
+	"lesson_id" text,
+	"body" text NOT NULL,
+	"author_id" text NOT NULL,
+	"resolved_at" timestamp,
+	"resolved_by" text,
+	"created_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "batch_review_events" (
 	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
 	"review_event_id" text PRIMARY KEY NOT NULL,
@@ -1195,6 +1208,7 @@ CREATE TABLE IF NOT EXISTS "batches" (
 	"reviewed_by" text,
 	"reviewed_at" timestamp,
 	"review_notes" text,
+	"certificate_design_id" text,
 	"goal_key" text,
 	"level_key" text,
 	"is_deleted" boolean DEFAULT false NOT NULL,
@@ -2591,6 +2605,20 @@ CREATE TABLE IF NOT EXISTS "brands" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "certificate_designs" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"design_id" text PRIMARY KEY NOT NULL,
+	"name" text NOT NULL,
+	"description" text DEFAULT '' NOT NULL,
+	"preset_key" text,
+	"design" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"is_default" boolean DEFAULT false NOT NULL,
+	"is_archived" boolean DEFAULT false NOT NULL,
+	"created_by" text,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "certificate_templates" (
 	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
 	"id" text PRIMARY KEY NOT NULL,
@@ -3311,6 +3339,9 @@ CREATE INDEX IF NOT EXISTS "batch_recurrence_series_batch_idx" ON "batch_recurre
 CREATE INDEX IF NOT EXISTS "batch_resources_batch_idx" ON "batch_resources" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_resources_type_idx" ON "batch_resources" ("type");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_resources_subject_idx" ON "batch_resources" ("subject_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_review_comments_batch_idx" ON "batch_review_comments" ("batch_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_review_comments_subject_idx" ON "batch_review_comments" ("subject_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_review_comments_lesson_idx" ON "batch_review_comments" ("lesson_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_review_events_batch_idx" ON "batch_review_events" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_review_events_created_idx" ON "batch_review_events" ("created_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_reviewers_batch_idx" ON "batch_reviewers" ("batch_id");--> statement-breakpoint
@@ -3444,6 +3475,8 @@ CREATE INDEX IF NOT EXISTS "blog_posts_status_idx" ON "blog_posts" ("status","pu
 CREATE UNIQUE INDEX IF NOT EXISTS "blog_posts_slug_key" ON "blog_posts" ("organization_id","slug");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "brands_display_order_idx" ON "brands" ("display_order");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "brands_is_active_idx" ON "brands" ("is_active");--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "certificate_designs_name_key" ON "certificate_designs" ("organization_id","name");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "certificate_designs_default_idx" ON "certificate_designs" ("is_default");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "certificate_templates_scope_key" ON "certificate_templates" ("organization_id","scope");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "faqs_display_order_idx" ON "faqs" ("display_order");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "faqs_is_active_idx" ON "faqs" ("is_active");--> statement-breakpoint

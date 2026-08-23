@@ -68,6 +68,7 @@ export const batches = pgTable(
     reviewedBy: text("reviewed_by"),
     reviewedAt: timestamp("reviewed_at"),
     reviewNotes: text("review_notes"),
+    certificateDesignId: text("certificate_design_id"),
     goalKey: text("goal_key"),
     levelKey: text("level_key"),
     isDeleted: boolean("is_deleted").notNull().default(false),
@@ -126,6 +127,29 @@ export const batchReviewEvents = pgTable(
   (table) => ({
     batchIdx: index("batch_review_events_batch_idx").on(table.batchId),
     createdIdx: index("batch_review_events_created_idx").on(table.createdAt),
+  })
+);
+
+export const batchReviewComments = pgTable(
+  "batch_review_comments",
+  {
+    organizationId: organizationId(),
+    commentId: text("comment_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    batchId: text("batch_id").notNull(),
+    subjectId: text("subject_id"),
+    lessonId: text("lesson_id"),
+    body: text("body").notNull(),
+    authorId: text("author_id").notNull(),
+    resolvedAt: timestamp("resolved_at"),
+    resolvedBy: text("resolved_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    batchIdx: index("batch_review_comments_batch_idx").on(table.batchId),
+    subjectIdx: index("batch_review_comments_subject_idx").on(table.subjectId),
+    lessonIdx: index("batch_review_comments_lesson_idx").on(table.lessonId),
   })
 );
 

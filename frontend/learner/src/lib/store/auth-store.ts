@@ -72,6 +72,7 @@ export const useAuthStore = create<AuthState>()(
         if (typeof window !== "undefined") {
           localStorage.removeItem("learner-auth-token");
           localStorage.removeItem("learner-auth");
+          localStorage.removeItem("learner-offline-cache");
           sessionStorage.clear();
           const hostname = window.location.hostname;
           const cookies = document.cookie.split(";");

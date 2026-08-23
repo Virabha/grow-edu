@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useBatch } from "@/features/batches/hooks/use-batches";
 import { CourseWizard } from "@/features/courses/components/course-wizard";
+import { CourseCertificateCard } from "@/features/certificates/components/course-certificate-card";
+import { InstructorReviewNotes } from "@/features/course-review/components/instructor-review-notes";
 
 export default function EditCoursePage(props: {
   params: Promise<{ batchId: string }>;
@@ -19,7 +21,7 @@ export default function EditCoursePage(props: {
   if (isLoading) {
     return (
       <PageLayout header="Loading course…">
-        <div className="mx-auto w-full max-w-3xl space-y-3">
+        <div className="mx-auto w-full max-w-4xl space-y-3">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-48 w-full" />
         </div>
@@ -60,16 +62,25 @@ export default function EditCoursePage(props: {
             </Button>
           )}
           <Button asChild variant="outline" size="sm">
-            <Link href="/admin/batches">
+            <Link href="/admin/courses">
               <ArrowLeft className="size-3.5 mr-1.5" />
-              All batches
+              All courses
             </Link>
           </Button>
         </div>
       }
     >
-      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-border bg-card shadow-sm">
-        <CourseWizard initialBatch={batch} initialStep={1} />
+      <div className="mx-auto grid w-full max-w-6xl gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <CourseWizard initialBatch={batch} initialStep={1} />
+        </div>
+        <div className="space-y-4">
+          <CourseCertificateCard
+            batchId={batchId}
+            currentDesignId={batch.certificateDesignId ?? null}
+          />
+          <InstructorReviewNotes batchId={batchId} />
+        </div>
       </div>
     </PageLayout>
   );

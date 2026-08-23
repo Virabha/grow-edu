@@ -11,6 +11,7 @@ interface SidebarItem {
   href: string;
   icon?: ReactNode;
   badge?: string | number;
+  children?: SidebarItem[];
 }
 
 interface NavGroup {

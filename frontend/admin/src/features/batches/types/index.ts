@@ -46,6 +46,7 @@ export interface Batch {
   reviewedBy: string | null;
   reviewedAt: string | null;
   reviewNotes: string | null;
+  certificateDesignId: string | null;
   createdBy: string;
   createdAt: string;
   updatedAt: string;

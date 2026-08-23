@@ -127,6 +127,7 @@ export function Header() {
 
   const LOGGED_IN_LINKS = [
     { href: "/dashboard", label: "Dashboard" },
+    { href: "/plan", label: "Study Plan" },
     { href: "/my-courses", label: "My Courses" },
     { href: "/my-batches", label: "My Batches" },
     { href: "/profile", label: "Profile" },

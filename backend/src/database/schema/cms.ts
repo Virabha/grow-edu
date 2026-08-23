@@ -263,6 +263,32 @@ export const certificateTemplates = pgTable(
   }),
 );
 
+export const certificateDesigns = pgTable(
+  "certificate_designs",
+  {
+    organizationId: organizationId(),
+    designId: text("design_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    presetKey: text("preset_key"),
+    design: jsonb("design").notNull().default({}),
+    isDefault: boolean("is_default").notNull().default(false),
+    isArchived: boolean("is_archived").notNull().default(false),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    nameKey: uniqueIndex("certificate_designs_name_key").on(
+      table.organizationId,
+      table.name,
+    ),
+    defaultIdx: index("certificate_designs_default_idx").on(table.isDefault),
+  }),
+);
+
 export type PageBlock = {
   kind: string;
   displayOrder: number;

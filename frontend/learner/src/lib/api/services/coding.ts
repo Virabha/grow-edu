@@ -108,7 +108,78 @@ export interface EditorialResponse {
   spaceComplexity: string;
 }
 
+export type RunKind = "SAMPLE_RUN" | "JUDGE_SUBMISSION" | "REFERENCE_VALIDATION";
+export type RunStatus = "PENDING" | "RUNNING" | "COMPLETE";
+export type Verdict =
+  | "ACCEPTED"
+  | "WRONG_ANSWER"
+  | "TIME_LIMIT_EXCEEDED"
+  | "MEMORY_LIMIT_EXCEEDED"
+  | "RUNTIME_ERROR"
+  | "COMPILATION_ERROR"
+  | "INTERNAL_ERROR";
+
+export interface RunCaseResult {
+  ordinal: number;
+  visibility: "VISIBLE" | "HIDDEN";
+  passed: boolean;
+  input: string | null;
+  expectedOutput: string | null;
+  actualOutput: string | null;
+  runtimeMs: number | null;
+}
+
+export interface CodeRun {
+  runId: string;
+  problemId: string;
+  kind: RunKind;
+  language: string;
+  status: RunStatus;
+  verdict: Verdict | null;
+  failedCaseOrdinal: number | null;
+  failureDetail: string | null;
+  runtimeMs: number | null;
+  memoryKb: number | null;
+  queuedAt: string;
+  completedAt: string | null;
+  cases: RunCaseResult[];
+}
+
+export interface SubmissionSummary {
+  runId: string;
+  language: string;
+  sourceCode: string;
+  status: RunStatus;
+  verdict: Verdict | null;
+  queuedAt: string;
+  completedAt: string | null;
+}
+
 export const codingApi = {
+  runSample: (problemId: string, language: string, sourceCode: string) =>
+    apiClient
+      .post<CodeRun>(`/coding/problems/${problemId}/run`, {
+        language,
+        sourceCode,
+      })
+      .then((r) => r.data),
+
+  submitForJudging: (problemId: string, language: string, sourceCode: string) =>
+    apiClient
+      .post<CodeRun>(`/coding/problems/${problemId}/submit`, {
+        language,
+        sourceCode,
+      })
+      .then((r) => r.data),
+
+  getRun: (runId: string) =>
+    apiClient.get<CodeRun>(`/coding/runs/${runId}`).then((r) => r.data),
+
+  getSubmissions: (problemId: string) =>
+    apiClient
+      .get<SubmissionSummary[]>(`/coding/problems/${problemId}/submissions`)
+      .then((r) => r.data),
+
   getProblems: () =>
     apiClient.get<ProblemSummary[]>("/coding/problems").then((r) => r.data),
 

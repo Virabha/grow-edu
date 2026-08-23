@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
@@ -79,10 +79,12 @@ function SubjectSection({
 }: SubjectSectionProps) {
   const hasSelected = subject.lessons.some((l) => l.lessonId === selectedLessonId);
   const [open, setOpen] = useState(hasSelected);
+  const [wasSelected, setWasSelected] = useState(hasSelected);
 
-  useEffect(() => {
+  if (hasSelected !== wasSelected) {
+    setWasSelected(hasSelected);
     if (hasSelected) setOpen(true);
-  }, [hasSelected]);
+  }
 
   const completedInSubject = subject.lessons.filter(
     (l) => progressMap.get(l.lessonId)?.completed === true,

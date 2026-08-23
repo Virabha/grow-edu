@@ -90,69 +90,80 @@ export function CourseWizard({
   );
 
   return (
-    <div className="flex flex-col gap-0">
-      <div className="flex items-center gap-0 border-b border-border/60 bg-muted/10 px-5 py-4">
-        {STEPS.map((s, idx) => {
-          const isDone = step > s.id;
-          const isCurrent = step === s.id;
-          const canNavigate = canNavigateTo(s.id);
-          return (
-            <React.Fragment key={s.id}>
-              <button
-                type="button"
-                onClick={() => goTo(s.id)}
-                disabled={!canNavigate}
-                className="group flex flex-col items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                aria-current={isCurrent ? "step" : undefined}
-                aria-label={s.label}
-              >
-                <span
+    <div className="flex flex-col">
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-6">
+        <nav
+          aria-label="Course setup steps"
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-hide"
+        >
+          {STEPS.map((s, idx) => {
+            const Icon = s.icon;
+            const isDone = step > s.id;
+            const isCurrent = step === s.id;
+            const canNavigate = canNavigateTo(s.id);
+            return (
+              <React.Fragment key={s.id}>
+                {idx > 0 && (
+                  <div
+                    className={cn(
+                      "mx-0.5 hidden h-px w-4 shrink-0 sm:block sm:w-6",
+                      isDone || isCurrent ? "bg-primary/40" : "bg-border",
+                    )}
+                    aria-hidden
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => goTo(s.id)}
+                  disabled={!canNavigate}
                   className={cn(
-                    "flex size-8 items-center justify-center rounded-full border-2 text-xs font-semibold transition-all duration-200",
-                    isDone &&
-                      "border-primary bg-primary text-primary-foreground",
-                    isCurrent &&
-                      "border-primary bg-primary text-primary-foreground shadow-[0_0_0_3px_oklch(0.58_0.13_72_/_0.18)]",
-                    !isDone &&
-                      !isCurrent &&
+                    "flex shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isCurrent && "bg-muted text-foreground",
+                    !isCurrent &&
                       canNavigate &&
-                      "border-border text-muted-foreground group-hover:border-primary/60 group-hover:text-primary",
-                    !canNavigate &&
-                      "cursor-default border-muted text-muted-foreground/40",
+                      "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                    !canNavigate && "cursor-default text-muted-foreground/40",
                   )}
+                  aria-current={isCurrent ? "step" : undefined}
+                  aria-label={s.label}
                 >
-                  {isDone && !isCurrent ? (
-                    <Check className="size-3.5" />
-                  ) : (
-                    <span>{s.id}</span>
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "hidden text-[10px] font-medium whitespace-nowrap sm:block",
-                    isCurrent && "text-primary",
-                    isDone && !isCurrent && "text-muted-foreground",
-                    !isDone && !isCurrent && canNavigate && "text-muted-foreground",
-                    !canNavigate && "text-muted-foreground/40",
-                  )}
-                >
-                  {s.label}
-                </span>
-              </button>
-              {idx < STEPS.length - 1 && (
-                <div
-                  className={cn(
-                    "mx-1.5 h-px flex-1 transition-colors duration-300",
-                    step > s.id ? "bg-primary/50" : "bg-border",
-                  )}
-                  aria-hidden
-                />
-              )}
-            </React.Fragment>
-          );
-        })}
+                  <span
+                    className={cn(
+                      "flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition-colors",
+                      isDone &&
+                        "bg-primary text-primary-foreground",
+                      isCurrent &&
+                        !isDone &&
+                        "bg-primary text-primary-foreground",
+                      !isDone &&
+                        !isCurrent &&
+                        canNavigate &&
+                        "bg-muted text-muted-foreground",
+                      !canNavigate && "bg-muted/50 text-muted-foreground/40",
+                    )}
+                  >
+                    {isDone && !isCurrent ? (
+                      <Check className="size-3.5" strokeWidth={2.5} />
+                    ) : (
+                      <Icon className="size-3.5" />
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "hidden text-xs font-medium sm:inline",
+                      isCurrent && "text-foreground",
+                    )}
+                  >
+                    {s.label}
+                  </span>
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </nav>
+
         {batch && (
-          <div className="ml-4 flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Badge variant="outline" className="font-mono text-[10px]">
               {batch.batchId.slice(0, 8)}
             </Badge>
@@ -169,7 +180,7 @@ export function CourseWizard({
         )}
       </div>
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {step === 1 && (
           <StepDetails
             batch={batch}
@@ -205,7 +216,7 @@ export function CourseWizard({
         )}
 
         {!batch && step > 1 && (
-          <div className="py-8 text-center">
+          <div className="py-10 text-center">
             <p className="text-sm text-muted-foreground">
               Complete Step 1 first to unlock this step.
             </p>

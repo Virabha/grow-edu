@@ -1,8 +1,21 @@
 "use client";
 
+import type { ComponentType } from "react";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBatchSession } from "@/lib/hooks/use-batches";
+import type { VideoPlayerProps } from "@/components/player/video-player";
+
+const VideoPlayer = dynamic(
+  () => import("@/components/player/video-player"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="aspect-video w-full animate-pulse bg-black/60" />
+    ),
+  },
+) as ComponentType<VideoPlayerProps>;
 
 export function RecordingPlayer({
   batchId,
@@ -37,18 +50,13 @@ export function RecordingPlayer({
             Close
           </Button>
         </div>
-        <div className="aspect-video w-full bg-black">
+        <div className="w-full bg-black">
           {isLoading ? (
-            <Skeleton className="h-full w-full" />
+            <Skeleton className="aspect-video h-full w-full" />
           ) : session?.playbackUrl ? (
-            <iframe
-              src={session.playbackUrl}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="h-full w-full"
-            />
+            <VideoPlayer src={session.playbackUrl} className="rounded-none" />
           ) : (
-            <div className="flex h-full items-center justify-center text-sm text-white/60">
+            <div className="flex aspect-video items-center justify-center text-sm text-white/60">
               Playback unavailable.
             </div>
           )}

@@ -7,7 +7,6 @@ import {
 } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import * as PDFDocument from "pdfkit";
 import { CLOCK, Clock } from "../../common/clock";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
@@ -21,6 +20,9 @@ import {
 } from "../../database/schema";
 import { NotificationsService } from "../../notifications/notifications.service";
 import { CertificateTemplateService } from "../../certificate-template/certificate-template.service";
+import { CertificateDesignService } from "../../certificate-template/certificate-design.service";
+import { CertificateIssuanceService } from "./certificate-issuance.service";
+import { renderCertificatePdf } from "../../certificate-template/certificate-pdf.renderer";
 import { BatchAccessService } from "../access/batch-access.service";
 import { BatchSchedulingService } from "../scheduling/batch-scheduling.service";
 
@@ -42,6 +44,8 @@ export class CertificateService {
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly notificationsService: NotificationsService,
     private readonly certificateTemplateService: CertificateTemplateService,
+    private readonly certificateDesignService: CertificateDesignService,
+    private readonly issuance: CertificateIssuanceService,
     private readonly scheduling: BatchSchedulingService,
     private readonly access: BatchAccessService,
   ) {}
@@ -65,19 +69,17 @@ export class CertificateService {
     }
 
     if (opts.requireCompletion) {
-      const [criteria] = await this.db
-        .select()
-        .from(batchCompletionCriteria)
-        .where(eq(batchCompletionCriteria.batchId, batchId))
-        .limit(1);
-
-      if (criteria && criteria.minAttendancePercent > 0) {
-        const { percent } = await this.scheduling.attendanceFor(batchId, userId);
-        if (percent !== null && percent < criteria.minAttendancePercent) {
-          throw new BadRequestException(
-            `Attendance ${percent}% below required ${criteria.minAttendancePercent}%`
+      const eligibility = await this.issuance.evaluate(batchId, userId);
+      if (eligibility.hasCriteria && !eligibility.eligible) {
+        const unmet = eligibility.requirements
+          .filter((requirement) => !requirement.met)
+          .map(
+            (requirement) =>
+              `${requirement.label} ${requirement.achieved === null ? "not attempted" : `${requirement.achieved.toFixed(0)}%`} (needs ${requirement.required}%)`,
           );
-        }
+        throw new BadRequestException(
+          `This learner has not met the completion criteria: ${unmet.join("; ")}`,
+        );
       }
     }
 
@@ -275,154 +277,35 @@ export class CertificateService {
     const learnerName =
       [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
 
-    const template = await this.certificateTemplateService.get();
-    const accent = template.accentColour;
     const issuedDate = new Date(cert.issuedAt).toLocaleDateString(undefined, {
       day: "numeric",
       month: "long",
       year: "numeric",
     });
 
-    const bodyText = template.bodyText
-      ? template.bodyText
-          .replace("{{learner_name}}", learnerName)
-          .replace("{{course_title}}", batch.title)
-          .replace("{{completion_date}}", issuedDate)
-      : null;
+    const design = await this.certificateDesignService.designFor(batchId);
+    const grade =
+      quizPct != null
+        ? `${quizPct.toFixed(0)}%`
+        : attendancePct != null
+          ? `${attendancePct.toFixed(0)}% attendance`
+          : "Pass";
 
-    return new Promise<Buffer>((resolve, reject) => {
-      const doc = new PDFDocument({ size: "A4", layout: "landscape", margin: 50 });
-      const chunks: Buffer[] = [];
-      doc.on("data", (c: Buffer) => chunks.push(c));
-      doc.on("end", () => resolve(Buffer.concat(chunks)));
-      doc.on("error", reject);
-
-      const w = doc.page.width;
-      const h = doc.page.height;
-
-      doc.lineWidth(2).strokeColor(accent).rect(30, 30, w - 60, h - 60).stroke();
-      doc.lineWidth(0.5).strokeColor(accent).rect(40, 40, w - 80, h - 80).stroke();
-
-      doc
-        .fillColor(accent)
-        .font("Helvetica-Bold")
-        .fontSize(34)
-        .text("Certificate of Completion", 60, 90, { align: "center", width: w - 120 });
-
-      doc
-        .fillColor("#6b7280")
-        .font("Helvetica")
-        .fontSize(12)
-        .text("Issued by Grotutor — Online Learning Platform", {
-          align: "center",
-          width: w - 120,
-        });
-
-      doc.moveDown(2);
-
-      if (bodyText) {
-        doc
-          .fillColor("#1f2937")
-          .font("Helvetica")
-          .fontSize(14)
-          .text(bodyText, { align: "center", width: w - 120 });
-      } else {
-        doc
-          .fillColor("#1f2937")
-          .fontSize(14)
-          .text("This is to certify that", { align: "center", width: w - 120 });
-
-        doc.moveDown(0.6);
-        doc
-          .fillColor(accent)
-          .font("Helvetica-Bold")
-          .fontSize(28)
-          .text(learnerName, { align: "center", width: w - 120 });
-
-        doc.moveDown(0.6);
-        doc
-          .fillColor("#1f2937")
-          .font("Helvetica")
-          .fontSize(14)
-          .text("has successfully completed the batch", { align: "center", width: w - 120 });
-
-        doc.moveDown(0.4);
-        doc
-          .fillColor(accent)
-          .font("Helvetica-Bold")
-          .fontSize(20)
-          .text(batch.title, { align: "center", width: w - 120 });
-
-        if (batch.targetExam) {
-          doc.moveDown(0.2);
-          doc
-            .fillColor("#6b7280")
-            .font("Helvetica-Oblique")
-            .fontSize(12)
-            .text(batch.targetExam, { align: "center", width: w - 120 });
-        }
-      }
-
-      doc.moveDown(2);
-      const statsY = doc.y;
-      const colW = (w - 120) / 3;
-      const drawStat = (x: number, label: string, value: string) => {
-        doc
-          .fillColor(accent)
-          .font("Helvetica-Bold")
-          .fontSize(18)
-          .text(value, x, statsY, { width: colW, align: "center" });
-        doc
-          .fillColor("#6b7280")
-          .font("Helvetica")
-          .fontSize(10)
-          .text(label, x, statsY + 24, { width: colW, align: "center" });
-      };
-      drawStat(60, "Attendance", attendancePct != null ? `${attendancePct.toFixed(0)}%` : "—");
-      drawStat(
-        60 + colW,
-        "Tests attempted",
-        `${bestByQuiz.size} / ${myQuizAttempts.length > 0 ? bestByQuiz.size : "—"}`
-      );
-      drawStat(60 + colW * 2, "Avg quiz score", quizPct != null ? `${quizPct.toFixed(0)}%` : "—");
-
-      const footerY = h - 120;
-
-      if (template.signatoryName) {
-        doc
-          .fillColor("#6b7280")
-          .font("Helvetica")
-          .fontSize(10)
-          .text(template.signatoryTitle, 60, footerY, { width: 200 })
-          .fillColor("#1f2937")
-          .font("Helvetica-Bold")
-          .fontSize(11)
-          .text(template.signatoryName, 60, footerY + 12, { width: 250 });
-      }
-
-      if (template.showCertificateId) {
-        doc
-          .fillColor("#6b7280")
-          .font("Helvetica")
-          .fontSize(10)
-          .text("Certificate No.", 60, footerY + (template.signatoryName ? 28 : 0), { width: 200 })
-          .fillColor("#1f2937")
-          .font("Helvetica-Bold")
-          .fontSize(11)
-          .text(cert.certificateNumber, 60, footerY + (template.signatoryName ? 40 : 12), { width: 250 });
-      }
-
-      doc
-        .fillColor("#6b7280")
-        .font("Helvetica")
-        .fontSize(10)
-        .text("Issued on", w - 260, footerY, { width: 200, align: "right" })
-        .fillColor("#1f2937")
-        .font("Helvetica-Bold")
-        .fontSize(11)
-        .text(issuedDate, w - 260, footerY + 12, { width: 200, align: "right" });
-
-      doc.end();
+    return renderCertificatePdf(design, {
+      learnerName,
+      courseTitle: batch.title,
+      completionDate: issuedDate,
+      certificateId: cert.certificateNumber,
+      grade,
+      verifyUrl: this.verificationUrlFor(cert.verificationCode),
     });
   }
+
+  private verificationUrlFor(code: string): string {
+    const base = (process.env.PUBLIC_WEB_URL ?? "").replace(/\/$/, "");
+    return base
+      ? `${base}/verify/${code}`
+      : `https://grotutor.com/verify/${code}`;
+  }
+
 }

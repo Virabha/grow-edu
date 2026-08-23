@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { codingApi } from "@/lib/api/services/coding";
 
 export function useProblems() {
@@ -77,6 +77,18 @@ export function useEditorial(problemId: string | null, enabled = false) {
   });
 }
 
+export function useDrafts(problemId: string, languages: string[]) {
+  return useQueries({
+    queries: languages.map((lang) => ({
+      queryKey: ["coding", "draft", problemId, lang] as const,
+      queryFn: () => codingApi.getDraft(problemId, lang),
+      staleTime: 0,
+      refetchOnWindowFocus: false,
+      retry: false,
+    })),
+  });
+}
+
 export function useSaveDraft(problemId: string) {
   return useMutation({
     mutationFn: ({
@@ -96,6 +108,58 @@ export function useSubmitResult(problemId: string) {
       codingApi.submitResult(problemId, passedOrdinals),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["coding", "results", problemId] });
+      void qc.invalidateQueries({ queryKey: ["coding", "problems"] });
+    },
+  });
+}
+
+export function useSubmissions(problemId: string | null) {
+  return useQuery({
+    queryKey: ["coding", "submissions", problemId],
+    queryFn: () => codingApi.getSubmissions(problemId!),
+    enabled: !!problemId,
+  });
+}
+
+export function useRunPolling(runId: string | null) {
+  return useQuery({
+    queryKey: ["coding", "run", runId],
+    queryFn: () => codingApi.getRun(runId!),
+    enabled: !!runId,
+    refetchInterval: (query) => {
+      const run = query.state.data;
+      if (!run || run.status === "COMPLETE") return false;
+      return 1000;
+    },
+  });
+}
+
+export function useRunCode(problemId: string) {
+  return useMutation({
+    mutationFn: ({
+      language,
+      sourceCode,
+    }: {
+      language: string;
+      sourceCode: string;
+    }) => codingApi.runSample(problemId, language, sourceCode),
+  });
+}
+
+export function useJudgeSubmission(problemId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      language,
+      sourceCode,
+    }: {
+      language: string;
+      sourceCode: string;
+    }) => codingApi.submitForJudging(problemId, language, sourceCode),
+    onSuccess: () => {
+      void qc.invalidateQueries({
+        queryKey: ["coding", "submissions", problemId],
+      });
       void qc.invalidateQueries({ queryKey: ["coding", "problems"] });
     },
   });

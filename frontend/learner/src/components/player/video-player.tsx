@@ -165,7 +165,7 @@ const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
           src={embedSrc}
           onLoad={handleLoad}
           className="absolute inset-0 h-full w-full border-0"
-          allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+          allow="accelerometer; gyroscope; autoplay; encrypted-media"
           allowFullScreen
           referrerPolicy="origin"
         />

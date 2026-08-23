@@ -1,15 +1,22 @@
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { cpus } from "node:os";
 
 import { execute } from "./execute";
 import { supportedLanguages } from "./languages";
-import { BadRequest, ExecutionRequest } from "./types";
+import { BadRequest, Busy, ExecutionRequest } from "./types";
 
 const PORT = Number(process.env.PORT ?? 8080);
 const TOKEN = process.env.EXECUTOR_TOKEN ?? "";
-const MAX_CONCURRENCY = Number(process.env.MAX_CONCURRENCY ?? 2);
+const DEFAULT_CONCURRENCY = Math.max(2, Math.min(cpus().length, 8));
+const MAX_CONCURRENCY = Number(
+  process.env.MAX_CONCURRENCY ?? DEFAULT_CONCURRENCY,
+);
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
-const MAX_QUEUE = Number(process.env.MAX_QUEUE ?? 64);
+const MAX_QUEUE = Number(process.env.MAX_QUEUE ?? 256);
+const QUEUE_WAIT_TIMEOUT_MS = Number(
+  process.env.QUEUE_WAIT_TIMEOUT_MS ?? 45_000,
+);
 
 if (!TOKEN) {
   console.error(
@@ -18,23 +25,59 @@ if (!TOKEN) {
   process.exit(1);
 }
 
+interface Waiter {
+  admit: () => void;
+  reject: (error: Error) => void;
+}
+
 let running = 0;
-const waiting: (() => void)[] = [];
+let waiting: Waiter[] = [];
+
+function retryAfterSeconds(): number {
+  const perSlot = Math.ceil(waiting.length / Math.max(1, MAX_CONCURRENCY));
+  return Math.min(30, Math.max(2, perSlot * 2));
+}
 
 async function withSlot<T>(work: () => Promise<T>): Promise<T> {
   if (running >= MAX_CONCURRENCY) {
     if (waiting.length >= MAX_QUEUE) {
-      throw new BadRequest("The executor is busy. Retry in a moment.");
+      throw new Busy(
+        "The executor is at capacity. Retry shortly.",
+        retryAfterSeconds(),
+      );
     }
-    await new Promise<void>((resolve) => waiting.push(resolve));
+
+    await new Promise<void>((resolve, reject) => {
+      const waiter: Waiter = {
+        admit: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      };
+      const timer = setTimeout(() => {
+        waiting = waiting.filter((entry) => entry !== waiter);
+        reject(
+          new Busy(
+            "Timed out waiting for an execution slot.",
+            retryAfterSeconds(),
+          ),
+        );
+      }, QUEUE_WAIT_TIMEOUT_MS);
+      waiting.push(waiter);
+    });
   }
+
   running += 1;
   try {
     return await work();
   } finally {
     running -= 1;
     const next = waiting.shift();
-    if (next) next();
+    if (next) next.admit();
   }
 }
 
@@ -88,6 +131,8 @@ const server = createServer((request, response) => {
         running,
         queued: waiting.length,
         maxConcurrency: MAX_CONCURRENCY,
+        maxQueue: MAX_QUEUE,
+        saturated: running >= MAX_CONCURRENCY && waiting.length >= MAX_QUEUE,
       });
       return;
     }
@@ -119,6 +164,14 @@ const server = createServer((request, response) => {
         const result = await withSlot(() => execute(parsed));
         send(response, 200, result);
       } catch (error) {
+        if (error instanceof Busy) {
+          response.setHeader("Retry-After", String(error.retryAfterSeconds));
+          send(response, 429, {
+            message: error.message,
+            retryAfterSeconds: error.retryAfterSeconds,
+          });
+          return;
+        }
         if (error instanceof BadRequest) {
           send(response, 400, { message: error.message });
           return;
@@ -133,9 +186,14 @@ const server = createServer((request, response) => {
   })();
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "::", () => {
+  const address = server.address();
+  const bound =
+    typeof address === "object" && address !== null
+      ? `${address.address}:${address.port} (${address.family})`
+      : String(address);
   console.log(
-    `groEdu executor listening on ${PORT} (concurrency ${MAX_CONCURRENCY})`,
+    `groEdu executor listening on ${bound} (concurrency ${MAX_CONCURRENCY})`,
   );
 });
 

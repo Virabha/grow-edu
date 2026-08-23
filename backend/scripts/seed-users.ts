@@ -55,15 +55,15 @@ const SEED_USERS: SeedUser[] = [
   // ── Platform admins ──
   {
     email: "admin@grotutor.com",
-    firstName: "Platform",
-    lastName: "Admin",
+    firstName: "Rohan",
+    lastName: "Mehta",
     role: "PLATFORM_ADMIN",
     emailVerified: true,
   },
   {
     email: "superadmin@grotutor.com",
-    firstName: "Super",
-    lastName: "Admin",
+    firstName: "Sana",
+    lastName: "Kapoor",
     role: "PLATFORM_ADMIN",
     emailVerified: true,
   },
@@ -71,8 +71,8 @@ const SEED_USERS: SeedUser[] = [
   // ── Corporate admin ──
   {
     email: "corporate@grotutor.com",
-    firstName: "Corporate",
-    lastName: "Admin",
+    firstName: "Karan",
+    lastName: "Desai",
     role: "CORPORATE_ADMIN",
     emailVerified: true,
   },
@@ -199,11 +199,17 @@ async function main() {
 
   let created = 0;
   let skipped = 0;
+  let synced = 0;
   let profilesCreated = 0;
 
   for (const u of SEED_USERS) {
     const existing = await db
-      .select({ userId: users.userId, role: users.role })
+      .select({
+        userId: users.userId,
+        role: users.role,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
       .from(users)
       .where(eq(users.email, u.email))
       .limit(1);
@@ -211,8 +217,22 @@ async function main() {
     let userId: string;
     if (existing.length > 0) {
       userId = existing[0].userId;
-      console.log(`  skip  ${u.email}  (already exists)`);
-      skipped++;
+      const needsNameSync =
+        existing[0].firstName !== u.firstName ||
+        existing[0].lastName !== u.lastName;
+      if (needsNameSync) {
+        await db
+          .update(users)
+          .set({ firstName: u.firstName, lastName: u.lastName })
+          .where(eq(users.userId, userId));
+        console.log(
+          `  sync  ${u.email}  ·  ${u.firstName} ${u.lastName}`,
+        );
+        synced++;
+      } else {
+        console.log(`  skip  ${u.email}  (already exists)`);
+        skipped++;
+      }
     } else {
       const [row] = await db
         .insert(users)
@@ -258,7 +278,7 @@ async function main() {
 
   console.log("");
   console.log(
-    `Done. ${created} user(s) created, ${skipped} skipped, ${profilesCreated} instructor profile(s) created.`,
+    `Done. ${created} user(s) created, ${synced} name(s) synced, ${skipped} skipped, ${profilesCreated} instructor profile(s) created.`,
   );
   console.log(`Default password for every seed account: ${DEFAULT_PASSWORD}`);
   console.log("");

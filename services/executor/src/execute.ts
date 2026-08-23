@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -20,14 +20,22 @@ const COMPILE_MEMORY_MB = 1024;
 const MAX_CASES = 200;
 const MAX_SOURCE_BYTES = 512 * 1024;
 
+const EXIT_SIGXCPU = 128 + 24;
+const EXIT_SIGKILL = 128 + 9;
+
 export function classify(
   outcome: SandboxOutcome,
   memoryLimitMb: number,
 ): ProviderOutcome | null {
   if (outcome.timedOut) return "TIMEOUT";
-  if (outcome.signal === "SIGXCPU" || outcome.signal === "SIGKILL") {
-    if (outcome.maxRssKb >= memoryLimitMb * 1024 * 0.95) return "OUT_OF_MEMORY";
+
+  const nearMemoryCeiling = outcome.maxRssKb >= memoryLimitMb * 1024 * 0.95;
+
+  if (outcome.signal === "SIGXCPU" || outcome.exitCode === EXIT_SIGXCPU) {
     return "TIMEOUT";
+  }
+  if (outcome.signal === "SIGKILL" || outcome.exitCode === EXIT_SIGKILL) {
+    return nearMemoryCeiling ? "OUT_OF_MEMORY" : "TIMEOUT";
   }
   if (outcome.exitCode !== 0) {
     if (outcome.maxRssKb >= memoryLimitMb * 1024 * 0.95) return "OUT_OF_MEMORY";
@@ -79,7 +87,9 @@ export async function execute(
   const box = await mkdtemp(join(tmpdir(), "groedu-box-"));
 
   try {
+    await chmod(box, 0o777);
     await writeFile(join(box, spec.sourceFile), request.sourceCode, "utf8");
+    await chmod(join(box, spec.sourceFile), 0o644);
 
     if (spec.compile) {
       const compiled = await runSandboxed({

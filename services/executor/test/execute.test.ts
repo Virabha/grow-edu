@@ -77,6 +77,21 @@ describe("classifying a finished process", () => {
     );
   });
 
+  it("reads the 128+SIGXCPU exit code as a timeout, not a crash", () => {
+    assert.equal(classify(sandbox({ exitCode: 152 }), 256), "TIMEOUT");
+  });
+
+  it("reads the 128+SIGKILL exit code at the memory ceiling as out of memory", () => {
+    assert.equal(
+      classify(sandbox({ exitCode: 137, maxRssKb: 256 * 1024 }), 256),
+      "OUT_OF_MEMORY",
+    );
+  });
+
+  it("still treats a segfault exit code as a runtime fault", () => {
+    assert.equal(classify(sandbox({ exitCode: 139 }), 256), "RUNTIME_FAULT");
+  });
+
   it("reads a kill at the memory ceiling as running out of memory", () => {
     assert.equal(
       classify(

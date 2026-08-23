@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { CLOCK, Clock } from "../common/clock";
 import { DATABASE_CONNECTION } from "../database/database.module";
@@ -66,18 +66,26 @@ export class MockInterviewsService {
 
   async list(viewerId: string, viewerRole: string) {
     if (viewerRole === "PLATFORM_ADMIN") {
-      return this.db.select().from(mockInterviews);
+      return this.db
+        .select()
+        .from(mockInterviews)
+        .orderBy(desc(mockInterviews.scheduledAt))
+        .limit(500);
     }
     if (viewerRole === "INSTRUCTOR") {
       return this.db
         .select()
         .from(mockInterviews)
-        .where(eq(mockInterviews.mentorId, viewerId));
+        .where(eq(mockInterviews.mentorId, viewerId))
+        .orderBy(desc(mockInterviews.scheduledAt))
+        .limit(500);
     }
     return this.db
       .select()
       .from(mockInterviews)
-      .where(eq(mockInterviews.studentId, viewerId));
+      .where(eq(mockInterviews.studentId, viewerId))
+      .orderBy(desc(mockInterviews.scheduledAt))
+      .limit(500);
   }
 
   async get(mockInterviewId: string, viewerId: string, viewerRole: string) {

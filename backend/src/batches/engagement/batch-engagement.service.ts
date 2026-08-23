@@ -113,7 +113,8 @@ export class BatchEngagementService implements OnModuleInit {
       .orderBy(
         desc(batchAnnouncements.pinned),
         desc(batchAnnouncements.createdAt),
-      );
+      )
+      .limit(200);
   }
 
   async createAnnouncement(
@@ -201,7 +202,8 @@ export class BatchEngagementService implements OnModuleInit {
         asc(batchResources.type),
         asc(batchResources.dayNumber),
         desc(batchResources.createdAt),
-      );
+      )
+      .limit(500);
 
     return rows.map((r) => this.presentResource(r, isStaff));
   }

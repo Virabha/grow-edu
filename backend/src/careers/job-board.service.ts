@@ -6,7 +6,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { CLOCK, Clock } from "../common/clock";
 import { DATABASE_CONNECTION } from "../database/database.module";
@@ -47,13 +47,15 @@ export class JobBoardService {
       return this.db
         .select()
         .from(jobOpenings)
-        .orderBy(jobOpenings.createdAt);
+        .orderBy(jobOpenings.createdAt)
+        .limit(200);
     }
     return this.db
       .select()
       .from(jobOpenings)
       .where(eq(jobOpenings.status, "OPEN"))
-      .orderBy(jobOpenings.createdAt);
+      .orderBy(jobOpenings.createdAt)
+      .limit(200);
   }
 
   async getOpening(openingId: string, viewerRole: string) {
@@ -144,12 +146,18 @@ export class JobBoardService {
 
   async listApplications(viewerId: string, viewerRole: string) {
     if (viewerRole === "PLATFORM_ADMIN") {
-      return this.db.select().from(jobApplications);
+      return this.db
+        .select()
+        .from(jobApplications)
+        .orderBy(desc(jobApplications.appliedAt))
+        .limit(500);
     }
     return this.db
       .select()
       .from(jobApplications)
-      .where(eq(jobApplications.studentId, viewerId));
+      .where(eq(jobApplications.studentId, viewerId))
+      .orderBy(desc(jobApplications.appliedAt))
+      .limit(500);
   }
 
   async updateApplicationStatus(

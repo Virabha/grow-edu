@@ -41,24 +41,33 @@ export async function runSandboxed(
   const limits = [
     `ulimit -t ${Math.max(1, Math.ceil(options.cpuTimeoutSec))}`,
     `ulimit -f 32768`,
-    `ulimit -u ${options.processLimit}`,
     `ulimit -c 0`,
   ];
+
+  if (process.env.EXECUTOR_ENFORCE_NPROC === "true") {
+    limits.push(`ulimit -u ${options.processLimit}`);
+  }
 
   if (options.memoryStrategy === "ULIMIT_AS") {
     limits.push(`ulimit -v ${Math.ceil(options.memoryMb * 1024 * 1.25)}`);
   }
 
   const command = options.command.map(shellQuote).join(" ");
+  const runAs = process.env.EXECUTOR_RUN_AS ?? "runner";
+  const drop =
+    process.getuid?.() === 0
+      ? `setpriv --reuid=${runAs} --regid=${runAs} --init-groups --no-new-privs `
+      : "";
+
   const script = [
     "#!/bin/bash",
     ...limits,
-    `exec /usr/bin/time -q -f '%M' -o ${shellQuote(MEM_FILE)} ${command}`,
+    `exec ${drop}/usr/bin/time -q -f '%M' -o ${shellQuote(MEM_FILE)} ${command}`,
     "",
   ].join("\n");
 
   const scriptPath = join(options.cwd, ".groedu_run.sh");
-  await writeFile(scriptPath, script, { mode: 0o700 });
+  await writeFile(scriptPath, script, { mode: 0o755 });
 
   const startedAt = Date.now();
 

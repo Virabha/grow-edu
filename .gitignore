@@ -27,3 +27,6 @@ infra/judge0/
 /dev.mjs
 /pnpm-workspace.yaml
 /pnpm-lock.yaml
+
+# Railway CLI link state (per-machine, contains project/service ids)
+services/executor/.railway/

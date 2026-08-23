@@ -75,7 +75,8 @@ export class DoubtInboxService {
           eq(batchDoubts.status, "OPEN"),
         ),
       )
-      .orderBy(asc(batchDoubts.createdAt));
+      .orderBy(asc(batchDoubts.createdAt))
+      .limit(200);
 
     return rows.map(({ doubt, batch }) => {
       const waitingHours =
@@ -271,7 +272,8 @@ export class DoubtInboxService {
           isNotNull(batchDoubts.promotedAt),
         ),
       )
-      .orderBy(asc(batchDoubts.promotedAt));
+      .orderBy(asc(batchDoubts.promotedAt))
+      .limit(200);
 
     const askerIds = rows
       .filter((r) => r.doubt.consentToAttribution)

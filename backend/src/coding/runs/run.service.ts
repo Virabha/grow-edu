@@ -6,7 +6,19 @@ import {
   NotFoundException,
   OnModuleInit,
 } from "@nestjs/common";
-import { and, asc, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { CLOCK, Clock } from "../../common/clock";
@@ -28,11 +40,25 @@ import {
   EXECUTION_PROVIDER,
   ExecutionCase,
   ExecutionProvider,
+  ExecutorBusyError,
+  isRetryable,
 } from "../execution/execution-provider";
 import { judge, safeDetailFor, scrubCompilerOutput } from "../execution/verdict";
 
 export const CODING_DRAIN_JOB = "coding.runs.drain";
 const DRAIN_INTERVAL_MS = 5_000;
+const DRAIN_BATCH = 60;
+const DRAIN_CONCURRENCY = 8;
+const MAX_ATTEMPTS = 5;
+const BACKOFF_BASE_MS = 3_000;
+const BACKOFF_CAP_MS = 60_000;
+
+export function backoffMs(attempts: number, retryAfterSeconds?: number): number {
+  if (retryAfterSeconds && retryAfterSeconds > 0) {
+    return Math.min(BACKOFF_CAP_MS, retryAfterSeconds * 1000);
+  }
+  return Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** Math.max(0, attempts - 1));
+}
 
 type RunRow = typeof codingRuns.$inferSelect;
 type RunKind = RunRow["kind"];
@@ -111,16 +137,37 @@ export class RunService implements OnModuleInit {
   }
 
   async drain(): Promise<void> {
+    const now = this.clock.now();
     const pending = await this.db
       .select()
       .from(codingRuns)
-      .where(eq(codingRuns.status, "PENDING"))
+      .where(
+        and(
+          eq(codingRuns.status, "PENDING"),
+          or(
+            isNull(codingRuns.nextAttemptAt),
+            lte(codingRuns.nextAttemptAt, now),
+          ),
+        ),
+      )
       .orderBy(asc(codingRuns.queuedAt))
-      .limit(25);
+      .limit(DRAIN_BATCH);
 
-    for (const run of pending) {
-      await this.execute(run);
-    }
+    if (pending.length === 0) return;
+
+    const queue = [...pending];
+    const workers = Array.from(
+      { length: Math.min(DRAIN_CONCURRENCY, queue.length) },
+      async () => {
+        for (;;) {
+          const run = queue.shift();
+          if (!run) return;
+          await this.execute(run);
+        }
+      },
+    );
+
+    await Promise.all(workers);
   }
 
   async execute(run: RunRow): Promise<void> {
@@ -234,17 +281,44 @@ export class RunService implements OnModuleInit {
         await this.announce(run, judged.verdict);
       }
     } catch (err) {
+      const attempts = (run.attempts ?? 0) + 1;
+
+      if (isRetryable(err) && attempts < MAX_ATTEMPTS) {
+        const retryAfter =
+          err instanceof ExecutorBusyError ? err.retryAfterSeconds : undefined;
+        const readyAt = new Date(
+          now.getTime() + backoffMs(attempts, retryAfter),
+        );
+
+        await this.db
+          .update(codingRuns)
+          .set({
+            status: "PENDING",
+            attempts,
+            nextAttemptAt: readyAt,
+          })
+          .where(eq(codingRuns.runId, run.runId));
+
+        this.logger.warn(
+          `Run ${run.runId} will retry (attempt ${attempts}/${MAX_ATTEMPTS}) at ${readyAt.toISOString()}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+        return;
+      }
+
       await this.db
         .update(codingRuns)
         .set({
           status: "COMPLETE",
           verdict: "INTERNAL_ERROR",
           failureDetail: safeDetailFor("INTERNAL_ERROR"),
+          attempts,
           completedAt: now,
         })
         .where(eq(codingRuns.runId, run.runId));
       this.logger.error(
-        `Code execution failed for run ${run.runId}`,
+        `Code execution failed for run ${run.runId} after ${attempts} attempt(s)`,
         err instanceof Error ? err.stack : String(err),
       );
     }

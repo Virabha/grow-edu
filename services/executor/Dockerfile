@@ -24,6 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ruby \
       php-cli \
       bash \
+      util-linux \
     && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g esbuild@0.23.1 --no-audit --no-fund \
@@ -38,10 +39,9 @@ COPY package.json ./
 ENV NODE_ENV=production \
     PORT=8080 \
     MAX_CONCURRENCY=2 \
+    EXECUTOR_RUN_AS=runner \
     GOFLAGS=-mod=mod \
     GOTOOLCHAIN=local
-
-USER runner
 
 EXPOSE 8080
 

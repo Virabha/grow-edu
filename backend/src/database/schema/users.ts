@@ -47,6 +47,7 @@ export const users = pgTable(
   (table) => ({
     emailIdx: index("users_email_idx").on(table.email),
     roleIdx: index("users_role_idx").on(table.role),
+    companyIdx: index("users_company_id_idx").on(table.companyId),
     suspendedIdx: index("users_suspended_at_idx").on(table.suspendedAt),
   })
 );

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
-import { and, eq, gte, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { CLOCK, Clock } from "../../common/clock";
@@ -136,12 +136,18 @@ export class AnomalyDetectionService implements OnModuleInit {
     if (userId) filters.push(eq(assessmentAnomalyFlags.userId, userId));
 
     if (filters.length === 0) {
-      return this.db.select().from(assessmentAnomalyFlags);
+      return this.db
+        .select()
+        .from(assessmentAnomalyFlags)
+        .orderBy(desc(assessmentAnomalyFlags.createdAt))
+        .limit(500);
     }
     return this.db
       .select()
       .from(assessmentAnomalyFlags)
-      .where(and(...filters));
+      .where(and(...filters))
+      .orderBy(desc(assessmentAnomalyFlags.createdAt))
+      .limit(500);
   }
 
   private async loadSubmittedAttempts(testId: string): Promise<AttemptSummary[]> {

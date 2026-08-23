@@ -29,6 +29,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { useProfile } from "@/features/profile/hooks/use-profile";
 
 const quickLinks = [
   { label: "Users", href: "/admin/users", icon: Users },
@@ -55,6 +56,7 @@ function formatCompact(n: number): string {
 
 export default function AdminDashboardPage() {
   const { user } = useAuthStore();
+  const { data: profile } = useProfile();
   const { data: stats, isLoading: statsLoading } = usePlatformStats();
   const { data: enrollmentStats } = useEnrollmentStats();
   const { data: revenueStats } = useRevenueStats();
@@ -107,7 +109,7 @@ export default function AdminDashboardPage() {
     );
   };
 
-  const firstName = user?.firstName || "Admin";
+  const firstName = profile?.firstName || user?.firstName || "Admin";
 
   return (
     <PageLayout

@@ -251,6 +251,18 @@ AI code review and hints · AI content generation · AI study plans · AI lectur
 3. ~~**Demo mode (S5).** Keep the 4,870-LOC mock layer, or delete it now that a staging environment is planned?~~ **Resolved 2026-08-21: deleted.** The collapse left it faking an API that no longer exists.
 4. **`batches.service.ts` at 2,899 LOC.** I intend to split it during the phase-1 collapse rather than carry a god object into every later phase. Confirm.
 
+### Carried over from `REFACTOR_TODO.md` (retired 2026-08-23)
+
+That tracker was written 2026-05-30 against the pre-consolidation architecture and is superseded by this document. Everything in it was either done, made moot by the courses/batches collapse, or is one of the four items below. Each is blocked on something only you can supply.
+
+5. **Payment gateway is still manual QR.** The tracker described a PhonePe migration as "end-to-end wired". It is not: `src/payment/phonepe/` does not exist, and the batch checkout (`/batches/[slug]/checkout`) still renders `ProofPanel` and `useQRSettings`. Manual QR — a learner uploading a transaction screenshot for an admin to approve — remains the **only** payment path. `PHONEPE` exists in the `payment_gateway` enum and nothing writes it. This does not scale: every sale needs a human review. **Blocked on PhonePe merchant credentials** (`PHONEPE_MERCHANT_ID`, `PHONEPE_SALT_KEY`, `PHONEPE_SALT_INDEX`, `PHONEPE_BASE_URL`). Until those arrive the manual-QR endpoints must stay, because removing them would leave no way to take money.
+
+6. **Auth cookies are not `HttpOnly`.** The token is readable by any script on the page, so an XSS becomes a full account takeover. Fixing it properly means server-issued cookies plus a `/auth/me` validation endpoint — a real change to the auth flow across both frontends. Deferred deliberately, not forgotten. Note the frontend middleware only *decodes* the JWT and checks expiry; it does not verify the signature. That is acceptable because the backend rejects forged tokens, but it means the middleware is a UX redirect, not a security boundary.
+
+7. **Bunny Stream DRM (Widevine/PlayReady).** The real answer to content theft. Requires a paid add-on on the Bunny account. Everything currently in place — signed 600 s embed URLs, rotating email watermark, right-click and screenshot-shortcut blocking, and picture-in-picture now withheld from the two course players — raises the effort but none of it stops a determined capture. **Your call: buy the add-on or accept the residual risk.**
+
+8. **DevTools detection — recommended against.** The tracker suggested blurring or pausing content when DevTools opens. I did not implement it. It is trivially bypassed (disable JS, remote debugger, a different browser build), it adds a dependency, and it produces false positives that punish legitimate users — responsive-design mode and several accessibility tools trip the same heuristics. It buys effort, not protection. Item 7 is the real control. Say so if you want it anyway.
+
 ---
 
 *Audit performed 2026-08-19 against commit `1d7e5cf`. All line references verified at that commit.*

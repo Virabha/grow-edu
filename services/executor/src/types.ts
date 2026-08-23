@@ -35,3 +35,12 @@ export interface ExecutionResult {
 }
 
 export class BadRequest extends Error {}
+
+export class Busy extends Error {
+  constructor(
+    message: string,
+    readonly retryAfterSeconds: number,
+  ) {
+    super(message);
+  }
+}

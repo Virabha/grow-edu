@@ -78,7 +78,8 @@ export class MentorshipService {
       .select()
       .from(pathMentorAssignments)
       .where(and(...conditions))
-      .orderBy(desc(pathMentorAssignments.assignedAt));
+      .orderBy(desc(pathMentorAssignments.assignedAt))
+      .limit(500);
   }
 
   async revoke(assignmentId: string, revokedBy: string) {
@@ -103,7 +104,8 @@ export class MentorshipService {
     const assignments = await this.db
       .select()
       .from(pathMentorAssignments)
-      .orderBy(desc(pathMentorAssignments.assignedAt));
+      .orderBy(desc(pathMentorAssignments.assignedAt))
+      .limit(500);
 
     if (assignments.length === 0) return [];
 
@@ -212,7 +214,8 @@ export class MentorshipService {
         .select()
         .from(batchSessions)
         .where(eq(batchSessions.type, "ONE_TO_ONE"))
-        .orderBy(desc(batchSessions.scheduledStartAt));
+        .orderBy(desc(batchSessions.scheduledStartAt))
+        .limit(500);
     }
 
     if (viewerRole === "INSTRUCTOR") {
@@ -225,7 +228,8 @@ export class MentorshipService {
             eq(batchSessions.teacherId, viewerId),
           ),
         )
-        .orderBy(desc(batchSessions.scheduledStartAt));
+        .orderBy(desc(batchSessions.scheduledStartAt))
+        .limit(500);
     }
 
     const links = await this.db
@@ -245,7 +249,8 @@ export class MentorshipService {
           inArray(batchSessions.sessionId, sessionIds),
         ),
       )
-      .orderBy(desc(batchSessions.scheduledStartAt));
+      .orderBy(desc(batchSessions.scheduledStartAt))
+      .limit(500);
   }
 
   async writeFeedback(

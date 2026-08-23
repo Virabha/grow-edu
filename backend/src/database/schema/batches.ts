@@ -584,6 +584,7 @@ export const batchAttendance = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({
+    batchIdx: index("batch_attendance_batch_idx").on(table.batchId),
     sessionIdx: index("batch_attendance_session_idx").on(table.sessionId),
     userIdx: index("batch_attendance_user_idx").on(table.userId),
     uniqueSessionUser: unique("batch_attendance_session_user_unique").on(

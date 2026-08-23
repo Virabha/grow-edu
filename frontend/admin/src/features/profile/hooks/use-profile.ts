@@ -1,6 +1,8 @@
 "use client";
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { axiosGet, axiosPatch } from "@/lib/api/client";
+import { useAuthStore } from "@/lib/store/auth-store";
 
 export interface MeProfile {
   id: string;
@@ -41,6 +43,28 @@ export interface UpdateMeDto {
 
 const ME_KEY = ["users", "me"] as const;
 
+function syncAuthUserFromProfile(profile: MeProfile) {
+  const { user, setUser } = useAuthStore.getState();
+  if (!user) return;
+  if (
+    user.firstName === profile.firstName &&
+    user.lastName === profile.lastName &&
+    user.email === profile.email &&
+    user.emailVerified === profile.emailVerified &&
+    (user.companyId ?? null) === (profile.companyId ?? null)
+  ) {
+    return;
+  }
+  setUser({
+    ...user,
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    email: profile.email,
+    emailVerified: profile.emailVerified,
+    companyId: profile.companyId,
+  });
+}
+
 export function useProfile() {
   return useQuery({
     queryKey: ME_KEY,
@@ -52,6 +76,14 @@ export function useProfile() {
   });
 }
 
+/** Keep the persisted auth store aligned with /users/me (e.g. after profile edits or seed name fixes). */
+export function useSyncAuthFromProfile() {
+  const { data } = useProfile();
+  useEffect(() => {
+    if (data) syncAuthUserFromProfile(data);
+  }, [data]);
+}
+
 export function useUpdateMe() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -61,6 +93,7 @@ export function useUpdateMe() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(ME_KEY, data);
+      syncAuthUserFromProfile(data);
     },
   });
 }

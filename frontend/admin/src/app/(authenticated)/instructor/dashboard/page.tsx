@@ -16,6 +16,7 @@ import { motion } from "framer-motion";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatsCardSkeleton } from "@/components/cards/stats-card-skeleton";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { useProfile } from "@/features/profile/hooks/use-profile";
 
 function formatINR(n: number): string {
   if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(1)}Cr`;
@@ -32,9 +33,10 @@ function formatCompact(n: number): string {
 
 export default function InstructorDashboardPage() {
   const { user } = useAuthStore();
+  const { data: profile } = useProfile();
   const { data: stats, isLoading } = useInstructorStats();
 
-  const firstName = user?.firstName || "Instructor";
+  const firstName = profile?.firstName || user?.firstName || "Instructor";
   const totalStudents = stats?.totalStudents ?? 0;
   const totalBatches = stats?.totalBatches ?? 0;
   const totalRevenue = stats?.totalRevenue ?? 0;

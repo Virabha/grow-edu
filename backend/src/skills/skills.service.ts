@@ -59,7 +59,8 @@ export class SkillsService {
     return this.db
       .select()
       .from(skills)
-      .orderBy(skills.key);
+      .orderBy(skills.key)
+      .limit(500);
   }
 
   async update(skillId: string, dto: UpdateSkillDto) {

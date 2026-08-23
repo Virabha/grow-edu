@@ -174,6 +174,8 @@ export const codingRuns = pgTable(
     failureDetail: text("failure_detail"),
     runtimeMs: integer("runtime_ms"),
     memoryKb: integer("memory_kb"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at"),
     queuedAt: timestamp("queued_at").notNull(),
     completedAt: timestamp("completed_at"),
   },

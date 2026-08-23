@@ -2166,6 +2166,8 @@ CREATE TABLE IF NOT EXISTS "coding_runs" (
 	"failure_detail" text,
 	"runtime_ms" integer,
 	"memory_kb" integer,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"next_attempt_at" timestamp,
 	"queued_at" timestamp NOT NULL,
 	"completed_at" timestamp
 );

@@ -47,9 +47,16 @@ export default function AdminProfilePage() {
 
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) =>
-      apiClient.patch("/users/me", body).then((r) => r.data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users", "me"] });
+      apiClient.patch<Profile>("/users/me", body).then((r) => r.data),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["users", "me"], updated);
+      if (user) {
+        useAuthStore.getState().setUser({
+          ...user,
+          firstName: updated.firstName ?? null,
+          lastName: updated.lastName ?? null,
+        });
+      }
       toast.success("Profile updated");
       setForm(null);
     },

@@ -44,6 +44,35 @@ export interface ExecutionProvider {
   execute(request: ExecutionRequest): Promise<ExecutionResult>;
 }
 
+export class ExecutorBusyError extends Error {
+  constructor(
+    message: string,
+    readonly retryAfterSeconds: number,
+  ) {
+    super(message);
+    this.name = "ExecutorBusyError";
+  }
+}
+
+export function isRetryable(error: unknown): boolean {
+  if (error instanceof ExecutorBusyError) return true;
+  if (error instanceof Error) {
+    return (
+      error.name === "AbortError" ||
+      error.name === "TimeoutError" ||
+      /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|fetch failed/i.test(
+        error.message,
+      )
+    );
+  }
+  return false;
+}
+
+export function budgetMsFor(request: ExecutionRequest): number {
+  const perCase = request.timeLimitMs + 3_000;
+  return Math.min(300_000, 30_000 + perCase * Math.max(1, request.cases.length));
+}
+
 @Injectable()
 export class HttpExecutionProvider implements ExecutionProvider {
   constructor(private readonly config: AppConfigService) {}
@@ -62,7 +91,17 @@ export class HttpExecutionProvider implements ExecutionProvider {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(request),
+      signal: AbortSignal.timeout(budgetMsFor(request)),
     });
+
+    if (response.status === 429 || response.status === 503) {
+      const header = Number(response.headers.get("retry-after"));
+      throw new ExecutorBusyError(
+        "The execution service is at capacity",
+        Number.isFinite(header) && header > 0 ? header : 5,
+      );
+    }
+
     if (!response.ok) {
       const body = await response.text();
       throw new Error(

@@ -1,6 +1,7 @@
 "use client";
 import { PropsWithChildren } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { useSyncAuthFromProfile } from "@/features/profile/hooks/use-profile";
 import {
   Banknote,
   GraduationCap,
@@ -60,6 +61,7 @@ const sidebarItems = [
 ];
 
 export default function InstructorLayout({ children }: PropsWithChildren) {
+  useSyncAuthFromProfile();
   return (
     <DashboardLayout showSidebar sidebarItems={sidebarItems} showNavbar={false}>
       {children}

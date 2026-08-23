@@ -30,6 +30,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { useSyncAuthFromProfile } from "@/features/profile/hooks/use-profile";
 
 type Role = "PLATFORM_ADMIN" | "INSTRUCTOR";
 
@@ -284,6 +285,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   const { user } = useAuthStore();
+  useSyncAuthFromProfile();
   const role = user?.role as Role | undefined;
   const isInstructor = role === "INSTRUCTOR";
 

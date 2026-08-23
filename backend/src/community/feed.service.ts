@@ -55,7 +55,8 @@ export class FeedService {
       .select()
       .from(batchFeedPosts)
       .where(and(...conditions))
-      .orderBy(asc(batchFeedPosts.createdAt));
+      .orderBy(asc(batchFeedPosts.createdAt))
+      .limit(200);
 
     return isStaff ? posts : posts.map(toStudentView);
   }
@@ -100,7 +101,8 @@ export class FeedService {
       .select()
       .from(batchFeedPosts)
       .where(and(...conditions))
-      .orderBy(asc(batchFeedPosts.createdAt));
+      .orderBy(asc(batchFeedPosts.createdAt))
+      .limit(200);
 
     return isStaff ? replies : replies.map(toStudentView);
   }

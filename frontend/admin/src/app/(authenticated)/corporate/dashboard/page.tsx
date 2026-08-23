@@ -8,16 +8,18 @@ import { StatsCardSkeleton } from "@/components/cards/stats-card-skeleton";
 
 import { useUsers } from "@/features/users/hooks/use-users";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { useProfile } from "@/features/profile/hooks/use-profile";
 
 export default function CorporateDashboardPage() {
   const { user } = useAuthStore();
+  const { data: profile } = useProfile();
   const { data: usersData, isLoading: usersLoading } = useUsers({
     enabled: true,
     filters: { limit: 100 },
   });
 
   const users = usersData?.data ?? [];
-  const firstName = user?.firstName || "Admin";
+  const firstName = profile?.firstName || user?.firstName || "Admin";
 
   return (
     <PageLayout

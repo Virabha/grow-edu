@@ -85,6 +85,7 @@ export const pathStagePrerequisites = pgTable(
       table.stageId,
       table.requiredStageId,
     ),
+    pathIdx: index("path_stage_prerequisites_path_idx").on(table.pathId),
     stageIdx: index("path_stage_prerequisites_stage_idx").on(table.stageId),
   }),
 );
@@ -130,6 +131,7 @@ export const pathStageProgress = pgTable(
       table.stageId,
       table.userId,
     ),
+    pathIdx: index("path_stage_progress_path_idx").on(table.pathId),
     userPathIdx: index("path_stage_progress_user_path_idx").on(
       table.userId,
       table.pathId,

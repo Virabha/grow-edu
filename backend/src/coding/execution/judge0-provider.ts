@@ -10,6 +10,7 @@ import {
   ExecutionRequest,
   ExecutionResult,
   ExecutionCaseOutcome,
+  ExecutorBusyError,
   ProviderOutcome,
 } from "./execution-provider";
 import { judge0LanguageFor } from "./judge0-languages";
@@ -197,6 +198,14 @@ export class Judge0ExecutionProvider implements ExecutionProvider {
       `${baseUrl}/submissions/batch?base64_encoded=true`,
       { method: "POST", headers: this.headers(), body: JSON.stringify(body) },
     );
+
+    if (response.status === 429 || response.status === 503) {
+      const header = Number(response.headers.get("retry-after"));
+      throw new ExecutorBusyError(
+        "Judge0 is at capacity",
+        Number.isFinite(header) && header > 0 ? header : 5,
+      );
+    }
 
     if (!response.ok) {
       const text = await response.text();

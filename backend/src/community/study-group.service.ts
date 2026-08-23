@@ -59,7 +59,9 @@ export class StudyGroupService {
             eq(studyGroups.batchId, batchId),
             eq(studyGroups.isDeleted, false),
           ),
-        );
+        )
+        .orderBy(asc(studyGroups.createdAt))
+        .limit(200);
     }
     if (!viewer.userId) return [];
     const memberships = await this.db
@@ -77,7 +79,9 @@ export class StudyGroupService {
           eq(studyGroups.isDeleted, false),
           inArray(studyGroups.groupId, groupIds),
         ),
-      );
+      )
+      .orderBy(asc(studyGroups.createdAt))
+      .limit(200);
   }
 
   async createGroup(
@@ -181,7 +185,8 @@ export class StudyGroupService {
       .select()
       .from(studyGroupMessages)
       .where(and(...conditions))
-      .orderBy(asc(studyGroupMessages.createdAt));
+      .orderBy(asc(studyGroupMessages.createdAt))
+      .limit(500);
 
     return isStaff ? messages : messages.map(toStudentMessageView);
   }

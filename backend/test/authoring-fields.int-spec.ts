@@ -8,7 +8,12 @@ import {
 } from './support/test-database';
 import { createTestApp, authHeader, TestActor } from './support/test-app';
 import { TestClock } from './support/test-clock';
-import { createBatch, createUser } from './support/factories';
+import {
+  createBatch,
+  createLesson,
+  createSubject,
+  createUser,
+} from './support/factories';
 
 describe('course authoring fields', () => {
   let database: TestDatabase;
@@ -43,6 +48,11 @@ describe('course authoring fields', () => {
       .patch(`/batches/${batchId}`)
       .set(...authHeader(app, admin))
       .send(body);
+  }
+
+  async function seedCurriculum(id: string) {
+    const subjectId = await createSubject(database, id);
+    await createLesson(database, subjectId, { type: 'TEXT', order: 1 });
   }
 
   function read() {
@@ -227,6 +237,8 @@ describe('course authoring fields', () => {
           price: 0,
           deliveryMode: 'RECORDED',
           description: 'A course that runs whenever you like.',
+          thumbnail: 'files/thumb.png',
+          outcomes: ['Learn at your own pace'],
         })
         .expect(201);
 
@@ -235,6 +247,8 @@ describe('course authoring fields', () => {
         .set(...authHeader(app, admin))
         .send({ instructorId: instructor.userId, role: 'LEAD' })
         .expect(201);
+
+      await seedCurriculum(selfPaced.body.batchId);
 
       await request(app.getHttpServer())
         .post(`/admin/courses/${selfPaced.body.batchId}/submit-for-review`)
@@ -254,6 +268,8 @@ describe('course authoring fields', () => {
           price: 0,
           deliveryMode: 'LIVE',
           description: 'A live cohort that forgot to say when.',
+          thumbnail: 'files/thumb.png',
+          outcomes: ['Attend the classes'],
         })
         .expect(201);
 
@@ -263,13 +279,15 @@ describe('course authoring fields', () => {
         .send({ instructorId: instructor.userId, role: 'LEAD' })
         .expect(201);
 
+      await seedCurriculum(live.body.batchId);
+
       const response = await request(app.getHttpServer())
         .post(`/admin/courses/${live.body.batchId}/submit-for-review`)
         .set(...authHeader(app, admin))
         .send({});
 
       expect(response.status).toBe(400);
-      expect(JSON.stringify(response.body)).toContain('dates');
+      expect(JSON.stringify(response.body.missing)).toContain('date');
     });
   });
 });

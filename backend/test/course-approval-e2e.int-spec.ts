@@ -57,14 +57,16 @@ describe('course approval end to end: instructor -> reviewer -> learner', () => 
     batchId = await createBatch(database, teacher.userId, '0', {
       status: 'DRAFT' as never,
       description: 'A complete description of the course',
+      thumbnail: 'files/thumb.png',
+      outcomes: ['Finish the course'],
       startDate: new Date('2026-07-01T00:00:00.000Z'),
       endDate: new Date('2027-06-30T00:00:00.000Z'),
     });
     await assignInstructor(database, batchId, teacher.userId);
     subjectA = await createSubject(database, batchId);
     subjectB = await createSubject(database, batchId);
-    lessonA = await createLesson(database, subjectA);
-    lessonB = await createLesson(database, subjectB);
+    lessonA = await createLesson(database, subjectA, { type: 'TEXT' });
+    lessonB = await createLesson(database, subjectB, { type: 'TEXT' });
   });
 
   const server = () => request(app.getHttpServer());

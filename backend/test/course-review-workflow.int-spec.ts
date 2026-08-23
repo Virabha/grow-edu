@@ -11,6 +11,8 @@ import { TestClock } from './support/test-clock';
 import {
   assignInstructor,
   createBatch,
+  createLesson,
+  createSubject,
   createUser,
 } from './support/factories';
 
@@ -49,10 +51,14 @@ describe('course review, publication and activation', () => {
     batchId = await createBatch(database, teacher.userId, '0', {
       status: 'DRAFT' as never,
       description: 'A full description of the course',
+      thumbnail: 'files/thumb.png',
+      outcomes: ['Understand the material'],
       startDate: new Date('2026-09-01T00:00:00.000Z'),
       endDate: new Date('2027-06-30T00:00:00.000Z'),
     });
     await assignInstructor(database, batchId, teacher.userId);
+    const subjectId = await createSubject(database, batchId);
+    await createLesson(database, subjectId, { type: 'TEXT', order: 1 });
   });
 
   const server = () => request(app.getHttpServer());
@@ -109,13 +115,18 @@ describe('course review, publication and activation', () => {
     const bare = await createBatch(database, admin.userId, '0', {
       status: 'DRAFT' as never,
       description: 'Described',
+      thumbnail: 'files/thumb.png',
+      outcomes: ['Something'],
     });
+    const bareSubject = await createSubject(database, bare);
+    await createLesson(database, bareSubject, { type: 'TEXT', order: 1 });
+
     const { body } = await server()
       .post(`/admin/courses/${bare}/submit-for-review`)
       .set(...authHeader(app, admin))
       .send({})
       .expect(400);
-    expect(body.message).toMatch(/instructor/i);
+    expect(JSON.stringify(body.missing)).toMatch(/instructor/i);
   });
 
   it('will not queue the same course for review twice', async () => {
@@ -216,10 +227,14 @@ describe('course review, publication and activation', () => {
     const running = await createBatch(database, teacher.userId, '0', {
       status: 'DRAFT' as never,
       description: 'Already running',
+      thumbnail: 'files/thumb.png',
+      outcomes: ['Keep up'],
       startDate: new Date('2026-07-01T00:00:00.000Z'),
       endDate: new Date('2027-06-30T00:00:00.000Z'),
     });
     await assignInstructor(database, running, teacher.userId);
+    const runningSubject = await createSubject(database, running);
+    await createLesson(database, runningSubject, { type: 'TEXT', order: 1 });
 
     await server()
       .post(`/admin/courses/${running}/submit-for-review`)

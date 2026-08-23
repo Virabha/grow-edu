@@ -37,7 +37,6 @@ export function useStorageUpload({
       if (!file) return;
 
       onFileSelect?.(file);
-
       setUploading(true);
       setProgress(0);
 
@@ -178,19 +177,18 @@ export function FileUpload({
     );
   }
 
-  return (
-    <div className={cn("grid w-full items-center gap-1.5", className)}>
-      <input
-        ref={inputRef}
-        type="file"
-        accept={accept}
-        onChange={handleFileChange}
-        disabled={uploading}
-        className="sr-only"
-        aria-hidden
-      />
-
-      {hasImage && onRemove ? (
+  if (hasImage && onRemove) {
+    return (
+      <div className={cn("grid w-full items-center gap-1.5", className)}>
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          onChange={handleFileChange}
+          disabled={uploading}
+          className="sr-only"
+          aria-hidden
+        />
         <div
           className={cn(
             "group relative w-full overflow-hidden rounded-lg border bg-muted focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
@@ -202,7 +200,6 @@ export function FileUpload({
             storageKey={value}
             alt="Uploaded image preview"
           />
-
           {!uploading && (
             <div
               className={cn(
@@ -233,7 +230,6 @@ export function FileUpload({
               </Button>
             </div>
           )}
-
           {uploading && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/85 px-4">
               <Loader2 className="size-5 animate-spin text-primary" />
@@ -244,37 +240,41 @@ export function FileUpload({
             </div>
           )}
         </div>
-      ) : (
-        <div className="group relative w-full cursor-pointer rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-primary/50">
-          <input
-            ref={inputRef}
-            type="file"
-            accept={accept}
-            onChange={handleFileChange}
-            disabled={uploading}
-            className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-          />
-          <div className="flex flex-col items-center justify-center space-y-2 text-center">
-            {uploading ? (
-              <div className="flex w-full flex-col items-center space-y-2">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <Progress value={progress} className="w-[60%]" />
-                <span className="text-sm text-muted-foreground">{progress}%</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("grid w-full items-center gap-1.5", className)}>
+      <div className="group relative w-full cursor-pointer rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-primary/50">
+        <input
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          onChange={handleFileChange}
+          disabled={uploading}
+          className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+        />
+        <div className="flex flex-col items-center justify-center space-y-2 text-center">
+          {uploading ? (
+            <div className="flex w-full flex-col items-center space-y-2">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <Progress value={progress} className="w-[60%]" />
+              <span className="text-sm text-muted-foreground">{progress}%</span>
+            </div>
+          ) : (
+            <>
+              <UploadCloud className="h-8 w-8 text-muted-foreground transition-colors group-hover:text-primary" />
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{label}</p>
+                <p className="text-xs text-muted-foreground">
+                  Click or drag and drop
+                </p>
               </div>
-            ) : (
-              <>
-                <UploadCloud className="h-8 w-8 text-muted-foreground transition-colors group-hover:text-primary" />
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">{label}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Click or drag and drop
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -205,4 +205,66 @@ describe('resources library', () => {
     expect(after).toHaveLength(1);
     expect(after[0].groups[0].resources[0].title).toBe('Scheduled Notes');
   });
+
+  describe('batch resource upload', () => {
+    it('returns the created resource with required fields', async () => {
+      const { body } = await request(app.getHttpServer())
+        .post(`/batches/${batchId}/resources`)
+        .set(...authHeader(app, admin))
+        .send({
+          title: 'Physics DPP 1',
+          type: 'DPP',
+          fileKey: 'https://cdn.example.com/physics-dpp-1.pdf',
+        })
+        .expect(201);
+
+      expect(body.resourceId).toBeDefined();
+      expect(typeof body.resourceId).toBe('string');
+      expect(body.batchId).toBe(batchId);
+      expect(body.title).toBe('Physics DPP 1');
+      expect(body.type).toBe('DPP');
+      expect(body.fileKey).toBe('https://cdn.example.com/physics-dpp-1.pdf');
+      expect(body.isDownloadable).toBe(false);
+      expect(body.isDeleted).toBe(false);
+      expect(body.uploadedBy).toBe(admin.userId);
+    });
+
+    it('an enrolled student is indistinguishable from a non-member when calling the staff upload endpoint', async () => {
+      const missing = randomUUID();
+
+      const fromEnrolled = await request(app.getHttpServer())
+        .post(`/batches/${batchId}/resources`)
+        .set(...authHeader(app, enrolled))
+        .send({ title: 'Notes', type: 'NOTES', fileKey: 'https://cdn.example.com/n.pdf' });
+
+      const fromStranger = await request(app.getHttpServer())
+        .post(`/batches/${missing}/resources`)
+        .set(...authHeader(app, enrolled))
+        .send({ title: 'Notes', type: 'NOTES', fileKey: 'https://cdn.example.com/n.pdf' });
+
+      expect(fromEnrolled.status).toBe(404);
+      expect(fromStranger.status).toBe(404);
+      expect(fromEnrolled.body.message).toBe(fromStranger.body.message);
+    });
+
+    it('rejects a body missing required fields with 400', async () => {
+      await request(app.getHttpServer())
+        .post(`/batches/${batchId}/resources`)
+        .set(...authHeader(app, admin))
+        .send({})
+        .expect(400);
+    });
+
+    it('rejects an invalid type enum value with 400', async () => {
+      await request(app.getHttpServer())
+        .post(`/batches/${batchId}/resources`)
+        .set(...authHeader(app, admin))
+        .send({
+          title: 'Bad Resource',
+          type: 'INVALID_TYPE',
+          fileKey: 'https://cdn.example.com/x.pdf',
+        })
+        .expect(400);
+    });
+  });
 });

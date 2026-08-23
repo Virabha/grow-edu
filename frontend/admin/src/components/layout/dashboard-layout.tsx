@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { Navbar } from "./navbar";
 import { Footer } from "./footer";
 import { ModernSidebar } from "./modern-sidebar";
@@ -40,8 +40,23 @@ function DashboardLayoutContent({
   sidebarGroups,
 }: DashboardLayoutProps) {
   const { collapsed } = useSidebar();
+
+  // Keep document from growing a second scrollbar; page content scrolls inside PageLayout.
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtml = html.style.overflow;
+    const prevBody = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = prevHtml;
+      body.style.overflow = prevBody;
+    };
+  }, []);
+
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       {showNavbar && (customNavbar || <Navbar />)}
       <div
         className={cn("flex min-h-0 flex-1", showNavbar && "pt-12 sm:pt-14")}
@@ -51,11 +66,11 @@ function DashboardLayoutContent({
         )}
         <main
           className={cn(
-            "flex min-h-0 flex-1 flex-col transition-all duration-300 w-full max-w-full overflow-x-hidden",
+            "flex min-h-0 flex-1 flex-col transition-all duration-300 w-full max-w-full overflow-hidden",
             showSidebar && (collapsed ? "lg:ml-[60px]" : "lg:ml-[232px]"),
           )}
         >
-          <div className="flex min-h-0 flex-1 flex-col w-full max-w-full">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden w-full max-w-full">
             {children}
           </div>
         </main>

@@ -359,10 +359,10 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
   };
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div
         className={cn(
-          "flex items-center border-b border-border bg-card px-3 py-3",
+          "flex shrink-0 items-center border-b border-border bg-card px-3 py-3",
           collapsed ? "justify-center" : "justify-between",
         )}
       >
@@ -384,7 +384,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         </button>
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3 scrollbar-hide">
+      <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 py-3 scrollbar-hide">
         {groups
           ? groups.map((group) => (
               <NavGroupSection key={group.label} group={group} />
@@ -392,7 +392,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           : items.map((item) => <NavItem key={item.href} item={item} />)}
       </nav>
 
-      <div className="space-y-0.5 border-t border-border bg-card px-2 py-2">
+      <div className="shrink-0 space-y-0.5 border-t border-border bg-card px-2 py-2">
         <SidebarNotificationsItem collapsed={collapsed} />
         <button
           onClick={toggleTheme}
@@ -460,7 +460,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="fixed left-0 top-0 z-50 h-dvh w-[260px] border-r border-border bg-card shadow-2xl lg:hidden"
+              className="fixed left-0 top-0 z-50 h-dvh w-[260px] overflow-hidden border-r border-border bg-card shadow-2xl lg:hidden"
             >
               <SidebarContent />
             </motion.aside>
@@ -474,7 +474,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         }}
         transition={{ duration: 0.25, ease: "easeInOut" }}
         className={cn(
-          "fixed left-0 top-0 z-40 hidden h-dvh border-r border-border bg-card lg:block",
+          "fixed left-0 top-0 z-40 hidden h-dvh overflow-hidden border-r border-border bg-card lg:block",
           className,
         )}
       >

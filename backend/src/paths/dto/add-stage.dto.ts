@@ -20,6 +20,11 @@ export class AddStageDto {
   @IsOptional()
   problemSetId?: string;
 
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  requiredProblems?: number;
+
   @IsString()
   @IsOptional()
   projectId?: string;

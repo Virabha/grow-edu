@@ -30,6 +30,7 @@ export class PathStagesService {
         title: dto.title,
         batchId: dto.batchId ?? null,
         problemSetId: dto.problemSetId ?? null,
+        requiredProblems: dto.requiredProblems ?? null,
         projectId: dto.projectId ?? null,
         isCapstone: dto.isCapstone ?? false,
         createdAt: now,

@@ -91,7 +91,7 @@ export function PageLayout({
   return (
     <div
       className={cn(
-        "flex h-dvh min-h-0 flex-col overflow-hidden bg-background w-full max-w-full",
+        "flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background w-full max-w-full",
 
         containerClassName,
       )}

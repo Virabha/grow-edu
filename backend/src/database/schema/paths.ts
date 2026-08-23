@@ -53,6 +53,7 @@ export const pathStages = pgTable(
     title: text("title").notNull(),
     batchId: text("batch_id"),
     problemSetId: text("problem_set_id"),
+    requiredProblems: integer("required_problems"),
     projectId: text("project_id"),
     isCapstone: boolean("is_capstone").notNull().default(false),
     isDeleted: boolean("is_deleted").notNull().default(false),

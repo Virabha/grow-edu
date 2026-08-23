@@ -5,7 +5,14 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { CLOCK, Clock } from '../common/clock';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
-import { pathEnrolments, pathStagePrerequisites, pathStageProgress } from '../database/schema';
+import {
+  codingRuns,
+  pathEnrolments,
+  pathStagePrerequisites,
+  pathStageProgress,
+  pathStages,
+  problemSetItems,
+} from '../database/schema';
 
 @Injectable()
 export class PathProgressService {
@@ -47,6 +54,20 @@ export class PathProgressService {
 
     if (progress.state === 'LOCKED') {
       throw new ForbiddenException({ code: 'STAGE_LOCKED', message: 'Stage is locked. Complete prerequisites first.' });
+    }
+
+    const [stage] = await this.db
+      .select({
+        kind: pathStages.kind,
+        problemSetId: pathStages.problemSetId,
+        requiredProblems: pathStages.requiredProblems,
+      })
+      .from(pathStages)
+      .where(and(eq(pathStages.stageId, stageId), eq(pathStages.pathId, pathId)))
+      .limit(1);
+
+    if (stage && stage.kind === 'PROBLEM_SET' && stage.problemSetId) {
+      await this.checkProblemSetThreshold(stage.problemSetId, stage.requiredProblems, userId);
     }
 
     if (progress.state !== 'COMPLETE') {
@@ -120,6 +141,42 @@ export class PathProgressService {
       ));
 
     return Number(row.count) === prereqIds.length;
+  }
+
+  private async checkProblemSetThreshold(
+    problemSetId: string,
+    requiredProblems: number | null,
+    userId: string,
+  ): Promise<void> {
+    const items = await this.db
+      .select({ problemId: problemSetItems.problemId })
+      .from(problemSetItems)
+      .where(and(eq(problemSetItems.setId, problemSetId), eq(problemSetItems.isDeleted, false)));
+
+    if (items.length === 0) return;
+
+    const required = requiredProblems ?? items.length;
+    const problemIds = items.map((i) => i.problemId);
+
+    const [row] = await this.db
+      .select({ count: sql<number>`count(distinct ${codingRuns.problemId})::int` })
+      .from(codingRuns)
+      .where(
+        and(
+          eq(codingRuns.userId, userId),
+          eq(codingRuns.kind, 'JUDGE_SUBMISSION'),
+          eq(codingRuns.verdict, 'ACCEPTED'),
+          inArray(codingRuns.problemId, problemIds),
+        ),
+      );
+
+    const solved = row?.count ?? 0;
+    if (solved < required) {
+      throw new ForbiddenException({
+        code: 'PROBLEM_SET_INCOMPLETE',
+        message: `You must solve at least ${required} problem(s) in this set. Solved: ${solved} of ${items.length}.`,
+      });
+    }
   }
 
   private async requireEnrolment(pathId: string, userId: string) {

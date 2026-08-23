@@ -1,7 +1,7 @@
 # groEdu — Codebase Audit & Phased Plan
 
 **Date:** 2026-08-19
-**Supersedes:** `REFACTOR_TODO.md` (2026-05-30, stale)
+**Supersedes:** `REFACTOR_TODO.md` (2026-05-30) — retired and deleted 2026-08-23; its surviving open items are §8.5–§8.8 below
 **Scope decided in:** grilling session 2026-08-19 — ~190 features across four roles
 **Status:** audit complete, no code changed
 

@@ -28,6 +28,18 @@ export function formatDate(iso: string): string {
   });
 }
 
+export function formatSchedule(
+  startDate: string | null,
+  endDate: string | null,
+): string {
+  if (startDate && endDate) {
+    return `${formatDate(startDate)} – ${formatDate(endDate)}`;
+  }
+  if (startDate) return `From ${formatDate(startDate)}`;
+  if (endDate) return `Until ${formatDate(endDate)}`;
+  return "Self-paced";
+}
+
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-IN", {
     day: "numeric",

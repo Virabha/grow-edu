@@ -19,6 +19,23 @@ export type BatchSessionStatus = "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
 
 export type BatchDeliveryMode = "LIVE" | "RECORDED" | "HYBRID";
 
+export type BatchVisibility = "PUBLIC" | "CORPORATE_ONLY" | "UNLISTED";
+
+export type CourseLevel =
+  | "BEGINNER"
+  | "INTERMEDIATE"
+  | "ADVANCED"
+  | "ALL_LEVELS";
+
+import type { RichDocument } from "@/lib/rich-document";
+
+export type { RichDocument };
+
+export interface CourseFaqEntry {
+  question: string;
+  answer: string;
+}
+
 export interface Batch {
   batchId: string;
   title: string;
@@ -33,9 +50,20 @@ export interface Batch {
   compareAtPrice: number | null;
   currency: string;
   capacity: number | null;
-  startDate: string;
-  endDate: string;
+  startDate: string | null;
+  endDate: string | null;
   deliveryMode: BatchDeliveryMode;
+  visibility: BatchVisibility;
+  descriptionRich: RichDocument | null;
+  level: CourseLevel | null;
+  promoVideoId: string | null;
+  outcomes: string[];
+  requirements: string[];
+  targetAudience: string[];
+  skills: string[];
+  faq: CourseFaqEntry[];
+  estimatedDurationMinutes: number | null;
+  version: string;
   teachers: BatchTeacher[];
   categoryId: string | null;
   status: BatchStatus;
@@ -182,14 +210,25 @@ export interface CreateBatchDto {
   compareAtPrice?: number;
   currency?: string;
   capacity?: number;
-  startDate: string;
-  endDate: string;
+  startDate?: string | null;
+  endDate?: string | null;
   deliveryMode?: BatchDeliveryMode;
   categoryId?: string;
   status?: BatchStatus;
+  visibility?: BatchVisibility;
+  certificateDesignId?: string;
+  descriptionRich?: RichDocument;
+  level?: CourseLevel;
+  promoVideoId?: string;
+  outcomes?: string[];
+  requirements?: string[];
+  targetAudience?: string[];
+  skills?: string[];
+  faq?: CourseFaqEntry[];
+  estimatedDurationMinutes?: number;
 }
 
-export type UpdateBatchDto = Partial<CreateBatchDto>;
+export type UpdateBatchDto = Partial<CreateBatchDto> & { version?: string };
 
 export interface CreateBatchSubjectDto {
   name: string;

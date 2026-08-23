@@ -6,6 +6,7 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { formatSchedule } from "@/lib/format";
 import {
   Table,
   TableBody,
@@ -70,13 +71,6 @@ const STATUS_TONE: Record<BatchStatus, string> = {
   ARCHIVED: "bg-zinc-400",
 };
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export default function AdminBatchesPage() {
   const { user } = useAuthStore();
@@ -226,7 +220,7 @@ export default function AdminBatchesPage() {
                       {b.targetExam ?? "—"}
                     </TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground">
-                      {formatDate(b.startDate)} – {formatDate(b.endDate)}
+                      {formatSchedule(b.startDate, b.endDate)}
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">
                       {b.price === 0 ? (

@@ -106,8 +106,14 @@ export function BatchEnrollCard({
       </Button>
 
       <dl className={cn("mt-4 space-y-2.5 border-t pt-4 text-sm", dark ? "border-background/20" : "border-border/60")}>
-        <Fact icon={CalendarDays} label="Starts" value={formatDate(batch.startDate)} muted={muted} strong={strong} />
-        <Fact icon={CalendarDays} label="Ends" value={formatDate(batch.endDate)} muted={muted} strong={strong} />
+        {batch.startDate ? (
+          <Fact icon={CalendarDays} label="Starts" value={formatDate(batch.startDate)} muted={muted} strong={strong} />
+        ) : (
+          <Fact icon={CalendarDays} label="Pace" value="Self-paced" muted={muted} strong={strong} />
+        )}
+        {batch.endDate ? (
+          <Fact icon={CalendarDays} label="Ends" value={formatDate(batch.endDate)} muted={muted} strong={strong} />
+        ) : null}
         <Fact icon={Radio} label="Delivery" value={deliveryModeLabel(batch.deliveryMode)} muted={muted} strong={strong} />
         <Fact icon={Globe} label="Language" value={batch.language} muted={muted} strong={strong} />
         {batch.subjects.length > 0 ? (

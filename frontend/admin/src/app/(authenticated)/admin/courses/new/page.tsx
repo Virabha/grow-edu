@@ -4,7 +4,7 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { CourseWizard } from "@/features/courses/components/course-wizard";
+import { CreateCourseForm } from "@/features/courses/components/create-course-form";
 
 export default function NewCoursePage() {
   return (
@@ -22,8 +22,8 @@ export default function NewCoursePage() {
         </Button>
       }
     >
-      <div className="mx-auto w-full max-w-4xl overflow-hidden rounded-xl border border-border bg-card">
-        <CourseWizard />
+      <div className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card">
+        <CreateCourseForm />
       </div>
     </PageLayout>
   );

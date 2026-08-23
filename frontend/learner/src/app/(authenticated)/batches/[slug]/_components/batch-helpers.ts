@@ -89,3 +89,15 @@ export function batchInclusions(mode: BatchDeliveryMode): string[] {
   if (mode === "LIVE") return ["Scheduled live classes", "Recorded lecture library", ...shared];
   return ["Scheduled live classes", "Recorded lecture library", ...shared];
 }
+
+export function formatSchedule(
+  startDate: string | null,
+  endDate: string | null,
+): string {
+  if (startDate && endDate) {
+    return `${formatDate(startDate)} – ${formatDate(endDate)}`;
+  }
+  if (startDate) return `From ${formatDate(startDate)}`;
+  if (endDate) return `Until ${formatDate(endDate)}`;
+  return "Self-paced";
+}

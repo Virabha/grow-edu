@@ -59,6 +59,33 @@ export class VideoEncodingController {
     return lesson;
   }
 
+  @ApiOperation({
+    summary: "Create a Bunny Stream promotional video for a course",
+  })
+  @ApiResponse({ status: 201, description: "Video created, TUS auth returned" })
+  @Post("promo-upload")
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.INSTRUCTOR, UserRole.PLATFORM_ADMIN)
+  async createPromoUpload(
+    @Body() body: { batchId: string; title?: string },
+    @CurrentUser() user: { userId: string; role: string },
+  ) {
+    if (
+      user.role !== UserRole.PLATFORM_ADMIN &&
+      !(await this.videoEncodingService.isBatchInstructor(
+        body.batchId,
+        user.userId,
+      ))
+    ) {
+      throw new NotFoundException("Batch not found");
+    }
+
+    return this.videoEncodingService.createPromoVideo(
+      body.batchId,
+      body.title ?? "",
+    );
+  }
+
   @ApiOperation({ summary: "Create Bunny Stream video and get TUS upload auth" })
   @ApiResponse({ status: 201, description: "Video created, TUS auth returned" })
   @Post("create-upload")

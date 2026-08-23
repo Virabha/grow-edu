@@ -32,6 +32,12 @@ import {
 } from "@/lib/hooks/use-batches";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { cn } from "@/lib/utils";
+import { RichDocumentView } from "@/components/rich-document-view";
+import {
+  isEmptyRichDocument,
+  richDocumentToPlainText,
+  type RichDocument,
+} from "@/lib/rich-document";
 import type {
   BatchDetail,
   BatchSubject,
@@ -140,7 +146,10 @@ export default function CourseDetailPage(props: {
         <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
           <main className="min-w-0 space-y-8">
             <WhatYoullLearnSection subjects={batch.subjects} />
-            <DescriptionSection description={batch.description} />
+            <DescriptionSection
+              description={batch.description}
+              descriptionRich={batch.descriptionRich}
+            />
             <CurriculumSection
               batchId={batch.batchId}
               subjects={batch.subjects}
@@ -470,14 +479,23 @@ function WhatYoullLearnSection({ subjects }: { subjects: BatchSubject[] }) {
 
 function DescriptionSection({
   description,
+  descriptionRich,
 }: {
   description: string | null;
+  descriptionRich?: RichDocument | null;
 }) {
   const [expanded, setExpanded] = useState(false);
-  if (!description) return null;
 
-  const isLong = description.length > 500;
-  const visible = isLong && !expanded ? description.slice(0, 500) + "…" : description;
+  const hasRich = !isEmptyRichDocument(descriptionRich);
+  if (!hasRich && !description) return null;
+
+  const isLong = hasRich
+    ? richDocumentToPlainText(descriptionRich ?? []).length > 500
+    : (description?.length ?? 0) > 500;
+  const visible =
+    !hasRich && description && isLong && !expanded
+      ? description.slice(0, 500) + "…"
+      : description;
 
   return (
     <section>
@@ -485,9 +503,24 @@ function DescriptionSection({
         About this course
       </h2>
       <div className="mt-4">
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
-          {visible}
-        </p>
+        {hasRich ? (
+          <div
+            className={
+              expanded
+                ? "text-sm text-foreground/80"
+                : "relative max-h-80 overflow-hidden text-sm text-foreground/80"
+            }
+          >
+            <RichDocumentView value={descriptionRich} />
+            {!expanded && isLong && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent" />
+            )}
+          </div>
+        ) : (
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
+            {visible}
+          </p>
+        )}
         {isLong && (
           <button
             type="button"

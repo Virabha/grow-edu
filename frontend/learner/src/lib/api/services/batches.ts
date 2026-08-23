@@ -1,4 +1,5 @@
 import { apiClient } from "../client";
+import type { RichDocument } from "@/lib/rich-document";
 
 export type BatchStatus =
   | "DRAFT"
@@ -34,15 +35,35 @@ export interface Batch {
   compareAtPrice: number | null;
   currency: string;
   capacity: number | null;
-  startDate: string;
-  endDate: string;
+  startDate: string | null;
+  endDate: string | null;
   deliveryMode: BatchDeliveryMode;
   teachers?: BatchTeacher[];
   categoryId: string | null;
   status: BatchStatus;
+  descriptionRich: RichDocument | null;
+  level: CourseLevel | null;
+  promoVideoId: string | null;
+  outcomes: string[];
+  requirements: string[];
+  targetAudience: string[];
+  skills: string[];
+  faq: CourseFaqEntry[];
+  estimatedDurationMinutes: number | null;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
+}
+
+export type CourseLevel =
+  | "BEGINNER"
+  | "INTERMEDIATE"
+  | "ADVANCED"
+  | "ALL_LEVELS";
+
+export interface CourseFaqEntry {
+  question: string;
+  answer: string;
 }
 
 export interface BatchSubject {

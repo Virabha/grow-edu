@@ -29,6 +29,13 @@ import {
 } from "@/lib/hooks/use-payments";
 import { getApiError } from "@/lib/api/errors";
 
+function formatSchedule(startDate: string | null, endDate: string | null): string {
+  if (startDate && endDate) return `${formatDate(startDate)} – ${formatDate(endDate)}`;
+  if (startDate) return `From ${formatDate(startDate)}`;
+  if (endDate) return `Until ${formatDate(endDate)}`;
+  return "Self-paced";
+}
+
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
     day: "numeric",
@@ -171,7 +178,7 @@ export default function BatchCheckoutPage(props: {
             </h2>
             <p className="mt-1 flex items-center gap-1 truncate text-[11px] text-muted-foreground">
               <CalendarDays className="size-3 shrink-0" />
-              {formatDate(batch.startDate)} – {formatDate(batch.endDate)}
+              {formatSchedule(batch.startDate, batch.endDate)}
             </p>
           </div>
           <div className="hidden flex-col items-end justify-center text-right sm:flex">

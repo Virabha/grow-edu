@@ -1,0 +1,11 @@
+import type { Batch } from "@/features/batches/types";
+import type { CourseAutosave } from "../hooks/use-course-autosave";
+import type { CourseCapabilities } from "../hooks/use-course-capabilities";
+
+export interface CourseStepProps {
+  batch: Batch;
+  editable: boolean;
+  capabilities: CourseCapabilities;
+  autosave: CourseAutosave;
+  applyLocally: (patch: Partial<Batch>) => void;
+}

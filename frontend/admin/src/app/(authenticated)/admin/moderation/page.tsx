@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useBatches, useUpdateBatch } from "@/features/batches/hooks/use-batches";
 import type { Batch } from "@/features/batches/types";
 import { getApiError } from "@/lib/api/errors";
+import { formatSchedule } from "@/lib/format";
 
 export default function ContentModerationPage() {
     const [search, setSearch] = useState("");
@@ -83,7 +84,7 @@ export default function ContentModerationPage() {
                                             {batch.deliveryMode}
                                         </TableCell>
                                         <TableCell className="hidden sm:table-cell text-xs text-muted-foreground">
-                                            {new Date(batch.startDate).toLocaleDateString()}
+                                            {formatSchedule(batch.startDate, batch.endDate)}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">

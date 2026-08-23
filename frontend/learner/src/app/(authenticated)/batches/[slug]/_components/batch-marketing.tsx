@@ -26,7 +26,7 @@ import {
   batchInclusions,
   catalogHeroImage,
   deliveryModeLabel,
-  formatDate,
+  formatSchedule,
   leadTeachers,
   teacherDisplayName,
   teacherInitials,
@@ -56,7 +56,7 @@ export function BatchMarketing({ batch, slug }: { batch: BatchDetail; slug: stri
               {deliveryModeLabel(batch.deliveryMode)}
             </span>
             <span className={catalogGlassPillClass}>
-              {formatDate(batch.startDate)} – {formatDate(batch.endDate)}
+              {formatSchedule(batch.startDate, batch.endDate)}
             </span>
             <Button asChild size="lg" className="h-10 rounded-full px-5 lg:hidden">
               <Link href={batchCheckoutHref(slug)}>{batchEnrollLabel(batch)}</Link>

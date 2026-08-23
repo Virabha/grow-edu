@@ -50,7 +50,7 @@ import {
 import {
   catalogHeroImage,
   deliveryModeLabel,
-  formatDate,
+  formatSchedule,
   isUpcoming,
   sessionIsJoinable,
 } from "./batch-helpers";
@@ -116,7 +116,7 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
               {deliveryModeLabel(batch.deliveryMode)}
             </span>
             <span className={catalogGlassPillClass}>
-              {formatDate(batch.startDate)} – {formatDate(batch.endDate)}
+              {formatSchedule(batch.startDate, batch.endDate)}
             </span>
             <Button asChild size="lg" variant="outline" className={catalogDarkOutlineClass}>
               <Link href="/my-batches">

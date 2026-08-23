@@ -75,6 +75,7 @@ import { ResourceFormDialog } from "@/features/batches/components/resource-form-
 import { QuizFormDialog } from "@/features/batches/components/quiz-form-dialog";
 import { AnnouncementFormDialog } from "@/features/batches/components/announcement-form-dialog";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { formatSchedule } from "@/lib/format";
 import type {
   BatchAnnouncement,
   BatchDoubt,
@@ -280,7 +281,7 @@ export default function AdminBatchDetailPage(props: {
         <StatCard label="Status" value={batch.status} tone="badge" />
         <StatCard
           label="Window"
-          value={`${formatDate(batch.startDate)} – ${formatDate(batch.endDate)}`}
+          value={formatSchedule(batch.startDate, batch.endDate)}
           small
         />
         <StatCard

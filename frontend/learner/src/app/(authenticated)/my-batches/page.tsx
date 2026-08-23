@@ -16,6 +16,13 @@ import {
 import { useMyBatches } from "@/lib/hooks/use-batches";
 import type { MyBatch } from "@/lib/api/services/batches";
 
+function formatSchedule(startDate: string | null, endDate: string | null): string {
+  if (startDate && endDate) return `${formatDate(startDate)} – ${formatDate(endDate)}`;
+  if (startDate) return `From ${formatDate(startDate)}`;
+  if (endDate) return `Until ${formatDate(endDate)}`;
+  return "Self-paced";
+}
+
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
     day: "numeric",
@@ -69,7 +76,7 @@ function MyBatchCard({ batch }: { batch: MyBatch }) {
       meta={
         <p className={catalogOverlayMetaClass}>
           <CalendarDays className="size-3.5 shrink-0 opacity-70" />
-          {formatDate(batch.startDate)} – {formatDate(batch.endDate)}
+          {formatSchedule(batch.startDate, batch.endDate)}
         </p>
       }
       footerLabel="Enter batch"

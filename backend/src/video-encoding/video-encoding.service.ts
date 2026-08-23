@@ -186,6 +186,65 @@ export class VideoEncodingService {
     };
   }
 
+  async createPromoVideo(
+    batchId: string,
+    title: string,
+  ): Promise<{
+    videoId: string;
+    tusUploadUrl: string;
+    tusAuth: {
+      AuthorizationSignature: string;
+      AuthorizationExpire: number;
+      VideoId: string;
+      LibraryId: string;
+    };
+  }> {
+    const [batch] = await this.db
+      .select({ batchId: schema.batches.batchId, title: schema.batches.title })
+      .from(schema.batches)
+      .where(
+        and(
+          eq(schema.batches.batchId, batchId),
+          eq(schema.batches.isDeleted, false),
+        ),
+      )
+      .limit(1);
+
+    if (!batch) {
+      throw new NotFoundException(`Batch ${batchId} not found`);
+    }
+
+    const effectiveTitle = title || `${batch.title} — promotional video`;
+    const videoData = await this.bunny.createVideo(
+      this.libraryId,
+      effectiveTitle,
+    );
+    const videoId = videoData.guid;
+
+    const expirationTime = Math.floor(this.clock.now().getTime() / 1000) + 3600;
+    const signaturePayload =
+      this.libraryId + this.apiKey + expirationTime + videoId;
+    const signature = crypto
+      .createHash('sha256')
+      .update(signaturePayload)
+      .digest('hex');
+
+    this.logger.log(
+      `Created Bunny Stream promo video ${videoId} for batch ${batchId}`,
+    );
+
+    return {
+      videoId,
+      tusUploadUrl: 'https://video.bunnycdn.com/tusupload',
+      tusAuth: {
+        AuthorizationSignature: signature,
+        AuthorizationExpire: expirationTime,
+        VideoId: videoId,
+        LibraryId: this.libraryId,
+      },
+    };
+  }
+
   async getJobStatus(videoId: string): Promise<{
     status: string;
     progress?: number;

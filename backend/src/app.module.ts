@@ -75,6 +75,7 @@ import { ReportingModule } from "./reporting/reporting.module";
 import { CareersModule } from "./careers/careers.module";
 import { EnterpriseModule } from "./enterprise/enterprise.module";
 import { MaintenanceModule } from "./maintenance/maintenance.module";
+import { ProblemSetsModule } from "./problem-sets/problem-sets.module";
 
 @Module({
   imports: [
@@ -143,6 +144,7 @@ import { MaintenanceModule } from "./maintenance/maintenance.module";
     CareersModule,
     EnterpriseModule,
     MaintenanceModule,
+    ProblemSetsModule,
     SiteBuilderModule,
     AdminRbacModule,
     SystemModule,

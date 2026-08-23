@@ -2,6 +2,7 @@
 
 **Date:** 2026-08-19
 **Supersedes:** `REFACTOR_TODO.md` (2026-05-30) — retired and deleted 2026-08-23; its surviving open items are §8.5–§8.8 below
+**See also:** `ENGINEERING-DECISIONS.md` — the standing build and test constraints, consolidated from the six phase specs before those were retired
 **Scope decided in:** grilling session 2026-08-19 — ~190 features across four roles
 **Status:** audit complete, no code changed
 
@@ -209,7 +210,7 @@ Phase 1 ends at your mid-September target. Everything after is sequenced by depe
 4. ~~`organization_id` on all tenant-owned tables + composite uniques~~ — 42 of 46 tables
 5. ~~Fix `batches.teacherIds` → join table with per-instructor roles~~
 6. ~~Fix `payments`: real `batchId` column, drop the metadata blob~~ — the corporate link is `corporateContractId`, which resolves to a company, so no `companyId` column was added
-7. **Redis + BullMQ** — **STILL OPEN.** Blocked: the local pnpm store major version no longer matches `node_modules`, so `pnpm add` refuses; needs `pnpm install` in `backend/` and a `REDIS_URL`
+7. **Redis + BullMQ** — **RESOLVED 2026-08-23.** `bullmq` and `ioredis` are installed and `src/jobs/bull-job-queue.ts` is implemented. `JobsModule` returns `BullJobQueue` when `REDIS_URL` is set and falls back to `InlineJobQueue` with an explicit warning when it is not. The pnpm store blocker is gone; only the runtime `REDIS_URL` remains, which is deployment config. **Without it, scheduled work does not fire on its own.**
 8. ~~Rewrite `companies` → contracts + seat pools + roster~~
 9. ~~Join link: seat cap, expiry, admin revoke/regenerate~~ — four distinguishable refusals
 10. ~~Enforce the device limit~~
@@ -262,6 +263,8 @@ That tracker was written 2026-05-30 against the pre-consolidation architecture a
 7. **Bunny Stream DRM (Widevine/PlayReady).** The real answer to content theft. Requires a paid add-on on the Bunny account. Everything currently in place — signed 600 s embed URLs, rotating email watermark, right-click and screenshot-shortcut blocking, and picture-in-picture now withheld from the two course players — raises the effort but none of it stops a determined capture. **Your call: buy the add-on or accept the residual risk.**
 
 8. **DevTools detection — recommended against.** The tracker suggested blurring or pausing content when DevTools opens. I did not implement it. It is trivially bypassed (disable JS, remote debugger, a different browser build), it adds a dependency, and it produces false positives that punish legitimate users — responsive-design mode and several accessibility tools trip the same heuristics. It buys effort, not protection. Item 7 is the real control. Say so if you want it anyway.
+
+9. **Two services average quiz scores differently.** `batch-reporting.service.ts` (`students-at-risk`) sums every submitted attempt and divides by the summed max — so a student scoring 20/100 then 80/100 averages 50%. The corporate reporting path in `reports.int-spec.ts` takes the **best attempt per quiz**, which would give 80%. Both are now covered by tests, so the behaviour is pinned either way, but the two surfaces will disagree about the same student. Decide which rule is correct and align them. Surfaced 2026-08-23 while adding the missing `students-at-risk` test.
 
 ---
 

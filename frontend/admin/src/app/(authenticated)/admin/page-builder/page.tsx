@@ -120,7 +120,7 @@ export default function PageBuilderPage() {
   function openLivePage() {
     if (selectedRow === null) return;
     window.open(
-      `${env.NEXT_PUBLIC_LEARNER_URL}/pages/public/${selectedRow.slug}`,
+      `${env.NEXT_PUBLIC_LEARNER_URL}/pages/${selectedRow.slug}`,
       "_blank",
       "noopener,noreferrer",
     );

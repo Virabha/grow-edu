@@ -2,7 +2,7 @@
 
 **Standing constraints on how this codebase is built and tested.**
 
-These are not a record of completed work — they are rules that still bind. They were originally stated across `SPEC-PHASE-1.md` … `SPEC-PHASE-6.md`; those specs are deleted once their phase is verified delivered, so the durable parts live here.
+These are not a record of completed work — they are rules that still bind. They were originally stated across the six phase specs (`SPEC-PHASE-1.md` … `SPEC-PHASE-6.md`), which were verified delivered and deleted on 2026-08-23. The durable parts live here; the phased plan they came from is `AUDIT.md` §7.
 
 Consolidated 2026-08-23.
 

@@ -67,7 +67,6 @@ import {
   useDeleteBatchSubject,
   useRemoveBatchEnrollment,
 } from "@/features/batches/hooks/use-batches";
-import { BatchFormDialog } from "@/features/batches/components/batch-form-dialog";
 import { SubjectFormDialog } from "@/features/batches/components/subject-form-dialog";
 import { SessionFormDialog } from "@/features/batches/components/session-form-dialog";
 import { EnrollStudentsDialog } from "@/features/batches/components/enroll-students-dialog";
@@ -184,7 +183,6 @@ export default function AdminBatchDetailPage(props: {
   const deleteDoubt = useDeleteBatchDoubt(batchId);
   const deleteQuiz = useDeleteBatchQuiz(batchId);
 
-  const [batchEditOpen, setBatchEditOpen] = useState(false);
   const [subjectFormOpen, setSubjectFormOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<BatchSubject | null>(null);
   const [sessionFormOpen, setSessionFormOpen] = useState(false);
@@ -263,17 +261,17 @@ export default function AdminBatchDetailPage(props: {
       actions={
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link href="/admin/batches">
+            <Link href="/admin/courses">
               <ArrowLeft className="size-3.5 mr-1.5" />
-              All batches
+              All courses
             </Link>
           </Button>
-          {isAdmin && (
-            <Button size="sm" onClick={() => setBatchEditOpen(true)}>
+          <Button asChild size="sm">
+            <Link href={`/admin/courses/${batchId}/edit`}>
               <Pencil className="size-3.5 mr-1.5" />
-              Edit
-            </Button>
-          )}
+              Edit course
+            </Link>
+          </Button>
         </div>
       }
     >
@@ -1014,7 +1012,6 @@ export default function AdminBatchDetailPage(props: {
       </Tabs>
 
       {/* Dialogs */}
-      <BatchFormDialog open={batchEditOpen} onOpenChange={setBatchEditOpen} batch={batch} />
       <SubjectFormDialog
         batchId={batchId}
         open={subjectFormOpen}

@@ -87,23 +87,6 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
         ],
       },
       {
-        label: "Batches",
-        href: "/admin/batches",
-        icon: <GraduationCap className="h-4 w-4" />,
-        children: [
-          {
-            label: "All batches",
-            href: "/admin/batches",
-            icon: <GraduationCap className="h-4 w-4" />,
-          },
-          {
-            label: "Approve batches",
-            href: "/admin/batches/review",
-            icon: <ClipboardCheck className="h-4 w-4" />,
-          },
-        ],
-      },
-      {
         label: "Categories",
         href: "/admin/categories",
         icon: <Layers className="h-4 w-4" />,
@@ -253,8 +236,8 @@ const INSTRUCTOR_NAV: NavItem[] = [
     icon: <PlayCircle className="h-4 w-4" />,
   },
   {
-    label: "Batches",
-    href: "/admin/batches",
+    label: "My Courses",
+    href: "/instructor/courses",
     icon: <GraduationCap className="h-4 w-4" />,
   },
   {

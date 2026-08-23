@@ -19,8 +19,8 @@ const sidebarItems = [
     icon: <LayoutDashboard className="h-4 w-4" />,
   },
   {
-    label: "Batches",
-    href: "/admin/batches",
+    label: "My Courses",
+    href: "/instructor/courses",
     icon: <GraduationCap className="h-4 w-4" />,
   },
   {

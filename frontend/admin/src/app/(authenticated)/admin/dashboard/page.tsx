@@ -33,7 +33,7 @@ import { useProfile } from "@/features/profile/hooks/use-profile";
 
 const quickLinks = [
   { label: "Users", href: "/admin/users", icon: Users },
-  { label: "Batches", href: "/admin/batches", icon: GraduationCap },
+  { label: "Courses", href: "/admin/courses", icon: GraduationCap },
   { label: "Categories", href: "/admin/categories", icon: Layers },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
   { label: "Companies", href: "/admin/companies", icon: Building2 },
@@ -329,7 +329,7 @@ export default function AdminDashboardPage() {
                   Once batches go live, top performers will rank here.
                 </p>
                 <Link
-                  href="/admin/batches"
+                  href="/admin/courses"
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
                 >
                   Go to batches

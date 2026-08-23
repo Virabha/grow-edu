@@ -47,6 +47,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBatches } from "@/features/batches/hooks/use-batches";
 import type {
   Batch,
+  BatchDeliveryMode,
   BatchStatus,
   CourseReviewState,
 } from "@/features/batches/types";
@@ -100,6 +101,7 @@ export default function AdminCoursesPage() {
   const [live, setLive] = useState<"ALL" | "LIVE" | "INACTIVE" | "UNPUBLISHED">(
     "ALL",
   );
+  const [delivery, setDelivery] = useState<BatchDeliveryMode | "ALL">("ALL");
   const [submitting, setSubmitting] = useState<Batch | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
 
@@ -117,14 +119,16 @@ export default function AdminCoursesPage() {
   const withdraw = useWithdrawReview();
 
   const items = useMemo(() => {
-    const rows = data?.data ?? [];
+    const rows = (data?.data ?? []).filter(
+      (course) => delivery === "ALL" || course.deliveryMode === delivery,
+    );
     if (live === "ALL") return rows;
     return rows.filter((course) => {
       if (live === "UNPUBLISHED") return !course.publishedAt;
       if (live === "INACTIVE") return !!course.publishedAt && !course.isActive;
       return !!course.publishedAt && course.isActive;
     });
-  }, [data, live]);
+  }, [data, live, delivery]);
 
   const awaitingReview = queue?.length ?? 0;
 
@@ -223,6 +227,20 @@ export default function AdminCoursesPage() {
                 Changes requested
               </SelectItem>
               <SelectItem value="APPROVED">Approved</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={delivery}
+            onValueChange={(v) => setDelivery(v as BatchDeliveryMode | "ALL")}
+          >
+            <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
+              <SelectValue placeholder="Delivery" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Any delivery</SelectItem>
+              <SelectItem value="RECORDED">Recorded</SelectItem>
+              <SelectItem value="LIVE">Live</SelectItem>
+              <SelectItem value="HYBRID">Hybrid</SelectItem>
             </SelectContent>
           </Select>
           <Select

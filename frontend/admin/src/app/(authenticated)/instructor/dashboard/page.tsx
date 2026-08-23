@@ -156,7 +156,7 @@ export default function InstructorDashboardPage() {
                       </div>
                       <div className="flex shrink-0 gap-2">
                         <Button variant="outline" size="sm" asChild>
-                          <Link href={`/admin/batches/${batch.batchId}`}>
+                          <Link href={`/instructor/courses/${batch.batchId}/edit`}>
                             Open
                           </Link>
                         </Button>
@@ -188,7 +188,7 @@ export default function InstructorDashboardPage() {
             </header>
             <div className="space-y-2">
               <Link
-                href="/admin/batches"
+                href="/instructor/courses"
                 className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-foreground px-4 py-3 text-background transition-all hover:bg-foreground/90"
               >
                 <span className="flex items-center gap-3">

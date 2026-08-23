@@ -21,8 +21,8 @@ export default function InstructorVideosPage() {
           Open a batch and navigate to its Content tab to upload or manage video lessons.
         </p>
         <Button asChild className="mt-6 gap-1.5">
-          <Link href="/admin/batches">
-            Go to batches
+          <Link href="/instructor/courses">
+            Go to my courses
             <ArrowUpRight className="size-3.5" />
           </Link>
         </Button>

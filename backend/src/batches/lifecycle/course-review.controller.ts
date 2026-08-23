@@ -177,6 +177,8 @@ export class CourseReviewController {
     return this.review.cancelScheduledPublication(batchId, user);
   }
 
+  @ApiOperation({ summary: "Publish an approved course (admin)" })
+  @Roles(UserRole.PLATFORM_ADMIN)
   @RequirePermissions("courses:publish")
   @Post("admin/courses/:batchId/publish")
   publish(

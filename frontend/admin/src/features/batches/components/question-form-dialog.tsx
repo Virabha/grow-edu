@@ -32,7 +32,7 @@ import {
   useCreateQuizQuestion,
   useUpdateQuizQuestion,
 } from "../hooks/use-batches";
-import type { QuizQuestion } from "../types";
+import type { QuizCorrectAnswer, QuizQuestion } from "../types";
 import { getApiError } from "@/lib/api/errors";
 
 const FIELD_CLS = "h-8 text-xs";
@@ -46,13 +46,25 @@ const optionSchema = z.object({
 const schema = z
   .object({
     order: z.coerce.number().int().min(0).default(0),
-    type: z.enum(["MCQ_SINGLE", "MCQ_MULTI", "NUMERICAL"]),
+    type: z.enum([
+      "MCQ_SINGLE",
+      "MCQ_MULTI",
+      "NUMERICAL",
+      "TRUE_FALSE",
+      "SHORT_ANSWER",
+      "FILL_BLANK",
+    ]),
     prompt: z.string().min(1, "Question text required"),
     options: z.array(optionSchema).optional().default([]),
     correctSingle: z.string().optional(),
     correctMulti: z.array(z.string()).optional().default([]),
     numericalValue: z.coerce.number().optional(),
     numericalTolerance: z.coerce.number().min(0).optional(),
+    allowPartialCredit: z.boolean().optional().default(false),
+    trueFalseAnswer: z.enum(["true", "false"]).optional(),
+    acceptedAnswers: z.string().optional(),
+    answerPattern: z.string().optional(),
+    gaps: z.array(z.object({ accepted: z.string() })).optional().default([]),
     marks: z.coerce.number().min(0).default(1),
     explanation: z.string().optional(),
   })
@@ -95,8 +107,43 @@ const schema = z
           message: "Required for numerical",
         });
       }
+    } else if (v.type === "TRUE_FALSE") {
+      if (v.trueFalseAnswer === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["trueFalseAnswer"],
+          message: "Say whether the statement is true or false",
+        });
+      }
+    } else if (v.type === "SHORT_ANSWER") {
+      const accepted = splitAccepted(v.acceptedAnswers);
+      if (accepted.length === 0 && !v.answerPattern?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["acceptedAnswers"],
+          message: "List at least one accepted answer, or give a pattern",
+        });
+      }
+    } else if (v.type === "FILL_BLANK") {
+      const filled = (v.gaps ?? []).filter(
+        (gap) => splitAccepted(gap.accepted).length > 0,
+      );
+      if (filled.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["gaps"],
+          message: "Add at least one gap with an accepted answer",
+        });
+      }
     }
   });
+
+function splitAccepted(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(/[\r\n,]+/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
 
 type Values = z.infer<typeof schema>;
 
@@ -117,6 +164,11 @@ function defaultValues(order = 0): Values {
     correctMulti: [],
     numericalValue: undefined,
     numericalTolerance: 0,
+    allowPartialCredit: false,
+    trueFalseAnswer: undefined,
+    acceptedAnswers: "",
+    answerPattern: "",
+    gaps: [],
     marks: 1,
     explanation: "",
   };
@@ -169,6 +221,29 @@ export function QuestionFormDialog(props: {
           question.type === "NUMERICAL"
             ? (question.correctAnswer as { tolerance?: number }).tolerance ?? 0
             : 0,
+        allowPartialCredit: question.allowPartialCredit ?? false,
+        trueFalseAnswer:
+          question.type === "TRUE_FALSE"
+            ? question.correctAnswer === true
+              ? "true"
+              : "false"
+            : undefined,
+        acceptedAnswers:
+          question.type === "SHORT_ANSWER"
+            ? ((question.correctAnswer as { accepted?: string[] }).accepted ?? [])
+                .join("\n")
+            : "",
+        answerPattern:
+          question.type === "SHORT_ANSWER"
+            ? ((question.correctAnswer as { pattern?: string }).pattern ?? "")
+            : "",
+        gaps:
+          question.type === "FILL_BLANK"
+            ? (
+                (question.correctAnswer as { gaps?: Array<{ accepted: string[] }> })
+                  .gaps ?? []
+              ).map((gap) => ({ accepted: gap.accepted.join("\n") }))
+            : [],
         marks: Number(question.marks),
         explanation: question.explanation ?? "",
       };
@@ -182,22 +257,44 @@ export function QuestionFormDialog(props: {
 
   async function onSubmit(values: Values) {
     try {
-      let correctAnswer: unknown;
-      if (values.type === "MCQ_SINGLE") correctAnswer = values.correctSingle;
-      else if (values.type === "MCQ_MULTI") correctAnswer = values.correctMulti;
-      else
+      let correctAnswer: QuizCorrectAnswer;
+      if (values.type === "MCQ_SINGLE") {
+        correctAnswer = values.correctSingle ?? "";
+      } else if (values.type === "MCQ_MULTI") {
+        correctAnswer = values.correctMulti;
+      } else if (values.type === "TRUE_FALSE") {
+        correctAnswer = values.trueFalseAnswer === "true";
+      } else if (values.type === "SHORT_ANSWER") {
         correctAnswer = {
-          value: values.numericalValue,
+          accepted: splitAccepted(values.acceptedAnswers),
+          ...(values.answerPattern?.trim()
+            ? { pattern: values.answerPattern.trim() }
+            : {}),
+        };
+      } else if (values.type === "FILL_BLANK") {
+        correctAnswer = {
+          gaps: (values.gaps ?? [])
+            .map((gap) => ({ accepted: splitAccepted(gap.accepted) }))
+            .filter((gap) => gap.accepted.length > 0),
+        };
+      } else {
+        correctAnswer = {
+          value: values.numericalValue ?? 0,
           tolerance: values.numericalTolerance ?? 0,
         };
+      }
 
       const payload = {
         order: values.order,
         type: values.type,
         prompt: values.prompt.trim(),
         options:
-          values.type === "NUMERICAL" ? [] : values.options.map((o) => ({ id: o.id, text: o.text })),
+          values.type === "MCQ_SINGLE" || values.type === "MCQ_MULTI"
+            ? values.options.map((o) => ({ id: o.id, text: o.text }))
+            : [],
         correctAnswer,
+        allowPartialCredit:
+          values.type === "MCQ_MULTI" ? values.allowPartialCredit : false,
         marks: values.marks,
         explanation: values.explanation?.trim() || undefined,
       };
@@ -246,7 +343,12 @@ export function QuestionFormDialog(props: {
                     <SelectContent>
                       <SelectItem value="MCQ_SINGLE">MCQ — single</SelectItem>
                       <SelectItem value="MCQ_MULTI">MCQ — multiple</SelectItem>
+                      <SelectItem value="TRUE_FALSE">True or false</SelectItem>
                       <SelectItem value="NUMERICAL">Numerical</SelectItem>
+                      <SelectItem value="SHORT_ANSWER">Short answer</SelectItem>
+                      <SelectItem value="FILL_BLANK">
+                        Fill in the blanks
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -293,7 +395,7 @@ export function QuestionFormDialog(props: {
             )}
           />
 
-          {type !== "NUMERICAL" ? (
+          {type === "MCQ_SINGLE" || type === "MCQ_MULTI" ? (
             <FormField
               control={form.control}
               name="options"
@@ -402,6 +504,176 @@ export function QuestionFormDialog(props: {
                       Add option
                     </Button>
                   </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : null}
+
+          {type === "MCQ_MULTI" && (
+            <FormField
+              control={form.control}
+              name="allowPartialCredit"
+              render={({ field }) => (
+                <FormItem className="flex items-start gap-2 space-y-0">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value ?? false}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <div>
+                    <FormLabel className={LABEL_CLS}>
+                      Award partial credit
+                    </FormLabel>
+                    <p className="text-[11px] text-muted-foreground">
+                      Off: only an exactly correct selection scores. On: each
+                      correct pick scores, but any wrong pick still scores zero.
+                    </p>
+                  </div>
+                </FormItem>
+              )}
+            />
+          )}
+
+          {type === "TRUE_FALSE" ? (
+            <FormField
+              control={form.control}
+              name="trueFalseAnswer"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={LABEL_CLS}>Correct answer</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      className="flex gap-4"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <RadioGroupItem value="true" id="tf-true" />
+                        <FormLabel htmlFor="tf-true" className="text-xs font-normal">
+                          True
+                        </FormLabel>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <RadioGroupItem value="false" id="tf-false" />
+                        <FormLabel htmlFor="tf-false" className="text-xs font-normal">
+                          False
+                        </FormLabel>
+                      </div>
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : type === "SHORT_ANSWER" ? (
+            <div className="space-y-2">
+              <FormField
+                control={form.control}
+                name="acceptedAnswers"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={LABEL_CLS}>
+                      Accepted answers
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        rows={3}
+                        {...field}
+                        value={field.value ?? ""}
+                        placeholder={"Paris\nParis, France"}
+                        className="text-xs"
+                      />
+                    </FormControl>
+                    <p className="text-[11px] text-muted-foreground">
+                      One per line. Matching ignores case and extra spaces.
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="answerPattern"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={LABEL_CLS}>
+                      Or a wildcard pattern
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        value={field.value ?? ""}
+                        placeholder="hello*"
+                        className={FIELD_CLS}
+                      />
+                    </FormControl>
+                    <p className="text-[11px] text-muted-foreground">
+                      * matches any run of characters, ? matches one. Regular
+                      expressions are not accepted.
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          ) : type === "FILL_BLANK" ? (
+            <FormField
+              control={form.control}
+              name="gaps"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={LABEL_CLS}>Gaps</FormLabel>
+                  <div className="space-y-2">
+                    {(field.value ?? []).map((gap, index) => (
+                      <div key={index} className="flex items-start gap-1.5">
+                        <span className="mt-2 w-4 text-center text-[11px] text-muted-foreground">
+                          {index + 1}
+                        </span>
+                        <Textarea
+                          rows={2}
+                          value={gap.accepted}
+                          placeholder={"mammal\nanimal"}
+                          className="min-w-0 flex-1 text-xs"
+                          onChange={(e) => {
+                            const next = [...(field.value ?? [])];
+                            next[index] = { accepted: e.target.value };
+                            field.onChange(next);
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Remove gap ${index + 1}`}
+                          onClick={() =>
+                            field.onChange(
+                              (field.value ?? []).filter(
+                                (_, i) => i !== index,
+                              ),
+                            )
+                          }
+                        >
+                          <Trash2 className="size-3.5 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      field.onChange([...(field.value ?? []), { accepted: "" }])
+                    }
+                  >
+                    <Plus className="mr-1.5 size-3.5" />
+                    Add a gap
+                  </Button>
+                  <p className="text-[11px] text-muted-foreground">
+                    One gap per blank, in order. Each gap scores separately.
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}

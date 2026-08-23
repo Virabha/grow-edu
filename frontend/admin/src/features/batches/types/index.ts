@@ -386,7 +386,30 @@ export interface AttendanceRow {
 
 // ─── Quizzes ────────────────────────────────────────────────────────────────
 
-export type QuizQuestionType = "MCQ_SINGLE" | "MCQ_MULTI" | "NUMERICAL";
+export type QuizQuestionType =
+  | "MCQ_SINGLE"
+  | "MCQ_MULTI"
+  | "NUMERICAL"
+  | "TRUE_FALSE"
+  | "SHORT_ANSWER"
+  | "FILL_BLANK";
+
+export interface QuizShortAnswerKey {
+  accepted: string[];
+  pattern?: string;
+}
+
+export interface QuizFillBlankKey {
+  gaps: Array<{ accepted: string[] }>;
+}
+
+export type QuizCorrectAnswer =
+  | string
+  | string[]
+  | boolean
+  | { value: number; tolerance?: number }
+  | QuizShortAnswerKey
+  | QuizFillBlankKey;
 export type QuizAttemptStatus = "IN_PROGRESS" | "SUBMITTED" | "EXPIRED";
 
 export interface QuizOption {
@@ -401,7 +424,8 @@ export interface QuizQuestion {
   type: QuizQuestionType;
   prompt: string;
   options: QuizOption[];
-  correctAnswer: unknown;
+  correctAnswer: QuizCorrectAnswer;
+  allowPartialCredit: boolean;
   marks: string;
   explanation: string | null;
   createdAt: string;
@@ -474,7 +498,8 @@ export interface CreateQuizQuestionDto {
   type: QuizQuestionType;
   prompt: string;
   options?: QuizOption[];
-  correctAnswer: unknown;
+  correctAnswer: QuizCorrectAnswer;
+  allowPartialCredit?: boolean;
   marks: number;
   explanation?: string;
 }

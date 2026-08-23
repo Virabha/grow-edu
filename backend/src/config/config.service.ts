@@ -50,6 +50,18 @@ export class AppConfigService {
   }
 
   // Bunny Storage
+  get jitsiDomain(): string | undefined {
+    return this.configService.get("JITSI_DOMAIN", { infer: true });
+  }
+
+  get jitsiAppId(): string | undefined {
+    return this.configService.get("JITSI_APP_ID", { infer: true });
+  }
+
+  get jitsiAppSecret(): string | undefined {
+    return this.configService.get("JITSI_APP_SECRET", { infer: true });
+  }
+
   get bunnyStorageZoneName(): string | undefined {
     return this.configService.get("BUNNY_STORAGE_ZONE_NAME", { infer: true });
   }

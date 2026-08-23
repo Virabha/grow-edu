@@ -1,0 +1,198 @@
+import { INestApplication } from '@nestjs/common';
+import * as request from 'supertest';
+
+import { createTestApp, authHeader, TestActor } from './support/test-app';
+import {
+  createTestDatabase,
+  truncateAll,
+  TestDatabase,
+} from './support/test-database';
+import { TestClock } from './support/test-clock';
+import {
+  assignInstructor,
+  createBatch,
+  createUser,
+  enrol,
+} from './support/factories';
+
+function decodeJwt(token: string): Record<string, unknown> {
+  const payload = token.split('.')[1] ?? '';
+  const padded = payload + '='.repeat((4 - (payload.length % 4)) % 4);
+  return JSON.parse(
+    Buffer.from(padded.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString(
+      'utf-8',
+    ),
+  ) as Record<string, unknown>;
+}
+
+describe('live session provisioning and joining', () => {
+  let database: TestDatabase;
+  let app: INestApplication;
+  const clock = new TestClock();
+
+  let admin: TestActor;
+  let instructor: TestActor;
+  let learner: TestActor;
+  let batchId: string;
+
+  beforeAll(async () => {
+    database = await createTestDatabase();
+    app = await createTestApp(database, clock);
+  });
+
+  afterAll(async () => {
+    if (app) await app.close();
+    if (database) await database.destroy();
+  });
+
+  beforeEach(async () => {
+    await truncateAll(database);
+    clock.set('2026-08-24T09:00:00.000Z');
+    admin = await createUser(database, 'PLATFORM_ADMIN');
+    instructor = await createUser(database, 'INSTRUCTOR');
+    learner = await createUser(database, 'LEARNER');
+    batchId = await createBatch(database, admin.userId, '0', {
+      deliveryMode: 'LIVE' as never,
+    });
+    await assignInstructor(database, batchId, instructor.userId);
+    await enrol(database, batchId, learner.userId);
+  });
+
+  function createSession(body: Record<string, unknown> = {}) {
+    return request(app.getHttpServer())
+      .post(`/batches/${batchId}/sessions`)
+      .set(...authHeader(app, admin))
+      .send({
+        title: 'Week one live class',
+        type: 'LIVE',
+        liveProvider: 'JITSI',
+        scheduledStartAt: '2026-09-01T10:00:00.000Z',
+        scheduledEndAt: '2026-09-01T11:00:00.000Z',
+        ...body,
+      });
+  }
+
+  function join(sessionId: string, actor: TestActor) {
+    return request(app.getHttpServer())
+      .get(`/batches/${batchId}/sessions/${sessionId}/join`)
+      .set(...authHeader(app, actor));
+  }
+
+  describe('provisioning', () => {
+    it('gives a Jitsi session a join url without anyone pasting one', async () => {
+      const { body } = await createSession().expect(201);
+
+      expect(body.joinUrl).toBeTruthy();
+      expect(body.externalMeetingRef).toBeTruthy();
+    });
+
+    it('leaves a pasted link alone', async () => {
+      const { body } = await createSession({
+        liveProvider: 'CUSTOM_URL',
+        joinUrl: 'https://example.test/my-room',
+      }).expect(201);
+
+      expect(body.joinUrl).toBe('https://example.test/my-room');
+    });
+
+    it('does not claim a recording it cannot make', async () => {
+      const { body } = await createSession({ autoRecord: true }).expect(201);
+
+      expect(body.autoRecord).toBe(false);
+    });
+
+    it('provisions nothing for a recording entry', async () => {
+      const { body } = await createSession({
+        type: 'RECORDING',
+        liveProvider: undefined,
+        recordingVideoId: 'bunny-123',
+      }).expect(201);
+
+      expect(body.externalMeetingRef).toBeNull();
+    });
+  });
+
+  describe('join tokens', () => {
+    async function sessionId(): Promise<string> {
+      const { body } = await createSession().expect(201);
+      return body.sessionId as string;
+    }
+
+    it('mints a token for an enrolled learner', async () => {
+      const { body } = await join(await sessionId(), learner).expect(200);
+
+      expect(typeof body.token).toBe('string');
+      expect(body.token.length).toBeGreaterThan(0);
+    });
+
+    it('never stores the token on the session row', async () => {
+      const id = await sessionId();
+      await join(id, learner).expect(200);
+
+      const { body } = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/sessions`)
+        .set(...authHeader(app, admin))
+        .expect(200);
+
+      expect(JSON.stringify(body)).not.toContain('eyJ');
+    });
+
+    it('makes the instructor a moderator and the learner not', async () => {
+      const id = await sessionId();
+
+      const staff = await join(id, instructor).expect(200);
+      const student = await join(id, learner).expect(200);
+
+      expect(staff.body.moderator).toBe(true);
+      expect(student.body.moderator).toBe(false);
+    });
+
+    it('says so inside the token, not just in the response', async () => {
+      const id = await sessionId();
+
+      const staff = await join(id, instructor).expect(200);
+      const claims = decodeJwt(staff.body.token as string);
+      const context = claims.context as { user: { moderator: boolean } };
+
+      expect(context.user.moderator).toBe(true);
+    });
+
+    it('issues a token that expires', async () => {
+      const id = await sessionId();
+      const { body } = await join(id, learner).expect(200);
+
+      const claims = decodeJwt(body.token as string);
+      expect(typeof claims.exp).toBe('number');
+      expect(Number(claims.exp)).toBeGreaterThan(Number(claims.iat ?? 0));
+    });
+
+    it('never grants recording rights in the token', async () => {
+      const id = await sessionId();
+      const { body } = await join(id, instructor).expect(200);
+
+      const claims = decodeJwt(body.token as string);
+      const context = claims.context as {
+        features: { recording: boolean };
+      };
+      expect(context.features.recording).toBe(false);
+    });
+
+    it('hides the session from someone outside the batch', async () => {
+      const id = await sessionId();
+      const stranger = await createUser(database, 'LEARNER');
+
+      await join(id, stranger).expect(404);
+    });
+
+    it('returns no token for a provider it does not mint for', async () => {
+      const { body: created } = await createSession({
+        liveProvider: 'CUSTOM_URL',
+        joinUrl: 'https://example.test/room',
+      }).expect(201);
+
+      const { body } = await join(created.sessionId, learner).expect(200);
+      expect(body.token).toBeNull();
+      expect(body.joinUrl).toBe('https://example.test/room');
+    });
+  });
+});

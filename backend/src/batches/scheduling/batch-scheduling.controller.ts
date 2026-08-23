@@ -110,6 +110,20 @@ export class BatchSchedulingController {
   }
 
   @BatchAccess("READ")
+
+  @ApiOperation({
+    summary: "A short-lived token to join this session, minted per request",
+  })
+  @BatchAccess("READ")
+  @Get(":batchId/sessions/:sessionId/join")
+  join(
+    @Param("batchId") batchId: string,
+    @Param("sessionId") sessionId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.scheduling.joinTokenFor(batchId, sessionId, user);
+  }
+
   @ApiOperation({ summary: "Record attendance for a live session (learner)" })
   @Post(":batchId/sessions/:sessionId/attendance")
   recordAttendance(

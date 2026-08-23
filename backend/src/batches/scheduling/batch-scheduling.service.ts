@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
@@ -9,6 +10,11 @@ import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { AuditLogService } from "../../audit/audit-log.service";
 import { CLOCK, Clock } from "../../common/clock";
+import {
+  MEETING_PROVIDER,
+  type MeetingProvider,
+} from "./meeting-provider";
+import { JitsiMeetingProvider } from "./jitsi-meeting.provider";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import {
@@ -37,7 +43,11 @@ export class BatchSchedulingService {
     private readonly notifications: NotificationsService,
     private readonly auditLog: AuditLogService,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(MEETING_PROVIDER) private readonly meetings: MeetingProvider,
+    private readonly jitsi: JitsiMeetingProvider,
   ) {}
+
+  private readonly logger = new Logger(BatchSchedulingService.name);
 
   async list(
     batchId: string,
@@ -123,6 +133,9 @@ export class BatchSchedulingService {
       })
       .returning();
 
+    const provisioned = await this.provisionFor(created, dto.autoRecord ?? false);
+    const session = provisioned ?? created;
+
     const enrolledIds = await this.access.enrolledUserIds(batchId);
     await this.notifications.fanout(
       enrolledIds,
@@ -144,7 +157,92 @@ export class BatchSchedulingService {
           },
     );
 
-    return created;
+    return session;
+  }
+
+  async joinTokenFor(
+    batchId: string,
+    sessionId: string,
+    viewer: SignedInViewer,
+  ): Promise<{ joinUrl: string; token: string | null; moderator: boolean }> {
+    const { isStaff } = await this.access.require(batchId, viewer, "READ");
+    const session = await this.requireSession(batchId, sessionId);
+
+    if (!session.joinUrl) {
+      throw new NotFoundException("This session has no meeting to join yet");
+    }
+
+    if (session.liveProvider !== "JITSI") {
+      return { joinUrl: session.joinUrl, token: null, moderator: isStaff };
+    }
+
+    const [profile] = await this.db
+      .select({
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+      })
+      .from(users)
+      .where(eq(users.userId, viewer.userId))
+      .limit(1);
+
+    const token = await this.jitsi.tokenFor(
+      session.externalMeetingRef ?? this.jitsi.roomFor(sessionId),
+      {
+        userId: viewer.userId,
+        name:
+          [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
+          "Participant",
+        email: profile?.email ?? "",
+        moderator: isStaff,
+      },
+    );
+
+    return { joinUrl: session.joinUrl, token, moderator: isStaff };
+  }
+
+  private async provisionFor(
+    session: typeof batchSessions.$inferSelect,
+    autoRecord: boolean,
+  ): Promise<typeof batchSessions.$inferSelect | null> {
+    const provider = session.liveProvider;
+    if (session.type !== "LIVE" || provider === null) return null;
+    if (session.joinUrl) return null;
+    if (!this.meetings.supports(provider)) return null;
+
+    try {
+      const meeting = await this.meetings.provision({
+        provider,
+        batchId: session.batchId,
+        sessionId: session.sessionId,
+        title: session.title,
+        hostUserId: session.teacherId,
+        startsAt: session.scheduledStartAt,
+        endsAt: session.scheduledEndAt,
+        autoRecord,
+      });
+
+      const [updated] = await this.db
+        .update(batchSessions)
+        .set({
+          joinUrl: meeting.joinUrl,
+          meetingId: meeting.meetingId,
+          meetingPasscode: meeting.meetingPasscode,
+          externalMeetingRef: meeting.externalRef,
+          autoRecord: autoRecord && meeting.autoRecordHonoured,
+          updatedAt: this.clock.now(),
+        })
+        .where(eq(batchSessions.sessionId, session.sessionId))
+        .returning();
+
+      return updated;
+    } catch (error) {
+      this.logger.error(
+        `Could not provision a ${session.liveProvider} meeting for session ${session.sessionId}`,
+        error,
+      );
+      return null;
+    }
   }
 
   async update(
@@ -436,9 +534,12 @@ export class BatchSchedulingService {
       if (!dto.liveProvider) {
         throw new BadRequestException("LIVE sessions require liveProvider");
       }
-      if (dto.liveProvider !== "GOOGLE_MEET" && !dto.joinUrl) {
+      const provisionable =
+        dto.liveProvider === "GOOGLE_MEET" ||
+        this.meetings.supports(dto.liveProvider);
+      if (!provisionable && !dto.joinUrl) {
         throw new BadRequestException(
-          "joinUrl is required for non-Google-Meet live providers",
+          "This provider cannot create the meeting for you, so it needs a joinUrl",
         );
       }
     }

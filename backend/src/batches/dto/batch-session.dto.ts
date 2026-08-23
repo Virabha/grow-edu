@@ -2,6 +2,7 @@ import { ApiProperty, PartialType } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -70,6 +71,16 @@ export class CreateBatchSessionDto {
   @IsString()
   @IsOptional()
   meetingPasscode?: string;
+
+  @ApiProperty({
+    required: false,
+    default: false,
+    description:
+      "Ask the provider to record automatically. Only honoured where the provider supports it.",
+  })
+  @IsBoolean()
+  @IsOptional()
+  autoRecord?: boolean;
 
   @ApiProperty({ required: false })
   @IsDateString()

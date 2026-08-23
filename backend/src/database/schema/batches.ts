@@ -410,6 +410,8 @@ export const batchSessions = pgTable(
     actualStartAt: timestamp("actual_start_at"),
     actualEndAt: timestamp("actual_end_at"),
     status: batchSessionStatusEnum("status").notNull().default("SCHEDULED"),
+    externalMeetingRef: text("external_meeting_ref"),
+    autoRecord: boolean("auto_record").notNull().default(false),
     recordingVideoId: text("recording_video_id"),
     recordingDurationSeconds: integer("recording_duration_seconds"),
     recordingThumbnail: text("recording_thumbnail"),

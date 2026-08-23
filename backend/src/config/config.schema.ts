@@ -30,6 +30,9 @@ export const configSchema = z
       .default("3"),
 
     // Bunny.net Storage
+    JITSI_DOMAIN: z.string().min(1).optional(),
+    JITSI_APP_ID: z.string().min(1).optional(),
+    JITSI_APP_SECRET: z.string().min(1).optional(),
     BUNNY_STORAGE_ZONE_NAME: z.string().min(1).optional(),
     BUNNY_STORAGE_API_KEY: z.string().min(1).optional(),
     BUNNY_STORAGE_REGION: z.string().optional(),

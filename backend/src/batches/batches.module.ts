@@ -8,6 +8,8 @@ import { EmailModule } from "../email/email.module";
 import { FilesModule } from "../files/files.module";
 import { PaymentModule } from "../payment/payment.module";
 import { BatchAccessService } from "./access/batch-access.service";
+import { JitsiMeetingProvider } from "./scheduling/jitsi-meeting.provider";
+import { MEETING_PROVIDER } from "./scheduling/meeting-provider";
 import { AuthoringCapabilityService } from "./access/authoring-capability.service";
 import { BatchCapacityService } from "./access/batch-capacity.service";
 import { BatchAssessmentController } from "./assessment/batch-assessment.controller";
@@ -120,6 +122,8 @@ import { TimetableService } from "./scheduling/timetable.service";
     BatchSchedulingService,
     RecordingService,
     { provide: RECORDING_PROVIDER, useClass: NoRecordingProvider },
+    JitsiMeetingProvider,
+    { provide: MEETING_PROVIDER, useExisting: JitsiMeetingProvider },
     ReminderService,
     TimetableService,
     RecurrenceService,

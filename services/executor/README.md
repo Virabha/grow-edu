@@ -58,8 +58,9 @@ between this executor and Judge0.
 | --- | --- | --- |
 | `EXECUTOR_TOKEN` | — | Required. The service refuses to start without it. |
 | `PORT` | 8080 | Set by Railway. |
-| `MAX_CONCURRENCY` | 2 | Submissions running at once. |
-| `MAX_QUEUE` | 64 | Requests queued before returning 400. |
+| `MAX_CONCURRENCY` | vCPU count (2–8) | Submissions running at once. Currently set to 6. |
+| `MAX_QUEUE` | 256 | Requests queued before shedding with 429. |
+| `QUEUE_WAIT_TIMEOUT_MS` | 45000 | How long a queued request waits before being shed with 429. |
 | `EXECUTOR_RUN_AS` | runner | Unprivileged user submissions are dropped to. |
 | `EXECUTOR_ENFORCE_NPROC` | false | See "process limits" below. |
 
@@ -94,6 +95,36 @@ privileged mode. Submitted code can make outbound network calls. This is why the
 service holds no secrets and has no database access: an escape reaches nothing
 valuable. If you later need hard isolation, move to Judge0 on a VPS and flip
 `CODE_EXECUTION_PROVIDER` back to `judge0`.
+
+## Bursts
+
+Submissions arrive in bursts — a class starts a contest and two hundred people
+press Submit inside a minute. Both sides are built for that:
+
+**Executor.** Runs `MAX_CONCURRENCY` submissions at once and queues the rest up
+to `MAX_QUEUE`. Beyond that, or after `QUEUE_WAIT_TIMEOUT_MS` waiting, it sheds
+with **HTTP 429 + `Retry-After`** rather than accepting work it cannot do. 429 is
+a deliberate signal, not an error: the backend re-queues those runs.
+
+**Backend.** `RunService.drain()` takes up to 60 pending runs every 5s and works
+them `DRAIN_CONCURRENCY` at a time (8) instead of one after another. Every
+request carries a timeout scaled to the work, so one slow submission cannot wedge
+the loop. A 429, a timeout or a dropped connection sends the run **back to
+PENDING** with an exponential backoff (3s → 60s, honouring `Retry-After`) and up
+to 5 attempts; only then does it become `INTERNAL_ERROR`. A busy executor
+therefore delays a student's verdict — it no longer fails it.
+
+Measured against this deployment at concurrency 6:
+
+| Burst | Result |
+| --- | --- |
+| 400 concurrent Python | 400 correct, 0 shed, 0 errors, 6.5s |
+| 120 concurrent Java (compile + JVM each) | 120 correct, 0 shed, 0 errors, 11.3s |
+
+Both drained back to `running: 0, queued: 0`. To scale further, raise
+`MAX_CONCURRENCY` (CPU-bound) or add replicas — the service is stateless, so
+`numReplicas` in `railway.json` works, and Railway load-balances the private
+hostname.
 
 ## Verifying it
 

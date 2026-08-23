@@ -31,7 +31,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FileUpload } from "@/components/ui/file-upload";
-import { SecureImage } from "@/components/ui/secure-image";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
 import { useCreateCategory, useUpdateCategory, useAdminCategories } from "./hooks";
@@ -232,34 +231,21 @@ export function CategoryFormDialog(props: {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Image</FormLabel>
-                    <div className="space-y-2">
-                      {(imagePreview || field.value) && (
-                        <div className="relative w-full aspect-video rounded-lg overflow-hidden border bg-muted">
-                          {imagePreview?.startsWith("http") || imagePreview?.startsWith("blob:") ? (
-                            <img
-                              src={imagePreview}
-                              alt="Preview"
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <SecureImage
-                              src={field.value || imagePreview || ""}
-                              alt="Preview"
-                              className="w-full h-full object-cover"
-                            />
-                          )}
-                        </div>
-                      )}
-                      <FileUpload
-                        onUploadComplete={(key, url) => {
-                          field.onChange(key);
-                          setImagePreview(url);
-                        }}
-                        folder="categories"
-                        label="Upload Image"
-                        className="w-full"
-                      />
-                    </div>
+                    <FileUpload
+                      preview={imagePreview}
+                      value={field.value || null}
+                      onUploadComplete={(key, url) => {
+                        field.onChange(key);
+                        setImagePreview(url);
+                      }}
+                      onRemove={() => {
+                        field.onChange("");
+                        setImagePreview(null);
+                      }}
+                      folder="categories"
+                      label="Upload Image"
+                      className="w-full"
+                    />
                     <FormMessage />
                   </FormItem>
                 )}

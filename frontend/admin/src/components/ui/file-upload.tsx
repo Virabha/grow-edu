@@ -1,6 +1,10 @@
+"use client";
+
 import { useCallback, useRef, useState } from "react";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, UploadCloud } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SecureImage } from "@/components/ui/secure-image";
+import { Loader2, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { apiClient } from "@/lib/api/client";
@@ -32,9 +36,7 @@ export function useStorageUpload({
       const file = e.target.files?.[0];
       if (!file) return;
 
-      if (onFileSelect) {
-        onFileSelect(file);
-      }
+      onFileSelect?.(file);
 
       setUploading(true);
       setProgress(0);
@@ -51,10 +53,9 @@ export function useStorageUpload({
             headers: { "Content-Type": "multipart/form-data" },
             onUploadProgress: (progressEvent) => {
               if (progressEvent.total && progressEvent.total > 0) {
-                const percentCompleted = Math.round(
-                  (progressEvent.loaded * 100) / progressEvent.total,
+                setProgress(
+                  Math.round((progressEvent.loaded * 100) / progressEvent.total),
                 );
-                setProgress(percentCompleted);
               }
             },
             timeout: 300000,
@@ -85,6 +86,27 @@ export function useStorageUpload({
   };
 }
 
+function ImagePreview({
+  preview,
+  storageKey,
+  alt,
+}: {
+  preview?: string | null;
+  storageKey?: string | null;
+  alt: string;
+}) {
+  const src = preview || storageKey || "";
+  if (preview?.startsWith("http") || preview?.startsWith("blob:")) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={preview} alt={alt} className="h-full w-full object-cover" />
+    );
+  }
+  return (
+    <SecureImage src={src} alt={alt} className="h-full w-full object-cover" />
+  );
+}
+
 interface FileUploadProps {
   onUploadComplete: (key: string, url: string) => void;
   label?: string;
@@ -93,6 +115,11 @@ interface FileUploadProps {
   compact?: boolean;
   className?: string;
   onFileSelect?: (file: File) => void;
+  /** When set with an image, shows preview with hover Replace / Remove. */
+  preview?: string | null;
+  value?: string | null;
+  onRemove?: () => void;
+  aspectClassName?: string;
 }
 
 export function FileUpload({
@@ -103,15 +130,27 @@ export function FileUpload({
   label = "Upload File",
   className,
   compact = false,
+  preview,
+  value,
+  onRemove,
+  aspectClassName = "aspect-video",
 }: FileUploadProps) {
-  const { inputRef, uploading, progress, handleFileChange } = useStorageUpload({
+  const {
+    inputRef,
+    uploading,
+    progress,
+    openFilePicker,
+    handleFileChange,
+  } = useStorageUpload({
     folder,
     accept,
     onUploadComplete,
     onFileSelect,
   });
 
-  if (compact)
+  const hasImage = Boolean(preview || value);
+
+  if (compact) {
     return (
       <div className={cn("relative w-full", className)}>
         <div className="group relative flex h-8 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-muted-foreground/40 bg-background px-3 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground">
@@ -137,38 +176,105 @@ export function FileUpload({
         </div>
       </div>
     );
+  }
 
   return (
-    <div className={cn("grid w-full max-w-sm items-center gap-1.5", className)}>
-      <div className="group relative cursor-pointer rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-primary/50">
-        <input
-          ref={inputRef}
-          type="file"
-          accept={accept}
-          onChange={handleFileChange}
-          disabled={uploading}
-          className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-        />
-        <div className="flex flex-col items-center justify-center space-y-2 text-center">
-          {uploading ? (
-            <div className="flex w-full flex-col items-center space-y-2">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <Progress value={progress} className="w-[60%]" />
-              <span className="text-sm text-muted-foreground">{progress}%</span>
+    <div className={cn("grid w-full items-center gap-1.5", className)}>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        onChange={handleFileChange}
+        disabled={uploading}
+        className="sr-only"
+        aria-hidden
+      />
+
+      {hasImage && onRemove ? (
+        <div
+          className={cn(
+            "group relative w-full overflow-hidden rounded-lg border bg-muted focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+            aspectClassName,
+          )}
+        >
+          <ImagePreview
+            preview={preview}
+            storageKey={value}
+            alt="Uploaded image preview"
+          />
+
+          {!uploading && (
+            <div
+              className={cn(
+                "absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-3 pb-2.5 pt-10",
+                "opacity-100 sm:opacity-0 sm:transition-opacity sm:duration-200",
+                "sm:group-hover:opacity-100 sm:group-focus-within:opacity-100",
+              )}
+            >
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 text-xs shadow-sm"
+                onClick={openFilePicker}
+              >
+                <UploadCloud className="mr-1.5 size-3.5" />
+                Replace
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 text-xs text-destructive shadow-sm hover:bg-destructive hover:text-destructive-foreground"
+                onClick={onRemove}
+              >
+                <Trash2 className="mr-1.5 size-3.5" />
+                Remove
+              </Button>
             </div>
-          ) : (
-            <>
-              <UploadCloud className="h-8 w-8 text-muted-foreground transition-colors group-hover:text-primary" />
-              <div className="space-y-1">
-                <p className="text-sm font-medium">{label}</p>
-                <p className="text-xs text-muted-foreground">
-                  Click or drag and drop
-                </p>
-              </div>
-            </>
+          )}
+
+          {uploading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/85 px-4">
+              <Loader2 className="size-5 animate-spin text-primary" />
+              <Progress value={progress} className="h-1.5 w-full max-w-[180px]" />
+              <span className="text-xs font-medium text-muted-foreground">
+                Uploading {progress}%
+              </span>
+            </div>
           )}
         </div>
-      </div>
+      ) : (
+        <div className="group relative w-full cursor-pointer rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-primary/50">
+          <input
+            ref={inputRef}
+            type="file"
+            accept={accept}
+            onChange={handleFileChange}
+            disabled={uploading}
+            className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+          />
+          <div className="flex flex-col items-center justify-center space-y-2 text-center">
+            {uploading ? (
+              <div className="flex w-full flex-col items-center space-y-2">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <Progress value={progress} className="w-[60%]" />
+                <span className="text-sm text-muted-foreground">{progress}%</span>
+              </div>
+            ) : (
+              <>
+                <UploadCloud className="h-8 w-8 text-muted-foreground transition-colors group-hover:text-primary" />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">{label}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Click or drag and drop
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

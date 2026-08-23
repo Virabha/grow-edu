@@ -67,6 +67,7 @@ export const aiBatches = pgTable(
 export const aiBatchItems = pgTable(
   "ai_batch_items",
   {
+    organizationId: organizationId(),
     itemId: text("item_id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),

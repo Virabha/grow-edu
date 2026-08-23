@@ -139,8 +139,51 @@ jobs:
       - name: Baseline matches the schema
         run: |
           pnpm db:baseline
-          git diff --exit-code drizzle-baseline/
+          if [ -n "$(git status --porcelain -- drizzle-baseline/)" ]; then
+            echo "drizzle-baseline/ does not match the Drizzle schema:"
+            git status --porcelain -- drizzle-baseline/
+            git diff -- drizzle-baseline/
+            exit 1
+          fi
       - run: pnpm test:int
+
+  schema-drift:
+    name: backend · schema drift + migration idempotency
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: groedu_drift
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/groedu_drift
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "${{ env.NODE_VERSION }}"
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations (first pass)
+        run: pnpm db:migrate
+      - name: Apply migrations (second pass — must be a no-op)
+        run: pnpm db:migrate
+      - name: Schema drift check
+        run: pnpm check:schema-drift
 
   frontends:
     name: ${{ matrix.app }} · typecheck + lint

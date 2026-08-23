@@ -70,19 +70,17 @@ export class BatchCatalogueController {
     return this.catalogue.create(dto, user.userId, user.role);
   }
 
-  @ApiOperation({ summary: "Update a batch (admin)" })
+  @ApiOperation({ summary: "Update a batch (admin or batch teacher)" })
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @BatchAccess("MANAGE")
   @Patch(":batchId")
   update(@Param("batchId") batchId: string, @Body() dto: UpdateBatchDto) {
     return this.catalogue.update(batchId, dto);
   }
 
-  @ApiOperation({ summary: "Soft-delete a batch (admin)" })
+  @ApiOperation({ summary: "Soft-delete a batch (admin or batch teacher)" })
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @BatchAccess("MANAGE")
   @Delete(":batchId")
   remove(@Param("batchId") batchId: string) {
     return this.catalogue.remove(batchId);

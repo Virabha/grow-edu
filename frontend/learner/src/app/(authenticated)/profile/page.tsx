@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useMutation } from "@tanstack/react-query";
 import {
   Camera,
+  ExternalLink,
   Github,
   Globe,
   Linkedin,
@@ -16,11 +17,11 @@ import {
   Mail,
   MapPin,
   Shield,
-  Trash2,
   Twitter,
   User,
 } from "lucide-react";
 
+import { catalogContainerClass } from "@/components/catalog/catalog-ui";
 import { DeviceList } from "@/components/profile/device-list";
 import {
   Card,
@@ -46,21 +47,58 @@ import {
 } from "@/lib/hooks/use-profile";
 import { cn } from "@/lib/utils";
 
+const profilePageClass = cn(catalogContainerClass, "pt-3 pb-6 md:pt-4 md:pb-8");
+
 const personalSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required").max(50, "Too long"),
-  lastName: z.string().trim().min(1, "Last name is required").max(50, "Too long"),
+  firstName: z
+    .string()
+    .trim()
+    .min(1, "First name is required")
+    .max(50, "Too long"),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, "Last name is required")
+    .max(50, "Too long"),
   headline: z.string().max(120, "Keep it under 120 characters").optional(),
   bio: z.string().max(600, "Keep it under 600 characters").optional(),
   phone: z.string().max(20, "Too long").optional(),
 });
 
-const locationSchema = z.object({
-  addressLine: z.string().max(120, "Too long").optional(),
-  city: z.string().max(60, "Too long").optional(),
-  state: z.string().max(60, "Too long").optional(),
-  country: z.string().max(60, "Too long").optional(),
-  postalCode: z.string().max(12, "Too long").optional(),
-});
+const locationSchema = z
+  .object({
+    addressLine: z.string().trim().max(120, "Keep it under 120 characters"),
+    city: z.string().trim().max(60, "Keep it under 60 characters"),
+    state: z.string().trim().max(60, "Keep it under 60 characters"),
+    country: z.string().trim().max(60, "Keep it under 60 characters"),
+    postalCode: z.string().trim().max(12, "Keep it under 12 characters"),
+  })
+  .superRefine((data, ctx) => {
+    const pin = data.postalCode;
+    if (!pin) return;
+
+    const country = data.country.toLowerCase();
+    const isIndia = !country || country === "india" || country === "in";
+
+    if (isIndia) {
+      if (!/^\d{6}$/.test(pin)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Enter a valid 6-digit PIN code",
+          path: ["postalCode"],
+        });
+      }
+      return;
+    }
+
+    if (!/^[A-Za-z0-9][A-Za-z0-9\s-]{1,11}$/.test(pin)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Enter a valid postal code",
+        path: ["postalCode"],
+      });
+    }
+  });
 
 const socialSchema = z.object({
   website: z.string().url("Enter a full URL").or(z.literal("")),
@@ -156,11 +194,11 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="container mx-auto px-4 pb-10 pt-2 sm:px-6 lg:px-8">
-      <div className="space-y-5">
+    <div className={profilePageClass}>
+      <div className="space-y-4">
         <ProfileHero profile={profile} />
 
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
           <ProfileNav active={section} onChange={setSection} />
 
           <div className="min-w-0 flex-1">
@@ -170,20 +208,20 @@ export default function ProfilePage() {
               </div>
             )}
             {section === "account" && (
-              <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-150 space-y-4">
+              <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-150 space-y-3">
                 <EmailSection email={profile?.email ?? ""} />
                 <PasswordSection />
               </div>
             )}
             {section === "location" && (
-              <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-150 grid gap-4 [&>*]:min-w-0 lg:grid-cols-2">
+              <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-150 grid gap-3 lg:grid-cols-2">
                 <LocationSection />
                 <SocialSection />
               </div>
             )}
             {section === "security" && (
               <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-150">
-                <SecuritySection />
+                <DevicesSection />
               </div>
             )}
           </div>
@@ -203,7 +241,8 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
   const uploading = uploadAvatar.isPending;
   const firstName = profile?.firstName ?? "";
   const lastName = profile?.lastName ?? "";
-  const fullName = [firstName, lastName].filter(Boolean).join(" ") || "Your Profile";
+  const fullName =
+    [firstName, lastName].filter(Boolean).join(" ") || "Your Profile";
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -240,7 +279,7 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(28,25,23,0.04),0_4px_12px_-4px_rgba(28,25,23,0.08)]">
+    <div className="relative overflow-hidden rounded-xl border border-border/70 bg-card">
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -250,89 +289,91 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
         aria-hidden={true}
       />
 
-      <div className="relative flex flex-col items-center gap-5 px-6 py-7 sm:flex-row sm:gap-6 sm:px-8 sm:py-8">
-        <div className="relative shrink-0">
-          <div
-            className="size-24 rounded-full p-[3px] sm:size-28"
-            style={{
-              background:
-                "linear-gradient(135deg, oklch(0.78 0.14 75), oklch(0.58 0.13 72) 50%, oklch(0.7 0.13 75))",
-            }}
-          >
-            <div className="flex size-full items-center justify-center overflow-hidden rounded-full border-2 border-background bg-muted">
-              {displayImage ? (
-                <SecureImage
-                  src={displayImage}
-                  alt={fullName}
-                  className="size-full object-cover"
-                />
-              ) : (
-                <User className="size-10 text-muted-foreground/50" aria-hidden={true} />
-              )}
+      <div className="relative flex flex-col items-center gap-2.5 px-3.5 py-3 sm:flex-row sm:items-start sm:gap-3 sm:px-4">
+        <div className="flex shrink-0 flex-col items-center gap-1">
+          <div className="relative">
+            <div
+              className="size-20 rounded-full p-[2px]"
+              style={{
+                background:
+                  "linear-gradient(135deg, oklch(0.78 0.14 75), oklch(0.58 0.13 72) 50%, oklch(0.7 0.13 75))",
+              }}
+            >
+              <div className="flex size-full items-center justify-center overflow-hidden rounded-full border-2 border-background bg-muted">
+                {displayImage ? (
+                  <SecureImage
+                    src={displayImage}
+                    alt={fullName}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <User
+                    className="size-8 text-muted-foreground/50"
+                    aria-hidden={true}
+                  />
+                )}
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              aria-label="Change profile photo"
+              className="absolute bottom-0.5 right-0.5 flex size-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-md transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+            >
+              {uploading ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Camera className="size-3.5" />
+              )}
+            </button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+              aria-label="Upload profile photo"
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            aria-label="Change profile photo"
-            className="absolute bottom-0.5 right-0.5 flex size-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-md transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
-          >
-            {uploading ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Camera className="size-3.5" />
-            )}
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            className="hidden"
-            aria-label="Upload profile photo"
-          />
+          {displayImage && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={handleRemoveImage}
+              disabled={uploading || updateProfile.isPending}
+              className="h-auto px-1 py-0 text-[11px] font-normal text-muted-foreground hover:bg-transparent hover:text-destructive"
+            >
+              Remove photo
+            </Button>
+          )}
         </div>
 
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <h1 className="font-display text-2xl font-medium leading-tight tracking-tight text-foreground sm:text-3xl">
+          <p className="mb-0.5 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <span className="inline-block h-px w-6 bg-border" />
+            Your account
+          </p>
+          <h1 className="font-display text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
             {fullName}
           </h1>
 
           {profile?.headline && (
-            <p className="mt-1 text-sm text-muted-foreground">{profile.headline}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {profile.headline}
+            </p>
           )}
 
           {profile?.email && (
-            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground">
+            <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-[11px] text-muted-foreground">
               <Mail className="size-3 shrink-0" aria-hidden={true} />
               {profile.email}
             </span>
           )}
-
-          {displayImage && (
-            <div className="mt-3">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={handleRemoveImage}
-                disabled={uploading || updateProfile.isPending}
-                className="text-destructive hover:text-destructive"
-              >
-                <Trash2 className="size-3" />
-                Remove photo
-              </Button>
-            </div>
-          )}
-        </div>
-
-        <div className="hidden sm:block">
-          <p className="text-right text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/50">
-            Your account
-          </p>
         </div>
       </div>
     </div>
@@ -348,11 +389,11 @@ function ProfileNav({
 }) {
   return (
     <>
-      <div className="-mx-4 overflow-x-auto scrollbar-none pb-1 sm:-mx-6 lg:hidden">
+      <div className="overflow-x-auto scrollbar-none pb-1 lg:hidden">
         <div
           role="tablist"
           aria-label="Profile settings sections"
-          className="flex gap-2 px-4 sm:px-6"
+          className="flex gap-2"
         >
           {NAV_ITEMS.map((item) => (
             <button
@@ -362,7 +403,7 @@ function ProfileNav({
               aria-selected={active === item.key}
               onClick={() => onChange(item.key)}
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 active === item.key
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground",
@@ -389,7 +430,7 @@ function ProfileNav({
                   onClick={() => onChange(item.key)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     isActive
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -397,7 +438,7 @@ function ProfileNav({
                 >
                   <span
                     className={cn(
-                      "flex size-8 shrink-0 items-center justify-center rounded-md transition-colors",
+                      "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
                       isActive
                         ? "bg-primary/15 text-primary"
                         : "bg-muted text-muted-foreground group-hover:bg-accent",
@@ -428,6 +469,35 @@ function ProfileNav({
   );
 }
 
+function ProfileCard({
+  className,
+  ...props
+}: React.ComponentProps<typeof Card>) {
+  return <Card className={cn("gap-0 py-3", className)} {...props} />;
+}
+
+function ProfileCardHeader({
+  className,
+  ...props
+}: React.ComponentProps<typeof CardHeader>) {
+  return (
+    <CardHeader className={cn("grid-rows-1 gap-0 px-3.5 pb-3", className)} {...props} />
+  );
+}
+
+function ProfileCardContent({
+  className,
+  ...props
+}: React.ComponentProps<typeof CardContent>) {
+  return <CardContent className={cn("px-3.5", className)} {...props} />;
+}
+
+function ProfileFormField(props: React.ComponentProps<typeof FormField>) {
+  return (
+    <FormField {...props} className={cn("space-y-1.5", props.className)} />
+  );
+}
+
 function SectionHeader({
   icon,
   title,
@@ -446,10 +516,10 @@ function SectionHeader({
   };
 
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2">
       <div
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg",
+          "flex size-8 shrink-0 items-center justify-center rounded-lg",
           accentClasses[accent],
         )}
       >
@@ -457,7 +527,7 @@ function SectionHeader({
       </div>
       <div>
         <CardTitle>{title}</CardTitle>
-        <CardDescription className="mt-0.5">{description}</CardDescription>
+        <CardDescription className="mt-0">{description}</CardDescription>
       </div>
     </div>
   );
@@ -518,61 +588,73 @@ function PersonalSection() {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <ProfileCard>
+      <ProfileCardHeader>
         <SectionHeader
           icon={<User className="size-4" aria-hidden={true} />}
           title="Personal information"
           description="This is what other learners and instructors see."
         />
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="First name" error={errors.firstName?.message}>
+      </ProfileCardHeader>
+      <ProfileCardContent>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="space-y-3"
+        >
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <ProfileFormField
+              label="First name"
+              error={errors.firstName?.message}
+            >
               <Input
                 {...register("firstName")}
                 placeholder="First name"
                 autoComplete="given-name"
               />
-            </FormField>
-            <FormField label="Last name" error={errors.lastName?.message}>
+            </ProfileFormField>
+            <ProfileFormField
+              label="Last name"
+              error={errors.lastName?.message}
+            >
               <Input
                 {...register("lastName")}
                 placeholder="Last name"
                 autoComplete="family-name"
               />
-            </FormField>
+            </ProfileFormField>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Headline" error={errors.headline?.message}>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <ProfileFormField label="Headline" error={errors.headline?.message}>
               <Input
                 {...register("headline")}
                 placeholder="Preparing for UPSC CSE 2027"
               />
-            </FormField>
-            <FormField label="Phone" error={errors.phone?.message}>
+            </ProfileFormField>
+            <ProfileFormField label="Phone" error={errors.phone?.message}>
               <Input
                 {...register("phone")}
                 placeholder="+91 98765 43210"
                 type="tel"
                 autoComplete="tel"
               />
-            </FormField>
+            </ProfileFormField>
           </div>
 
-          <FormField label="About you" error={errors.bio?.message}>
+          <ProfileFormField label="About you" error={errors.bio?.message}>
             <Textarea
               {...register("bio")}
               rows={4}
               placeholder="A few lines about what you are studying and why."
             />
-          </FormField>
+          </ProfileFormField>
 
-          <div className="flex items-center justify-between border-t border-border/50 pt-3">
+          <div className="flex items-center justify-between border-t border-border/50 pt-2.5">
             {isDirty ? (
-              <p className="text-[11px] text-muted-foreground">Unsaved changes</p>
+              <p className="text-[11px] text-muted-foreground">
+                Unsaved changes
+              </p>
             ) : (
               <span />
             )}
@@ -592,8 +674,8 @@ function PersonalSection() {
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </ProfileCardContent>
+    </ProfileCard>
   );
 }
 
@@ -632,24 +714,28 @@ function EmailSection({ email }: { email: string }) {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <ProfileCard>
+      <ProfileCardHeader>
         <SectionHeader
           icon={<Mail className="size-4" aria-hidden={true} />}
           title="Email address"
           description="You sign in with this address and we send receipts to it."
         />
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <FormField label="Email" error={errors.email?.message}>
+      </ProfileCardHeader>
+      <ProfileCardContent>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="space-y-3"
+        >
+          <ProfileFormField label="Email" error={errors.email?.message}>
             <Input
               {...register("email")}
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
             />
-          </FormField>
+          </ProfileFormField>
           <Button
             type="submit"
             disabled={changeEmail.isPending || !isDirty}
@@ -665,8 +751,8 @@ function EmailSection({ email }: { email: string }) {
             )}
           </Button>
         </form>
-      </CardContent>
-    </Card>
+      </ProfileCardContent>
+    </ProfileCard>
   );
 }
 
@@ -690,7 +776,10 @@ function PasswordSection() {
 
   function onSubmit(values: PasswordValues) {
     changePassword.mutate(
-      { currentPassword: values.currentPassword, newPassword: values.newPassword },
+      {
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      },
       {
         onSuccess: () => {
           toast.success("Password updated");
@@ -708,39 +797,52 @@ function PasswordSection() {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <ProfileCard>
+      <ProfileCardHeader>
         <SectionHeader
           icon={<Lock className="size-4" aria-hidden={true} />}
           title="Password"
           description="Use at least 8 characters. Changing it signs out your other devices."
           accent="destructive"
         />
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <FormField label="Current password" error={errors.currentPassword?.message}>
+      </ProfileCardHeader>
+      <ProfileCardContent>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="space-y-3"
+        >
+          <ProfileFormField
+            label="Current password"
+            error={errors.currentPassword?.message}
+          >
             <Input
               {...register("currentPassword")}
               type="password"
               autoComplete="current-password"
             />
-          </FormField>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="New password" error={errors.newPassword?.message}>
+          </ProfileFormField>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <ProfileFormField
+              label="New password"
+              error={errors.newPassword?.message}
+            >
               <Input
                 {...register("newPassword")}
                 type="password"
                 autoComplete="new-password"
               />
-            </FormField>
-            <FormField label="Repeat new password" error={errors.confirmPassword?.message}>
+            </ProfileFormField>
+            <ProfileFormField
+              label="Repeat new password"
+              error={errors.confirmPassword?.message}
+            >
               <Input
                 {...register("confirmPassword")}
                 type="password"
                 autoComplete="new-password"
               />
-            </FormField>
+            </ProfileFormField>
           </div>
           <Button
             type="submit"
@@ -758,8 +860,8 @@ function PasswordSection() {
             )}
           </Button>
         </form>
-      </CardContent>
-    </Card>
+      </ProfileCardContent>
+    </ProfileCard>
   );
 }
 
@@ -812,70 +914,87 @@ function LocationSection() {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <ProfileCard>
+      <ProfileCardHeader>
         <SectionHeader
           icon={<MapPin className="size-4" aria-hidden={true} />}
           title="Billing address"
-          description="Used on the invoices for your orders."
+          description="Printed on receipts for your orders."
         />
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <FormField label="Address" error={errors.addressLine?.message}>
-            <Input
-              {...register("addressLine")}
-              placeholder="Flat, street"
-              autoComplete="street-address"
-            />
-          </FormField>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="City" error={errors.city?.message}>
+      </ProfileCardHeader>
+      <ProfileCardContent>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="space-y-3"
+        >
+          <div className="space-y-2.5">
+            <ProfileFormField label="Address" error={errors.addressLine?.message}>
+              <Input
+                {...register("addressLine")}
+                placeholder="Flat, street"
+                autoComplete="street-address"
+              />
+            </ProfileFormField>
+            <ProfileFormField label="City" error={errors.city?.message}>
               <Input
                 {...register("city")}
                 placeholder="Pune"
                 autoComplete="address-level2"
               />
-            </FormField>
-            <FormField label="State" error={errors.state?.message}>
+            </ProfileFormField>
+            <ProfileFormField label="State" error={errors.state?.message}>
               <Input
                 {...register("state")}
                 placeholder="Maharashtra"
                 autoComplete="address-level1"
               />
-            </FormField>
-            <FormField label="Country" error={errors.country?.message}>
+            </ProfileFormField>
+            <ProfileFormField label="Country" error={errors.country?.message}>
               <Input
                 {...register("country")}
                 placeholder="India"
                 autoComplete="country-name"
               />
-            </FormField>
-            <FormField label="PIN code" error={errors.postalCode?.message}>
+            </ProfileFormField>
+            <ProfileFormField
+              label="PIN code"
+              error={errors.postalCode?.message}
+            >
               <Input
                 {...register("postalCode")}
                 placeholder="411038"
+                inputMode="numeric"
                 autoComplete="postal-code"
               />
-            </FormField>
+            </ProfileFormField>
           </div>
-          <Button
-            type="submit"
-            disabled={updateProfile.isPending || !isDirty}
-            className="w-full sm:w-auto"
-          >
-            {updateProfile.isPending ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                Saving…
-              </>
+          <div className="flex items-center justify-between border-t border-border/50 pt-2.5">
+            {isDirty ? (
+              <p className="text-[11px] text-muted-foreground">
+                Unsaved changes
+              </p>
             ) : (
-              "Save address"
+              <span />
             )}
-          </Button>
+            <Button
+              type="submit"
+              disabled={updateProfile.isPending || !isDirty}
+              className="w-full sm:w-auto"
+            >
+              {updateProfile.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Saving…
+                </>
+              ) : (
+                "Save address"
+              )}
+            </Button>
+          </div>
         </form>
-      </CardContent>
-    </Card>
+      </ProfileCardContent>
+    </ProfileCard>
   );
 }
 
@@ -951,84 +1070,103 @@ function SocialSection() {
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <ProfileCard>
+      <ProfileCardHeader>
         <SectionHeader
-          icon={<Globe className="size-4" aria-hidden={true} />}
+          icon={<ExternalLink className="size-4" aria-hidden={true} />}
           title="Social links"
-          description="Shown on your public profile. Leave any of them blank."
+          description="Leave any blank — only filled URLs appear on your profile."
         />
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {SOCIAL_FIELDS.map((field) => (
-              <FormField
-                key={field.key}
-                label={field.label}
-                error={errors[field.key]?.message}
-              >
-                <div className="relative">
-                  <field.Icon
-                    className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden={true}
-                  />
-                  <Input
-                    {...register(field.key)}
-                    placeholder={field.placeholder}
-                    inputMode="url"
-                    className="pl-8"
-                  />
-                </div>
-              </FormField>
-            ))}
+      </ProfileCardHeader>
+      <ProfileCardContent>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="space-y-3"
+        >
+          <div className="space-y-2.5">
+            {SOCIAL_FIELDS.map((field) => {
+              const inputId = `social-${field.key}`;
+              return (
+                <ProfileFormField
+                  key={field.key}
+                  label={field.label}
+                  error={errors[field.key]?.message}
+                  htmlFor={inputId}
+                >
+                  <div className="relative">
+                    <field.Icon
+                      className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden={true}
+                    />
+                    <Input
+                      {...register(field.key)}
+                      id={inputId}
+                      placeholder={field.placeholder}
+                      inputMode="url"
+                      className="pl-9"
+                      aria-invalid={errors[field.key] ? true : undefined}
+                    />
+                  </div>
+                </ProfileFormField>
+              );
+            })}
           </div>
-          <Button
-            type="submit"
-            disabled={updateProfile.isPending || !isDirty}
-            className="w-full sm:w-auto"
-          >
-            {updateProfile.isPending ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                Saving…
-              </>
+          <div className="flex items-center justify-between border-t border-border/50 pt-2.5">
+            {isDirty ? (
+              <p className="text-[11px] text-muted-foreground">
+                Unsaved changes
+              </p>
             ) : (
-              "Save links"
+              <span />
             )}
-          </Button>
+            <Button
+              type="submit"
+              disabled={updateProfile.isPending || !isDirty}
+              className="w-full sm:w-auto"
+            >
+              {updateProfile.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Saving…
+                </>
+              ) : (
+                "Save links"
+              )}
+            </Button>
+          </div>
         </form>
-      </CardContent>
-    </Card>
+      </ProfileCardContent>
+    </ProfileCard>
   );
 }
 
-function SecuritySection() {
+function DevicesSection() {
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <ProfileCard>
+      <ProfileCardHeader>
         <SectionHeader
           icon={<Shield className="size-4" aria-hidden={true} />}
           title="Active sessions"
           description="Sign out any device you do not recognise. Signing out does not affect your enrolments."
           accent="amber"
         />
-      </CardHeader>
-      <CardContent>
+      </ProfileCardHeader>
+      <ProfileCardContent>
         <DeviceList />
-      </CardContent>
-    </Card>
+      </ProfileCardContent>
+    </ProfileCard>
   );
 }
 
 function ProfileSkeleton() {
   return (
-    <div className="container mx-auto px-4 pb-10 pt-2 sm:px-6 lg:px-8">
-      <div className="space-y-5">
-        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card px-6 py-7 sm:px-8 sm:py-8">
-          <div className="flex flex-col items-center gap-5 sm:flex-row">
-            <Skeleton className="size-24 shrink-0 rounded-full sm:size-28" />
-            <div className="flex-1 space-y-2.5">
+    <div className={profilePageClass}>
+      <div className="space-y-4">
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card px-3.5 py-3 sm:px-4">
+          <div className="flex flex-col items-center gap-2.5 sm:flex-row sm:gap-3">
+            <Skeleton className="size-20 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2">
               <Skeleton className="mx-auto h-8 w-48 sm:mx-0" />
               <Skeleton className="mx-auto h-4 w-64 sm:mx-0" />
               <Skeleton className="mx-auto h-5 w-36 rounded-full sm:mx-0" />
@@ -1036,10 +1174,13 @@ function ProfileSkeleton() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-5 lg:flex-row">
+        <div className="flex flex-col gap-3 lg:flex-row">
           <div className="flex gap-2 overflow-hidden lg:w-52 lg:flex-col lg:space-y-0.5">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-9 flex-1 rounded-full lg:h-12 lg:flex-none lg:rounded-lg" />
+              <Skeleton
+                key={i}
+                className="h-8 flex-1 rounded-full lg:h-10 lg:flex-none lg:rounded-lg"
+              />
             ))}
           </div>
           <div className="flex-1">

@@ -4,7 +4,7 @@ import { use } from "react";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useBatch } from "@/features/batches/hooks/use-batches";
@@ -19,7 +19,7 @@ export default function EditCoursePage(props: {
   if (isLoading) {
     return (
       <PageLayout header="Loading course…">
-        <div className="mx-auto w-full max-w-2xl space-y-3">
+        <div className="mx-auto w-full max-w-3xl space-y-3">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-48 w-full" />
         </div>
@@ -38,21 +38,37 @@ export default function EditCoursePage(props: {
     );
   }
 
+  const isPublished = batch.status === "ONGOING" || batch.status === "UPCOMING";
+
   return (
     <PageLayout
       subtitle="Courses"
       header={batch.title}
       description="Edit your course content, curriculum, pricing, and publish settings."
       actions={
-        <Button asChild variant="outline" size="sm">
-          <Link href="/admin/batches">
-            <ArrowLeft className="size-3.5 mr-1.5" />
-            All batches
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          {isPublished && (
+            <Button asChild variant="outline" size="sm">
+              <Link
+                href={`/courses/${batch.slug}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink className="size-3.5 mr-1.5" />
+                View course
+              </Link>
+            </Button>
+          )}
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/batches">
+              <ArrowLeft className="size-3.5 mr-1.5" />
+              All batches
+            </Link>
+          </Button>
+        </div>
       }
     >
-      <div className="mx-auto w-full max-w-2xl rounded-2xl border border-border bg-card shadow-sm">
+      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-border bg-card shadow-sm">
         <CourseWizard initialBatch={batch} initialStep={1} />
       </div>
     </PageLayout>

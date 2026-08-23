@@ -45,6 +45,14 @@ class SchedulePostDto {
 export class BlogController {
   constructor(private readonly blogService: BlogService) {}
 
+  @Get('categories/public')
+  @Public()
+  @ApiOperation({ summary: 'List active blog categories (public)' })
+  @ApiResponse({ status: 200, description: 'Active categories with published post counts' })
+  listPublicCategories() {
+    return this.blogService.listPublicCategories();
+  }
+
   @Get('categories')
   @UseGuards(RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)

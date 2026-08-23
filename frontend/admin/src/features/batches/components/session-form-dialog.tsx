@@ -6,11 +6,12 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Form,
   FormControl,
@@ -40,6 +41,7 @@ import { getApiError } from "@/lib/api/errors";
 
 const FIELD_CLS = "h-8 text-xs";
 const LABEL_CLS = "text-xs font-medium";
+const FORM_ID = "session-form";
 
 const schema = z
   .object({
@@ -225,9 +227,10 @@ export function SessionFormDialog(props: {
         <SheetHeader className="px-6 py-4 border-b shrink-0">
           <SheetTitle>{isEditing ? "Edit session" : "Add session"}</SheetTitle>
         </SheetHeader>
-        <ScrollArea className="flex-1 px-6 py-4">
-          <Form {...form}>
+        <Form {...form}>
+          <SheetBody className="px-6 py-4">
             <form
+              id={FORM_ID}
               onSubmit={form.handleSubmit(onSubmit)}
               className="space-y-2.5"
             >
@@ -484,22 +487,22 @@ export function SessionFormDialog(props: {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onOpenChange(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" disabled={isPending}>
-                  {isEditing ? "Save" : "Add session"}
-                </Button>
-              </div>
             </form>
-          </Form>
-        </ScrollArea>
+          </SheetBody>
+          <SheetFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" form={FORM_ID} size="sm" disabled={isPending}>
+              {isEditing ? "Save" : "Add session"}
+            </Button>
+          </SheetFooter>
+        </Form>
       </SheetContent>
     </Sheet>
   );

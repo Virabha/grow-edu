@@ -548,6 +548,54 @@ async function checkOptional(): Promise<void> {
   }
 }
 
+async function checkCodeExecution(): Promise<void> {
+  const group = "Code execution";
+  const url = env("CODE_EXECUTION_URL");
+  const token = env("CODE_EXECUTION_TOKEN");
+
+  if (url === "") {
+    add(group, "CODE_EXECUTION_URL", "warn", "not set",
+      "Browser-run front-end problems work without it. Algorithmic problems cannot be validated, run, submitted or published until a sandboxed execution service is configured.");
+    if (token !== "") {
+      add(group, "CODE_EXECUTION_TOKEN", "warn", "set without a URL",
+        "The token is unused while CODE_EXECUTION_URL is unset.");
+    }
+    return;
+  }
+
+  try {
+    new URL(url);
+  } catch {
+    add(group, "CODE_EXECUTION_URL", "fail", url, "Not a valid URL.");
+    return;
+  }
+
+  add(group, "CODE_EXECUTION_URL", "pass", "set");
+  if (token === "") {
+    add(group, "CODE_EXECUTION_TOKEN", "fail", "missing",
+      "The execution service is called with a bearer token. An unauthenticated executor will run untrusted code for anyone who can reach it.");
+  } else {
+    add(group, "CODE_EXECUTION_TOKEN", "pass", "set");
+  }
+
+  const res = await timedFetch(`${url.replace(/\/$/, "")}/executions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ probe: true }),
+  }).catch(() => null);
+
+  if (res === null) {
+    add(group, "executor reachable", "fail", "unreachable", `Nothing answered at ${url}.`);
+  } else if (res.status === 401 || res.status === 403) {
+    add(group, "executor reachable", "fail", `${res.status}`, "CODE_EXECUTION_TOKEN was rejected.");
+  } else {
+    add(group, "executor reachable", "pass", `HTTP ${res.status}`);
+  }
+}
+
 function checkUnknownKeys(): void {
   const group = "Schema drift";
   const known = new Set([
@@ -558,6 +606,7 @@ function checkUnknownKeys(): void {
     "WEBHOOK_SECRET", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET",
     "EMAIL_PROVIDER", "EMAIL_FROM_NAME", "EMAIL_FROM_ADDRESS", "SENDGRID_API_KEY",
     "REDIS_URL", "PEXELS_API_KEY",
+    "CODE_EXECUTION_URL", "CODE_EXECUTION_TOKEN",
   ]);
 
   const path = join(__dirname, "..", ".env");
@@ -640,6 +689,7 @@ async function main(): Promise<void> {
   await checkEmail();
   await checkPayments();
   await checkOptional();
+  await checkCodeExecution();
   checkUnknownKeys();
 
   report();

@@ -30,9 +30,18 @@ $$;
 -- organisations. Student memberships stay unlimited and may coexist with it.
 -- Expressed as a partial unique index so it cannot be forgotten by a new code
 -- path, raced past by concurrent inserts, or bypassed by a bulk import.
-CREATE UNIQUE INDEX IF NOT EXISTS one_instructor_membership_per_user
-  ON organization_members (user_id)
-  WHERE role = 'INSTRUCTOR';
+DO $$
+BEGIN
+  IF to_regclass(current_schema() || '.organization_members') IS NULL THEN
+    RAISE NOTICE 'skipping the membership index: organization_members is absent';
+    RETURN;
+  END IF;
+
+  CREATE UNIQUE INDEX IF NOT EXISTS one_instructor_membership_per_user
+    ON organization_members (user_id)
+    WHERE role = 'INSTRUCTOR';
+END
+$$;
 
 -- Email uniqueness must be case-insensitive, or Foo@x.com and foo@x.com are
 -- two accounts. Students reuse one identity across organisations [D-035a], so
@@ -42,20 +51,33 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key
 
 -- Subdomains are the tenant key [D-045]; reserve the names that would collide
 -- with platform hosts or be mistaken for them.
-ALTER TABLE organizations
-  ADD CONSTRAINT organizations_slug_not_reserved
-  CHECK (slug NOT IN (
-    'www','api','app','admin','platform','static','cdn','assets','mail',
-    'smtp','ftp','ns1','ns2','status','docs','help','support','billing',
-    'account','accounts','auth','login','signup','test','staging','dev'
-  ));
-
 -- 3-63 chars, DNS-label safe. Minimum of three is a product choice: one- and
 -- two-character subdomains are scarce, confusable and squatted.
 -- MUST stay identical to SLUG_RE in packages/auth/src/host.ts.
-ALTER TABLE organizations
-  ADD CONSTRAINT organizations_slug_format
-  CHECK (slug ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$');
+DO $$
+BEGIN
+  IF to_regclass(current_schema() || '.organizations') IS NULL THEN
+    RAISE NOTICE 'skipping the slug constraints: organizations is absent';
+    RETURN;
+  END IF;
+
+  ALTER TABLE organizations
+    DROP CONSTRAINT IF EXISTS organizations_slug_not_reserved;
+  ALTER TABLE organizations
+    ADD CONSTRAINT organizations_slug_not_reserved
+    CHECK (slug NOT IN (
+      'www','api','app','admin','platform','static','cdn','assets','mail',
+      'smtp','ftp','ns1','ns2','status','docs','help','support','billing',
+      'account','accounts','auth','login','signup','test','staging','dev'
+    ));
+
+  ALTER TABLE organizations
+    DROP CONSTRAINT IF EXISTS organizations_slug_format;
+  ALTER TABLE organizations
+    ADD CONSTRAINT organizations_slug_format
+    CHECK (slug ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$');
+END
+$$;
 
 ------------------------------------------------------------------- the RLS
 
@@ -86,7 +108,16 @@ $$;
 -- [D-035e] Membership is tenant-scoped like everything else, so no
 -- organisation can discover that one of its students studies elsewhere. This
 -- privacy property is what makes shared student identity safe to offer.
-SELECT apply_tenant_rls('organization_members');
+DO $$
+BEGIN
+  IF to_regclass(current_schema() || '.organization_members') IS NULL THEN
+    RAISE NOTICE 'skipping tenant RLS: organization_members is absent';
+    RETURN;
+  END IF;
+
+  PERFORM apply_tenant_rls('organization_members');
+END
+$$;
 
 -- organizations and users are deliberately NOT under tenant RLS:
 --   organizations — a row IS a tenant; scoping it by itself is circular.

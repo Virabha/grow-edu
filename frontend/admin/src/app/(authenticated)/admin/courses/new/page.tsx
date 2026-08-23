@@ -21,7 +21,7 @@ export default function NewCoursePage() {
         </Button>
       }
     >
-      <div className="mx-auto w-full max-w-2xl rounded-2xl border border-border bg-card shadow-sm">
+      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-border bg-card shadow-sm">
         <CourseWizard />
       </div>
     </PageLayout>

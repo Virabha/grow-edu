@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowUpRight, BookOpen, Star, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useInstructors } from "@/lib/hooks/use-cms";
 
 function getInitials(name: string): string {
@@ -28,13 +29,13 @@ export function InstructorsSection() {
 
   if (isLoading) {
     return (
-      <section className="bg-background py-20 md:py-24">
+      <section className="bg-background py-12 md:py-14">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-80 animate-pulse rounded-2xl bg-card"
+                className="aspect-[4/5] animate-pulse rounded-xl bg-card"
               />
             ))}
           </div>
@@ -47,16 +48,21 @@ export function InstructorsSection() {
 
   return (
     <section
-      className="bg-background py-20 md:py-24"
+      className="relative overflow-hidden bg-background py-12 md:py-14"
       aria-labelledby="instructors-heading"
     >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div
+        className="pointer-events-none absolute right-0 top-1/3 size-56 rounded-full bg-primary/5 blur-3xl"
+        aria-hidden
+      />
+
+      <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="mb-12 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
+          transition={{ duration: 0.45 }}
+          className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between md:mb-9"
         >
           <div className="max-w-xl">
             <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -68,98 +74,132 @@ export function InstructorsSection() {
             </div>
             <h2
               id="instructors-heading"
-              className="font-display mt-4 text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl md:text-5xl"
+              className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl"
             >
               Practitioners. Researchers.{" "}
               <em className="text-primary">Teachers.</em>
             </h2>
-            <p className="mt-3 max-w-md text-base leading-relaxed text-muted-foreground">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
               Every mentor on grotutor has shipped, built, or trained in the
               field they teach. No exceptions.
             </p>
           </div>
           <Link
             href="/instructors"
-            className="group inline-flex shrink-0 items-center gap-2 self-start border-b border-foreground pb-1 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary sm:self-end"
+            className="group inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground sm:self-end"
           >
             Meet the faculty
-            <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </motion.div>
 
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {instructors.slice(0, 8).map((person, i) => (
-            <motion.div
-              key={person.profileId}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.06 }}
-            >
-              <Link
-                href={`/instructors/${person.userId}`}
-                className="group block overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_20px_40px_-20px_rgba(28,25,23,0.18)]"
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+          {instructors.slice(0, 8).map((person, i) => {
+            const featured = i === 1 || i === 5;
+
+            return (
+              <motion.div
+                key={person.profileId}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.35, delay: i * 0.05 }}
+                className={cn(
+                  i % 2 === 0 ? "lg:translate-y-2" : "lg:-translate-y-1",
+                )}
               >
-                <div className="relative aspect-[4/5] overflow-hidden bg-muted">
-                  {person.avatarUrl ? (
-                    <Image
-                      src={person.avatarUrl}
-                      alt={person.name}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 1024px) 50vw, 25vw"
-                      unoptimized={person.avatarUrl.startsWith("http")}
-                    />
-                  ) : (
-                    <Image
-                      src={fallbackAvatars[i % fallbackAvatars.length] ?? "/images/landing/mentor-1.jpg"}
-                      alt={person.name}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 1024px) 50vw, 25vw"
-                    />
+                <Link
+                  href={`/instructors/${person.userId}`}
+                  className={cn(
+                    "group relative block overflow-hidden rounded-xl border bg-card transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-22px_rgba(28,25,23,0.22)]",
+                    featured
+                      ? "border-primary/35 ring-1 ring-primary/20"
+                      : "border-border/70 hover:border-primary/40",
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-foreground/10 to-transparent" />
-                  <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-display truncate text-lg font-medium leading-tight text-white sm:text-xl">
-                        {person.name}
-                      </p>
-                      {person.expertise?.length ? (
-                        <p className="mt-0.5 truncate text-[11px] uppercase tracking-widest text-white/75">
-                          {person.expertise[0]}
-                        </p>
-                      ) : (
-                        <p className="mt-0.5 text-[11px] uppercase tracking-widest text-white/65">
-                          Faculty
-                        </p>
-                      )}
+                >
+                  <div className="relative aspect-[4/5] overflow-hidden bg-muted">
+                    {person.avatarUrl ? (
+                      <Image
+                        src={person.avatarUrl}
+                        alt={person.name}
+                        fill
+                        className="object-cover transition-transform duration-500 group-hover:scale-110"
+                        sizes="(max-width: 1024px) 50vw, 25vw"
+                        unoptimized={person.avatarUrl.startsWith("http")}
+                      />
+                    ) : (
+                      <Image
+                        src={
+                          fallbackAvatars[i % fallbackAvatars.length] ??
+                          "/images/landing/mentor-1.jpg"
+                        }
+                        alt={person.name}
+                        fill
+                        className="object-cover transition-transform duration-500 group-hover:scale-110"
+                        sizes="(max-width: 1024px) 50vw, 25vw"
+                      />
+                    )}
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-foreground/85 via-foreground/20 to-transparent transition-opacity duration-300 group-hover:from-foreground/90" />
+
+                    <div className="absolute left-2.5 top-2.5 z-10 flex items-center gap-1 rounded-full border border-white/10 bg-background/75 px-2 py-0.5 text-[10px] font-semibold text-foreground backdrop-blur-md">
+                      <Star className="size-2.5 fill-primary text-primary" />
+                      5.0
                     </div>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background/85 text-foreground backdrop-blur-md transition-all group-hover:bg-primary group-hover:text-primary-foreground">
-                      <ArrowUpRight className="size-4" />
+
+                    {!person.avatarUrl && (
+                      <span className="font-display absolute right-2.5 top-2.5 text-[10px] uppercase tracking-widest text-white/70">
+                        {getInitials(person.name)}
+                      </span>
+                    )}
+
+                    <span
+                      className={cn(
+                        "font-display pointer-events-none absolute right-2.5 top-10 text-[10px] font-semibold uppercase tracking-[0.2em]",
+                        featured ? "text-primary/80" : "text-white/25",
+                      )}
+                      aria-hidden
+                    >
+                      {String(i + 1).padStart(2, "0")}
                     </span>
+
+                    <div className="absolute inset-x-0 bottom-0 p-3">
+                      <div className="flex items-end justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-display truncate text-base font-medium leading-tight text-white sm:text-[17px]">
+                            {person.name}
+                          </p>
+                          <p className="mt-0.5 truncate text-[10px] uppercase tracking-[0.16em] text-white/65">
+                            {person.expertise?.[0] ?? "Faculty"}
+                          </p>
+                        </div>
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background/90 text-foreground backdrop-blur-md transition-all group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground">
+                          <ArrowUpRight className="size-3.5" />
+                        </span>
+                      </div>
+
+                      <div className="mt-2 flex items-center gap-3 text-[9px] font-medium uppercase tracking-[0.14em] text-white/45">
+                        <span className="flex items-center gap-1">
+                          <BookOpen className="size-2.5" />
+                          Courses
+                        </span>
+                        <span className="size-0.5 rounded-full bg-white/30" />
+                        <span className="flex items-center gap-1">
+                          <Users className="size-2.5" />
+                          Cohorts
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  {!person.avatarUrl && (
-                    <span className="font-display absolute right-4 top-4 text-[10px] uppercase tracking-widest text-white/70">
-                      {getInitials(person.name)}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center justify-between gap-3 px-4 py-3 text-[11px] uppercase tracking-widest text-muted-foreground">
-                  <span className="flex items-center gap-1.5">
-                    <Star className="size-3 fill-primary text-primary" />
-                    <span className="font-semibold text-foreground">5.0</span>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <BookOpen className="size-3" /> Courses
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Users className="size-3" /> Cohorts
-                  </span>
-                </div>
-              </Link>
-            </motion.div>
-          ))}
+
+                  <div
+                    className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    aria-hidden
+                  />
+                </Link>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>

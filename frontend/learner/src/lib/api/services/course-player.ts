@@ -1,3 +1,4 @@
+import axios from "axios";
 import { apiClient } from "../client";
 
 export type LessonType =
@@ -155,7 +156,11 @@ export const coursePlayerApi = {
   getLessonNote: (batchId: string, lessonId: string) =>
     apiClient
       .get<LessonNote | null>(`/batches/${batchId}/lessons/${lessonId}/note`)
-      .then((r) => r.data),
+      .then((r) => r.data)
+      .catch((err: unknown) => {
+        if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+        throw err;
+      }),
 
   upsertLessonNote: (batchId: string, lessonId: string, body: string) =>
     apiClient

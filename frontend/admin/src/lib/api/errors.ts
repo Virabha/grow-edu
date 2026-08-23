@@ -39,7 +39,10 @@ export function getApiError(err: unknown, fallback = "Something went wrong"): Ap
   }
   if (typeof err !== "object" || err === null) return empty;
 
-  const source: Record<string, unknown> = { ...err };
+  const source: Record<string, unknown> = { ...(err as Record<string, unknown>) };
+  if (err instanceof Error && typeof source["message"] !== "string") {
+    source["message"] = err.message;
+  }
   const code = typeof source.code === "string" ? source.code : null;
   const isTimeout = code === "ECONNABORTED" || code === "ETIMEDOUT";
   const response =

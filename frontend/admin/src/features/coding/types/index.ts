@@ -1,0 +1,114 @@
+export type ProblemKind = "FRONTEND" | "ALGORITHMIC";
+export type ProblemStatus = "DRAFT" | "VALIDATED" | "PUBLISHED";
+export type BlockVisibility = "VISIBLE" | "HIDDEN";
+
+export type ContentBlock =
+  | { type: "TEXT"; text: string }
+  | { type: "MATH"; latex: string }
+  | { type: "CODE"; language: string; code: string }
+  | { type: "IMAGE"; fileId: string; alt?: string };
+
+export interface ProblemSummary {
+  problemId: string;
+  title: string;
+  slug: string;
+  kind: ProblemKind;
+  difficulty: number | null;
+  status: ProblemStatus;
+  topicId: string | null;
+}
+
+export interface ProblemLanguage {
+  language: string;
+  starterCode: string | null;
+  referenceSolution: string | null;
+  timeLimitMs: number | null;
+  memoryLimitMb: number | null;
+}
+
+export interface ProblemCase {
+  ordinal: number;
+  visibility: BlockVisibility;
+  input: string;
+  expectedOutput: string;
+  explanation: string | null;
+}
+
+export interface ProblemAssertion {
+  ordinal: number;
+  visibility: BlockVisibility;
+  description: string;
+  script: string;
+}
+
+export interface ProblemEditorial {
+  modelSolution: string | null;
+  modelSolutionLanguage: string | null;
+  timeComplexity: string | null;
+  spaceComplexity: string | null;
+  body: ContentBlock[];
+}
+
+export interface ProblemDetail {
+  problemId: string;
+  title: string;
+  slug: string;
+  kind: ProblemKind;
+  difficulty: number | null;
+  status: ProblemStatus;
+  topicId: string | null;
+  statement: ContentBlock[];
+  constraints: ContentBlock[];
+  languages: ProblemLanguage[];
+  cases: ProblemCase[];
+  assertions: ProblemAssertion[];
+  editorial: ProblemEditorial | null;
+}
+
+export interface LanguageOption {
+  key: string;
+  label: string;
+}
+
+export interface CreateProblemDto {
+  title: string;
+  slug: string;
+  kind?: ProblemKind;
+  topicId?: string;
+  difficulty?: number;
+  statement: ContentBlock[];
+  constraints: ContentBlock[];
+}
+
+export type UpdateProblemDto = Partial<CreateProblemDto>;
+
+export interface UpsertLanguageDto {
+  language: string;
+  starterCode?: string;
+  referenceSolution?: string;
+  timeLimitMs?: number;
+  memoryLimitMb?: number;
+}
+
+export interface UpsertCaseDto {
+  ordinal: number;
+  visibility: BlockVisibility;
+  input: string;
+  expectedOutput: string;
+  explanation?: string;
+}
+
+export interface UpsertAssertionDto {
+  ordinal: number;
+  visibility: BlockVisibility;
+  description: string;
+  script: string;
+}
+
+export interface UpsertEditorialDto {
+  modelSolution: string;
+  modelSolutionLanguage: string;
+  timeComplexity: string;
+  spaceComplexity: string;
+  body: ContentBlock[];
+}

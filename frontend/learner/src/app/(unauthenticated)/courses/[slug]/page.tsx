@@ -64,6 +64,32 @@ function teacherInitials(t: BatchTeacher): string {
   return (first + last).toUpperCase() || "?";
 }
 
+function buildCTA(
+  batch: BatchDetail,
+  slug: string,
+  isLoggedIn: boolean,
+): { href: string; label: string } {
+  if (batch.isEnrolled) {
+    return { href: `/courses/${slug}/learn`, label: "Go to course" };
+  }
+  if (batch.pendingPaymentId) {
+    if (batch.pendingPaymentStatus === "PROOF_UPLOADED") {
+      return { href: `/batches/${slug}/checkout`, label: "View payment status" };
+    }
+    return { href: `/batches/${slug}/checkout`, label: "Complete payment" };
+  }
+  const dest = isLoggedIn
+    ? `/batches/${slug}/checkout`
+    : `/login?redirect=${encodeURIComponent(`/courses/${slug}`)}`;
+  if (batch.price === 0) {
+    return { href: dest, label: "Enroll for free" };
+  }
+  return {
+    href: dest,
+    label: `Enroll — ${batch.currency} ${batch.price.toFixed(0)}`,
+  };
+}
+
 export default function CourseDetailPage(props: {
   params: Promise<{ slug: string }>;
 }) {
@@ -78,26 +104,30 @@ export default function CourseDetailPage(props: {
 
   if (!batch || error) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 py-16 text-center">
-        <div className="grid size-20 place-items-center rounded-full bg-muted/40">
-          <BookOpen className="size-9 text-muted-foreground/40" />
+      <div className="container mx-auto px-4 py-12 sm:px-6 md:py-14">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-6 py-8 text-center">
+          <div className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground/55">
+            <BookOpen className="size-5" />
+          </div>
+          <h1 className="font-display text-base font-medium">Course not found</h1>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            This course doesn&apos;t exist or may have been removed.
+          </p>
+          <Button asChild variant="outline" size="sm" className="mt-2 h-8 rounded-full">
+            <Link href="/courses">
+              <ArrowLeft className="size-3.5" />
+              Browse courses
+            </Link>
+          </Button>
         </div>
-        <h1 className="font-display text-2xl font-medium">Course not found</h1>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          This course doesn&apos;t exist or may have been removed.
-        </p>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/courses">
-            <ArrowLeft className="size-3.5" />
-            Browse courses
-          </Link>
-        </Button>
       </div>
     );
   }
 
+  const cta = buildCTA(batch, slug, isLoggedIn);
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-20 lg:pb-0">
       <HeroSection batch={batch} slug={slug} isLoggedIn={isLoggedIn} />
 
       <div className="border-b border-border bg-card lg:hidden">
@@ -106,9 +136,9 @@ export default function CourseDetailPage(props: {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
-          <main className="min-w-0 space-y-10">
+      <div className="container mx-auto px-4 py-6 sm:px-6 lg:px-8 md:py-8">
+        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+          <main className="min-w-0 space-y-8">
             <WhatYoullLearnSection subjects={batch.subjects} />
             <DescriptionSection description={batch.description} />
             <CurriculumSection
@@ -124,6 +154,12 @@ export default function CourseDetailPage(props: {
             </div>
           </aside>
         </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border/80 bg-card/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+        <Button asChild className="h-11 w-full gap-2 font-semibold" size="lg">
+          <Link href={cta.href}>{cta.label}</Link>
+        </Button>
       </div>
     </div>
   );
@@ -150,7 +186,7 @@ function HeroSection({
 
   return (
     <section className="bg-[var(--canvas-deep)] text-[oklch(0.96_0.008_75)]">
-      <div className="container mx-auto px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <div className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 md:py-14">
         <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -192,9 +228,10 @@ function HeroSection({
             </nav>
 
             {batch.targetExam && (
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-background/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-background/80 backdrop-blur-md">
+                <span className="inline-block h-px w-6 bg-background/30" />
                 {batch.targetExam}
-              </p>
+              </div>
             )}
 
             <h1 className="font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
@@ -317,23 +354,7 @@ function PurchaseCard({
       ? Math.round(((compareAt - batch.price) / compareAt) * 100)
       : null;
 
-  const ctaHref = batch.isEnrolled
-    ? `/courses/${slug}/learn`
-    : batch.pendingPaymentId
-      ? `/batches/${slug}/checkout`
-      : isLoggedIn
-        ? `/batches/${slug}/checkout`
-        : `/login?redirect=${encodeURIComponent(`/courses/${slug}`)}`;
-
-  const ctaLabel = batch.isEnrolled
-    ? "Go to course"
-    : batch.pendingPaymentId
-      ? batch.pendingPaymentStatus === "PROOF_UPLOADED"
-        ? "View payment status"
-        : "Complete payment"
-      : batch.price === 0
-        ? "Enroll for free"
-        : `Enroll — ${batch.currency} ${batch.price.toFixed(0)}`;
+  const cta = buildCTA(batch, slug, isLoggedIn);
 
   return (
     <div className="space-y-4">
@@ -376,19 +397,19 @@ function PurchaseCard({
         )}
       </div>
 
-      <Button asChild className="h-10 w-full text-sm" size="lg">
-        <Link href={ctaHref}>{ctaLabel}</Link>
+      <Button asChild className="h-11 w-full gap-2 font-semibold text-sm" size="lg">
+        <Link href={cta.href}>{cta.label}</Link>
       </Button>
 
-      <dl className="space-y-2 border-t border-border/60 pt-3 text-xs">
-        <div className="flex items-center justify-between gap-2">
+      <dl className="divide-y divide-border/50 border-t border-border/60 pt-0 text-xs">
+        <div className="flex items-center justify-between gap-2 py-2">
           <dt className="flex items-center gap-1.5 text-muted-foreground">
             <Globe className="size-3.5 shrink-0" />
             Language
           </dt>
           <dd className="font-medium text-foreground">{batch.language}</dd>
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 py-2">
           <dt className="flex items-center gap-1.5 text-muted-foreground">
             <BookOpen className="size-3.5 shrink-0" />
             Access
@@ -396,7 +417,7 @@ function PurchaseCard({
           <dd className="font-medium text-foreground">Lifetime</dd>
         </div>
         {batch.subjects.length > 0 && (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 py-2">
             <dt className="flex items-center gap-1.5 text-muted-foreground">
               <GraduationCap className="size-3.5 shrink-0" />
               Subjects
@@ -407,7 +428,7 @@ function PurchaseCard({
           </div>
         )}
         {batch.capacity && (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 py-2">
             <dt className="flex items-center gap-1.5 text-muted-foreground">
               <User className="size-3.5 shrink-0" />
               Seats
@@ -428,7 +449,7 @@ function WhatYoullLearnSection({ subjects }: { subjects: BatchSubject[] }) {
       <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
         What you&apos;ll learn
       </h2>
-      <div className="mt-4 grid gap-2 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
+      <div className="mt-4 grid gap-2.5 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
         {subjects.map((s) => (
           <div key={s.subjectId} className="flex items-start gap-3">
             <span
@@ -683,9 +704,9 @@ function InstructorsSection({ teachers }: { teachers: BatchTeacher[] }) {
         {displayTeachers.map((t) => (
           <article
             key={t.userId}
-            className="flex items-start gap-4 rounded-2xl border border-border bg-card p-4"
+            className="flex items-start gap-4 rounded-xl border border-border/70 bg-card p-4"
           >
-            <div className="size-14 shrink-0 overflow-hidden rounded-full bg-muted">
+            <div className="size-14 shrink-0 overflow-hidden rounded-full bg-muted ring-2 ring-border">
               {t.profileImage ? (
                 <SecureImage
                   src={t.profileImage}
@@ -706,7 +727,7 @@ function InstructorsSection({ teachers }: { teachers: BatchTeacher[] }) {
               </p>
               <Badge
                 variant="outline"
-                className="mt-1 text-[10px] font-medium"
+                className="mt-1.5 text-[10px] font-medium"
               >
                 {t.role === "LEAD"
                   ? "Lead Instructor"
@@ -725,7 +746,7 @@ function InstructorsSection({ teachers }: { teachers: BatchTeacher[] }) {
 function DetailSkeleton() {
   return (
     <div>
-      <div className="bg-[var(--canvas-deep)] py-10 lg:py-14">
+      <div className="bg-[var(--canvas-deep)] py-12 md:py-14">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
             <div className="space-y-4">
@@ -740,8 +761,8 @@ function DetailSkeleton() {
           </div>
         </div>
       </div>
-      <div className="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
+      <div className="container mx-auto px-4 py-6 sm:px-6 lg:px-8 md:py-8">
+        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
           <div className="space-y-8">
             <Skeleton className="h-40 w-full rounded-2xl" />
             <Skeleton className="h-24 w-full rounded-2xl" />

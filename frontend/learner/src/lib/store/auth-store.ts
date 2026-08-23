@@ -39,6 +39,14 @@ function isTokenValid(token: string): boolean {
   }
 }
 
+function setAuthCookie(token: string) {
+  if (typeof document === "undefined") return;
+  const expires = new Date();
+  expires.setDate(expires.getDate() + 7);
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `learner-auth-token=${token}; expires=${expires.toUTCString()}; path=/; SameSite=Lax${secure}`;
+}
+
 function clearAuthCookie() {
   if (typeof document !== "undefined") {
     document.cookie = "learner-auth-token=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;";
@@ -56,9 +64,7 @@ export const useAuthStore = create<AuthState>()(
         set({ user, token });
         if (typeof window !== "undefined") {
           localStorage.setItem("learner-auth-token", token);
-          const expires = new Date();
-          expires.setDate(expires.getDate() + 7);
-          document.cookie = `learner-auth-token=${token}; expires=${expires.toUTCString()}; path=/; SameSite=Lax; Secure`;
+          setAuthCookie(token);
         }
       },
       logout: () => {
@@ -105,18 +111,20 @@ export const useAuthStore = create<AuthState>()(
         if (state) {
           const cookie = getCookie("learner-auth-token");
           const cookieValid = !!cookie && isTokenValid(cookie);
+          const persistedValid = !!state.token && isTokenValid(state.token);
 
-          if (state.user && !cookieValid) {
-            // User in localStorage but cookie gone/expired — clear stale state
+          if (state.user && persistedValid && state.token) {
+            if (!cookieValid) setAuthCookie(state.token);
+          } else if (state.user && !cookieValid) {
             useAuthStore.setState({ user: null, token: null });
             clearAuthCookie();
           } else if (!state.user && cookie) {
-            // No user in localStorage but cookie exists — clear orphaned cookie
             clearAuthCookie();
           }
-
-          state.setHydrated(true);
         }
+
+        // Persist's finish callback receives the data slice, not store actions.
+        useAuthStore.setState({ isHydrated: true });
       },
     }
   )

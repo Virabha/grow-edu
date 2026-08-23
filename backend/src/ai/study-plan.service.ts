@@ -30,6 +30,7 @@ import { StudyPlanInputs, StudyPlanItem } from "../database/schema/ai-study-plan
 
 export const STUDY_PLAN_REGEN_JOB = "ai.study-plan.regenerate";
 const REGEN_INTERVAL_MS = 24 * 60 * 60 * 1_000;
+const REGEN_CONCURRENCY = 4;
 
 interface AiPlanResponse {
   summary: string;
@@ -128,16 +129,25 @@ export class StudyPlanService implements OnModuleInit {
       .from(batchEnrollments)
       .where(eq(batchEnrollments.status, "ACTIVE"));
 
-    for (const { userId } of enrolled) {
-      try {
-        await this.generateFor(userId);
-      } catch (err) {
-        this.logger.error(
-          `Study plan generation failed for user ${userId}`,
-          err instanceof Error ? err.stack : String(err),
-        );
-      }
-    }
+    const queue = enrolled.map((row) => row.userId);
+    const workers = Math.min(REGEN_CONCURRENCY, queue.length);
+
+    await Promise.all(
+      Array.from({ length: workers }, async () => {
+        for (;;) {
+          const userId = queue.shift();
+          if (userId === undefined) return;
+          try {
+            await this.generateFor(userId);
+          } catch (err) {
+            this.logger.error(
+              `Study plan generation failed for user ${userId}`,
+              err instanceof Error ? err.stack : String(err),
+            );
+          }
+        }
+      }),
+    );
   }
 
   private async generateFor(userId: string): Promise<void> {
@@ -176,7 +186,10 @@ export class StudyPlanService implements OnModuleInit {
       );
 
     const enrolledBatches = await this.db
-      .select({ batchId: batchEnrollments.batchId })
+      .select({
+        batchId: batchEnrollments.batchId,
+        organizationId: batchEnrollments.organizationId,
+      })
       .from(batchEnrollments)
       .where(
         and(
@@ -270,7 +283,7 @@ export class StudyPlanService implements OnModuleInit {
       {
         feature: "study-plan",
         model: HAIKU,
-        organizationId: null,
+        organizationId: enrolledBatches[0]?.organizationId ?? null,
         instructions: PLAN_INSTRUCTIONS,
         sources,
         question,

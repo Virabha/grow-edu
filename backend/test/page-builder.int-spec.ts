@@ -164,7 +164,7 @@ describe('page builder', () => {
       .get('/pages')
       .set(...authHeader(app, admin))
       .expect(200);
-    expect(res.body).toHaveLength(2);
+    expect(res.body.data).toHaveLength(2);
   });
 
   it('students cannot list or manage pages', async () => {

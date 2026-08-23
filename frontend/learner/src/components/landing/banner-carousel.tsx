@@ -66,7 +66,7 @@ function BannerSlide({ banner }: { banner: Banner }) {
   }, [banner.overlayColor, banner.overlayOpacity]);
 
   return (
-    <div className="relative w-full h-full min-h-[300px] flex items-center overflow-hidden">
+    <div className="relative w-full h-full min-h-[220px] flex items-center overflow-hidden">
       <div className="absolute inset-0">
         <Image
           src={banner.imageUrl}
@@ -177,7 +177,7 @@ export function BannerCarousel() {
   if (isLoading) {
     return (
       <section className="w-full max-w-full bg-transparent overflow-hidden">
-        <div className="w-full h-[300px] max-h-[300px] animate-pulse bg-muted/50" />
+        <div className="w-full h-[220px] max-h-[220px] animate-pulse bg-muted/50" />
       </section>
     );
   }
@@ -185,7 +185,7 @@ export function BannerCarousel() {
 
   return (
     <section className="w-full max-w-full bg-transparent backdrop-blur-0 overflow-hidden">
-      <div className="w-full relative group h-[300px] max-h-[300px]">
+      <div className="w-full relative group h-[220px] max-h-[220px]">
         <Swiper
           modules={[Autoplay, Pagination, EffectFade, Navigation]}
           effect="fade"
@@ -200,10 +200,10 @@ export function BannerCarousel() {
           }}
           autoplay={{ delay: 5000, disableOnInteraction: false }}
           loop={banners.length > 1}
-          className="w-full h-full max-h-[300px] !overflow-hidden"
+          className="w-full h-full max-h-[220px] !overflow-hidden"
         >
           {banners.map((banner) => (
-            <SwiperSlide key={banner.bannerId} className="!h-[300px]">
+            <SwiperSlide key={banner.bannerId} className="!h-[220px]">
               <BannerSlide banner={banner} />
             </SwiperSlide>
           ))}

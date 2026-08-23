@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
 import { AuthService, UserPayload } from './auth.service';
 import { Public } from './decorators/public.decorator';
+import { CurrentUser } from './decorators/current-user.decorator';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -25,6 +26,15 @@ export class AuthController {
     private authService: AuthService,
     private readonly secondFactor: SecondFactorService,
   ) {}
+
+  @ApiOperation({ summary: 'Sign out the current device' })
+  @ApiResponse({ status: 200, description: 'Signed out' })
+  @UseGuards(AuthGuard('jwt'))
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  logout(@CurrentUser() user: { userId: string; deviceId?: string }) {
+    return this.authService.signOutDevice(user.userId, user.deviceId);
+  }
 
   @ApiOperation({ summary: 'User login' })
   @ApiBody({ type: LoginDto })

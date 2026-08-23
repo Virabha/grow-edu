@@ -33,8 +33,17 @@ export function useLogin() {
   return useMutation({
     mutationKey: ["login"],
     mutationFn: async (dto: LoginDto): Promise<AuthResponse> => {
-      const { data } = await apiClient.post<AuthResponse>("/auth/login", dto);
-      return data;
+      const { data } = await apiClient.post<unknown>("/auth/login", dto);
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        "secondFactorRequired" in data
+      ) {
+        throw new Error(
+          "Your account requires staff authentication. Please sign in through the admin panel.",
+        );
+      }
+      return data as AuthResponse;
     },
     onSuccess: (data) => {
       login(data.user, data.access_token);

@@ -32,6 +32,7 @@ export const lessonTypeEnum = pgEnum("lesson_type", [
   "AUDIO",
   "RICH",
   "LIVE_SESSION",
+  "CODING",
 ]);
 
 export const lessonStatusEnum = pgEnum("lesson_status", [

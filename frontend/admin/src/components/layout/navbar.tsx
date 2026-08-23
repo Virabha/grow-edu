@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ModeToggle } from "@/components/theme-toggle";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { signOut } from "@/lib/auth/sign-out";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,7 +58,7 @@ export function Navbar() {
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
   useMotionValueEvent(scrollY, "change", (latest) => {
@@ -67,9 +68,7 @@ export function Navbar() {
   });
 
   const handleLogout = () => {
-    logout();
-    queryClient.clear();
-    if (typeof window !== "undefined") window.location.href = "/login";
+    void signOut(queryClient);
   };
 
   const initials = (() => {

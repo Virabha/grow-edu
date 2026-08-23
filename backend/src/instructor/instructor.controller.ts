@@ -22,6 +22,33 @@ export class InstructorController {
     return this.instructorService.getDashboardStats(user.userId);
   }
 
+  @ApiOperation({ summary: 'Get instructor dashboard (stats + revenue trend)' })
+  @ApiResponse({ status: 200 })
+  @Get('dashboard')
+  async getDashboard(@CurrentUser() user: { userId: string }) {
+    return this.instructorService.getInstructorDashboard(user.userId);
+  }
+
+  @ApiOperation({ summary: 'Get paginated sales breakdown per course' })
+  @ApiResponse({ status: 200 })
+  @Get('sales')
+  async getSales(
+    @CurrentUser() user: { userId: string },
+    @Query() query: FilterInstructorBatchesDto,
+  ) {
+    return this.instructorService.getInstructorSales(user.userId, query.page, query.limit);
+  }
+
+  @ApiOperation({ summary: 'Get courses the caller teaches (for dropdown)' })
+  @ApiResponse({ status: 200 })
+  @Get('courses')
+  async getCourses(
+    @CurrentUser() user: { userId: string },
+    @Query() query: FilterInstructorBatchesDto,
+  ) {
+    return this.instructorService.getInstructorCourses(user.userId, query.page, query.limit);
+  }
+
   @ApiOperation({ summary: 'Get the batches I am assigned to' })
   @ApiResponse({ status: 200, description: 'List of batches' })
   @Get('batches')

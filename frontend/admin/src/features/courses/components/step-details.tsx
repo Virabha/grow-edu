@@ -23,8 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FileUpload } from "@/components/ui/file-upload";
-import { SecureImage } from "@/components/ui/secure-image";
+import { ThumbnailUpload } from "@/components/ui/thumbnail-upload";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
@@ -61,6 +60,8 @@ interface StepDetailsProps {
   onNext: () => void;
 }
 
+const NO_SELECTION = "__none__";
+
 export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
   const isEditing = !!batch;
   const createBatch = useCreateBatch();
@@ -85,6 +86,7 @@ export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
   });
 
   const titleValue = form.watch("title");
+  const shortDescValue = form.watch("shortDescription") ?? "";
 
   useEffect(() => {
     if (!isEditing && titleValue) {
@@ -166,124 +168,26 @@ export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={form.control}
-          name="title"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-xs font-medium">
-                Course title <span className="text-destructive">*</span>
-              </FormLabel>
-              <FormControl>
-                <Input
-                  {...field}
-                  className="h-9"
-                  placeholder="e.g. Complete Python Bootcamp"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="slug"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-xs font-medium">URL slug</FormLabel>
-              <FormControl>
-                <Input
-                  {...field}
-                  className="h-9 font-mono text-sm"
-                  placeholder="complete-python-bootcamp"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="shortDescription"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-xs font-medium">
-                Short description
-              </FormLabel>
-              <FormControl>
-                <Input
-                  {...field}
-                  className="h-9"
-                  placeholder="One sentence that sells the course"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-xs font-medium">
-                Full description
-              </FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  rows={4}
-                  className="text-sm"
-                  placeholder="What students will learn, prerequisites, target audience…"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <FormField
-            control={form.control}
-            name="categoryId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-xs font-medium">Category</FormLabel>
-                <Select
-                  value={field.value ?? ""}
-                  onValueChange={field.onChange}
-                >
-                  <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder="Select…" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="">None</SelectItem>
-                    {categories.map((c) => (
-                      <SelectItem key={c.categoryId} value={c.categoryId}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="space-y-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Basic info
+          </p>
 
           <FormField
             control={form.control}
-            name="language"
+            name="title"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs font-medium">Language</FormLabel>
+                <FormLabel className="text-xs font-medium">
+                  Course title <span className="text-destructive">*</span>
+                </FormLabel>
                 <FormControl>
-                  <Input {...field} className="h-9" placeholder="English" />
+                  <Input
+                    {...field}
+                    className="h-9"
+                    placeholder="e.g. Complete Python Bootcamp"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -292,75 +196,190 @@ export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
 
           <FormField
             control={form.control}
-            name="level"
+            name="slug"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-xs font-medium">Level</FormLabel>
-                <Select
-                  value={field.value ?? ""}
-                  onValueChange={field.onChange}
-                >
-                  <FormControl>
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder="Select…" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="">Any level</SelectItem>
-                    {COURSE_LEVELS.map((l) => (
-                      <SelectItem key={l.value} value={l.value}>
-                        {l.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <FormLabel className="text-xs font-medium">URL slug</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    className="h-9 font-mono text-sm"
+                    placeholder="complete-python-bootcamp"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="shortDescription"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between">
+                  <FormLabel className="text-xs font-medium">
+                    Short description
+                  </FormLabel>
+                  {shortDescValue.length > 100 && (
+                    <span
+                      className={
+                        shortDescValue.length >= 200
+                          ? "text-[10px] text-destructive"
+                          : "text-[10px] text-muted-foreground"
+                      }
+                    >
+                      {shortDescValue.length}/200
+                    </span>
+                  )}
+                </div>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    rows={2}
+                    className="resize-none text-sm"
+                    placeholder="One sentence that sells the course"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-xs font-medium">
+                  Full description
+                </FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    rows={4}
+                    className="text-sm"
+                    placeholder="What students will learn, prerequisites, target audience…"
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
 
-        <FormField
-          control={form.control}
-          name="thumbnail"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-xs font-medium">Thumbnail</FormLabel>
-              <div className="space-y-2">
-                {(thumbnailPreview ?? field.value) && (
-                  <div className="relative aspect-video w-32 overflow-hidden rounded-lg border bg-muted">
-                    {thumbnailPreview?.startsWith("http") ||
-                    thumbnailPreview?.startsWith("blob:") ? (
-                      <img
-                        src={thumbnailPreview}
-                        alt="Preview"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <SecureImage
-                        src={field.value || thumbnailPreview || ""}
-                        alt="Preview"
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                  </div>
-                )}
-                <FileUpload
+        <div className="space-y-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Metadata
+          </p>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <FormField
+              control={form.control}
+              name="categoryId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs font-medium">Category</FormLabel>
+                  <Select
+                    value={field.value ? field.value : NO_SELECTION}
+                    onValueChange={(next) =>
+                      field.onChange(next === NO_SELECTION ? "" : next)
+                    }
+                  >
+                    <FormControl>
+                      <SelectTrigger className="h-9 text-sm">
+                        <SelectValue placeholder="Select…" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value={NO_SELECTION}>None</SelectItem>
+                      {categories.map((c) => (
+                        <SelectItem key={c.categoryId} value={c.categoryId}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="language"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs font-medium">Language</FormLabel>
+                  <FormControl>
+                    <Input {...field} className="h-9" placeholder="English" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="level"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs font-medium">Level</FormLabel>
+                  <Select
+                    value={field.value ? field.value : NO_SELECTION}
+                    onValueChange={(next) =>
+                      field.onChange(next === NO_SELECTION ? "" : next)
+                    }
+                  >
+                    <FormControl>
+                      <SelectTrigger className="h-9 text-sm">
+                        <SelectValue placeholder="Select…" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value={NO_SELECTION}>Any level</SelectItem>
+                      {COURSE_LEVELS.map((l) => (
+                        <SelectItem key={l.value} value={l.value}>
+                          {l.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name="thumbnail"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-xs font-medium">Thumbnail</FormLabel>
+                <ThumbnailUpload
+                  preview={thumbnailPreview}
+                  storageKey={field.value}
                   folder="courses"
-                  label="Upload thumbnail"
-                  compact
                   onUploadComplete={(key, url) => {
                     field.onChange(key);
                     setThumbnailPreview(url);
                   }}
+                  onRemove={() => {
+                    field.onChange("");
+                    setThumbnailPreview(null);
+                  }}
                 />
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
 
-        <div className="flex justify-end pt-2">
+        <div className="flex items-center justify-between border-t border-border/60 pt-4">
+          <p className="text-[11px] text-muted-foreground">
+            Step 1 of 5 · Details
+          </p>
           <Button type="submit" disabled={isPending}>
             {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
             {isEditing ? "Save & continue" : "Create course & continue"}

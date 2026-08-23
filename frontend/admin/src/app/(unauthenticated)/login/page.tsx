@@ -70,7 +70,7 @@ export default function LoginPage() {
   const [loginStep, setLoginStep] = useState<LoginStep>({
     kind: "credentials",
   });
-  const [copied, setCopied] = useState<"secret" | "uri" | null>(null);
+  const [copied, setCopied] = useState<"secret" | "uri" | "recovery" | null>(null);
 
   const credentialsForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -129,11 +129,10 @@ export default function LoginPage() {
         code: data.code,
       })
       .catch((err: unknown) => {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "That code was not accepted. Please try again.";
-        toast.error(message);
+        toast.error(
+          getApiError(err, "That code was not accepted. Please try again.")
+            .message,
+        );
       });
   }
 
@@ -142,15 +141,14 @@ export default function LoginPage() {
     confirmSecondFactor
       .mutateAsync({ challengeToken: loginStep.setupToken, code: data.code })
       .catch((err: unknown) => {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "That code was not accepted. Please try again.";
-        toast.error(message);
+        toast.error(
+          getApiError(err, "That code was not accepted. Please try again.")
+            .message,
+        );
       });
   }
 
-  function copyToClipboard(text: string, which: "secret" | "uri") {
+  function copyToClipboard(text: string, which: "secret" | "uri" | "recovery") {
     navigator.clipboard.writeText(text).then(
       () => {
         setCopied(which);
@@ -499,9 +497,34 @@ export default function LoginPage() {
                   </div>
 
                   <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-destructive">
-                      Save your recovery codes — shown once only
-                    </p>
+                    <div className="mb-2 flex items-center justify-between">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-destructive">
+                        Save your recovery codes — shown once only
+                      </p>
+                      <button
+                        type="button"
+                        aria-label="Copy all recovery codes"
+                        onClick={() =>
+                          copyToClipboard(
+                            loginStep.kind === "setup"
+                              ? loginStep.setup.recoveryCodes.join("\n")
+                              : "",
+                            "recovery",
+                          )
+                        }
+                        className="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-destructive hover:bg-destructive/10"
+                      >
+                        {copied === "recovery" ? (
+                          <>
+                            <Check className="size-3" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3" /> Copy all
+                          </>
+                        )}
+                      </button>
+                    </div>
                     <div className="grid grid-cols-2 gap-1">
                       {loginStep.setup.recoveryCodes.map((rc) => (
                         <span

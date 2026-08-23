@@ -91,7 +91,6 @@ export function middleware(request: NextRequest) {
   }
 
   if (role === "LEARNER") {
-    if (isAuthRoute) return NextResponse.next();
     return NextResponse.redirect(`${LEARNER_APP_URL}/my-courses`);
   }
 

@@ -64,18 +64,18 @@ export const useCreateCompany = () => {
 };
 export const useUpdateCompany = () => {
     const queryClient = useQueryClient();
-    const fetchUpdateCompanyMutationFunction = async ({ id, data, }: {
-        id: string;
+    const fetchUpdateCompanyMutationFunction = async ({ companyId, data, }: {
+        companyId: string;
         data: UpdateCompanyDto;
     }): Promise<Company> => {
-        const res = await axiosPut<Company>(`companies/${id}`, data);
+        const res = await axiosPut<Company>(`companies/${companyId}`, data);
         return res.data;
     };
     return useMutation({
         mutationKey: ["updateCompany"],
         mutationFn: fetchUpdateCompanyMutationFunction,
         onSuccess: (data, variables) => {
-            queryClient.setQueryData(queryKeys.companies.detail(variables.id), data);
+            queryClient.setQueryData(queryKeys.companies.detail(variables.companyId), data);
             queryClient.invalidateQueries({
                 queryKey: queryKeys.companies.all(),
             });
@@ -84,8 +84,8 @@ export const useUpdateCompany = () => {
 };
 export const useDeleteCompany = () => {
     const queryClient = useQueryClient();
-    const fetchDeleteCompanyMutationFunction = async (id: string): Promise<void> => {
-        await axiosDelete(`companies/${id}`);
+    const fetchDeleteCompanyMutationFunction = async (companyId: string): Promise<void> => {
+        await axiosDelete(`companies/${companyId}`);
     };
     return useMutation({
         mutationKey: ["deleteCompany"],

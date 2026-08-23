@@ -16,7 +16,7 @@ export type RefundStatus = "NONE" | "REQUESTED" | "APPROVED" | "DECLINED";
 
 export interface OrderItem {
   itemId: string;
-  courseId: string;
+  batchId: string;
   title: string;
   thumbnail: string;
   itemType: "COURSE" | "SECTION" | "BOOK" | "BATCH";

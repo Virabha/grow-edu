@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -64,7 +63,7 @@ export class VideoEncodingService {
       throw new NotFoundException(`Lesson with ID ${lessonId} not found`);
     }
 
-    const existing = await this.db
+    const [existing] = await this.db
       .select({ jobId: schema.videoEncodingJobs.jobId })
       .from(schema.videoEncodingJobs)
       .where(
@@ -74,10 +73,8 @@ export class VideoEncodingService {
         ),
       )
       .limit(1);
-    if (existing.length > 0) {
-      throw new ConflictException(
-        `A ${renditionKind} encoding job already exists for lesson ${lessonId}`,
-      );
+    if (existing) {
+      await this.discardRendition(lessonId, renditionKind, existing.jobId);
     }
 
     const videoData = await this.bunny.createVideo(this.libraryId, title);
@@ -123,6 +120,72 @@ export class VideoEncodingService {
     };
   }
 
+  async createSessionVideo(
+    batchId: string,
+    sessionId: string,
+    title: string,
+  ): Promise<{
+    videoId: string;
+    tusUploadUrl: string;
+    tusAuth: {
+      AuthorizationSignature: string;
+      AuthorizationExpire: number;
+      VideoId: string;
+      LibraryId: string;
+    };
+  }> {
+    const [session] = await this.db
+      .select()
+      .from(schema.batchSessions)
+      .where(
+        and(
+          eq(schema.batchSessions.sessionId, sessionId),
+          eq(schema.batchSessions.batchId, batchId),
+          eq(schema.batchSessions.isDeleted, false),
+        ),
+      )
+      .limit(1);
+
+    if (!session) {
+      throw new NotFoundException(`Session ${sessionId} not found in batch ${batchId}`);
+    }
+
+    const effectiveTitle = title || session.title;
+    const videoData = await this.bunny.createVideo(this.libraryId, effectiveTitle);
+    const videoId = videoData.guid;
+
+    const expirationTime = Math.floor(this.clock.now().getTime() / 1000) + 3600;
+    const signaturePayload = this.libraryId + this.apiKey + expirationTime + videoId;
+    const signature = crypto
+      .createHash('sha256')
+      .update(signaturePayload)
+      .digest('hex');
+
+    await this.db
+      .update(schema.batchSessions)
+      .set({
+        recordingVideoId: videoId,
+        status: 'ENDED',
+        updatedAt: this.clock.now(),
+      })
+      .where(eq(schema.batchSessions.sessionId, sessionId));
+
+    this.logger.log(
+      `Created Bunny Stream video ${videoId} for session ${sessionId} (batch ${batchId})`,
+    );
+
+    return {
+      videoId,
+      tusUploadUrl: 'https://video.bunnycdn.com/tusupload',
+      tusAuth: {
+        AuthorizationSignature: signature,
+        AuthorizationExpire: expirationTime,
+        VideoId: videoId,
+        LibraryId: this.libraryId,
+      },
+    };
+  }
+
   async getJobStatus(videoId: string): Promise<{
     status: string;
     progress?: number;
@@ -153,6 +216,49 @@ export class VideoEncodingService {
             ? 'Video upload failed'
             : undefined,
     };
+  }
+
+  private async discardRendition(
+    lessonId: string,
+    renditionKind: RenditionKind,
+    jobId: string,
+  ): Promise<void> {
+    try {
+      await this.bunny.deleteVideo(this.libraryId, jobId);
+    } catch (error) {
+      this.logger.warn(
+        `Could not delete Bunny video ${jobId} while replacing the ${renditionKind} rendition of lesson ${lessonId}: ${String(error)}`,
+      );
+    }
+
+    await this.db
+      .delete(schema.videoEncodingJobs)
+      .where(eq(schema.videoEncodingJobs.jobId, jobId));
+
+    if (renditionKind === 'AUDIO') {
+      await this.db
+        .update(schema.lessons)
+        .set({
+          audioUrl: null,
+          audioDuration: null,
+          updatedAt: this.clock.now(),
+        })
+        .where(eq(schema.lessons.lessonId, lessonId));
+    } else {
+      await this.db
+        .update(schema.lessons)
+        .set({
+          videoUrl: null,
+          duration: null,
+          status: 'DRAFT',
+          updatedAt: this.clock.now(),
+        })
+        .where(eq(schema.lessons.lessonId, lessonId));
+    }
+
+    this.logger.log(
+      `Replaced the ${renditionKind} rendition of lesson ${lessonId} (discarded job ${jobId})`,
+    );
   }
 
   async getLessonWithBatch(lessonId: string) {

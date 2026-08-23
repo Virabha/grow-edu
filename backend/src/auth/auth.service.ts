@@ -18,6 +18,7 @@ import { RegisterDto } from './dto/register.dto';
 import { EmailService } from '../email/email.service';
 import { TokenService } from './token.service';
 import { AppConfigService } from '../config';
+import { DeviceRevocationService } from './device-revocation.service';
 import { IdentityService } from './identity.service';
 import { GoalService } from '../discovery/goal.service';
 
@@ -68,6 +69,7 @@ export class AuthService {
     private configService: AppConfigService,
     private readonly identityService: IdentityService,
     private readonly goalService: GoalService,
+    private readonly deviceRevocation: DeviceRevocationService,
   ) {}
 
   async validateUser(email: string, password: string): Promise<UserPayload | null> {
@@ -249,8 +251,9 @@ export class AuthService {
     const conditions = [
       eq(userDevices.userId, userId),
       isNull(userDevices.revokedAt),
-      userAgent !== null ? eq(userDevices.userAgent, userAgent) : isNull(userDevices.userAgent),
-      ipAddress !== null ? eq(userDevices.ipAddress, ipAddress) : isNull(userDevices.ipAddress),
+      userAgent !== null
+        ? eq(userDevices.userAgent, userAgent)
+        : isNull(userDevices.userAgent),
     ];
 
     const [existing] = await this.db
@@ -262,7 +265,7 @@ export class AuthService {
     if (existing) {
       await this.db
         .update(userDevices)
-        .set({ lastSeenAt: new Date() })
+        .set({ lastSeenAt: new Date(), ipAddress })
         .where(eq(userDevices.deviceId, existing.deviceId));
       return existing.deviceId;
     }
@@ -277,6 +280,22 @@ export class AuthService {
       .returning({ deviceId: userDevices.deviceId });
 
     return created.deviceId;
+  }
+
+  async signOutDevice(userId: string, deviceId: string | undefined): Promise<{ success: boolean }> {
+    if (!deviceId) return { success: true };
+    await this.db
+      .update(userDevices)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(userDevices.deviceId, deviceId),
+          eq(userDevices.userId, userId),
+          isNull(userDevices.revokedAt),
+        ),
+      );
+    this.deviceRevocation.forget(deviceId);
+    return { success: true };
   }
 
   private async assertDeviceSlotAvailable(user: UserPayload): Promise<void> {

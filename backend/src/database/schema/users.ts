@@ -37,6 +37,7 @@ export const users = pgTable(
     postalCode: text("postal_code"),
     social: jsonb("social").$type<Record<string, string>>().default({}),
     companyId: text("company_id"),
+    adminRoleId: text("admin_role_id"),
     suspendedAt: timestamp("suspended_at"),
     suspensionReason: text("suspension_reason"),
     suspendedBy: text("suspended_by"),

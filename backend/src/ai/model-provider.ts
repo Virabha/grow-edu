@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 
 export const MODEL_PROVIDER = "MODEL_PROVIDER";
 
@@ -139,6 +139,8 @@ export function buildMessageBody(request: ModelRequest): Record<string, unknown>
 
 @Injectable()
 export class HttpModelProvider implements ModelProvider {
+  private readonly logger = new Logger(HttpModelProvider.name);
+
   private headers(): Record<string, string> {
     const apiKey = process.env.ANTHROPIC_API_KEY ?? "";
     if (!apiKey) {
@@ -221,7 +223,13 @@ export class HttpModelProvider implements ModelProvider {
         custom_id?: string;
         result?: { type?: string; message?: AnthropicMessage; error?: unknown };
       };
-      const reference = parsed.custom_id ?? "";
+      const reference = parsed.custom_id;
+      if (typeof reference !== "string" || reference.length === 0) {
+        this.logger.error(
+          `Batch ${batchReference} returned a result line with no custom_id; it cannot be matched to an item`,
+        );
+        continue;
+      }
       const outcome = parsed.result;
       if (outcome?.type === "succeeded" && outcome.message) {
         items.push({

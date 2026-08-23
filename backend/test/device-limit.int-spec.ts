@@ -117,4 +117,38 @@ describe('device limit at sign-in', () => {
 
     await signIn(device(MAX_DEVICES)).expect(200);
   });
+
+  it('frees the signed-in slot when that device logs out', async () => {
+    let lastToken = '';
+    for (let n = 0; n < MAX_DEVICES; n++) {
+      const response = await signIn(device(n)).expect(200);
+      lastToken = response.body.access_token;
+    }
+
+    await signIn(device(MAX_DEVICES)).expect(403);
+
+    await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Authorization', `Bearer ${lastToken}`)
+      .set('User-Agent', device(MAX_DEVICES - 1).userAgent)
+      .expect(200);
+
+    await signIn(device(MAX_DEVICES)).expect(200);
+  });
+
+  it('lets the same device sign back in after logging out', async () => {
+    const response = await signIn(device(0)).expect(200);
+
+    await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Authorization', `Bearer ${response.body.access_token}`)
+      .set('User-Agent', device(0).userAgent)
+      .expect(200);
+
+    await signIn(device(0)).expect(200);
+  });
+
+  it('refuses to log out without a token', async () => {
+    await request(app.getHttpServer()).post('/auth/logout').expect(401);
+  });
 });

@@ -34,7 +34,7 @@ function StatCard({
 }) {
   return (
     <Card>
-      <CardContent className="flex items-start gap-3 p-4">
+      <CardContent className="flex items-start gap-3">
         <span className="rounded-lg bg-primary/10 p-2 text-primary">
           <Icon className="size-5" />
         </span>
@@ -60,7 +60,7 @@ export default function DashboardPage() {
             <Skeleton key={i} className="h-24 rounded-xl" />
           ))}
         </div>
-        <Skeleton className="mt-6 h-64 rounded-xl" />
+        <Skeleton className="mt-4 h-64 rounded-xl" />
       </PageLayout>
     );
   }
@@ -111,7 +111,7 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Continue learning</CardTitle>
@@ -138,7 +138,8 @@ export default function DashboardPage() {
                       <SecureImage
                         src={batch.thumbnail ?? ""}
                         alt={batch.title}
-                        className="h-10 w-16 rounded-md object-cover"
+                        fallbackIcon={BookOpen}
+                        className="h-10 w-16 shrink-0 rounded-md object-cover"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">
@@ -163,7 +164,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {data.upcomingLive.length === 0 ? (
-              <p className="py-6 text-sm text-muted-foreground">
+              <p className="py-4 text-sm text-muted-foreground">
                 Nothing scheduled right now.
               </p>
             ) : (
@@ -190,30 +191,32 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex-row items-center gap-2">
-            <Target className="size-4 text-muted-foreground" />
-            <CardTitle>Tests you can take</CardTitle>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Card className="gap-0 py-3">
+          <CardHeader className="flex-row items-center gap-1.5 px-3.5 pb-2.5">
+            <Target className="size-3.5 text-primary/80" />
+            <CardTitle className="text-sm font-medium">Tests you can take</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-3.5">
             {data.openQuizzes.length === 0 ? (
-              <p className="py-6 text-sm text-muted-foreground">
+              <p className="py-1.5 text-xs text-muted-foreground">
                 No open tests at the moment.
               </p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="divide-y divide-border/60">
                 {data.openQuizzes.slice(0, 5).map((quiz) => (
-                  <li key={quiz.quizId} className="text-sm">
+                  <li key={quiz.quizId}>
                     <Link
                       href={`/batches/${quiz.batch.slug}/quizzes/${quiz.quizId}`}
-                      className="font-medium hover:text-primary"
+                      className="block py-2 transition-colors hover:text-primary"
                     >
-                      {quiz.title}
+                      <p className="truncate text-sm font-medium leading-snug">
+                        {quiz.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {quiz.batch.title} · {quiz.durationMinutes} min
+                      </p>
                     </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {quiz.batch.title} · {quiz.durationMinutes} min
-                    </p>
                   </li>
                 ))}
               </ul>
@@ -221,30 +224,32 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex-row items-center gap-2">
-            <Megaphone className="size-4 text-muted-foreground" />
-            <CardTitle>Recent announcements</CardTitle>
+        <Card className="gap-0 py-3">
+          <CardHeader className="flex-row items-center gap-1.5 px-3.5 pb-2.5">
+            <Megaphone className="size-3.5 text-primary/80" />
+            <CardTitle className="text-sm font-medium">Recent announcements</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-3.5">
             {data.recentAnnouncements.length === 0 ? (
-              <p className="py-6 text-sm text-muted-foreground">
+              <p className="py-1.5 text-xs text-muted-foreground">
                 Nothing new from your teachers.
               </p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="divide-y divide-border/60">
                 {data.recentAnnouncements.slice(0, 5).map((announcement) => (
-                  <li key={announcement.announcementId} className="text-sm">
+                  <li key={announcement.announcementId}>
                     <Link
                       href={`/batches/${announcement.batch.slug}`}
-                      className="font-medium hover:text-primary"
+                      className="block py-2 transition-colors hover:text-primary"
                     >
-                      {announcement.title}
+                      <p className="truncate text-sm font-medium leading-snug">
+                        {announcement.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {announcement.batch.title} ·{" "}
+                        {formatRelative(announcement.createdAt)}
+                      </p>
                     </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {announcement.batch.title} ·{" "}
-                      {formatRelative(announcement.createdAt)}
-                    </p>
                   </li>
                 ))}
               </ul>

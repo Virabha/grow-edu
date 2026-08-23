@@ -22,6 +22,7 @@ const LESSON_TYPES = [
   "AUDIO",
   "RICH",
   "LIVE_SESSION",
+  "CODING",
 ] as const;
 const LESSON_STATUSES = [
   "DRAFT",
@@ -111,6 +112,13 @@ export class CreateLessonDto {
   @IsOptional()
   @IsString()
   quizId?: string;
+
+  @ApiPropertyOptional({
+    description: "The coding problem a CODING lesson resolves to",
+  })
+  @IsOptional()
+  @IsString()
+  problemId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

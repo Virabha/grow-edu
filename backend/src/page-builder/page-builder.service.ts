@@ -6,7 +6,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../database/schema';
 import { landingPages, PageBlock } from '../database/schema';
@@ -92,8 +92,25 @@ export class PageBuilderService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async listPages() {
-    return this.db.select().from(landingPages).orderBy(landingPages.createdAt);
+  async listPages(page: number, limit: number) {
+    const offset = (page - 1) * limit;
+    const [totalResult, rows] = await Promise.all([
+      this.db.select({ count: count() }).from(landingPages),
+      this.db
+        .select()
+        .from(landingPages)
+        .orderBy(landingPages.createdAt)
+        .limit(limit)
+        .offset(offset),
+    ]);
+    const total = totalResult[0]?.count ?? 0;
+    return {
+      data: rows.map((r) => ({
+        ...r,
+        sections: (r.blocks ?? []).length,
+      })),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async getPage(id: string) {
@@ -215,5 +232,24 @@ export class PageBuilderService {
 
   getPalette() {
     return { kinds: [...BLOCK_PALETTE] };
+  }
+
+  getPaletteSections() {
+    const meta: Record<string, { group: string; description: string }> = {
+      HERO: { group: 'Marketing', description: 'Full-width headline with optional CTA buttons.' },
+      FEATURES: { group: 'Marketing', description: 'Three-column feature highlights.' },
+      TESTIMONIALS: { group: 'Social proof', description: 'Student or client testimonials.' },
+      PRICING: { group: 'Conversion', description: 'Pricing table with plan comparison.' },
+      FAQ: { group: 'Support', description: 'Accordion frequently-asked-questions.' },
+      CTA: { group: 'Conversion', description: 'Prominent call-to-action strip.' },
+      TEXT: { group: 'Content', description: 'Rich text or Markdown content block.' },
+      IMAGE: { group: 'Content', description: 'Full-width or contained image.' },
+    };
+    return BLOCK_PALETTE.map((kind) => ({
+      id: kind,
+      name: kind.charAt(0) + kind.slice(1).toLowerCase().replace(/_/g, ' '),
+      group: meta[kind]?.group ?? 'Content',
+      description: meta[kind]?.description ?? '',
+    }));
   }
 }

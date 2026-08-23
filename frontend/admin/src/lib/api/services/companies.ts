@@ -1,6 +1,6 @@
 import { apiClient } from '../client';
 export interface Company {
-    id: string;
+    companyId: string;
     name: string;
     email?: string;
     phone?: string;

@@ -1,0 +1,38 @@
+import type { ContentBlock } from "@/lib/api/services/coding";
+
+export function ContentBlockItem({ block }: { block: ContentBlock }) {
+  switch (block.type) {
+    case "TEXT":
+      return (
+        <p className="text-sm leading-relaxed text-foreground">{block.text}</p>
+      );
+    case "MATH":
+      return (
+        <pre className="overflow-x-auto rounded bg-muted px-3 py-2 text-xs font-mono whitespace-pre-wrap">
+          {block.latex}
+        </pre>
+      );
+    case "CODE":
+      return (
+        <pre className="overflow-x-auto rounded bg-muted px-3 py-2 text-xs font-mono">
+          <code data-language={block.language}>{block.code}</code>
+        </pre>
+      );
+    case "IMAGE":
+      return (
+        <div className="flex items-center gap-2 rounded border border-border px-3 py-2 text-xs text-muted-foreground">
+          <span className="truncate">{block.alt ?? block.fileId}</span>
+        </div>
+      );
+  }
+}
+
+export function ContentBlockList({ blocks }: { blocks: ContentBlock[] }) {
+  return (
+    <div className="space-y-2">
+      {blocks.map((block, i) => (
+        <ContentBlockItem key={i} block={block} />
+      ))}
+    </div>
+  );
+}

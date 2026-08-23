@@ -52,6 +52,7 @@ import { CorporateReportService } from "./reporting/corporate-report.service";
 import { ExportJobService } from "./reporting/export-job.service";
 import { RecurrenceController } from "./scheduling/recurrence.controller";
 import { RecurrenceService } from "./scheduling/recurrence.service";
+import { VideoEncodingModule } from "../video-encoding/video-encoding.module";
 import { BatchSchedulingController } from "./scheduling/batch-scheduling.controller";
 import { BatchSchedulingService } from "./scheduling/batch-scheduling.service";
 import {
@@ -71,6 +72,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     EmailModule,
     PaymentModule,
     CertificateTemplateModule,
+    VideoEncodingModule,
   ],
   controllers: [
     BatchEnrolmentController,

@@ -24,13 +24,13 @@ export function StatsStrip() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.35, delay: i * 0.06 }}
-              className="flex flex-col items-start gap-1 px-4 py-7 first:pl-0 last:pr-0 sm:px-7"
+              className="flex flex-col items-start gap-0.5 px-3 py-4 first:pl-0 last:pr-0 sm:px-5 sm:py-5"
             >
-              <span className="font-display text-[2.5rem] font-medium leading-none tracking-tight text-foreground sm:text-5xl">
+              <span className="font-display text-[2rem] font-medium leading-none tracking-tight text-foreground sm:text-4xl">
                 {value}
                 <span className="text-primary">{suffix}</span>
               </span>
-              <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground sm:text-xs">
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground sm:text-[11px]">
                 {label}
               </p>
             </motion.div>

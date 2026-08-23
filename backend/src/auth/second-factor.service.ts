@@ -72,6 +72,14 @@ export class SecondFactorService {
       );
     }
 
+    if (existing) {
+      return {
+        secret: existing.secret,
+        recoveryCodes: existing.recoveryCodes,
+        otpauthUri: otpauthUri(existing.secret, email, ISSUER),
+      };
+    }
+
     const secret = generateSecret();
     const recoveryCodes = generateRecoveryCodes();
     const now = this.clock.now();

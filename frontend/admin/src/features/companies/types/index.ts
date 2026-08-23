@@ -1,5 +1,5 @@
 export interface Company {
-    id: string;
+    companyId: string;
     name: string;
     email?: string | null;
     phone?: string | null;

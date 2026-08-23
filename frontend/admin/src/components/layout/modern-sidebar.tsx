@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { ReactNode, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Menu,
@@ -16,7 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar-provider";
-import { useAuthStore } from "@/lib/store/auth-store";
+import { signOut } from "@/lib/auth/sign-out";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { SidebarNotificationsItem } from "@/features/notifications/components/sidebar-notifications-item";
@@ -28,44 +29,107 @@ interface SidebarItem {
   badge?: string | number;
 }
 
+interface NavGroup {
+  label: string;
+  icon: ReactNode;
+  items: SidebarItem[];
+}
+
 interface ModernSidebarProps {
   items: SidebarItem[];
+  groups?: NavGroup[];
   className?: string;
 }
 
 const SIDEBAR_WIDTH = 232;
 const SIDEBAR_WIDTH_COLLAPSED = 60;
+const STORAGE_KEY = "sidebar-open-groups";
 
-export function ModernSidebar({ items, className }: ModernSidebarProps) {
+function readStoredGroups(): Record<string, boolean> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed === null ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    ) {
+      return {};
+    }
+    const result: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === "boolean") {
+        result[k] = v;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function persistGroups(state: Record<string, boolean>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    return;
+  }
+}
+
+export function ModernSidebar({ items, groups, className }: ModernSidebarProps) {
   const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const { setTheme, resolvedTheme } = useTheme();
   const { collapsed, toggleCollapsed } = useSidebar();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const { logout, user } = useAuthStore();
-  const queryClient = useQueryClient();
-  const { setTheme, resolvedTheme } = useTheme();
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(readStoredGroups);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const handleLogout = () => {
-    logout();
-    queryClient.clear();
-    if (typeof window !== "undefined") {
-      window.location.href = "/login";
+  useEffect(() => {
+    if (!groups) return;
+    const updates: Record<string, boolean> = {};
+    for (const group of groups) {
+      const hasActive = group.items.some(
+        (item) =>
+          pathname === item.href ||
+          (item.href !== "/" && pathname.startsWith(item.href + "/")),
+      );
+      if (hasActive) {
+        updates[group.label] = true;
+      }
     }
+    if (Object.keys(updates).length === 0) return;
+    setOpenGroups((prev) => {
+      const next = { ...prev, ...updates };
+      persistGroups(next);
+      return next;
+    });
+  }, [pathname, groups]);
+
+  const handleLogout = () => {
+    void signOut(queryClient);
   };
+
   const toggleTheme = () =>
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
 
   const isActive = (href: string) =>
     pathname === href || (pathname?.startsWith(href + "/") && href !== "/");
 
-  const initials =
-    user?.firstName && user?.lastName
-      ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
-      : (user?.email?.[0] ?? "G").toUpperCase();
+  const toggleGroup = (label: string) => {
+    setOpenGroups((prev) => {
+      const next = { ...prev, [label]: !prev[label] };
+      persistGroups(next);
+      return next;
+    });
+  };
 
   const Brand = ({ minimal = false }: { minimal?: boolean }) => (
     <Link
@@ -130,9 +194,74 @@ export function ModernSidebar({ items, className }: ModernSidebarProps) {
     );
   };
 
+  const NavGroupSection = ({ group }: { group: NavGroup }) => {
+    const groupId = `nav-group-${group.label.replace(/[^a-z0-9]/gi, "-").toLowerCase()}`;
+    const isOpen = openGroups[group.label] ?? false;
+    const hasActive = group.items.some((item) => isActive(item.href));
+
+    if (collapsed) {
+      return (
+        <>
+          {group.items.map((item) => (
+            <NavItem key={item.href} item={item} />
+          ))}
+        </>
+      );
+    }
+
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={() => toggleGroup(group.label)}
+          aria-expanded={isOpen}
+          aria-controls={groupId}
+          className={cn(
+            "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            hasActive
+              ? "text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          <span className="flex size-4 shrink-0 items-center justify-center">
+            {group.icon}
+          </span>
+          <span className="flex-1 truncate text-left uppercase tracking-widest text-[10px]">
+            {group.label}
+          </span>
+          <ChevronDown
+            className={cn(
+              "size-3.5 shrink-0 transition-transform duration-200",
+              isOpen && "rotate-180",
+            )}
+          />
+        </button>
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              id={groupId}
+              role="group"
+              aria-label={group.label}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.18, ease: "easeInOut" }}
+              className="overflow-hidden"
+            >
+              <div className="ml-2.5 mt-0.5 space-y-0.5 border-l border-border pl-2.5 pb-1">
+                {group.items.map((item) => (
+                  <NavItem key={item.href} item={item} />
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  };
+
   const SidebarContent = () => (
     <div className="flex h-full flex-col">
-      {/* Brand row */}
       <div
         className={cn(
           "flex items-center border-b border-border bg-card px-3 py-3",
@@ -145,7 +274,8 @@ export function ModernSidebar({ items, className }: ModernSidebarProps) {
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
             "hidden size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:flex",
-            collapsed && "absolute -right-3 top-4 size-6 border border-border bg-card shadow-sm",
+            collapsed &&
+              "absolute -right-3 top-4 size-6 border border-border bg-card shadow-sm",
           )}
         >
           {collapsed ? (
@@ -156,33 +286,14 @@ export function ModernSidebar({ items, className }: ModernSidebarProps) {
         </button>
       </div>
 
-      {/* User card */}
-      {user && !collapsed && (
-        <div className="border-b border-border bg-muted/30 px-3 py-3">
-          <div className="flex items-center gap-2.5">
-            <span className="font-display flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground">
-              {initials}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-foreground">
-                {user.firstName} {user.lastName}
-              </p>
-              <p className="truncate text-[11px] uppercase tracking-widest text-muted-foreground">
-                {user.role?.replace("_", " ").toLowerCase()}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Nav */}
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3 scrollbar-hide">
-        {items.map((item) => (
-          <NavItem key={item.href} item={item} />
-        ))}
+        {groups
+          ? groups.map((group) => (
+              <NavGroupSection key={group.label} group={group} />
+            ))
+          : items.map((item) => <NavItem key={item.href} item={item} />)}
       </nav>
 
-      {/* Footer actions */}
       <div className="space-y-0.5 border-t border-border bg-card px-2 py-2">
         <SidebarNotificationsItem collapsed={collapsed} />
         <button
@@ -225,7 +336,6 @@ export function ModernSidebar({ items, className }: ModernSidebarProps) {
 
   return (
     <>
-      {/* Mobile menu trigger */}
       <Button
         variant="ghost"
         size="icon"
@@ -236,7 +346,6 @@ export function ModernSidebar({ items, className }: ModernSidebarProps) {
         {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
       </Button>
 
-      {/* Mobile drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <>
@@ -261,7 +370,6 @@ export function ModernSidebar({ items, className }: ModernSidebarProps) {
         )}
       </AnimatePresence>
 
-      {/* Desktop sidebar */}
       <motion.aside
         animate={{
           width: collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH,

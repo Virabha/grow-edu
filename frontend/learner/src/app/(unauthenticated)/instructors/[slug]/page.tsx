@@ -2,42 +2,42 @@
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import Image from "next/image";
 import {
-  Users,
-  BookOpen,
-  Award,
-  GraduationCap,
-  Briefcase,
   ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  Briefcase,
+  GraduationCap,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CatalogHero } from "@/components/catalog/catalog-hero";
+import { CatalogEmpty } from "@/components/catalog/catalog-empty";
+import {
+  CatalogListingCard,
+  CatalogPrice,
+} from "@/components/catalog/catalog-listing-card";
+import {
+  catalogContainerClass,
+  catalogDarkOutlineClass,
+  catalogGridClass,
+  catalogHeaderGapClass,
+  catalogSectionClass,
+} from "@/components/catalog/catalog-ui";
 import { useInstructors } from "@/lib/hooks/use-cms";
 import { useBatches } from "@/lib/hooks/use-batches";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  show: (i = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.45, delay: i * 0.08 },
-  }),
-};
-
-const stagger = {
-  show: { transition: { staggerChildren: 0.08 } },
-};
-
-const COLORS = ["#a07028", "#f97316", "#10b981", "#ec4899", "#0ea5e9", "#8b5cf6"];
+import { cn } from "@/lib/utils";
 
 function getInitials(name: string) {
   return name
-    .split(" ")
+    .trim()
+    .split(/\s+/)
     .map((w) => w[0])
     .join("")
-    .slice(0, 2)
-    .toUpperCase();
+    .toUpperCase()
+    .slice(0, 2);
 }
 
 export default function InstructorDetailPage() {
@@ -49,281 +49,268 @@ export default function InstructorDetailPage() {
 
   const { data: batchesData } = useBatches(
     { instructorId: userId, limit: 20 },
-    !!userId
+    !!userId,
   );
   const courses = batchesData?.data ?? [];
 
   if (loadingInstructors) {
     return (
-      <main className="container mx-auto max-w-4xl px-4 py-12">
-        <Skeleton className="mb-4 h-8 w-48" />
-        <Skeleton className="mb-2 h-12 w-3/4" />
-        <Skeleton className="h-32" />
+      <main>
+        <div className="h-44 animate-pulse bg-foreground/10 md:h-52" />
+        <section className="py-8">
+          <div className="container mx-auto max-w-3xl space-y-3 px-4">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        </section>
       </main>
     );
   }
 
   if (!instructor) {
     return (
-      <main className="flex min-h-[60vh] flex-col items-center justify-center px-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4 }}
-          className="text-center"
-        >
-          <div className="mx-auto mb-6 flex size-24 items-center justify-center rounded-full bg-muted">
-            <Users className="size-10 text-muted-foreground" />
+      <main>
+        <CatalogHero
+          eyebrow="The faculty"
+          title="Instructor"
+          subtitle="This profile is no longer available."
+        />
+        <section className="py-12 md:py-14">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+            <CatalogEmpty
+              icon={<Users className="size-5" />}
+              title="Instructor not found"
+              description="The instructor you're looking for doesn't exist or has been removed."
+              action={
+                <Button asChild variant="outline" size="sm" className="h-9 rounded-full">
+                  <Link href="/instructors">
+                    <ArrowLeft className="mr-1 size-3.5" />
+                    Back to instructors
+                  </Link>
+                </Button>
+              }
+            />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">
-            Instructor Not Found
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            The instructor you&apos;re looking for doesn&apos;t exist or has
-            been removed.
-          </p>
-          <Link href="/instructors">
-            <Button variant="default" className="mt-6">
-              <ArrowLeft className="mr-2 size-4" />
-              Back to Instructors
-            </Button>
-          </Link>
-        </motion.div>
+        </section>
       </main>
     );
   }
 
-  const color = COLORS[(instructors?.indexOf(instructor) ?? 0) % COLORS.length];
+  const specialty =
+    instructor.expertise?.[0] ?? instructor.experience ?? "Faculty";
 
   return (
     <main>
-        <section className="border-b border-border bg-white/20 backdrop-blur-sm pb-10 pt-6 md:pb-14 md:pt-8">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.nav
-              initial="hidden"
-              animate="show"
-              variants={fadeUp}
-              className="mb-6 flex items-center gap-1.5 text-xs text-muted-foreground md:mb-8 md:text-sm"
+      <CatalogHero
+        eyebrow="The faculty"
+        title={instructor.name}
+        subtitle={instructor.experience ?? specialty}
+        image="/images/landing/classroom-2.jpg"
+        actions={
+          <div className="flex flex-wrap gap-3">
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className={catalogDarkOutlineClass}
             >
-              <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
-              <span>/</span>
-              <Link href="/instructors" className="transition-colors hover:text-foreground">Instructors</Link>
-              <span>/</span>
-              <span className="font-medium text-foreground">{instructor.name}</span>
-            </motion.nav>
-
-            <div className="flex flex-col items-center gap-6 md:flex-row md:items-start md:gap-8">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, type: "spring", bounce: 0.3 }}
-              >
-                {instructor.avatarUrl ? (
-                  <img
+              <Link href="/instructors">
+                <ArrowLeft className="size-4" />
+                All instructors
+              </Link>
+            </Button>
+            {courses.length > 0 ? (
+              <Button asChild size="lg" className="h-10 rounded-full px-5">
+                <Link href="#courses">
+                  View batches
+                  <ArrowUpRight className="size-4" />
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        }
+        aside={
+          <div className="relative overflow-hidden rounded-xl border border-white/12 bg-background/8 p-4 backdrop-blur-md">
+            <div className="flex items-center gap-4">
+              {instructor.avatarUrl ? (
+                <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:size-24">
+                  <Image
                     src={instructor.avatarUrl}
                     alt={instructor.name}
-                    className="size-28 shrink-0 rounded-full object-cover shadow-lg sm:size-32 md:size-36"
+                    fill
+                    className="object-cover"
+                    sizes="96px"
+                    unoptimized={instructor.avatarUrl.startsWith("http")}
                   />
-                ) : (
-                  <div
-                    className="flex size-28 shrink-0 items-center justify-center rounded-full text-4xl font-black text-white shadow-lg sm:size-32 md:size-36 md:text-5xl"
-                    style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }}
-                  >
+                </div>
+              ) : (
+                <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-background/15 sm:size-24">
+                  <span className="font-display text-2xl font-medium text-background/80">
                     {getInitials(instructor.name)}
-                  </div>
-                )}
-              </motion.div>
-
-              <motion.div
-                initial="hidden"
-                animate="show"
-                variants={stagger}
-                className="text-center md:text-left"
-              >
-                <motion.h1
-                  variants={fadeUp}
-                  className="font-display text-3xl font-medium leading-tight tracking-tight text-foreground sm:text-4xl md:text-5xl"
-                >
-                  {instructor.name}
-                </motion.h1>
-
-                <motion.div
-                  variants={fadeUp}
-                  custom={2}
-                  className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground sm:text-sm md:justify-start"
-                >
-                  {instructor.experience && (
+                  </span>
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="font-display text-xs italic tracking-wide text-background/65">
+                  {specialty}
+                </p>
+                <div className="mt-2 flex flex-col gap-1.5 text-xs text-background/75">
+                  {instructor.experience ? (
                     <span className="flex items-center gap-1.5">
-                      <Briefcase className="size-3.5" />
+                      <Briefcase className="size-3.5 shrink-0" />
                       {instructor.experience}
                     </span>
-                  )}
-                  {instructor.education && (
+                  ) : null}
+                  {instructor.education ? (
                     <span className="flex items-center gap-1.5">
-                      <GraduationCap className="size-3.5" />
+                      <GraduationCap className="size-3.5 shrink-0" />
                       {instructor.education}
                     </span>
-                  )}
-                </motion.div>
-              </motion.div>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </div>
-        </section>
+        }
+      />
 
-        <section className="py-10 md:py-14">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      {(instructor.bio ||
+        (instructor.expertise && instructor.expertise.length > 0)) && (
+        <section className={catalogSectionClass}>
+          <div className={catalogContainerClass}>
             <div className="mx-auto max-w-3xl">
-              <motion.div
-                initial="hidden"
-                whileInView="show"
-                viewport={{ once: true }}
-                variants={stagger}
-              >
-                {instructor.bio && (
-                  <motion.div variants={fadeUp}>
-                    <div className="flex items-center gap-2">
-                      <Award className="size-5" style={{ color }} />
-                      <h2 className="text-lg font-bold text-foreground sm:text-xl">About</h2>
-                    </div>
-                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base">
-                      {instructor.bio}
-                    </p>
-                  </motion.div>
-                )}
+              {instructor.bio ? (
+                <div>
+                  <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                    <span className="font-display text-base italic text-primary">
+                      01
+                    </span>
+                    <span className="inline-block h-px w-8 bg-border" />
+                    About
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    {instructor.bio}
+                  </p>
+                </div>
+              ) : null}
 
-                {instructor.expertise && instructor.expertise.length > 0 && (
-                  <motion.div variants={fadeUp} custom={1} className="mt-8">
-                    <div className="flex items-center gap-2">
-                      <Award className="size-5" style={{ color }} />
-                      <h2 className="text-lg font-bold text-foreground sm:text-xl">Expertise</h2>
-                    </div>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {instructor.expertise.map((skill) => (
-                        <span
-                          key={skill}
-                          className="rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 sm:text-sm"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </motion.div>
+              {instructor.expertise && instructor.expertise.length > 0 ? (
+                <div className={instructor.bio ? "mt-8" : undefined}>
+                  <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                    <span className="font-display text-base italic text-primary">
+                      {instructor.bio ? "02" : "01"}
+                    </span>
+                    <span className="inline-block h-px w-8 bg-border" />
+                    Expertise
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {instructor.expertise.map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
         </section>
+      )}
 
-        {courses.length > 0 && (
-          <section className="border-t border-border bg-muted/20 py-10 md:py-14">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-              <motion.div
-                initial="hidden"
-                whileInView="show"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="mb-6"
-              >
-                <p className="text-xs font-semibold uppercase tracking-widest text-primary">Courses</p>
-                <h2 className="mt-1 text-xl font-bold text-foreground sm:text-2xl">
-                  Courses by {instructor.name}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {courses.length} batch{courses.length !== 1 && "es"} available
-                </p>
-              </motion.div>
-
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {courses.map((course, i) => (
-                  <motion.div
-                    key={course.batchId}
-                    initial={{ opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.35, delay: i * 0.05 }}
-                  >
-                    <Link
-                      href={`/batches/${course.slug}`}
-                      className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-white/60 backdrop-blur-sm transition-all hover:border-primary/40 hover:shadow-md"
-                    >
-                      <div className="relative h-32 overflow-hidden bg-gradient-to-br from-primary/20 to-violet-500/10 sm:h-36">
-                        {course.thumbnail ? (
-                          <img
-                            src={course.thumbnail}
-                            alt={course.title}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center">
-                            <BookOpen className="size-10 text-primary/30" />
-                          </div>
-                        )}
-                        {course.targetExam && (
-                          <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                            {course.targetExam}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-1 flex-col p-3 sm:p-4">
-                        {course.language && (
-                          <span className="mb-1.5 w-fit rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground sm:text-xs">
-                            {course.language}
-                          </span>
-                        )}
-                        <h3 className="line-clamp-2 text-sm font-bold leading-snug transition-colors group-hover:text-primary">
-                          {course.title}
-                        </h3>
-
-                        <div className="mt-auto flex items-center justify-between border-t border-border pt-2.5 mt-2.5">
-                          <span className="text-sm font-bold text-foreground">
-                            ₹{course.price.toFixed(0)}
-                          </span>
-                          {course.compareAtPrice !== null && (
-                            <span className="text-[11px] text-muted-foreground line-through">
-                              ₹{course.compareAtPrice.toFixed(0)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </Link>
-                  </motion.div>
-                ))}
+      {courses.length > 0 ? (
+        <section
+          id="courses"
+          className={cn("border-t border-border bg-muted/30", catalogSectionClass)}
+        >
+          <div className={catalogContainerClass}>
+            <div className={catalogHeaderGapClass}>
+              <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <span className="font-display text-base italic text-primary">
+                  Batches
+                </span>
+                <span className="inline-block h-px w-8 bg-border" />
+                Taught here
               </div>
-            </div>
-          </section>
-        )}
-
-        <section className="border-t border-border py-10 md:py-14">
-          <div className="container mx-auto px-4 text-center sm:px-6 lg:px-8">
-            <motion.div
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true }}
-              variants={fadeUp}
-            >
-              <GraduationCap className="mx-auto mb-3 size-8" style={{ color }} />
-              <h2 className="text-xl font-bold text-foreground sm:text-2xl">
-                Ready to learn from {instructor.name}?
+              <h2 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight sm:text-4xl">
+                Batches by {instructor.name}
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                Explore their batches and start learning today.
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {courses.length} batch{courses.length !== 1 ? "es" : ""}{" "}
+                available
               </p>
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                <Link href="/batches">
-                  <Button size="lg">Browse All Courses</Button>
-                </Link>
-                <Link href="/instructors">
-                  <Button variant="outline" size="lg">
-                    <ArrowLeft className="mr-2 size-4" />
-                    All Instructors
-                  </Button>
-                </Link>
-              </div>
-            </motion.div>
+            </div>
+
+            <div className={catalogGridClass}>
+              {courses.map((course) => (
+                <CatalogListingCard
+                  key={course.batchId}
+                  href={`/batches/${course.slug}`}
+                  title={course.title}
+                  thumbnail={course.thumbnail}
+                  placeholderIcon={BookOpen}
+                  eyebrow={course.targetExam ?? undefined}
+                  price={
+                    <CatalogPrice
+                      price={course.price}
+                      currency={course.currency}
+                      compareAtPrice={course.compareAtPrice}
+                    />
+                  }
+                />
+              ))}
+            </div>
           </div>
         </section>
+      ) : null}
+
+      <section className={catalogSectionClass}>
+        <div className={catalogContainerClass}>
+          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-foreground p-6 text-background sm:p-8">
+            <Image
+              src="/images/landing/study-1.jpg"
+              alt=""
+              fill
+              className="object-cover opacity-25"
+              sizes="100vw"
+            />
+            <div className="absolute inset-0 bg-gradient-to-br from-foreground/85 via-foreground/65 to-foreground/45" />
+            <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="max-w-xl">
+                <p className="font-display text-xs italic tracking-wide text-background/70">
+                  Ready to learn
+                </p>
+                <h2 className="font-display mt-2 text-2xl font-medium leading-tight sm:text-3xl">
+                  Browse batches on <em className="text-primary">grotutor</em>
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-background/78">
+                  Explore live cohorts and recorded courses — including those
+                  taught by {instructor.name}.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-10 rounded-full bg-background px-5 text-foreground hover:bg-background/95"
+                >
+                  <Link href="/batches">Browse batches</Link>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className={catalogDarkOutlineClass}
+                >
+                  <Link href="/instructors">All instructors</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

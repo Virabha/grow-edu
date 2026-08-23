@@ -286,7 +286,7 @@ export class BatchEnrolmentService implements OnModuleInit {
     }
 
     const existing = await this.db
-      .select({ userId: batchEnrollments.userId })
+      .select({ userId: batchEnrollments.userId, status: batchEnrollments.status })
       .from(batchEnrollments)
       .where(
         and(
@@ -294,13 +294,32 @@ export class BatchEnrolmentService implements OnModuleInit {
           inArray(batchEnrollments.userId, targetUserIds),
         ),
       );
-    const existingSet = new Set(existing.map((e) => e.userId));
-    const newUserIds = targetUserIds.filter((id) => !existingSet.has(id));
+    const activeSet = new Set(existing.filter((e) => e.status === "ACTIVE").map((e) => e.userId));
+    const revokedUserIds = existing.filter((e) => e.status !== "ACTIVE").map((e) => e.userId);
+    const newUserIds = targetUserIds.filter((id) => !activeSet.has(id) && !revokedUserIds.includes(id));
+
+    const toReactivate = revokedUserIds.filter((id) => targetUserIds.includes(id));
+    if (toReactivate.length > 0) {
+      await this.assertRoomFor(batchId, batch.capacity, toReactivate.length);
+      const accessEndsAt = dto.accessEndsAt ? new Date(dto.accessEndsAt) : null;
+      await this.db
+        .update(batchEnrollments)
+        .set({ status: "ACTIVE", grantedBy, accessEndsAt, updatedAt: new Date() })
+        .where(
+          and(
+            eq(batchEnrollments.batchId, batchId),
+            inArray(batchEnrollments.userId, toReactivate),
+          ),
+        );
+      for (const userId of toReactivate) {
+        await this.announceEnrolment(batchId, userId);
+      }
+    }
 
     if (newUserIds.length === 0) {
       return {
-        enrolled: 0,
-        alreadyEnrolled: targetUserIds.length,
+        enrolled: toReactivate.length,
+        alreadyEnrolled: activeSet.size,
         notFoundEmails,
       };
     }
@@ -324,8 +343,8 @@ export class BatchEnrolmentService implements OnModuleInit {
     }
 
     return {
-      enrolled: newUserIds.length,
-      alreadyEnrolled: existingSet.size,
+      enrolled: newUserIds.length + toReactivate.length,
+      alreadyEnrolled: activeSet.size,
       notFoundEmails,
     };
   }

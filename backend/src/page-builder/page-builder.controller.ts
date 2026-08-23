@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -22,6 +23,20 @@ import { Roles, UserRole } from '../auth/decorators/roles.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { PaginationDto } from '../common/dto/pagination.dto';
+
+@ApiTags('page-sections')
+@Controller('page-sections')
+export class PageSectionsController {
+  constructor(private readonly service: PageBuilderService) {}
+
+  @Get()
+  @Public()
+  @ApiOperation({ summary: 'List available page section templates (public)' })
+  list() {
+    return this.service.getPaletteSections();
+  }
+}
 
 @ApiTags('pages')
 @Controller('pages')
@@ -48,9 +63,9 @@ export class PageBuilderController {
   @UseGuards(RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'List all pages (admin)' })
-  listPages() {
-    return this.service.listPages();
+  @ApiOperation({ summary: 'List all pages (admin, paginated)' })
+  listPages(@Query() query: PaginationDto) {
+    return this.service.listPages(query.page ?? 1, query.limit ?? 20);
   }
 
   @Post()

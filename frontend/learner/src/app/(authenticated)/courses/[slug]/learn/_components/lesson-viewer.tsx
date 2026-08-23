@@ -1,30 +1,34 @@
 "use client";
 
 import {
-  AlertCircle,
-  BookOpen,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
-  ClipboardList,
-  ExternalLink,
-  File,
   Loader2,
-  Radio,
-  Volume2,
+  MessageCircle,
+  PenLine,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { SecureVideoPlayer } from "@/components/ui/secure-video-player";
-import { useRichContent } from "@/lib/hooks/use-course-player";
+import { cn } from "@/lib/utils";
 import type {
   ContentLesson,
   LessonDetail,
   LessonProgressRow,
-  RichBlock,
+  LessonType,
 } from "@/lib/api/services/course-player";
+import {
+  AudioContent,
+  DocumentContent,
+  LessonLoadingStage,
+  LiveSessionContent,
+  QuizContent,
+  RichContent,
+  TextContent,
+  UnsupportedLessonStage,
+  VideoContent,
+} from "./lesson-content";
+import { playerCardClass, playerEyebrowClass } from "./player-ui";
 
-interface NavLesson {
+interface LessonNav {
   lessonId: string;
   title: string;
 }
@@ -34,383 +38,51 @@ interface LessonViewerProps {
   lesson: LessonDetail | null;
   lessonMeta: ContentLesson | null;
   progress: LessonProgressRow | undefined;
-  prevLesson: NavLesson | null;
-  nextLesson: NavLesson | null;
-  onNavigate: (lessonId: string) => void;
+  nextLesson: LessonNav | null;
   onMarkComplete: () => void;
   isMarkingComplete: boolean;
+  onSelectLesson: (id: string) => void;
+  onOpenNotes?: () => void;
+  onOpenQA?: () => void;
 }
 
-function RichBlockRenderer({ block }: { block: RichBlock }) {
-  const type = block.type;
+const TYPE_LABELS: Record<LessonType, string> = {
+  VIDEO: "Video",
+  AUDIO: "Audio",
+  TEXT: "Reading",
+  RICH: "Lesson",
+  DOCUMENT: "Document",
+  QUIZ: "Quiz",
+  LIVE_SESSION: "Live",
+};
 
-  if (type === "HEADING") {
-    const text = typeof block.text === "string" ? block.text : "";
-    const level = typeof block.level === "number" ? block.level : 2;
-    if (level === 1)
-      return <h1 className="mb-4 font-display text-3xl font-bold text-foreground">{text}</h1>;
-    if (level === 2)
-      return <h2 className="mb-3 font-display text-2xl font-semibold text-foreground">{text}</h2>;
-    return <h3 className="mb-2 font-display text-xl font-semibold text-foreground">{text}</h3>;
-  }
-
-  if (type === "PARAGRAPH") {
-    const text = typeof block.text === "string" ? block.text : "";
-    return <p className="mb-4 leading-relaxed text-foreground/85">{text}</p>;
-  }
-
-  if (type === "BULLET_LIST" || type === "NUMBERED_LIST") {
-    const items = Array.isArray(block.items) ? block.items : [];
-    const Tag = type === "NUMBERED_LIST" ? "ol" : "ul";
-    return (
-      <Tag
-        className={cn(
-          "mb-4 space-y-1 pl-6",
-          type === "NUMBERED_LIST" ? "list-decimal" : "list-disc",
-        )}
-      >
-        {items.map((item, i) => (
-          <li key={i} className="leading-relaxed text-foreground/85">
-            {typeof item === "string" ? item : ""}
-          </li>
-        ))}
-      </Tag>
-    );
-  }
-
-  if (type === "CODE") {
-    const code = typeof block.code === "string" ? block.code : "";
-    return (
-      <pre className="mb-4 overflow-x-auto rounded-lg bg-muted p-4 font-mono text-sm text-foreground/90">
-        <code>{code}</code>
-      </pre>
-    );
-  }
-
-  if (type === "IMAGE") {
-    const url = typeof block.url === "string" ? block.url : "";
-    const alt = typeof block.alt === "string" ? block.alt : "";
-    if (!url) return null;
-    return (
-      <figure className="mb-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={url}
-          alt={alt}
-          className="mx-auto max-w-full rounded-lg border border-border"
-        />
-        {alt && (
-          <figcaption className="mt-2 text-center text-xs text-muted-foreground">
-            {alt}
-          </figcaption>
-        )}
-      </figure>
-    );
-  }
-
-  if (type === "QUOTE") {
-    const text = typeof block.text === "string" ? block.text : "";
-    return (
-      <blockquote className="mb-4 border-l-4 border-primary pl-4 italic text-muted-foreground">
-        {text}
-      </blockquote>
-    );
-  }
-
-  if (type === "DIVIDER") {
-    return <hr className="mb-4 border-border" />;
-  }
-
-  if (type === "TABLE") {
-    const headers = Array.isArray(block.headers) ? block.headers : [];
-    const rows = Array.isArray(block.rows) ? block.rows : [];
-    return (
-      <div className="mb-4 overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-muted">
-              {headers.map((h, i) => (
-                <th
-                  key={i}
-                  className="px-3 py-2 text-left font-medium text-foreground"
-                >
-                  {typeof h === "string" ? h : ""}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, ri) => (
-              <tr key={ri} className="border-t border-border">
-                {Array.isArray(row)
-                  ? row.map((cell, ci) => (
-                      <td key={ci} className="px-3 py-2 text-foreground/85">
-                        {typeof cell === "string" ? cell : ""}
-                      </td>
-                    ))
-                  : null}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
-
-  return null;
+function formatDuration(seconds: number | null | undefined): string | null {
+  if (seconds == null || seconds <= 0) return null;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  if (m === 0) return `${s}s`;
+  if (s === 0) return `${m} min`;
+  return `${m}m ${s}s`;
 }
 
-function RichContentViewer({
-  batchId,
-  lessonId,
-}: {
-  batchId: string;
-  lessonId: string;
-}) {
-  const { data, isLoading, isError } = useRichContent(batchId, lessonId, true);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="size-6 animate-spin text-primary" />
-      </div>
-    );
+function lessonMetaLine(
+  lesson: LessonDetail,
+  lessonMeta: ContentLesson | null,
+  lessonType: LessonType | null,
+): string | null {
+  const parts: string[] = [];
+  if (lessonType) parts.push(TYPE_LABELS[lessonType] ?? lessonType);
+  const duration =
+    formatDuration(lesson.duration) ??
+    formatDuration(lesson.audioDuration) ??
+    formatDuration(lessonMeta?.duration) ??
+    formatDuration(lessonMeta?.audioDuration);
+  if (duration) parts.push(duration);
+  if (lessonType === "DOCUMENT") {
+    const pages = lesson.documentPageCount ?? lessonMeta?.documentPageCount;
+    if (pages != null && pages > 0) parts.push(`${pages} pages`);
   }
-
-  if (isError || !data) {
-    return (
-      <div className="flex flex-col items-center gap-2 py-12 text-center">
-        <AlertCircle className="size-8 text-destructive/60" />
-        <p className="text-sm text-muted-foreground">Content could not be loaded.</p>
-      </div>
-    );
-  }
-
-  if (data.blocks.length === 0) {
-    return (
-      <p className="py-12 text-center text-sm text-muted-foreground">
-        This lesson has no content yet.
-      </p>
-    );
-  }
-
-  return (
-    <article className="prose-custom mx-auto max-w-2xl pb-16 pt-8">
-      {data.blocks.map((block, i) => (
-        <RichBlockRenderer key={i} block={block} />
-      ))}
-    </article>
-  );
-}
-
-function VideoContent({ lesson }: { lesson: LessonDetail }) {
-  return (
-    <div className="w-full bg-black">
-      <SecureVideoPlayer
-        lessonId={lesson.lessonId}
-        playbackUrl={lesson.playbackUrl}
-        className="w-full rounded-none"
-      />
-    </div>
-  );
-}
-
-function AudioContent({ lesson }: { lesson: LessonDetail }) {
-  return (
-    <div
-      className="flex aspect-video w-full flex-col items-center justify-center gap-6"
-      style={{ background: "oklch(0.14 0.012 60)" }}
-    >
-      <div
-        className="flex h-24 w-24 items-center justify-center rounded-full"
-        style={{ background: "oklch(0.58 0.13 72 / 0.15)" }}
-      >
-        <Volume2 className="size-10" style={{ color: "oklch(0.78 0.14 75)" }} />
-      </div>
-      <div className="text-center">
-        <p className="font-display text-xl font-semibold text-white">
-          {lesson.title}
-        </p>
-        {lesson.audioDuration !== null && (
-          <p className="mt-1 text-sm text-white/50">
-            {Math.floor(lesson.audioDuration / 60)} min audio lesson
-          </p>
-        )}
-      </div>
-      <SecureVideoPlayer lessonId={lesson.lessonId} className="w-full max-w-lg rounded-xl" />
-    </div>
-  );
-}
-
-function TextContent({
-  batchId,
-  lesson,
-}: {
-  batchId: string;
-  lesson: LessonDetail;
-}) {
-  if (lesson.textContent) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-8 pb-16">
-        <div className="whitespace-pre-wrap leading-relaxed text-foreground/85">
-          {lesson.textContent}
-        </div>
-      </div>
-    );
-  }
-  return <RichContentViewer batchId={batchId} lessonId={lesson.lessonId} />;
-}
-
-function RichContent({
-  batchId,
-  lesson,
-}: {
-  batchId: string;
-  lesson: LessonDetail;
-}) {
-  return (
-    <div className="mx-auto max-w-2xl px-4">
-      <RichContentViewer batchId={batchId} lessonId={lesson.lessonId} />
-    </div>
-  );
-}
-
-function DocumentContent({ lesson }: { lesson: LessonDetail }) {
-  return (
-    <div
-      className="flex aspect-video w-full flex-col items-center justify-center gap-6"
-      style={{ background: "oklch(0.14 0.012 60)" }}
-    >
-      <div
-        className="flex h-24 w-24 items-center justify-center rounded-full"
-        style={{ background: "oklch(0.58 0.13 72 / 0.15)" }}
-      >
-        <File className="size-10" style={{ color: "oklch(0.78 0.14 75)" }} />
-      </div>
-      <div className="text-center">
-        <p className="font-display text-xl font-semibold text-white">
-          {lesson.title}
-        </p>
-        {lesson.documentPageCount !== null && (
-          <p className="mt-1 text-sm text-white/50">
-            {lesson.documentPageCount} pages
-          </p>
-        )}
-      </div>
-      <p className="max-w-xs text-center text-sm text-white/40">
-        Document viewer is available through the resources panel. Download via
-        the Resources tab.
-      </p>
-    </div>
-  );
-}
-
-function QuizContent({ lesson }: { lesson: LessonDetail }) {
-  return (
-    <div
-      className="flex aspect-video w-full flex-col items-center justify-center gap-6"
-      style={{ background: "oklch(0.14 0.012 60)" }}
-    >
-      <div
-        className="flex h-24 w-24 items-center justify-center rounded-full"
-        style={{ background: "oklch(0.58 0.13 72 / 0.15)" }}
-      >
-        <ClipboardList className="size-10" style={{ color: "oklch(0.78 0.14 75)" }} />
-      </div>
-      <div className="text-center">
-        <p className="font-display text-xl font-semibold text-white">
-          {lesson.title}
-        </p>
-        <p className="mt-1 text-sm text-white/50">Quiz lesson</p>
-      </div>
-      {lesson.quizId && (
-        <Button
-          asChild
-          className="gap-2"
-          style={{
-            background: "oklch(0.58 0.13 72)",
-            color: "oklch(0.99 0.005 75)",
-          }}
-        >
-          <a href={`/batches/${lesson.subjectId}/quizzes/${lesson.quizId}`}>
-            <ExternalLink className="size-4" />
-            Open Quiz
-          </a>
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function LiveSessionContent({ lesson }: { lesson: LessonDetail }) {
-  const session = lesson.session;
-  const joinUrl = session?.joinUrl ?? null;
-  const start = session?.scheduledStartAt
-    ? new Date(session.scheduledStartAt).toLocaleString(undefined, {
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
-  const status = session?.status ?? null;
-
-  return (
-    <div
-      className="flex aspect-video w-full flex-col items-center justify-center gap-6"
-      style={{ background: "oklch(0.14 0.012 60)" }}
-    >
-      <div
-        className="flex h-24 w-24 items-center justify-center rounded-full"
-        style={{
-          background:
-            status === "LIVE"
-              ? "oklch(0.65 0.2 28 / 0.2)"
-              : "oklch(0.58 0.13 72 / 0.15)",
-        }}
-      >
-        <Radio
-          className="size-10"
-          style={{
-            color:
-              status === "LIVE" ? "oklch(0.65 0.2 28)" : "oklch(0.78 0.14 75)",
-          }}
-        />
-      </div>
-      <div className="text-center">
-        <p className="font-display text-xl font-semibold text-white">
-          {lesson.title}
-        </p>
-        {start && (
-          <p className="mt-1 text-sm text-white/50">Scheduled: {start}</p>
-        )}
-        {status === "LIVE" && (
-          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-red-500/20 px-3 py-1 text-xs font-medium text-red-400">
-            <span className="size-1.5 animate-pulse rounded-full bg-red-400" />
-            LIVE NOW
-          </span>
-        )}
-      </div>
-      {joinUrl && status !== "ENDED" && (
-        <Button
-          asChild
-          className="gap-2"
-          style={{
-            background: status === "LIVE" ? "oklch(0.65 0.2 28)" : "oklch(0.58 0.13 72)",
-            color: "oklch(0.99 0.005 75)",
-          }}
-        >
-          <a href={joinUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="size-4" />
-            {status === "LIVE" ? "Join Live Session" : "Open Session Link"}
-          </a>
-        </Button>
-      )}
-      {status === "ENDED" && (
-        <p className="text-sm text-white/40">This session has ended.</p>
-      )}
-    </div>
-  );
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 export function LessonViewer({
@@ -418,48 +90,26 @@ export function LessonViewer({
   lesson,
   lessonMeta,
   progress,
-  prevLesson,
   nextLesson,
-  onNavigate,
   onMarkComplete,
   isMarkingComplete,
+  onSelectLesson,
+  onOpenNotes,
+  onOpenQA,
 }: LessonViewerProps) {
   const isComplete = progress?.completed === true;
   const lessonType = lesson?.type ?? lessonMeta?.type ?? null;
 
   const renderContent = () => {
-    if (!lesson) {
-      return (
-        <div
-          className="flex aspect-video w-full items-center justify-center"
-          style={{ background: "oklch(0.10 0.01 60)" }}
-        >
-          <Loader2 className="size-8 animate-spin text-white/30" />
-        </div>
-      );
-    }
-
+    if (!lesson) return <LessonLoadingStage />;
     if (lessonType === "VIDEO") return <VideoContent lesson={lesson} />;
     if (lessonType === "AUDIO") return <AudioContent lesson={lesson} />;
     if (lessonType === "TEXT") return <TextContent batchId={batchId} lesson={lesson} />;
     if (lessonType === "RICH") return <RichContent batchId={batchId} lesson={lesson} />;
     if (lessonType === "DOCUMENT") return <DocumentContent lesson={lesson} />;
-    if (lessonType === "QUIZ") return <QuizContent lesson={lesson} />;
+    if (lessonType === "QUIZ") return <QuizContent batchId={batchId} lesson={lesson} />;
     if (lessonType === "LIVE_SESSION") return <LiveSessionContent lesson={lesson} />;
-
-    return (
-      <div
-        className="flex aspect-video w-full items-center justify-center"
-        style={{ background: "oklch(0.10 0.01 60)" }}
-      >
-        <div className="text-center">
-          <BookOpen className="mx-auto size-10 text-white/20" />
-          <p className="mt-3 text-sm text-white/40">
-            Lesson type not supported in this viewer.
-          </p>
-        </div>
-      </div>
-    );
+    return <UnsupportedLessonStage />;
   };
 
   const showMarkComplete =
@@ -468,43 +118,85 @@ export function LessonViewer({
     lessonType !== "AUDIO" &&
     !isComplete;
 
+  const description = lesson?.description?.trim() || null;
+  const metaLine = lesson ? lessonMetaLine(lesson, lessonMeta, lessonType) : null;
+  const showDescriptionCard = Boolean(description);
+  const showQuickLinks = !description && Boolean(onOpenNotes || onOpenQA);
+  const continueIsPrimary = isComplete && !showMarkComplete;
+
   return (
-    <div className="flex h-full flex-col overflow-hidden" style={{ background: "oklch(0.08 0.009 60)" }}>
-      <div className="flex-1 overflow-y-auto">
+    <div className="flex h-full flex-col overflow-hidden bg-background">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {renderContent()}
 
         {lesson && (
-          <div className="mx-auto max-w-4xl px-4 py-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <h1 className="font-display text-xl font-semibold leading-snug text-white/90 sm:text-2xl">
-                  {lesson.title}
-                </h1>
-                {lesson.description && (
-                  <p className="mt-2 text-sm leading-relaxed text-white/50">
-                    {lesson.description}
-                  </p>
+          <div className="border-t border-border/70">
+            <div className="flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="min-w-0 flex-1 space-y-1">
+                {metaLine ? (
+                  <p className="text-sm leading-snug text-muted-foreground">{metaLine}</p>
+                ) : (
+                  <p className={playerEyebrowClass}>Keep learning</p>
                 )}
+
+                {nextLesson ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectLesson(nextLesson.lessonId)}
+                    className="group flex max-w-full items-center gap-1 text-left text-[13px] text-muted-foreground transition-colors hover:text-primary"
+                  >
+                    <span className="shrink-0 font-medium text-foreground/80 group-hover:text-primary">
+                      Up next:
+                    </span>
+                    <span className="truncate">{nextLesson.title}</span>
+                    <ChevronRight className="size-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+                  </button>
+                ) : null}
+
+                {showQuickLinks ? (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {onOpenNotes ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={onOpenNotes}
+                        className="h-7 gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                      >
+                        <PenLine className="size-3.5" />
+                        Notes
+                      </Button>
+                    ) : null}
+                    {onOpenQA ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={onOpenQA}
+                        className="h-7 gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                      >
+                        <MessageCircle className="size-3.5" />
+                        Q&A
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                {isComplete && (
-                  <span className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium" style={{ background: "oklch(0.72 0.17 148 / 0.15)", color: "oklch(0.72 0.17 148)" }}>
+              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                {isComplete ? (
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 text-[11px] font-medium text-primary">
                     <CheckCircle2 className="size-3.5" />
-                    Complete
+                    Completed
                   </span>
-                )}
-                {showMarkComplete && (
+                ) : null}
+
+                {showMarkComplete ? (
                   <Button
                     size="sm"
                     onClick={onMarkComplete}
                     disabled={isMarkingComplete}
-                    className="gap-1.5 text-xs"
-                    style={{
-                      background: "oklch(0.58 0.13 72 / 0.15)",
-                      color: "oklch(0.78 0.14 75)",
-                      border: "1px solid oklch(0.58 0.13 72 / 0.3)",
-                    }}
+                    className="h-8 gap-1.5 rounded-full text-xs"
                   >
                     {isMarkingComplete ? (
                       <Loader2 className="size-3 animate-spin" />
@@ -513,57 +205,43 @@ export function LessonViewer({
                     )}
                     Mark complete
                   </Button>
-                )}
+                ) : null}
+
+                {nextLesson ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={continueIsPrimary ? "default" : "outline"}
+                    onClick={() => onSelectLesson(nextLesson.lessonId)}
+                    className={cn(
+                      "h-8 gap-1 rounded-full text-xs",
+                      !continueIsPrimary &&
+                        "border-primary/30 text-primary hover:bg-primary/10 hover:text-primary",
+                    )}
+                  >
+                    Continue
+                    <ChevronRight className="size-3.5" />
+                  </Button>
+                ) : null}
               </div>
             </div>
+
+            {showDescriptionCard ? (
+              <div className="px-3.5 pb-3.5">
+                <div className={cn(playerCardClass, "relative overflow-hidden px-3.5 py-3")}>
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent"
+                  />
+                  <p className={playerEyebrowClass}>About this lesson</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    {description}
+                  </p>
+                </div>
+              </div>
+            ) : null}
           </div>
         )}
-      </div>
-
-      <div
-        className="shrink-0 border-t px-4 py-3"
-        style={{
-          background: "oklch(0.10 0.01 60)",
-          borderColor: "oklch(1 0 0 / 0.07)",
-        }}
-      >
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!prevLesson}
-            onClick={() => prevLesson && onNavigate(prevLesson.lessonId)}
-            className="gap-1.5 text-white/50 hover:text-white/80 disabled:opacity-30"
-          >
-            <ChevronLeft className="size-4" />
-            <span className="hidden sm:inline">
-              {prevLesson ? prevLesson.title : "Previous"}
-            </span>
-            <span className="sm:hidden">Prev</span>
-          </Button>
-
-          {nextLesson && (
-            <Button
-              size="sm"
-              onClick={() => onNavigate(nextLesson.lessonId)}
-              className="gap-1.5 text-xs"
-              style={{
-                background: "oklch(0.58 0.13 72)",
-                color: "oklch(0.99 0.005 75)",
-              }}
-            >
-              <span className="max-w-[160px] truncate hidden sm:inline">
-                {nextLesson.title}
-              </span>
-              <span className="sm:hidden">Next</span>
-              <ChevronRight className="size-4" />
-            </Button>
-          )}
-
-          {!nextLesson && (
-            <span className="text-xs text-white/30">End of course</span>
-          )}
-        </div>
       </div>
     </div>
   );

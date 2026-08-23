@@ -16,9 +16,11 @@ import {
 } from "@nestjs/swagger";
 
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
+import { VideoEncodingService } from "../../video-encoding/video-encoding.service";
 import { BatchAccess } from "../access/batch-access.decorator";
 import { CorrectAttendanceDto, RecordAttendanceDto } from "../dto/batch-attendance.dto";
 import { AttachRecordingDto } from "../dto/attach-recording.dto";
+import { CreateSessionRecordingUploadDto } from "../dto/create-session-recording-upload.dto";
 import {
   CreateBatchSessionDto,
   UpdateBatchSessionDto,
@@ -40,6 +42,7 @@ export class BatchSchedulingController {
     private readonly scheduling: BatchSchedulingService,
     private readonly timetableService: TimetableService,
     private readonly recordingService: RecordingService,
+    private readonly videoEncoding: VideoEncodingService,
   ) {}
 
   @BatchAccess("READ")
@@ -166,5 +169,16 @@ export class BatchSchedulingController {
     @Body() dto: AttachRecordingDto,
   ) {
     return this.recordingService.attachRecording(batchId, sessionId, dto);
+  }
+
+  @BatchAccess("MANAGE")
+  @ApiOperation({ summary: "Create a Bunny Stream video for a session recording and return TUS upload auth" })
+  @Post(":batchId/sessions/:sessionId/recording-upload")
+  createRecordingUpload(
+    @Param("batchId") batchId: string,
+    @Param("sessionId") sessionId: string,
+    @Body() dto: CreateSessionRecordingUploadDto,
+  ) {
+    return this.videoEncoding.createSessionVideo(batchId, sessionId, dto.title ?? '');
   }
 }

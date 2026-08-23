@@ -1,45 +1,27 @@
 "use client";
 
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod/v3";
-import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import {
   ArrowUpRight,
   BookOpen,
-  CheckCircle2,
   Clock,
-  Loader2,
   Users,
   Wallet,
 } from "lucide-react";
 
+import { CatalogHero } from "@/components/catalog/catalog-hero";
+import {
+  catalogContainerClass,
+  catalogDarkOutlineClass,
+  catalogSectionClass,
+} from "@/components/catalog/catalog-ui";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { useService, useSubmitServiceApplication } from "@/lib/hooks/use-cms";
-import { getApiError } from "@/lib/api/errors";
+import { useService } from "@/lib/hooks/use-cms";
+import { ApplicationForm } from "./_components/application-form";
 
 const SERVICE_SLUG = "become-teacher";
-
-const applicationSchema = z.object({
-  fullName: z.string().trim().min(2, "Name must be at least 2 characters"),
-  email: z.string().min(1, "Email is required").email("Enter a valid email"),
-  phone: z.string().trim().optional(),
-  subject: z.string().trim().min(2, "Tell us what you teach"),
-  experience: z.string().trim().min(1, "Tell us how long you have taught"),
-  about: z
-    .string()
-    .trim()
-    .min(40, "A few sentences help us understand your teaching"),
-});
-
-type ApplicationFormValues = z.infer<typeof applicationSchema>;
 
 const reasons = [
   {
@@ -73,250 +55,163 @@ const steps = [
 
 export default function BecomeTeacherPage() {
   const { data: service, isLoading } = useService(SERVICE_SLUG);
-  const submit = useSubmitServiceApplication(service?.serviceId);
-
-  const [submitted, setSubmitted] = useState<ApplicationFormValues | null>(null);
-
-  const applicationsOpen = Boolean(service?.serviceId);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ApplicationFormValues>({
-    resolver: zodResolver(applicationSchema),
-    defaultValues: {
-      fullName: "",
-      email: "",
-      phone: "",
-      subject: "",
-      experience: "",
-      about: "",
-    },
-  });
-
-  const onSubmit = async (data: ApplicationFormValues) => {
-    try {
-      await submit.mutateAsync({
-        applicantName: data.fullName,
-        applicantEmail: data.email,
-        applicantPhone: data.phone || undefined,
-        formData: {
-          subject: data.subject,
-          experience: data.experience,
-          about: data.about,
-        },
-      });
-      setSubmitted(data);
-      toast.success("Application received. We will be in touch.");
-    } catch (err) {
-      toast.error(
-        getApiError(err, "Could not send your application. Please try again.")
-          .message,
-      );
-    }
-  };
 
   return (
-    <main className="bg-background">
-      <section className="relative overflow-hidden border-b border-border bg-foreground py-16 text-background md:py-20">
-        <Image
-          src="/images/landing/classroom-2.jpg"
-          alt=""
-          fill
-          className="object-cover opacity-30"
-          sizes="100vw"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-foreground/85 via-foreground/70 to-foreground/45" />
-        <div className="absolute inset-0 bg-primary/15 mix-blend-multiply" />
-        <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="max-w-2xl"
-          >
-            <p className="text-sm font-medium uppercase tracking-wide text-background/70">
-              Teach with us
-            </p>
-            <h1 className="mt-3 text-3xl font-semibold md:text-5xl">
-              {service?.title ?? "Become an instructor"}
-            </h1>
-            <p className="mt-4 text-base text-background/80 md:text-lg">
-              {service?.description ??
-                "We are looking for teachers who can hold a cohort's attention for two hours and leave them able to solve the problem themselves."}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg">
-                <Link href="#apply">
-                  Apply to teach
-                  <ArrowUpRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link href="/instructors">Meet the faculty</Link>
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      <section className="container mx-auto px-4 py-16 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-semibold md:text-3xl">
-          Why teach on groEdu
-        </h2>
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {reasons.map((reason) => (
-            <div
-              key={reason.title}
-              className="rounded-lg border border-border bg-card p-6"
+    <div className="bg-background">
+      <CatalogHero
+        eyebrow="Teach with us"
+        title={service?.title ?? "Become an instructor"}
+        subtitle={
+          service?.description ??
+          "We are looking for teachers who can hold a cohort's attention for two hours and leave them able to solve the problem themselves."
+        }
+        actions={
+          <>
+            <Button asChild size="lg" className="h-10 rounded-full px-5">
+              <Link href="#apply">
+                Apply to teach
+                <ArrowUpRight className="size-4" />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className={catalogDarkOutlineClass}
             >
-              <reason.icon className="h-6 w-6 text-primary" />
-              <h3 className="mt-4 font-medium">{reason.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{reason.body}</p>
+              <Link href="/instructors">Meet the faculty</Link>
+            </Button>
+          </>
+        }
+        aside={
+          <div className="relative overflow-hidden rounded-xl border border-white/12 bg-background/8 p-5 backdrop-blur-md">
+            <p className="font-display text-xs italic tracking-wide text-background/65">
+              How we hire
+            </p>
+            <ol className="mt-3 space-y-2.5">
+              {steps.map((step, index) => (
+                <li key={step} className="flex gap-3">
+                  <span className="font-display w-6 shrink-0 text-sm italic text-primary">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <p className="text-sm leading-snug text-background/80">
+                    {step}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        }
+      />
+
+      <section className={cn("relative overflow-hidden", catalogSectionClass)}>
+        <div
+          className="pointer-events-none absolute -right-16 top-1/4 size-56 rounded-full bg-primary/5 blur-3xl"
+          aria-hidden
+        />
+        <div className={cn("relative", catalogContainerClass)}>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.4 }}
+            className="mb-8 max-w-xl md:mb-9"
+          >
+            <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <span className="font-display text-base italic text-primary">
+                02
+              </span>
+              <span className="inline-block h-px w-8 bg-border" />
+              The brief
             </div>
-          ))}
-        </div>
-      </section>
+            <h2 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
+              Why teach on <em className="text-primary">grotutor</em>
+            </h2>
+          </motion.div>
 
-      <section className="border-y border-border bg-muted/40 py-16">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-semibold md:text-3xl">
-            How the process works
-          </h2>
-          <ol className="mt-8 grid gap-6 md:grid-cols-4">
-            {steps.map((step, index) => (
-              <li key={step} className="rounded-lg bg-background p-6">
-                <span className="text-sm font-semibold text-primary">
-                  Step {index + 1}
-                </span>
-                <p className="mt-2 text-sm text-muted-foreground">{step}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section id="apply" className="container mx-auto px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl">
-          <h2 className="text-2xl font-semibold md:text-3xl">Apply to teach</h2>
-
-          {submitted ? (
-            <div className="mt-8 rounded-lg border border-border bg-card p-8 text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-primary" />
-              <h3 className="mt-4 text-lg font-medium">Application received</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Thank you, {submitted.fullName}. The academic team reviews every
-                application and will contact you at {submitted.email}.
-              </p>
-              <Button asChild className="mt-6" variant="outline">
-                <Link href="/">Back to home</Link>
-              </Button>
-            </div>
-          ) : (
-            <>
-              {!isLoading && !applicationsOpen && (
-                <p className="mt-4 rounded-md border border-border bg-muted/50 p-4 text-sm text-muted-foreground">
-                  Applications are not open at the moment. Write to us and we
-                  will let you know when the next intake begins.
-                </p>
-              )}
-
-              <form
-                onSubmit={handleSubmit(onSubmit)}
-                className="mt-8 space-y-5"
-                noValidate
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {reasons.map((reason, i) => (
+              <motion.div
+                key={reason.title}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.35, delay: i * 0.05 }}
+                className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_18px_40px_-22px_rgba(28,25,23,0.18)] sm:p-5"
               >
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="fullName">Full name</Label>
-                    <Input id="fullName" {...register("fullName")} />
-                    {errors.fullName && (
-                      <p className="text-sm text-destructive">
-                        {errors.fullName.message}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" {...register("email")} />
-                    {errors.email && (
-                      <p className="text-sm text-destructive">
-                        {errors.email.message}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone (optional)</Label>
-                    <Input id="phone" {...register("phone")} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="subject">Subject you teach</Label>
-                    <Input
-                      id="subject"
-                      placeholder="Physics, Organic Chemistry, Data Structures"
-                      {...register("subject")}
-                    />
-                    {errors.subject && (
-                      <p className="text-sm text-destructive">
-                        {errors.subject.message}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="experience">Years of teaching experience</Label>
-                  <Input
-                    id="experience"
-                    placeholder="4 years, JEE Physics"
-                    {...register("experience")}
-                  />
-                  {errors.experience && (
-                    <p className="text-sm text-destructive">
-                      {errors.experience.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="about">Tell us about your teaching</Label>
-                  <Textarea
-                    id="about"
-                    rows={5}
-                    placeholder="Where have you taught, what results have your students seen, and how do you approach a topic students usually find hard?"
-                    {...register("about")}
-                  />
-                  {errors.about && (
-                    <p className="text-sm text-destructive">
-                      {errors.about.message}
-                    </p>
-                  )}
-                </div>
-
-                <Button
-                  type="submit"
-                  size="lg"
-                  disabled={submit.isPending || !applicationsOpen}
-                >
-                  {submit.isPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Sending...
-                    </>
-                  ) : (
-                    "Send application"
-                  )}
-                </Button>
-              </form>
-            </>
-          )}
+                <span className="flex size-9 items-center justify-center rounded-lg border border-border bg-muted/40 text-primary transition-colors group-hover:border-primary/35 group-hover:bg-primary/10">
+                  <reason.icon className="size-4" />
+                </span>
+                <h3 className="font-display mt-3 text-base font-medium leading-snug">
+                  {reason.title}
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {reason.body}
+                </p>
+                <div
+                  className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  aria-hidden
+                />
+              </motion.div>
+            ))}
+          </div>
         </div>
       </section>
-    </main>
+
+      <section
+        id="apply"
+        className={cn(
+          "relative overflow-hidden border-t border-border bg-muted/30",
+          catalogSectionClass,
+        )}
+      >
+        <div className={catalogContainerClass}>
+          <div className="grid items-start gap-6 lg:grid-cols-12">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4 }}
+              className="lg:col-span-5"
+            >
+              <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <span className="font-display text-base italic text-primary">
+                  03
+                </span>
+                <span className="inline-block h-px w-8 bg-border" />
+                The application
+              </div>
+              <h2 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
+                Apply to <em className="text-primary">teach</em>
+              </h2>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+                A short note is enough to start. The academic team reads every
+                application and replies when the next intake is open.
+              </p>
+              <Link
+                href="/instructors"
+                className="group mt-5 inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                Meet the faculty
+                <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Link>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.45, delay: 0.06 }}
+              className="lg:col-span-7"
+            >
+              <ApplicationForm
+                serviceId={service?.serviceId}
+                isLoading={isLoading}
+              />
+            </motion.div>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

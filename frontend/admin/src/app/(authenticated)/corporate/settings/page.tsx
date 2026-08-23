@@ -44,7 +44,7 @@ export default function CorporateSettingsPage() {
         const companyId = user?.companyId ?? undefined;
         if (companyId) {
             updateCompany.mutate({
-                id: companyId,
+                companyId: companyId,
                 data: data,
             });
         }

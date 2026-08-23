@@ -57,6 +57,9 @@ export const configSchema = z
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),
     VAPID_SUBJECT: z.string().optional(),
+
+    CODE_EXECUTION_URL: z.string().url().optional(),
+    CODE_EXECUTION_TOKEN: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production") {
@@ -75,6 +78,15 @@ export const configSchema = z
         code: z.ZodIssueCode.custom,
         message: "SENDGRID_API_KEY is required when EMAIL_PROVIDER=sendgrid",
         path: ["SENDGRID_API_KEY"],
+      });
+    }
+
+    if (data.CODE_EXECUTION_URL && !data.CODE_EXECUTION_TOKEN) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "CODE_EXECUTION_TOKEN is required when CODE_EXECUTION_URL is set, or the executor will run untrusted code unauthenticated",
+        path: ["CODE_EXECUTION_TOKEN"],
       });
     }
   });

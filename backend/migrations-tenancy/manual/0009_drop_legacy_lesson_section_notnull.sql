@@ -1,6 +1,6 @@
 DO $$
 BEGIN
-  IF to_regclass('public.lessons') IS NULL THEN
+  IF to_regclass(current_schema() || '.lessons') IS NULL THEN
     RAISE NOTICE 'skipping 0009: table "lessons" is absent';
     RETURN;
   END IF;
@@ -8,7 +8,7 @@ BEGIN
   IF EXISTS (
     SELECT 1
       FROM information_schema.columns
-     WHERE table_schema = 'public'
+     WHERE table_schema = current_schema()
        AND table_name = 'lessons'
        AND column_name = 'section_id'
        AND is_nullable = 'NO'
@@ -19,7 +19,7 @@ END $$;
 
 DO $$
 BEGIN
-  IF to_regclass('public.video_encoding_jobs') IS NULL THEN
+  IF to_regclass(current_schema() || '.video_encoding_jobs') IS NULL THEN
     RAISE NOTICE 'skipping: table "video_encoding_jobs" is absent';
     RETURN;
   END IF;
@@ -27,7 +27,7 @@ BEGIN
   IF EXISTS (
     SELECT 1
       FROM information_schema.columns
-     WHERE table_schema = 'public'
+     WHERE table_schema = current_schema()
        AND table_name = 'video_encoding_jobs'
        AND column_name = 'course_id'
        AND is_nullable = 'NO'

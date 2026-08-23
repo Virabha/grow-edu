@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ModeToggle } from "@/components/theme-toggle";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { signOut } from "@/lib/auth/sign-out";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { LogOut, Settings, LayoutDashboard, UserPlus, } from "lucide-react";
@@ -15,7 +16,7 @@ export function CorporateNavbar() {
     const { scrollY } = useScroll();
     const [hidden, setHidden] = useState(false);
     const [scrolled, setScrolled] = useState(false);
-    const { user, logout } = useAuthStore();
+    const { user } = useAuthStore();
     const queryClient = useQueryClient();
     useMotionValueEvent(scrollY, "change", (latest) => {
         const previous = scrollY.getPrevious() ?? 0;
@@ -28,12 +29,8 @@ export function CorporateNavbar() {
         setScrolled(latest > 50);
     });
     const handleLogout = () => {
-        logout();
-        queryClient.clear();
-        if (typeof window !== 'undefined') {
-            window.location.href = '/login';
-        }
-    };
+    void signOut(queryClient);
+  };
     const getUserInitials = () => {
         if (!user)
             return "C";

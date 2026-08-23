@@ -36,12 +36,12 @@ export class AiCostService {
         feature: aiModelCalls.feature,
         organizationId: aiModelCalls.organizationId,
         model: aiModelCalls.model,
-        calls: sql<number>`count(*)::int`,
-        failures: sql<number>`sum(case when ${aiModelCalls.outcome} = 'SUCCEEDED' then 0 else 1 end)::int`,
-        inputTokens: sql<number>`coalesce(sum(${aiModelCalls.inputTokens}), 0)::int`,
-        outputTokens: sql<number>`coalesce(sum(${aiModelCalls.outputTokens}), 0)::int`,
-        cacheReadTokens: sql<number>`coalesce(sum(${aiModelCalls.cacheReadTokens}), 0)::int`,
-        cacheWriteTokens: sql<number>`coalesce(sum(${aiModelCalls.cacheWriteTokens}), 0)::int`,
+        calls: sql<string>`count(*)`,
+        failures: sql<string>`coalesce(sum(case when ${aiModelCalls.outcome} = 'SUCCEEDED' then 0 else 1 end), 0)`,
+        inputTokens: sql<string>`coalesce(sum(${aiModelCalls.inputTokens}), 0)`,
+        outputTokens: sql<string>`coalesce(sum(${aiModelCalls.outputTokens}), 0)`,
+        cacheReadTokens: sql<string>`coalesce(sum(${aiModelCalls.cacheReadTokens}), 0)`,
+        cacheWriteTokens: sql<string>`coalesce(sum(${aiModelCalls.cacheWriteTokens}), 0)`,
       })
       .from(aiModelCalls)
       .where(
@@ -57,6 +57,16 @@ export class AiCostService {
       )
       .orderBy(aiModelCalls.feature, aiModelCalls.organizationId, aiModelCalls.model);
 
-    return rows;
+    return rows.map((row) => ({
+      feature: row.feature,
+      organizationId: row.organizationId,
+      model: row.model,
+      calls: Number(row.calls),
+      failures: Number(row.failures),
+      inputTokens: Number(row.inputTokens),
+      outputTokens: Number(row.outputTokens),
+      cacheReadTokens: Number(row.cacheReadTokens),
+      cacheWriteTokens: Number(row.cacheWriteTokens),
+    }));
   }
 }

@@ -13,7 +13,15 @@ export type TestDatabase = {
 };
 
 const BASELINE_DIR = path.join(__dirname, '..', '..', 'drizzle-baseline');
+const MANUAL_DIR = path.join(
+  __dirname,
+  '..',
+  '..',
+  'migrations-tenancy',
+  'manual',
+);
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
+const BASELINE_INCLUDES_MANUAL_THROUGH = 8;
 
 function baselineFiles(): string[] {
   return fs
@@ -22,9 +30,22 @@ function baselineFiles(): string[] {
     .sort();
 }
 
-function statementsIn(file: string): string[] {
+function postBaselineManualFiles(): string[] {
   return fs
-    .readFileSync(path.join(BASELINE_DIR, file), 'utf8')
+    .readdirSync(MANUAL_DIR)
+    .filter((f) => f.endsWith('.sql'))
+    .filter((f) => {
+      const ordinal = Number.parseInt(f.slice(0, 4), 10);
+      return (
+        Number.isFinite(ordinal) && ordinal > BASELINE_INCLUDES_MANUAL_THROUGH
+      );
+    })
+    .sort();
+}
+
+function statementsIn(dir: string, file: string): string[] {
+  return fs
+    .readFileSync(path.join(dir, file), 'utf8')
     .split(STATEMENT_BREAKPOINT)
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
@@ -81,17 +102,18 @@ async function assertIsolatedSchema(
   }
 }
 
-async function applyBaselineFile(
+async function applySqlFile(
   client: postgres.Sql,
+  dir: string,
   file: string,
   schemaName: string,
 ): Promise<void> {
-  for (const statement of statementsIn(file)) {
+  for (const statement of statementsIn(dir, file)) {
     try {
       await client.unsafe(statement).simple();
     } catch (error) {
       throw new Error(
-        `Baseline ${file} failed in schema ${schemaName}: ${
+        `${path.basename(dir)}/${file} failed in schema ${schemaName}: ${
           (error as Error).message
         }\n--- statement ---\n${statement.slice(0, 300)}`,
       );
@@ -124,7 +146,10 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   try {
     await assertIsolatedSchema(client, schemaName);
     for (const file of baselineFiles()) {
-      await applyBaselineFile(client, file, schemaName);
+      await applySqlFile(client, BASELINE_DIR, file, schemaName);
+    }
+    for (const file of postBaselineManualFiles()) {
+      await applySqlFile(client, MANUAL_DIR, file, schemaName);
     }
   } catch (error) {
     await destroy();

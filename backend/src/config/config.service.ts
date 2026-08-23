@@ -131,6 +131,14 @@ export class AppConfigService {
     return this.configService.get("PEXELS_API_KEY", { infer: true });
   }
 
+  get codeExecutionUrl(): string | undefined {
+    return this.configService.get("CODE_EXECUTION_URL", { infer: true });
+  }
+
+  get codeExecutionToken(): string | undefined {
+    return this.configService.get("CODE_EXECUTION_TOKEN", { infer: true });
+  }
+
   isDevelopment(): boolean {
     return this.nodeEnv === "development";
   }

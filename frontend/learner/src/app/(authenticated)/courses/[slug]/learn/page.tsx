@@ -2,19 +2,10 @@
 
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Download,
-  Layers,
-  Loader2,
-  MessageCircle,
-  PenLine,
-  PanelLeftClose,
-  PanelLeftOpen,
-  X,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useBatchBySlug } from "@/lib/hooks/use-batches";
 import {
   useCourseContent,
@@ -23,65 +14,10 @@ import {
   useRecordProgress,
 } from "@/lib/hooks/use-course-player";
 import { getApiError } from "@/lib/api/errors";
-import type { ContentLesson, LessonProgressRow } from "@/lib/api/services/course-player";
-import { CourseSidebar } from "./_components/sidebar";
-import { LessonViewer } from "./_components/lesson-viewer";
-import { NotesPanel, QAPanel, ResourcesPanel } from "./_components/side-panels";
-
-type PanelId = "notes" | "qa" | "resources";
-
-const PANEL_LABELS: Record<PanelId, { label: string; icon: React.ElementType }> = {
-  notes: { label: "Notes", icon: PenLine },
-  qa: { label: "Q&A", icon: MessageCircle },
-  resources: { label: "Resources", icon: Download },
-};
-
-interface FlatLesson extends ContentLesson {
-  subjectName: string;
-}
-
-function flattenLessons(
-  content: ReturnType<typeof useCourseContent>["data"],
-): FlatLesson[] {
-  if (!content) return [];
-  return content.flatMap((subject) =>
-    subject.lessons.map((lesson) => ({
-      ...lesson,
-      subjectName: subject.name,
-    })),
-  );
-}
-
-function findResumeLessonId(
-  flatLessons: FlatLesson[],
-  progressMap: Map<string, LessonProgressRow>,
-): string | null {
-  let lastAccessed: { id: string; at: string } | null = null;
-  let firstIncomplete: string | null = null;
-
-  for (const lesson of flatLessons) {
-    if (lesson.locked) continue;
-    const prog = progressMap.get(lesson.lessonId);
-    if (prog?.completed === true) continue;
-
-    if (firstIncomplete === null) firstIncomplete = lesson.lessonId;
-
-    if (prog?.lastAccessed) {
-      if (
-        lastAccessed === null ||
-        prog.lastAccessed > lastAccessed.at
-      ) {
-        lastAccessed = { id: lesson.lessonId, at: prog.lastAccessed };
-      }
-    }
-  }
-
-  if (lastAccessed !== null) return lastAccessed.id;
-  if (firstIncomplete !== null) return firstIncomplete;
-
-  const first = flatLessons[0];
-  return first?.lessonId ?? null;
-}
+import type { LessonProgressRow } from "@/lib/api/services/course-player";
+import { findResumeLessonId, flattenLessons } from "./_components/learn-helpers";
+import { LearnShell, type PanelId } from "./_components/learn-shell";
+import { playerShellClass } from "./_components/player-ui";
 
 export default function CourseLearnPage(props: {
   params: Promise<{ slug: string }>;
@@ -203,13 +139,9 @@ export default function CourseLearnPage(props: {
     (l) => progressMap.get(l.lessonId)?.completed === true,
   ).length;
 
-  const togglePanel = (id: PanelId) => {
-    setActivePanel((prev) => (prev === id ? null : id));
-  };
-
   if (batchLoading) {
     return (
-      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center">
+      <div className={cn(playerShellClass, "items-center justify-center")}>
         <Loader2 className="size-8 animate-spin text-primary" />
       </div>
     );
@@ -217,51 +149,36 @@ export default function CourseLearnPage(props: {
 
   if (!batch) {
     return (
-      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center p-8 text-center">
-        <div>
-          <p className="font-display text-xl text-foreground/60">
-            Course not found
-          </p>
-          <Button
-            variant="link"
-            onClick={() => router.push("/courses")}
-            className="mt-2"
-          >
-            Browse courses
-          </Button>
-        </div>
+      <div className={cn(playerShellClass, "items-center justify-center p-6")}>
+        <EmptyState
+          title="Course not found"
+          description="This course doesn't exist or may have been removed."
+          action={{ label: "Browse courses", onClick: () => router.push("/courses") }}
+        />
       </div>
     );
   }
 
   if (!isEnrolled && pendingPaymentId) {
     return (
-      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center p-8 text-center">
-        <div className="max-w-sm">
-          <div
-            className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full"
-            style={{ background: "oklch(0.58 0.13 72 / 0.12)" }}
-          >
-            <Loader2
-              className="size-8"
-              style={{ color: "oklch(0.78 0.14 75)" }}
-            />
-          </div>
-          <h1 className="font-display text-2xl font-semibold">
-            Payment {pendingPaymentStatus === "PROOF_UPLOADED" ? "under review" : "pending"}
-          </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {pendingPaymentStatus === "PROOF_UPLOADED"
+      <div className={cn(playerShellClass, "items-center justify-center p-6")}>
+        <EmptyState
+          icon={<Loader2 />}
+          title={
+            pendingPaymentStatus === "PROOF_UPLOADED"
+              ? "Payment under review"
+              : "Payment pending"
+          }
+          description={
+            pendingPaymentStatus === "PROOF_UPLOADED"
               ? "Your payment proof has been submitted. Once the instructor approves it you'll get instant access."
-              : "Complete your payment to unlock this course. Your progress will be saved."}
-          </p>
-          <Button
-            className="mt-6 w-full"
-            onClick={() => router.push(`/courses/${slug}`)}
-          >
-            Return to course page
-          </Button>
-        </div>
+              : "Complete your payment to unlock this course. Your progress will be saved."
+          }
+          action={{
+            label: "Return to course page",
+            onClick: () => router.push(`/courses/${slug}`),
+          }}
+        />
       </div>
     );
   }
@@ -271,181 +188,31 @@ export default function CourseLearnPage(props: {
   }
 
   return (
-    <div
-      className="flex h-[calc(100dvh-4rem)] overflow-hidden"
-      style={{ background: "oklch(0.08 0.009 60)" }}
-    >
-      {mobileSidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setMobileSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      <div
-        className={cn(
-          "fixed inset-y-0 left-0 top-16 z-50 transition-transform duration-300 lg:relative lg:top-0 lg:z-auto lg:translate-x-0 lg:transition-none",
-          "flex flex-col",
-          mobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
-          sidebarCollapsed ? "lg:w-0 lg:opacity-0" : "w-[320px]",
-        )}
-        aria-hidden={sidebarCollapsed && !mobileSidebarOpen}
-      >
-        {(!sidebarCollapsed || mobileSidebarOpen) && (
-          <div className="h-full w-[320px] flex-shrink-0 overflow-hidden">
-            <CourseSidebar
-              subjects={content}
-              progressMap={progressMap}
-              selectedLessonId={selectedLessonId}
-              onSelectLesson={navigateToLesson}
-              onClose={() => setMobileSidebarOpen(false)}
-              totalLessons={totalLessons}
-              completedCount={completedCount}
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div
-          className="flex shrink-0 items-center justify-between border-b px-3 py-2"
-          style={{
-            background: "oklch(0.10 0.01 60)",
-            borderColor: "oklch(1 0 0 / 0.07)",
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 hidden lg:flex text-white/40 hover:text-white/80"
-              onClick={() => setSidebarCollapsed((v) => !v)}
-              aria-label={sidebarCollapsed ? "Open sidebar" : "Close sidebar"}
-            >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen className="size-4" />
-              ) : (
-                <PanelLeftClose className="size-4" />
-              )}
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 lg:hidden text-white/40 hover:text-white/80"
-              onClick={() => setMobileSidebarOpen(true)}
-              aria-label="Open curriculum"
-            >
-              <Layers className="size-4" />
-            </Button>
-
-            {selectedLessonMeta && (
-              <div className="min-w-0">
-                <p className="truncate text-xs text-white/40">
-                  {selectedLessonMeta.subjectName}
-                </p>
-                <p className="truncate text-sm font-medium text-white/80">
-                  {selectedLessonMeta.title}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1">
-            {(Object.keys(PANEL_LABELS) as PanelId[]).map((id) => {
-              const entry = PANEL_LABELS[id];
-              if (!entry) return null;
-              const Icon = entry.icon;
-              const isActive = activePanel === id;
-              return (
-                <Button
-                  key={id}
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => togglePanel(id)}
-                  className={cn(
-                    "h-8 gap-1.5 px-2 text-xs transition-colors",
-                    isActive
-                      ? "text-white bg-white/10"
-                      : "text-white/40 hover:text-white/80",
-                  )}
-                  aria-pressed={isActive}
-                >
-                  <Icon className="size-3.5" />
-                  <span className="hidden sm:inline">{entry.label}</span>
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <div className={cn("flex min-w-0 flex-1 flex-col", activePanel && "hidden sm:flex")}>
-            {contentLoading ? (
-              <div className="flex flex-1 items-center justify-center">
-                <Loader2 className="size-8 animate-spin text-white/20" />
-              </div>
-            ) : (
-              <LessonViewer
-                batchId={batchId ?? ""}
-                lesson={lessonLoading ? null : lessonDetail ?? null}
-                lessonMeta={selectedLessonMeta}
-                progress={
-                  selectedLessonId
-                    ? progressMap.get(selectedLessonId)
-                    : undefined
-                }
-                prevLesson={prevLesson}
-                nextLesson={nextLesson}
-                onNavigate={navigateToLesson}
-                onMarkComplete={handleMarkComplete}
-                isMarkingComplete={recordProgress.isPending}
-              />
-            )}
-          </div>
-
-          {activePanel && (
-            <div
-              className={cn(
-                "flex h-full flex-col overflow-hidden border-l",
-                "w-full sm:w-[22rem] shrink-0",
-              )}
-              style={{
-                background: "var(--background)",
-                borderColor: "var(--border)",
-              }}
-            >
-              <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
-                <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  {PANEL_LABELS[activePanel]?.label}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  onClick={() => setActivePanel(null)}
-                  aria-label="Close panel"
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </div>
-
-              <div className="flex-1 overflow-hidden">
-                {activePanel === "notes" && batchId && selectedLessonId && (
-                  <NotesPanel batchId={batchId} lessonId={selectedLessonId} />
-                )}
-                {activePanel === "qa" && batchId && (
-                  <QAPanel batchId={batchId} />
-                )}
-                {activePanel === "resources" && batchId && (
-                  <ResourcesPanel batchId={batchId} />
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <LearnShell
+      batchId={batchId ?? ""}
+      courseTitle={batch.title}
+      content={content}
+      contentLoading={contentLoading}
+      progressMap={progressMap}
+      selectedLessonId={selectedLessonId}
+      selectedLessonMeta={selectedLessonMeta}
+      lessonDetail={lessonDetail}
+      lessonLoading={lessonLoading}
+      prevLesson={prevLesson}
+      nextLesson={nextLesson}
+      totalLessons={totalLessons}
+      completedCount={completedCount}
+      sidebarCollapsed={sidebarCollapsed}
+      mobileSidebarOpen={mobileSidebarOpen}
+      activePanel={activePanel}
+      isMarkingComplete={recordProgress.isPending}
+      onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
+      onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+      onCloseMobileSidebar={() => setMobileSidebarOpen(false)}
+      onSelectLesson={navigateToLesson}
+      onTogglePanel={(id) => setActivePanel((prev) => (prev === id ? null : id))}
+      onClosePanel={() => setActivePanel(null)}
+      onMarkComplete={handleMarkComplete}
+    />
   );
 }

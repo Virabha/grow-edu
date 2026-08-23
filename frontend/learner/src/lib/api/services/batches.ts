@@ -192,34 +192,54 @@ export interface BatchDoubtDetail extends BatchDoubt {
   replies: BatchDoubtReply[];
 }
 
-export interface CurriculumLesson {
-  lessonId: string;
-  topicId: string;
-  title: string;
-  contentType: "VIDEO" | "DOCUMENT" | "QUIZ" | "LIVE" | "TEXT";
-  durationSeconds: number | null;
-  isFreePreview: boolean;
-  displayOrder: number;
+export interface ListBatchDoubtsParams {
+  mine?: boolean;
+  status?: string;
+  anchorId?: string;
 }
 
-export interface CurriculumTopic {
-  topicId: string;
+export interface CreateBatchDoubtInput {
+  title: string;
+  body: string;
+  subjectId?: string;
+  anchorType?: "BATCH" | "LESSON" | "QUESTION";
+  anchorId?: string;
+}
+
+export interface CurriculumLesson {
+  lessonId: string;
   subjectId: string;
   title: string;
-  displayOrder: number;
-  lessonCount: number;
-  lessons: CurriculumLesson[];
+  type: string;
+  duration: number | null;
+  isFreePreview: boolean;
+  order: number;
 }
 
 export interface CurriculumSubject {
   subjectId: string;
   name: string;
-  color: string | null;
-  displayOrder: number;
-  topicCount: number;
-  lessonCount: number;
-  durationSeconds: number;
-  topics: CurriculumTopic[];
+  lessons: CurriculumLesson[];
+}
+
+export interface CurriculumFullItem {
+  kind: string;
+  placementId: string;
+  order: number;
+  title: string;
+  type: string | null;
+  lessonId: string | null;
+  testId: string | null;
+  sessionId: string | null;
+  scheduledStartAt: string | null;
+  locked: boolean;
+  unlocksAt: string | null;
+}
+
+export interface CurriculumFullSubject {
+  subjectId: string;
+  name: string;
+  items: CurriculumFullItem[];
 }
 
 export type QuizQuestionType = "MCQ_SINGLE" | "MCQ_MULTI" | "NUMERICAL";
@@ -330,7 +350,7 @@ export const batchesApi = {
     apiClient
       .get<BatchResource[]>(`/batches/${batchId}/resources`, { params })
       .then((r) => r.data),
-  listDoubts: (batchId: string, params?: { mine?: boolean; status?: string }) =>
+  listDoubts: (batchId: string, params?: ListBatchDoubtsParams) =>
     apiClient
       .get<BatchDoubt[]>(`/batches/${batchId}/doubts`, { params })
       .then((r) => r.data),
@@ -338,7 +358,7 @@ export const batchesApi = {
     apiClient
       .get<BatchDoubtDetail>(`/batches/${batchId}/doubts/${doubtId}`)
       .then((r) => r.data),
-  createDoubt: (batchId: string, dto: { title: string; body: string; subjectId?: string }) =>
+  createDoubt: (batchId: string, dto: CreateBatchDoubtInput) =>
     apiClient.post<BatchDoubt>(`/batches/${batchId}/doubts`, dto).then((r) => r.data),
   replyToDoubt: (batchId: string, doubtId: string, body: string) =>
     apiClient
@@ -397,6 +417,11 @@ export const batchesApi = {
           attendancePercent: number;
           recordings: number;
         };
+        lessons: {
+          total: number;
+          completed: number;
+          completionPercent: number;
+        };
         quizzes: {
           total: number;
           attempted: number;
@@ -421,7 +446,7 @@ export const batchesApi = {
       .then((r) => r.data),
   curriculumFull: (batchId: string) =>
     apiClient
-      .get<CurriculumSubject[]>(`/batches/${batchId}/curriculum/full`)
+      .get<CurriculumFullSubject[]>(`/batches/${batchId}/curriculum/full`)
       .then((r) => r.data),
   dashboard: () =>
     apiClient

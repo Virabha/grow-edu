@@ -147,6 +147,7 @@ export const lessons = pgTable(
     sessionId: text("session_id"),
     resourceId: text("resource_id"),
     quizId: text("quiz_id"),
+    problemId: text("problem_id"),
     isFreePreview: boolean("is_free_preview").notNull().default(false),
     status: lessonStatusEnum("status").notNull().default("DRAFT"),
     order: integer("order").notNull(),
@@ -162,6 +163,7 @@ export const lessons = pgTable(
   },
   (table) => ({
     subjectIdx: index("lessons_subject_idx").on(table.subjectId),
+    problemIdx: index("lessons_problem_idx").on(table.problemId),
     pendingIdx: index("lessons_pending_idx").on(table.status, table.submittedAt),
     subjectOrderIdx: index("lessons_subject_order_idx").on(
       table.subjectId,

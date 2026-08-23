@@ -40,6 +40,7 @@ export const aiProjectFeedbackDrafts = pgTable(
 export const aiProjectSuggestedScores = pgTable(
   "ai_project_suggested_scores",
   {
+    organizationId: organizationId(),
     suggestId: text("suggest_id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),

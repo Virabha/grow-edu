@@ -133,6 +133,7 @@ export class UsersController {
   @Authenticated()
   @ApiOperation({ summary: 'Sign out all other devices' })
   @ApiResponse({ status: 200 })
+  @HttpCode(HttpStatus.OK)
   @Post('me/devices/logout-others')
   signOutOtherDevices(@CurrentUser() user: { userId: string; deviceId?: string }) {
     return this.usersService.revokeOtherDevices(user.userId, user.deviceId);

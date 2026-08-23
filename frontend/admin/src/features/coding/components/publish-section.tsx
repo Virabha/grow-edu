@@ -1,0 +1,102 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { usePublishProblem } from "../hooks/use-coding";
+import type { ProblemDetail } from "../types";
+
+interface CheckItemProps {
+  ok: boolean;
+  label: string;
+}
+
+function CheckItem({ ok, label }: CheckItemProps) {
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      {ok ? (
+        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+      ) : (
+        <XCircle className="h-4 w-4 text-destructive shrink-0" />
+      )}
+      <span className={ok ? "text-foreground" : "text-muted-foreground"}>{label}</span>
+    </div>
+  );
+}
+
+export function PublishSection({ problem }: { problem: ProblemDetail }) {
+  const publish = usePublishProblem(problem.problemId);
+
+  const isFrontend = problem.kind === "FRONTEND";
+  const hasAssertion = problem.assertions.length > 0;
+  const hasEditorial = problem.editorial !== null;
+  const isAlreadyPublished = problem.status === "PUBLISHED";
+
+  const canPublishFrontend = isFrontend && hasAssertion && hasEditorial;
+
+  return (
+    <div className="space-y-4 max-w-lg">
+      {isFrontend ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            A <strong>Frontend</strong> problem can be published once it has at least one
+            assertion and a complete editorial.
+          </p>
+          <div className="rounded-lg border border-border bg-card p-4 space-y-2">
+            <CheckItem
+              ok={problem.statement.length > 0}
+              label="Statement has at least one block"
+            />
+            <CheckItem ok={hasAssertion} label="At least one assertion added" />
+            <CheckItem ok={hasEditorial} label="Editorial saved" />
+          </div>
+          {isAlreadyPublished ? (
+            <Alert>
+              <CheckCircle2 className="h-4 w-4" />
+              <AlertDescription>
+                This problem is already <strong>Published</strong> and visible to learners.
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Button
+              size="sm"
+              disabled={!canPublishFrontend || publish.isPending}
+              onClick={() => publish.mutate()}
+            >
+              {publish.isPending ? "Publishing…" : "Publish problem"}
+            </Button>
+          )}
+          {!canPublishFrontend && !isAlreadyPublished && (
+            <p className="text-xs text-muted-foreground">
+              Complete all checklist items above before publishing.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <Alert>
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Code execution not configured.</strong> Algorithmic problems must be
+              validated against a reference solution before publishing. Validation requires a
+              CODE_EXECUTION_URL service that is not set up in this environment.
+              Publishing is disabled until the service is configured and the problem is
+              validated.
+            </AlertDescription>
+          </Alert>
+          <div className="rounded-lg border border-border bg-card p-4 space-y-2">
+            <CheckItem
+              ok={problem.statement.length > 0}
+              label="Statement has at least one block"
+            />
+            <CheckItem ok={problem.cases.length > 0} label="At least one test case added" />
+            <CheckItem ok={problem.status === "VALIDATED"} label="Problem validated" />
+          </div>
+          <Button size="sm" disabled title="Code execution service is not configured">
+            Publish problem
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

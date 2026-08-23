@@ -60,7 +60,7 @@ export interface VideoUploadCredential {
   tusUploadUrl: string;
   tusAuth: {
     AuthorizationSignature: string;
-    AuthorizationExpire: string;
+    AuthorizationExpire: number;
     VideoId: string;
     LibraryId: string;
   };

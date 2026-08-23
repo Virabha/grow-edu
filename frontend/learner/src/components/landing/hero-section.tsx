@@ -4,13 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  ArrowUpRight,
-  Play,
-  Award,
-  Quote,
-  Sparkles,
-} from "lucide-react";
+import { ArrowUpRight, Play, Award, Quote, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCategories } from "@/lib/hooks/use-categories";
 import { useSiteSettings } from "@/lib/hooks/use-cms";
@@ -64,8 +58,8 @@ export function HeroSection() {
         aria-hidden
       />
 
-      <div className="relative container mx-auto px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8 lg:pt-20 lg:pb-24">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+      <div className="relative container mx-auto px-4 pt-5 pb-10 sm:px-6 sm:pt-7 sm:pb-12 lg:px-8 lg:pt-9 lg:pb-14">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-7">
             <motion.div
               initial={{ opacity: 0, y: -6 }}
@@ -73,10 +67,16 @@ export function HeroSection() {
               transition={{ duration: 0.4 }}
               className="inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground"
             >
-              <span className="inline-block h-px w-8 bg-primary/60" aria-hidden />
+              <span
+                className="inline-block h-px w-8 bg-primary/60"
+                aria-hidden
+              />
               <Sparkles className="size-3.5 text-primary" />
               Est. grotutor — Hyderabad
-              <span className="inline-block h-px w-8 bg-primary/60" aria-hidden />
+              <span
+                className="inline-block h-px w-8 bg-primary/60"
+                aria-hidden
+              />
             </motion.div>
 
             <motion.h1
@@ -84,7 +84,7 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.05 }}
-              className="font-display mt-6 text-[clamp(2.6rem,6vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.03em] text-foreground"
+              className="font-display mt-4 text-[clamp(2.25rem,5.5vw,4.5rem)] font-medium leading-[0.98] tracking-[-0.03em] text-foreground"
             >
               Build the{" "}
               <span className="relative inline-block align-baseline">
@@ -111,7 +111,7 @@ export function HeroSection() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="mt-7 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-[17px]"
+              className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base"
             >
               A learning house for serious people. 500&thinsp;+ expert-led
               courses across academics, executive programs and languages —
@@ -122,11 +122,11 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.3 }}
-              className="mt-8 flex flex-wrap items-center gap-3"
+              className="mt-6 flex flex-wrap items-center gap-2.5"
             >
               <Button
                 size="lg"
-                className="group h-12 gap-2 rounded-full bg-foreground px-7 font-medium text-background shadow-lg shadow-foreground/20 transition-all hover:bg-foreground/90"
+                className="group h-10 gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-lg shadow-foreground/20 transition-all hover:bg-foreground/90"
                 asChild
               >
                 <Link href="/batches">
@@ -137,7 +137,7 @@ export function HeroSection() {
               <Button
                 size="lg"
                 variant="ghost"
-                className="group h-12 gap-2 rounded-full px-5 font-medium text-foreground hover:bg-foreground/5"
+                className="group h-10 gap-2 rounded-full px-4 text-sm font-medium text-foreground hover:bg-foreground/5"
                 asChild
               >
                 <a href={demoVideo} target="_blank" rel="noopener noreferrer">
@@ -154,7 +154,7 @@ export function HeroSection() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.5, delay: 0.4 }}
-                className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border/60 pt-6 text-xs"
+                className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/60 pt-4 text-xs"
               >
                 <span className="font-display text-sm italic text-muted-foreground/80">
                   Programmes of study
@@ -179,7 +179,7 @@ export function HeroSection() {
             transition={{ duration: 0.7, delay: 0.1 }}
             className="relative lg:col-span-5"
           >
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2rem] border border-border/70 bg-muted shadow-[0_30px_60px_-20px_rgba(28,25,23,0.25)]">
+            <div className="relative aspect-[5/6] w-full overflow-hidden rounded-[1.5rem] border border-border/70 bg-muted shadow-[0_24px_48px_-20px_rgba(28,25,23,0.22)]">
               {mediaType === "video" && heroConfig?.demoVideoUrl ? (
                 <iframe
                   src={heroConfig.demoVideoUrl.replace("watch?v=", "embed/")}
@@ -210,11 +210,11 @@ export function HeroSection() {
                 </span>
               </div>
 
-              <figure className="absolute inset-x-5 bottom-5 rounded-2xl border border-white/15 bg-foreground/70 p-4 text-white backdrop-blur-xl">
-                <Quote className="size-4 text-primary" />
-                <blockquote className="mt-1.5 font-display text-sm italic leading-snug text-white/95 sm:text-base">
-                  &ldquo;The mentors didn&apos;t just teach the syllabus —
-                  they taught me how to think.&rdquo;
+              <figure className="absolute inset-x-4 bottom-4 rounded-xl border border-white/15 bg-foreground/70 p-3 text-white backdrop-blur-xl">
+                <Quote className="size-3.5 text-primary" />
+                <blockquote className="mt-1 font-display text-xs italic leading-snug text-white/95 sm:text-sm">
+                  &ldquo;The mentors didn&apos;t just teach the syllabus — they
+                  taught me how to think.&rdquo;
                 </blockquote>
                 <figcaption className="mt-2 text-[11px] uppercase tracking-widest text-white/65">
                   Aisha V. — JEE Advanced, 2024

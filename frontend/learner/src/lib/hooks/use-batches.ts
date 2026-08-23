@@ -6,7 +6,9 @@ import {
   type BatchResourceType,
   type BatchSessionType,
   type BatchesListParams,
+  type CreateBatchDoubtInput,
   type CurriculumSubject,
+  type ListBatchDoubtsParams,
 } from "@/lib/api/services/batches";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -101,7 +103,7 @@ export function useBatchResources(
 
 export function useBatchDoubts(
   batchId: string | null,
-  params?: { mine?: boolean; status?: string },
+  params?: ListBatchDoubtsParams,
   enabled = true,
 ) {
   return useQuery({
@@ -124,7 +126,7 @@ export function useBatchDoubt(batchId: string | null, doubtId: string | null) {
 export function useCreateDoubt(batchId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dto: { title: string; body: string; subjectId?: string }) =>
+    mutationFn: (dto: CreateBatchDoubtInput) =>
       batchesApi.createDoubt(batchId, dto),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["batches", "doubts", batchId] }),

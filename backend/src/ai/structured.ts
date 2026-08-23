@@ -118,6 +118,9 @@ function toJsonSchemaNode(spec: FieldSpec): Record<string, unknown> {
   if (spec.enum) node.enum = spec.enum;
   if (spec.minimum !== undefined) node.minimum = spec.minimum;
   if (spec.maximum !== undefined) node.maximum = spec.maximum;
+  if (spec.type === "string" && spec.minLength !== undefined) {
+    node.minLength = spec.minLength;
+  }
   return node;
 }
 

@@ -65,14 +65,32 @@ export class BulkGenerationService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.batch.registerCompletionCallback(FEATURE, async (requestedBy) => {
+    this.batch.registerCompletionCallback(FEATURE, async (requestedBy, outcome) => {
       if (!requestedBy) return;
+
+      if (outcome.succeeded === 0) {
+        await this.notifications.notify({
+          userId: requestedBy,
+          type: "GENERIC",
+          vars: {
+            title: "Bulk question generation failed",
+            body: `None of the ${outcome.failed} requested questions could be generated. Please try again.`,
+          },
+        });
+        return;
+      }
+
+      const shortfall =
+        outcome.failed > 0
+          ? ` ${outcome.failed} of ${outcome.succeeded + outcome.failed} could not be generated.`
+          : "";
+
       await this.notifications.notify({
         userId: requestedBy,
         type: "GENERIC",
         vars: {
           title: "Bulk question generation complete",
-          body: "Your requested questions are ready for review in the question bank.",
+          body: `Your requested questions are ready for review in the question bank.${shortfall}`,
         },
       });
     });
@@ -81,7 +99,7 @@ export class BulkGenerationService implements OnModuleInit {
       const context = item.context as BulkItemContext;
       const raw = item.structured as BulkGeneratedQuestion | null;
 
-      if (!raw || typeof raw.statement !== "string") {
+      if (item.state === "FAILED" || !raw || typeof raw.statement !== "string") {
         return;
       }
 

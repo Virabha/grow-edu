@@ -46,7 +46,7 @@ export default function CompanyManagementPage() {
   const onDelete = useCallback(async () => {
     if (!deletingCompany) return;
     try {
-      await deleteCompany.mutateAsync(deletingCompany.id);
+      await deleteCompany.mutateAsync(deletingCompany.companyId);
     } catch {
       // toast handled in hook
     }
@@ -115,7 +115,7 @@ export default function CompanyManagementPage() {
               <TableBody>
                 {companies.map((company) => (
                   <TableRow
-                    key={company.id}
+                    key={company.companyId}
                     className="border-b-border/60 transition-colors hover:bg-muted/40"
                   >
                     <TableCell className="font-display font-medium text-foreground">

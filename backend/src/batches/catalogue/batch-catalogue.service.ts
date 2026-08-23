@@ -18,6 +18,7 @@ import {
   batchSessions,
   batchSubjects,
   batches,
+  codingProblems,
   lessonProgress,
   lessons,
   payments,
@@ -614,6 +615,7 @@ export class BatchCatalogueService {
         documentPageCount: dto.documentPageCount,
         sessionId: dto.sessionId,
         quizId: dto.quizId,
+        problemId: dto.problemId,
         isFreePreview: dto.isFreePreview ?? false,
         status,
         order: dto.order,
@@ -671,8 +673,32 @@ export class BatchCatalogueService {
   private async requireTypeTargets(
     batchId: string,
     type: CreateLessonDto["type"] | undefined,
-    dto: Pick<CreateLessonDto, "sessionId" | "quizId">,
+    dto: Pick<CreateLessonDto, "sessionId" | "quizId" | "problemId">,
   ): Promise<void> {
+    if (type === "CODING") {
+      if (!dto.problemId) {
+        throw new BadRequestException(
+          "A coding lesson must name the problem it resolves to",
+        );
+      }
+      const [problem] = await this.db
+        .select({ status: codingProblems.status })
+        .from(codingProblems)
+        .where(
+          and(
+            eq(codingProblems.problemId, dto.problemId),
+            eq(codingProblems.isDeleted, false),
+          ),
+        );
+      if (!problem) {
+        throw new NotFoundException("No such coding problem");
+      }
+      if (problem.status !== "PUBLISHED") {
+        throw new BadRequestException(
+          "Publish the coding problem before attaching it to a lesson",
+        );
+      }
+    }
     if (type === "LIVE_SESSION") {
       if (!dto.sessionId) {
         throw new BadRequestException(
@@ -762,6 +788,7 @@ export class BatchCatalogueService {
     await this.requireTypeTargets(batchId, dto.type ?? existing.type, {
       sessionId: dto.sessionId ?? existing.sessionId ?? undefined,
       quizId: dto.quizId ?? existing.quizId ?? undefined,
+      problemId: dto.problemId ?? existing.problemId ?? undefined,
     });
 
     const [updated] = await this.db
@@ -788,6 +815,7 @@ export class BatchCatalogueService {
         }),
         ...(dto.sessionId !== undefined && { sessionId: dto.sessionId }),
         ...(dto.quizId !== undefined && { quizId: dto.quizId }),
+        ...(dto.problemId !== undefined && { problemId: dto.problemId }),
         ...(dto.isFreePreview !== undefined && {
           isFreePreview: dto.isFreePreview,
         }),

@@ -32,4 +32,13 @@ END
 $$;
 
 -- Re-apply to every table that already has the old policy.
-SELECT apply_tenant_rls('organization_members');
+DO $$
+BEGIN
+  IF to_regclass(current_schema() || '.organization_members') IS NULL THEN
+    RAISE NOTICE 'skipping the policy refresh: organization_members is absent';
+    RETURN;
+  END IF;
+
+  PERFORM apply_tenant_rls('organization_members');
+END
+$$;

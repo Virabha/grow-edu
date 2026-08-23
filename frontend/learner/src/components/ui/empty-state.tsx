@@ -19,30 +19,28 @@ function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-lg border border-dashed py-12 px-4 text-center",
-        className
+        "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-6 py-8 text-center",
+        className,
       )}
     >
-      {icon && (
-        <div className="text-muted-foreground mb-4 flex justify-center">
+      {icon ? (
+        <div className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground/55 [&>svg]:size-5">
           {icon}
         </div>
-      )}
-      <h3 className="text-lg font-semibold">{title}</h3>
-      {description && (
-        <p className="text-muted-foreground mt-1 max-w-sm text-sm">
-          {description}
-        </p>
-      )}
-      {action && (
+      ) : null}
+      <h3 className="font-display text-base font-medium">{title}</h3>
+      {description ? (
+        <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
+      ) : null}
+      {action ? (
         <button
           type="button"
           onClick={action.onClick}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 mt-4 inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium"
+          className="mt-2 inline-flex h-9 items-center justify-center rounded-full bg-foreground px-4 text-sm font-semibold text-background transition-colors hover:bg-foreground/90"
         >
           {action.label}
         </button>
-      )}
+      ) : null}
     </div>
   );
 }

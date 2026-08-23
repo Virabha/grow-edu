@@ -26,6 +26,7 @@ function makeFakeBunny(): jest.Mocked<BunnyClient> {
   return {
     createVideo: jest.fn().mockImplementation(async () => ({ guid: nextGuid() })),
     getVideoStatus: jest.fn().mockResolvedValue({ status: 4, encodeProgress: 100, length: 300 }),
+    deleteVideo: jest.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -190,20 +191,75 @@ describe('audio rendition (ticket 07)', () => {
     expect(lessonRes.body.audioUrl).toBeFalsy();
   });
 
-  it('requesting a rendition twice does not encode twice', async () => {
-    await request(app.getHttpServer())
+  it('requesting a rendition twice replaces the first instead of leaving two', async () => {
+    const first = await request(app.getHttpServer())
+      .post('/video-encoding/create-audio-upload')
+      .set(...authHeader(app, instructor))
+      .send({ batchId, lessonId })
+      .expect(201);
+
+    const second = await request(app.getHttpServer())
+      .post('/video-encoding/create-audio-upload')
+      .set(...authHeader(app, instructor))
+      .send({ batchId, lessonId })
+      .expect(201);
+
+    expect(second.body.videoId).not.toBe(first.body.videoId);
+    expect(fakeBunny.deleteVideo).toHaveBeenCalledWith(
+      expect.any(String),
+      first.body.videoId,
+    );
+
+    const jobs = await database.db
+      .select()
+      .from(videoEncodingJobs)
+      .where(
+        and(
+          eq(videoEncodingJobs.lessonId, lessonId),
+          eq(videoEncodingJobs.renditionKind, 'AUDIO'),
+        ),
+      );
+
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.jobId).toBe(second.body.videoId);
+  });
+
+  it('a rendition can be replaced after the first attempt failed', async () => {
+    const first = await request(app.getHttpServer())
       .post('/video-encoding/create-audio-upload')
       .set(...authHeader(app, instructor))
       .send({ batchId, lessonId })
       .expect(201);
 
     await request(app.getHttpServer())
+      .post('/video-encoding/webhook')
+      .set('x-webhook-secret', process.env.WEBHOOK_SECRET ?? '')
+      .send({ VideoGuid: first.body.videoId, Status: 5 })
+      .expect(200);
+
+    await request(app.getHttpServer())
       .post('/video-encoding/create-audio-upload')
       .set(...authHeader(app, instructor))
       .send({ batchId, lessonId })
-      .expect(409);
+      .expect(201);
+  });
 
-    expect(fakeBunny.createVideo).toHaveBeenCalledTimes(1);
+  it('a rendition whose Bunny video is already gone can still be replaced', async () => {
+    const first = await request(app.getHttpServer())
+      .post('/video-encoding/create-audio-upload')
+      .set(...authHeader(app, instructor))
+      .send({ batchId, lessonId })
+      .expect(201);
+
+    fakeBunny.deleteVideo.mockRejectedValueOnce(new Error('404 Not Found'));
+
+    const second = await request(app.getHttpServer())
+      .post('/video-encoding/create-audio-upload')
+      .set(...authHeader(app, instructor))
+      .send({ batchId, lessonId })
+      .expect(201);
+
+    expect(second.body.videoId).not.toBe(first.body.videoId);
   });
 
   it('a failed audio rendition does not make the video lesson unplayable', async () => {

@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  BookOpen,
   GraduationCap,
   MoreHorizontal,
   Pencil,
@@ -113,33 +114,33 @@ export default function AdminBatchesPage() {
           </Button>
         ) : null
       }
-    >
-      <PageFilters
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search title, exam…"
-        className="mb-4"
-      >
-        <Select
-          value={status}
-          onValueChange={(v) => setStatus(v as BatchStatus | "ALL")}
+      filters={
+        <PageFilters
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search title, exam…"
         >
-          <SelectTrigger className="h-8 w-full text-xs sm:w-[160px]">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All statuses</SelectItem>
-            <SelectItem value="DRAFT">Draft</SelectItem>
-            <SelectItem value="UPCOMING">Upcoming</SelectItem>
-            <SelectItem value="ONGOING">Ongoing</SelectItem>
-            <SelectItem value="COMPLETED">Completed</SelectItem>
-            <SelectItem value="ARCHIVED">Archived</SelectItem>
-          </SelectContent>
-        </Select>
-      </PageFilters>
-
+          <Select
+            value={status}
+            onValueChange={(v) => setStatus(v as BatchStatus | "ALL")}
+          >
+            <SelectTrigger className="h-8 w-full text-xs sm:w-[160px]">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All statuses</SelectItem>
+              <SelectItem value="DRAFT">Draft</SelectItem>
+              <SelectItem value="UPCOMING">Upcoming</SelectItem>
+              <SelectItem value="ONGOING">Ongoing</SelectItem>
+              <SelectItem value="COMPLETED">Completed</SelectItem>
+              <SelectItem value="ARCHIVED">Archived</SelectItem>
+            </SelectContent>
+          </Select>
+        </PageFilters>
+      }
+    >
       {isLoading ? (
-        <DataTableSkeleton columnCount={6} rowCount={5} />
+        <DataTableSkeleton columnCount={7} rowCount={5} />
       ) : items.length === 0 ? (
         <EmptyState
           title="No batches yet"
@@ -153,6 +154,9 @@ export default function AdminBatchesPage() {
               <TableHeader>
                 <TableRow className="border-b-border/70">
                   <TableHead className="font-display text-xs">Batch</TableHead>
+                  <TableHead className="hidden font-display text-xs sm:table-cell">
+                    Type
+                  </TableHead>
                   <TableHead className="hidden font-display text-xs md:table-cell">
                     Target exam
                   </TableHead>
@@ -185,6 +189,19 @@ export default function AdminBatchesPage() {
                         <p className="text-xs text-muted-foreground line-clamp-1">
                           {b.shortDescription}
                         </p>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      {b.deliveryMode === "RECORDED" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                          <BookOpen className="size-3" />
+                          Course
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                          <GraduationCap className="size-3" />
+                          Cohort
+                        </span>
                       )}
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-muted-foreground">
@@ -221,12 +238,21 @@ export default function AdminBatchesPage() {
                               Manage
                             </Link>
                           </DropdownMenuItem>
-                          {isAdmin && (
+                          {isAdmin && b.deliveryMode === "RECORDED" ? (
+                            <DropdownMenuItem asChild>
+                              <Link
+                                href={`/admin/courses/${b.batchId}/edit`}
+                              >
+                                <Pencil className="h-4 w-4 mr-2" />
+                                Edit course
+                              </Link>
+                            </DropdownMenuItem>
+                          ) : isAdmin ? (
                             <DropdownMenuItem onClick={() => handleEdit(b)}>
                               <Pencil className="h-4 w-4 mr-2" />
                               Edit
                             </DropdownMenuItem>
-                          )}
+                          ) : null}
                           {isAdmin && (
                             <DropdownMenuItem
                               className="text-destructive"
@@ -247,11 +273,20 @@ export default function AdminBatchesPage() {
         </div>
       )}
 
-      <BatchFormDialog
-        open={formOpen}
-        batch={editing}
-        onOpenChange={setFormOpen}
-      />
+      {editing !== null && editing.deliveryMode !== "RECORDED" && (
+        <BatchFormDialog
+          open={formOpen}
+          batch={editing}
+          onOpenChange={setFormOpen}
+        />
+      )}
+      {editing === null && (
+        <BatchFormDialog
+          open={formOpen}
+          batch={null}
+          onOpenChange={setFormOpen}
+        />
+      )}
       <ConfirmDialog
         open={confirmOpen}
         title="Delete batch"

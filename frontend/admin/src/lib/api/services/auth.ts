@@ -44,4 +44,7 @@ export const authApi = {
         const { data } = await apiClient.get('/auth/profile');
         return data;
     },
+    logout: async (): Promise<void> => {
+        await apiClient.post('/auth/logout');
+    },
 };

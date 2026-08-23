@@ -62,7 +62,7 @@ export function EditCompanyDialog({
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!company) return;
     try {
-      await updateCompany.mutateAsync({ id: company.id, data: values });
+      await updateCompany.mutateAsync({ companyId: company.companyId, data: values });
       onOpenChange(false);
     } catch (err) {
       const apiError = getApiError(err);

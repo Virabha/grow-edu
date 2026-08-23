@@ -1,4 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+
+import { AppConfigService } from "../../config";
 
 export const EXECUTION_PROVIDER = "EXECUTION_PROVIDER";
 
@@ -44,15 +46,19 @@ export interface ExecutionProvider {
 
 @Injectable()
 export class HttpExecutionProvider implements ExecutionProvider {
+  constructor(private readonly config: AppConfigService) {}
+
   async execute(request: ExecutionRequest): Promise<ExecutionResult> {
-    const baseUrl = process.env.CODE_EXECUTION_URL ?? "";
+    const baseUrl = this.config.codeExecutionUrl ?? "";
     if (!baseUrl) {
-      throw new Error("CODE_EXECUTION_URL is not configured");
+      throw new ServiceUnavailableException(
+        "Running code is not available: no execution service is configured. Front-end problems, which run in the browser, are unaffected.",
+      );
     }
-    const response = await fetch(`${baseUrl}/executions`, {
+    const response = await fetch(`${baseUrl.replace(/\/$/, "")}/executions`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.CODE_EXECUTION_TOKEN ?? ""}`,
+        Authorization: `Bearer ${this.config.codeExecutionToken ?? ""}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(request),

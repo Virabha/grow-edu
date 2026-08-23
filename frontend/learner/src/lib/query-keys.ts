@@ -44,8 +44,10 @@ export const queryKeys = {
       ["batches", "announcements", batchId] as const,
     resources: (batchId: string, params?: { type?: string }) =>
       ["batches", "resources", batchId, params] as const,
-    doubts: (batchId: string, params?: { mine?: boolean; status?: string }) =>
-      ["batches", "doubts", batchId, params] as const,
+    doubts: (
+      batchId: string,
+      params?: { mine?: boolean; status?: string; anchorId?: string },
+    ) => ["batches", "doubts", batchId, params] as const,
     doubt: (batchId: string, doubtId: string) =>
       ["batches", "doubt", batchId, doubtId] as const,
     quizzes: (batchId: string) => ["batches", "quizzes", batchId] as const,

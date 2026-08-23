@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   BookOpen,
   Check,
@@ -13,6 +12,7 @@ import {
   Rocket,
   Video,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/store/auth-store";
 import type { Batch } from "@/features/batches/types";
 import { StepDetails } from "./step-details";
@@ -30,53 +30,6 @@ const STEPS = [
 ] as const;
 
 type StepId = (typeof STEPS)[number]["id"];
-
-function StepIndicator({
-  step,
-  current,
-  done,
-  onClick,
-}: {
-  step: (typeof STEPS)[number];
-  current: boolean;
-  done: boolean;
-  onClick: () => void;
-}) {
-  const Icon = step.icon;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-        current
-          ? "bg-primary text-primary-foreground"
-          : done
-            ? "text-foreground hover:bg-muted/60"
-            : "text-muted-foreground cursor-default",
-      )}
-    >
-      {done && !current ? (
-        <span className="flex size-5 items-center justify-center rounded-full bg-emerald-600 text-white">
-          <Check className="size-3" />
-        </span>
-      ) : (
-        <span
-          className={cn(
-            "flex size-5 items-center justify-center rounded-full text-xs font-semibold",
-            current
-              ? "bg-primary-foreground/20 text-primary-foreground"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
-          {step.id}
-        </span>
-      )}
-      <Icon className="size-3.5" />
-      <span className="hidden sm:inline">{step.label}</span>
-    </button>
-  );
-}
 
 interface CourseWizardProps {
   initialBatch?: Batch | null;
@@ -138,19 +91,69 @@ export function CourseWizard({
 
   return (
     <div className="flex flex-col gap-0">
-      <div className="flex flex-wrap gap-1 border-b border-border/60 bg-muted/20 px-4 py-2.5">
-        {STEPS.map((s) => (
-          <StepIndicator
-            key={s.id}
-            step={s}
-            current={step === s.id}
-            done={step > s.id || (!!batch && s.id < step)}
-            onClick={() => goTo(s.id)}
-          />
-        ))}
+      <div className="flex items-center gap-0 border-b border-border/60 bg-muted/10 px-5 py-4">
+        {STEPS.map((s, idx) => {
+          const isDone = step > s.id;
+          const isCurrent = step === s.id;
+          const canNavigate = canNavigateTo(s.id);
+          return (
+            <React.Fragment key={s.id}>
+              <button
+                type="button"
+                onClick={() => goTo(s.id)}
+                disabled={!canNavigate}
+                className="group flex flex-col items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                aria-current={isCurrent ? "step" : undefined}
+                aria-label={s.label}
+              >
+                <span
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-full border-2 text-xs font-semibold transition-all duration-200",
+                    isDone &&
+                      "border-primary bg-primary text-primary-foreground",
+                    isCurrent &&
+                      "border-primary bg-primary text-primary-foreground shadow-[0_0_0_3px_oklch(0.58_0.13_72_/_0.18)]",
+                    !isDone &&
+                      !isCurrent &&
+                      canNavigate &&
+                      "border-border text-muted-foreground group-hover:border-primary/60 group-hover:text-primary",
+                    !canNavigate &&
+                      "cursor-default border-muted text-muted-foreground/40",
+                  )}
+                >
+                  {isDone && !isCurrent ? (
+                    <Check className="size-3.5" />
+                  ) : (
+                    <span>{s.id}</span>
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    "hidden text-[10px] font-medium whitespace-nowrap sm:block",
+                    isCurrent && "text-primary",
+                    isDone && !isCurrent && "text-muted-foreground",
+                    !isDone && !isCurrent && canNavigate && "text-muted-foreground",
+                    !canNavigate && "text-muted-foreground/40",
+                  )}
+                >
+                  {s.label}
+                </span>
+              </button>
+              {idx < STEPS.length - 1 && (
+                <div
+                  className={cn(
+                    "mx-1.5 h-px flex-1 transition-colors duration-300",
+                    step > s.id ? "bg-primary/50" : "bg-border",
+                  )}
+                  aria-hidden
+                />
+              )}
+            </React.Fragment>
+          );
+        })}
         {batch && (
-          <div className="ml-auto flex items-center gap-2">
-            <Badge variant="outline" className="text-[10px] font-mono">
+          <div className="ml-4 flex shrink-0 items-center gap-2">
+            <Badge variant="outline" className="font-mono text-[10px]">
               {batch.batchId.slice(0, 8)}
             </Badge>
             <Badge
@@ -166,7 +169,7 @@ export function CourseWizard({
         )}
       </div>
 
-      <div className="p-5">
+      <div className="p-6">
         {step === 1 && (
           <StepDetails
             batch={batch}
@@ -202,8 +205,8 @@ export function CourseWizard({
         )}
 
         {!batch && step > 1 && (
-          <div className="text-center py-8">
-            <p className="text-muted-foreground text-sm">
+          <div className="py-8 text-center">
+            <p className="text-sm text-muted-foreground">
               Complete Step 1 first to unlock this step.
             </p>
             <Button

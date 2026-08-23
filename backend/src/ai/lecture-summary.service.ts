@@ -82,7 +82,7 @@ export class LectureSummaryService implements OnModuleInit {
       const context = item.context as SummaryItemContext;
       const raw = item.structured as SummaryOutput | null;
 
-      if (!raw || typeof raw.summary !== "string") {
+      if (item.state === "FAILED" || !raw || typeof raw.summary !== "string") {
         await this.db
           .update(lessonSummaries)
           .set({
@@ -128,33 +128,28 @@ export class LectureSummaryService implements OnModuleInit {
 
     const now = this.clock.now();
 
-    const [existing] = await this.db
-      .select()
-      .from(lessonSummaries)
-      .where(eq(lessonSummaries.lessonId, lessonId))
-      .limit(1);
-
-    let summaryId: string;
-
-    if (existing) {
-      summaryId = existing.summaryId;
-      await this.db
-        .update(lessonSummaries)
-        .set({ status: "PENDING", summary: null, keyPoints: [], chapters: [], updatedAt: now })
-        .where(eq(lessonSummaries.summaryId, summaryId));
-    } else {
-      const [created] = await this.db
-        .insert(lessonSummaries)
-        .values({
-          lessonId,
+    const [row] = await this.db
+      .insert(lessonSummaries)
+      .values({
+        lessonId,
+        status: "PENDING",
+        requestedBy,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: lessonSummaries.lessonId,
+        set: {
           status: "PENDING",
-          requestedBy,
-          createdAt: now,
+          summary: null,
+          keyPoints: [],
+          chapters: [],
           updatedAt: now,
-        })
-        .returning();
-      summaryId = created.summaryId;
-    }
+        },
+      })
+      .returning();
+
+    const summaryId = row.summaryId;
 
     const request = this.ai.buildRequest(
       {
@@ -263,7 +258,10 @@ export class LectureSummaryService implements OnModuleInit {
     if (segments.length === 0) return null;
 
     const body = segments.map((s) => `[${s.startSeconds}s] ${s.body}`).join("\n");
-    const durationSeconds = Math.max(...segments.map((s) => s.endSeconds));
+    const durationSeconds = segments.reduce(
+      (longest, segment) => Math.max(longest, segment.endSeconds),
+      0,
+    );
 
     return { body, durationSeconds };
   }

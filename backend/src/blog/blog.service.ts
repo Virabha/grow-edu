@@ -151,6 +151,32 @@ export class BlogService implements OnModuleInit {
     return row;
   }
 
+  async listPublicCategories() {
+    const postCountSubq = sql<number>`(
+      SELECT count(*)::int FROM blog_posts bp
+      WHERE bp.category_id = ${blogCategories.id}
+        AND bp.is_deleted = false
+        AND bp.status = 'PUBLISHED'
+    )`;
+
+    return this.db
+      .select({
+        id: blogCategories.id,
+        name: blogCategories.name,
+        slug: blogCategories.slug,
+        displayOrder: blogCategories.displayOrder,
+        postCount: postCountSubq,
+      })
+      .from(blogCategories)
+      .where(
+        and(
+          eq(blogCategories.isDeleted, false),
+          eq(blogCategories.isActive, true),
+        ),
+      )
+      .orderBy(blogCategories.displayOrder, blogCategories.name);
+  }
+
   async listCategories(query: ListBlogCategoriesDto) {
     const page = query.page ?? 1;
     const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);

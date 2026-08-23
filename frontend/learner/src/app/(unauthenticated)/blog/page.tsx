@@ -3,10 +3,33 @@
 import * as React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Newspaper, Search } from "lucide-react";
+import { Newspaper, Search, X } from "lucide-react";
 
-import { PageLayout } from "@/components/layout/page-layout";
-import { EmptyState } from "@/components/ui/empty-state";
+import { CatalogHero } from "@/components/catalog/catalog-hero";
+import { CatalogEmpty } from "@/components/catalog/catalog-empty";
+import { CatalogToolbar } from "@/components/catalog/catalog-toolbar";
+import {
+  CatalogCardSkeleton,
+  CatalogListingCard,
+} from "@/components/catalog/catalog-listing-card";
+import {
+  catalogCardBodyClass,
+  catalogCardClass,
+  catalogCardTitleClass,
+  catalogChipScrollerClass,
+  catalogContainerClass,
+  catalogEyebrowClass,
+  catalogGoldEdgeClass,
+  catalogGridClass,
+  catalogMediaClass,
+  catalogOverlayMetaClass,
+  catalogPillActiveClass,
+  catalogPillIdleClass,
+  catalogSearchClass,
+  catalogSearchInputClass,
+  catalogSectionClass,
+} from "@/components/catalog/catalog-ui";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SecureImage } from "@/components/ui/secure-image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,14 +64,15 @@ export default function BlogPage() {
 
   const categories = useQuery({
     queryKey: ["blog", "categories"],
-    queryFn: () => apiClient.get<Category[]>("/blog/categories").then((r) => r.data),
+    queryFn: () =>
+      apiClient.get<Category[]>("/blog/categories/public").then((r) => r.data),
   });
 
   const posts = useQuery({
     queryKey: ["blog", "posts", categoryId, debounced],
     queryFn: () =>
       apiClient
-        .get<{ data: Post[] }>("/blog/posts", {
+        .get<{ data: Post[] }>("/blog/posts/public", {
           params: { categoryId, search: debounced || undefined, limit: 24 },
         })
         .then((r) => r.data),
@@ -56,171 +80,170 @@ export default function BlogPage() {
 
   const rows = posts.data?.data ?? [];
   const [lead, ...rest] = rows;
+  const hasFilters = !!debounced || categoryId !== "all";
 
   return (
-    <PageLayout
-      subtitle="Writing"
-      header="The grotutor blog"
-      description="Study method, exam strategy and what we are changing in the product."
-    >
-      <div className="space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1.5">
-            <FilterChip
-              active={categoryId === "all"}
+    <>
+      <CatalogHero
+        eyebrow="Writing"
+        title={
+          <>
+            The grotutor <em className="text-primary">blog</em>
+          </>
+        }
+        subtitle="Study method, exam strategy, and what we are changing in the product."
+      />
+
+      <CatalogToolbar
+        leading={
+          <div className={catalogChipScrollerClass}>
+            <button
+              type="button"
               onClick={() => setCategoryId("all")}
+              className={
+                categoryId === "all"
+                  ? catalogPillActiveClass
+                  : catalogPillIdleClass
+              }
             >
-              All writing
-            </FilterChip>
+              All
+            </button>
             {(categories.data ?? []).map((category) => (
-              <FilterChip
+              <button
                 key={category.id}
-                active={categoryId === category.id}
+                type="button"
                 onClick={() => setCategoryId(category.id)}
+                className={
+                  categoryId === category.id
+                    ? catalogPillActiveClass
+                    : catalogPillIdleClass
+                }
               >
                 {category.name}
-              </FilterChip>
+              </button>
             ))}
           </div>
-
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        }
+        trailing={
+          <form
+            className={cn(catalogSearchClass, "w-full sm:w-44")}
+            onSubmit={(e) => e.preventDefault()}
+            role="search"
+          >
+            <Search className="size-3.5 shrink-0 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search articles…"
-              className="h-9 pl-8 text-sm"
               aria-label="Search articles"
+              className={catalogSearchInputClass}
             />
-          </div>
-        </div>
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3" />
+              </button>
+            ) : null}
+          </form>
+        }
+      />
 
-        {posts.isLoading ? (
-          <div className="space-y-4">
-            <Skeleton className="h-64 w-full rounded-xl" />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-64 w-full rounded-xl" />
-              ))}
+      <section className={catalogSectionClass}>
+        <div className={catalogContainerClass}>
+          {posts.isLoading ? (
+            <div className="space-y-4">
+              <Skeleton className="h-64 w-full rounded-xl sm:h-72" />
+              <div className={catalogGridClass}>
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <CatalogCardSkeleton key={i} />
+                ))}
+              </div>
             </div>
-          </div>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            title="Nothing here yet"
-            description={
-              debounced || categoryId !== "all"
-                ? "No articles match those filters."
-                : "The first article is on its way."
-            }
-            icon={<Newspaper className="size-10" />}
-            action={
-              debounced || categoryId !== "all"
-                ? {
-                    label: "Clear filters",
-                    onClick: () => {
+          ) : rows.length === 0 ? (
+            <CatalogEmpty
+              icon={<Newspaper className="size-5" />}
+              title="Nothing here yet"
+              description={
+                hasFilters
+                  ? "No articles match those filters."
+                  : "The first article is on its way."
+              }
+              action={
+                hasFilters ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 rounded-full"
+                    onClick={() => {
                       setSearch("");
                       setCategoryId("all");
-                    },
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          <div className="space-y-4">
-            {/* The most recent piece leads, at full width. */}
-            {lead && (
-              <Link
-                href={`/blog/${lead.slug}`}
-                className="group grid overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-shadow hover:shadow-md md:grid-cols-[1.1fr_1fr]"
-              >
-                <div className="aspect-[16/10] overflow-hidden bg-muted md:aspect-auto">
-                  <SecureImage
-                    src={lead.coverImage}
-                    alt=""
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
-                </div>
-                <div className="flex flex-col justify-center gap-2 p-5">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--brass)]">
-                    {lead.categoryName}
-                  </span>
-                  <h2 className="font-display text-2xl font-medium leading-tight">
-                    {lead.title}
-                  </h2>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {lead.excerpt}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {lead.authorName} · {formatDate(lead.publishedAt)} ·{" "}
-                    {lead.readMinutes} min read
-                  </p>
-                </div>
-              </Link>
-            )}
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                ) : null
+              }
+            />
+          ) : (
+            <div className="space-y-4">
+              {lead ? (
+                <Link
+                  href={`/blog/${lead.slug}`}
+                  className={cn(catalogCardClass, "grid md:grid-cols-[1.1fr_1fr]")}
+                >
+                  <div className={catalogGoldEdgeClass} aria-hidden />
+                  <div className={cn(catalogMediaClass, "md:aspect-auto md:min-h-[280px]")}>
+                    <SecureImage
+                      src={lead.coverImage}
+                      alt=""
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className={cn(catalogCardBodyClass, "justify-center gap-2 sm:p-5")}>
+                    <span className={catalogEyebrowClass}>{lead.categoryName}</span>
+                    <h2 className={cn(catalogCardTitleClass, "text-xl sm:text-2xl")}>
+                      {lead.title}
+                    </h2>
+                    <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                      {lead.excerpt}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {lead.authorName} · {formatDate(lead.publishedAt)} ·{" "}
+                      {lead.readMinutes} min read
+                    </p>
+                  </div>
+                </Link>
+              ) : null}
 
-            {rest.length > 0 && (
-              <ul className="grid gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
-                {rest.map((post) => (
-                  <li key={post.id}>
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-shadow hover:shadow-md"
-                    >
-                      <div className="aspect-[16/9] overflow-hidden bg-muted">
-                        <SecureImage
-                          src={post.coverImage}
-                          alt=""
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      </div>
-                      <div className="flex flex-1 flex-col gap-1.5 p-4">
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--brass)]">
-                          {post.categoryName}
-                        </span>
-                        <h3 className="font-display text-base font-medium leading-snug">
-                          {post.title}
-                        </h3>
-                        <p className="line-clamp-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-                          {post.excerpt}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {formatDate(post.publishedAt)} · {post.readMinutes} min read
-                        </p>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </div>
-    </PageLayout>
-  );
-}
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-        active
-          ? "border-foreground bg-foreground text-background"
-          : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground",
-      )}
-    >
-      {children}
-    </button>
+              {rest.length > 0 ? (
+                <ul className={cn(catalogGridClass, "[&>*]:min-w-0")}>
+                  {rest.map((post) => (
+                    <li key={post.id}>
+                      <CatalogListingCard
+                        href={`/blog/${post.slug}`}
+                        title={post.title}
+                        thumbnail={post.coverImage}
+                        eyebrow={post.categoryName}
+                        description={post.excerpt}
+                        meta={
+                          <p className={catalogOverlayMetaClass}>
+                            {formatDate(post.publishedAt)} · {post.readMinutes}{" "}
+                            min
+                          </p>
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
   );
 }

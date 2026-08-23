@@ -75,10 +75,14 @@ export function VideoUploader({
       }
 
       const upload = new tus.Upload(file, {
-        uploadUrl: cred.tusUploadUrl,
+        endpoint: cred.tusUploadUrl,
+        metadata: {
+          filename: file.name,
+          filetype: file.type,
+        },
         headers: {
           AuthorizationSignature: cred.tusAuth.AuthorizationSignature,
-          AuthorizationExpire: cred.tusAuth.AuthorizationExpire,
+          AuthorizationExpire: String(cred.tusAuth.AuthorizationExpire),
           VideoId: cred.tusAuth.VideoId,
           LibraryId: cred.tusAuth.LibraryId,
         },

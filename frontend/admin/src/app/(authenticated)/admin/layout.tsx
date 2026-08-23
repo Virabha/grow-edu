@@ -1,10 +1,10 @@
 "use client";
-import { useMemo } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import {
   LayoutDashboard,
   Users,
   Building2,
+  Code2,
   CreditCard,
   Shield,
   Settings,
@@ -35,130 +35,176 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ReactNode;
-  /** Defaults to PLATFORM_ADMIN only when omitted. */
   roles?: Role[];
 }
 
-const ADMIN_NAV: NavItem[] = [
+interface NavGroup {
+  label: string;
+  icon: React.ReactNode;
+  items: NavItem[];
+}
+
+const ADMIN_NAV_GROUPS: NavGroup[] = [
   {
-    label: "Dashboard",
-    href: "/admin/dashboard",
+    label: "Overview",
     icon: <LayoutDashboard className="h-4 w-4" />,
+    items: [
+      {
+        label: "Dashboard",
+        href: "/admin/dashboard",
+        icon: <LayoutDashboard className="h-4 w-4" />,
+      },
+    ],
   },
   {
-    label: "Batches",
-    href: "/admin/batches",
+    label: "Learning",
     icon: <GraduationCap className="h-4 w-4" />,
+    items: [
+      {
+        label: "Courses",
+        href: "/admin/courses/new",
+        icon: <PlayCircle className="h-4 w-4" />,
+      },
+      {
+        label: "Batches",
+        href: "/admin/batches",
+        icon: <GraduationCap className="h-4 w-4" />,
+      },
+      {
+        label: "Categories",
+        href: "/admin/categories",
+        icon: <Layers className="h-4 w-4" />,
+      },
+      {
+        label: "Course languages",
+        href: "/admin/course-languages",
+        icon: <Languages className="h-4 w-4" />,
+      },
+      {
+        label: "Certificate builder",
+        href: "/admin/certificate-builder",
+        icon: <ScrollText className="h-4 w-4" />,
+      },
+      {
+        label: "Coding problems",
+        href: "/admin/coding",
+        icon: <Code2 className="h-4 w-4" />,
+      },
+    ],
   },
   {
-    label: "Courses",
-    href: "/admin/courses/new",
-    icon: <PlayCircle className="h-4 w-4" />,
-  },
-  {
-    label: "Users",
-    href: "/admin/users",
+    label: "People",
     icon: <Users className="h-4 w-4" />,
+    items: [
+      {
+        label: "Users",
+        href: "/admin/users",
+        icon: <Users className="h-4 w-4" />,
+      },
+      {
+        label: "Admins",
+        href: "/admin/admins",
+        icon: <Users className="h-4 w-4" />,
+      },
+      {
+        label: "Roles & permissions",
+        href: "/admin/admin-roles",
+        icon: <Shield className="h-4 w-4" />,
+      },
+      {
+        label: "Instructor badges",
+        href: "/admin/badges",
+        icon: <Award className="h-4 w-4" />,
+      },
+      {
+        label: "Companies",
+        href: "/admin/companies",
+        icon: <Building2 className="h-4 w-4" />,
+      },
+    ],
   },
   {
-    label: "Categories",
-    href: "/admin/categories",
-    icon: <Layers className="h-4 w-4" />,
-  },
-  {
-    label: "Companies",
-    href: "/admin/companies",
-    icon: <Building2 className="h-4 w-4" />,
-  },
-  {
-    label: "Payments",
-    href: "/admin/payments",
+    label: "Commerce",
     icon: <CreditCard className="h-4 w-4" />,
+    items: [
+      {
+        label: "Payments",
+        href: "/admin/payments",
+        icon: <CreditCard className="h-4 w-4" />,
+      },
+      {
+        label: "Manual enrolment",
+        href: "/admin/manual-enrollment",
+        icon: <UserPlus className="h-4 w-4" />,
+      },
+    ],
   },
   {
-    label: "Moderation",
-    href: "/admin/moderation",
-    icon: <Shield className="h-4 w-4" />,
-  },
-  {
-    label: "Landing Page",
-    href: "/admin/landing",
+    label: "CMS",
     icon: <Layout className="h-4 w-4" />,
-  },
-  {
-    label: "Course languages",
-    href: "/admin/course-languages",
-    icon: <Languages className="h-4 w-4" />,
-  },
-  {
-    label: "Certificate builder",
-    href: "/admin/certificate-builder",
-    icon: <ScrollText className="h-4 w-4" />,
-  },
-  {
-    label: "Instructor badges",
-    href: "/admin/badges",
-    icon: <Award className="h-4 w-4" />,
-  },
-  {
-    label: "Manual enrolment",
-    href: "/admin/manual-enrollment",
-    icon: <UserPlus className="h-4 w-4" />,
-  },
-  {
-    label: "Blog posts",
-    href: "/admin/blog/posts",
-    icon: <Newspaper className="h-4 w-4" />,
-  },
-  {
-    label: "Blog categories",
-    href: "/admin/blog/categories",
-    icon: <FileText className="h-4 w-4" />,
-  },
-  {
-    label: "Site theme",
-    href: "/admin/themes",
-    icon: <Palette className="h-4 w-4" />,
-  },
-  {
-    label: "Home sections",
-    href: "/admin/home-sections",
-    icon: <Blocks className="h-4 w-4" />,
-  },
-  {
-    label: "Menu builder",
-    href: "/admin/menu-builder",
-    icon: <MenuIcon className="h-4 w-4" />,
-  },
-  {
-    label: "Page builder",
-    href: "/admin/page-builder",
-    icon: <Layout className="h-4 w-4" />,
-  },
-  {
-    label: "Brands",
-    href: "/admin/brands",
-    icon: <Sparkles className="h-4 w-4" />,
-  },
-  {
-    label: "Social links",
-    href: "/admin/social-links",
-    icon: <Send className="h-4 w-4" />,
-  },
-  {
-    label: "Admins",
-    href: "/admin/admins",
-    icon: <Users className="h-4 w-4" />,
-  },
-  {
-    label: "Roles & permissions",
-    href: "/admin/admin-roles",
-    icon: <Shield className="h-4 w-4" />,
+    items: [
+      {
+        label: "Landing page",
+        href: "/admin/landing",
+        icon: <Layout className="h-4 w-4" />,
+      },
+      {
+        label: "Home sections",
+        href: "/admin/home-sections",
+        icon: <Blocks className="h-4 w-4" />,
+      },
+      {
+        label: "Menu builder",
+        href: "/admin/menu-builder",
+        icon: <MenuIcon className="h-4 w-4" />,
+      },
+      {
+        label: "Page builder",
+        href: "/admin/page-builder",
+        icon: <Layout className="h-4 w-4" />,
+      },
+      {
+        label: "Blog posts",
+        href: "/admin/blog/posts",
+        icon: <Newspaper className="h-4 w-4" />,
+      },
+      {
+        label: "Blog categories",
+        href: "/admin/blog/categories",
+        icon: <FileText className="h-4 w-4" />,
+      },
+      {
+        label: "Brands",
+        href: "/admin/brands",
+        icon: <Sparkles className="h-4 w-4" />,
+      },
+      {
+        label: "Social links",
+        href: "/admin/social-links",
+        icon: <Send className="h-4 w-4" />,
+      },
+    ],
   },
   {
     label: "Settings",
-    href: "/admin/settings",
     icon: <Settings className="h-4 w-4" />,
+    items: [
+      {
+        label: "Settings",
+        href: "/admin/settings",
+        icon: <Settings className="h-4 w-4" />,
+      },
+      {
+        label: "Site theme",
+        href: "/admin/themes",
+        icon: <Palette className="h-4 w-4" />,
+      },
+      {
+        label: "Moderation",
+        href: "/admin/moderation",
+        icon: <Shield className="h-4 w-4" />,
+      },
+    ],
   },
 ];
 
@@ -207,14 +253,15 @@ export default function AdminLayout({
 }) {
   const { user } = useAuthStore();
   const role = user?.role as Role | undefined;
-
-  const sidebarItems = useMemo(() => {
-    if (role === "INSTRUCTOR") return INSTRUCTOR_NAV;
-    return ADMIN_NAV;
-  }, [role]);
+  const isInstructor = role === "INSTRUCTOR";
 
   return (
-    <DashboardLayout showSidebar sidebarItems={sidebarItems} showNavbar={false}>
+    <DashboardLayout
+      showSidebar
+      sidebarItems={isInstructor ? INSTRUCTOR_NAV : []}
+      sidebarGroups={isInstructor ? undefined : ADMIN_NAV_GROUPS}
+      showNavbar={false}
+    >
       {children}
     </DashboardLayout>
   );

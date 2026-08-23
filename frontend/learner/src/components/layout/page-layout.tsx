@@ -1,6 +1,11 @@
 "use client";
 
 import * as React from "react";
+import {
+  catalogContainerClass,
+  catalogHeaderGapClass,
+  catalogSectionClass,
+} from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
 
 interface PageLayoutProps {
@@ -14,8 +19,7 @@ interface PageLayoutProps {
   containerClassName?: string;
 }
 
-const DEFAULT_CONTAINER =
-  "container mx-auto px-4 pt-2 pb-6 sm:px-6 sm:pt-2 sm:pb-8 lg:px-8 lg:pt-3 lg:pb-10";
+const DEFAULT_CONTAINER = cn(catalogContainerClass, catalogSectionClass);
 
 function PageLayout({
   children,
@@ -27,24 +31,23 @@ function PageLayout({
 }: PageLayoutProps) {
   return (
     <div className={cn(containerClassName ?? DEFAULT_CONTAINER)}>
-      <div className={cn("space-y-4", className)}>
-        <header className="space-y-0.5">
-          {subtitle && (
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              {subtitle}
-            </p>
-          )}
-          <h1 className="font-display text-2xl font-medium leading-tight tracking-tight text-foreground sm:text-3xl">
-            {header}
-          </h1>
-          {description && (
-            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              {description}
-            </p>
-          )}
-        </header>
-        {children}
-      </div>
+      <header className={cn(catalogHeaderGapClass, "max-w-2xl space-y-1")}>
+        {subtitle ? (
+          <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <span className="inline-block h-px w-8 bg-border" />
+            {subtitle}
+          </div>
+        ) : null}
+        <h1 className="font-display text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
+          {header}
+        </h1>
+        {description ? (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
+      </header>
+      <div className={cn("space-y-4", className)}>{children}</div>
     </div>
   );
 }

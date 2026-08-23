@@ -7,6 +7,8 @@ import * as schema from "../../database/schema";
 import {
   batchAttendance,
   batchQuizAttempts,
+  codingFrontendResults,
+  codingRuns,
   lessonProgress,
   lessons,
   richLessonContent,
@@ -318,6 +320,8 @@ export class LessonProgressService {
         blockCount,
         quizSubmitted:
           type === "QUIZ" ? await this.quizSubmitted(lesson, userId) : false,
+        problemSolved:
+          type === "CODING" ? await this.problemSolved(lesson, userId) : false,
         attendanceSeconds:
           type === "LIVE_SESSION"
             ? await this.attendanceSeconds(lesson, userId)
@@ -354,6 +358,40 @@ export class LessonProgressService {
       )
       .limit(1);
     return attempt !== undefined;
+  }
+
+  private async problemSolved(
+    lesson: LessonRow,
+    userId: string,
+  ): Promise<boolean> {
+    if (lesson.problemId === null) return false;
+
+    const [frontend] = await this.db
+      .select({ resultId: codingFrontendResults.frontendResultId })
+      .from(codingFrontendResults)
+      .where(
+        and(
+          eq(codingFrontendResults.problemId, lesson.problemId),
+          eq(codingFrontendResults.userId, userId),
+          eq(codingFrontendResults.passed, true),
+        ),
+      )
+      .limit(1);
+    if (frontend !== undefined) return true;
+
+    const [judged] = await this.db
+      .select({ runId: codingRuns.runId })
+      .from(codingRuns)
+      .where(
+        and(
+          eq(codingRuns.problemId, lesson.problemId),
+          eq(codingRuns.userId, userId),
+          eq(codingRuns.kind, "JUDGE_SUBMISSION"),
+          eq(codingRuns.verdict, "ACCEPTED"),
+        ),
+      )
+      .limit(1);
+    return judged !== undefined;
   }
 
   private async attendanceSeconds(

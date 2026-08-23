@@ -365,7 +365,7 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- CREATE TYPE "lesson_type" AS ENUM('VIDEO', 'TEXT', 'QUIZ', 'DOCUMENT', 'AUDIO', 'RICH', 'LIVE_SESSION');
+ CREATE TYPE "lesson_type" AS ENUM('VIDEO', 'TEXT', 'QUIZ', 'DOCUMENT', 'AUDIO', 'RICH', 'LIVE_SESSION', 'CODING');
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
@@ -636,6 +636,7 @@ CREATE TABLE IF NOT EXISTS "users" (
 	"postal_code" text,
 	"social" jsonb DEFAULT '{}'::jsonb,
 	"company_id" text,
+	"admin_role_id" text,
 	"suspended_at" timestamp,
 	"suspension_reason" text,
 	"suspended_by" text,
@@ -1203,6 +1204,7 @@ CREATE TABLE IF NOT EXISTS "lessons" (
 	"session_id" text,
 	"resource_id" text,
 	"quiz_id" text,
+	"problem_id" text,
 	"is_free_preview" boolean DEFAULT false NOT NULL,
 	"status" "lesson_status" DEFAULT 'DRAFT' NOT NULL,
 	"order" integer NOT NULL,
@@ -2645,6 +2647,33 @@ CREATE TABLE IF NOT EXISTS "why_choose_us" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "admin_roles" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"role_id" text PRIMARY KEY NOT NULL,
+	"name" text NOT NULL,
+	"description" text,
+	"permissions" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"is_system" boolean DEFAULT false NOT NULL,
+	"is_deleted" boolean DEFAULT false NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "admin_roles_organization_name_unique" UNIQUE("organization_id","name")
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "home_sections" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"section_id" text PRIMARY KEY NOT NULL,
+	"key" text NOT NULL,
+	"title" text,
+	"subtitle" text,
+	"display_order" integer DEFAULT 0 NOT NULL,
+	"visible" boolean DEFAULT true NOT NULL,
+	"config" jsonb DEFAULT '{}'::jsonb,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "home_sections_organization_key_unique" UNIQUE("organization_id","key")
+);
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "instructor_badges" (
 	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
 	"id" text PRIMARY KEY NOT NULL,
@@ -2657,6 +2686,42 @@ CREATE TABLE IF NOT EXISTS "instructor_badges" (
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "menu_items" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"item_id" text PRIMARY KEY NOT NULL,
+	"menu_id" text NOT NULL,
+	"parent_item_id" text,
+	"label" text NOT NULL,
+	"url" text NOT NULL,
+	"display_order" integer DEFAULT 0 NOT NULL,
+	"open_in_new_tab" boolean DEFAULT false NOT NULL,
+	"is_visible" boolean DEFAULT true NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "menus" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"menu_id" text PRIMARY KEY NOT NULL,
+	"key" text NOT NULL,
+	"name" text NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "menus_organization_key_unique" UNIQUE("organization_id","key")
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "themes" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"theme_id" text PRIMARY KEY NOT NULL,
+	"name" text NOT NULL,
+	"tokens" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"is_active" boolean DEFAULT false NOT NULL,
+	"is_deleted" boolean DEFAULT false NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "themes_organization_name_unique" UNIQUE("organization_id","name")
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "broadcasts" (
@@ -2773,6 +2838,7 @@ CREATE TABLE IF NOT EXISTS "report_schedules" (
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ai_batch_items" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
 	"item_id" text PRIMARY KEY NOT NULL,
 	"batch_id" text NOT NULL,
 	"reference" text NOT NULL,
@@ -2904,6 +2970,7 @@ CREATE TABLE IF NOT EXISTS "ai_project_feedback_drafts" (
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "ai_project_suggested_scores" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
 	"suggest_id" text PRIMARY KEY NOT NULL,
 	"draft_id" text NOT NULL,
 	"criterion_id" text NOT NULL,
@@ -3219,6 +3286,7 @@ CREATE INDEX IF NOT EXISTS "batches_start_date_idx" ON "batches" ("start_date");
 CREATE INDEX IF NOT EXISTS "batches_delivery_mode_idx" ON "batches" ("delivery_mode");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "lesson_progress_user_batch_idx" ON "lesson_progress" ("user_id","batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "lessons_subject_idx" ON "lessons" ("subject_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "lessons_problem_idx" ON "lessons" ("problem_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "lessons_pending_idx" ON "lessons" ("status","submitted_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "lessons_subject_order_idx" ON "lessons" ("subject_id","order");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "subject_lessons_subject_order_idx" ON "subject_lessons" ("subject_id","order");--> statement-breakpoint
@@ -3344,7 +3412,10 @@ CREATE INDEX IF NOT EXISTS "testimonials_display_order_idx" ON "testimonials" ("
 CREATE INDEX IF NOT EXISTS "testimonials_is_active_idx" ON "testimonials" ("is_active");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "why_choose_us_display_order_idx" ON "why_choose_us" ("display_order");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "why_choose_us_is_active_idx" ON "why_choose_us" ("is_active");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "home_sections_order_idx" ON "home_sections" ("display_order");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "instructor_badges_is_active_idx" ON "instructor_badges" ("is_active");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "menu_items_menu_idx" ON "menu_items" ("menu_id","display_order");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "menu_items_parent_idx" ON "menu_items" ("parent_item_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "broadcasts_sent_at_idx" ON "broadcasts" ("sent_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "broadcasts_audience_idx" ON "broadcasts" ("audience_type","audience_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "notification_templates_type_idx" ON "notification_templates" ("type");--> statement-breakpoint

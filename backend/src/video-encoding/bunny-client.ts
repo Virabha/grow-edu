@@ -16,6 +16,7 @@ export interface BunnyVideoStatus {
 export interface BunnyClient {
   createVideo(libraryId: string, title: string): Promise<BunnyVideoData>;
   getVideoStatus(libraryId: string, videoId: string): Promise<BunnyVideoStatus>;
+  deleteVideo(libraryId: string, videoId: string): Promise<void>;
 }
 
 @Injectable()
@@ -49,5 +50,19 @@ export class HttpBunnyClient implements BunnyClient {
       throw new Error(`Bunny getVideoStatus failed (${response.status})`);
     }
     return response.json() as Promise<BunnyVideoStatus>;
+  }
+
+  async deleteVideo(libraryId: string, videoId: string): Promise<void> {
+    const response = await fetch(
+      `${this.baseUrl}/library/${libraryId}/videos/${videoId}`,
+      {
+        method: 'DELETE',
+        headers: { AccessKey: this.config.bunnyStreamApiKey ?? '' },
+      },
+    );
+    if (!response.ok && response.status !== 404) {
+      const body = await response.text();
+      throw new Error(`Bunny deleteVideo failed (${response.status}): ${body}`);
+    }
   }
 }

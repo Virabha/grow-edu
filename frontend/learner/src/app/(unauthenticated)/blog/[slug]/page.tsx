@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Newspaper } from "lucide-react";
 
-import { PageLayout } from "@/components/layout/page-layout";
+import { CatalogHero } from "@/components/catalog/catalog-hero";
+import { CatalogEmpty } from "@/components/catalog/catalog-empty";
+import { catalogDarkOutlineClass } from "@/components/catalog/catalog-ui";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { SecureImage } from "@/components/ui/secure-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiClient } from "@/lib/api/client";
 import { formatDate } from "@/lib/format";
@@ -33,72 +33,88 @@ export default function BlogPostPage({
   const { data, isLoading, isError } = useQuery({
     queryKey: ["blog", "post", slug],
     queryFn: () =>
-      apiClient.get<Post>(`/blog/posts/slug/${slug}`).then((r) => r.data),
+      apiClient.get<Post>(`/blog/posts/public/${slug}`).then((r) => r.data),
   });
 
   if (isError || (!isLoading && !data)) {
     return (
-      <PageLayout header="Article">
-        <EmptyState
-          title="We could not find that article"
-          description="It may have been unpublished."
-          icon={<Newspaper className="size-10" />}
+      <main>
+        <CatalogHero
+          eyebrow="Writing"
+          title="Article"
+          subtitle="This piece may have been unpublished."
         />
-        <Button asChild variant="outline" size="sm" className="mt-3">
-          <Link href="/blog">
-            <ArrowLeft className="mr-1 size-3.5" />
-            Back to the blog
-          </Link>
-        </Button>
-      </PageLayout>
+        <section className="py-12 md:py-14">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+            <CatalogEmpty
+              icon={<Newspaper className="size-5" />}
+              title="We could not find that article"
+              description="It may have been unpublished."
+              action={
+                <Button asChild variant="outline" size="sm" className="h-9 rounded-full">
+                  <Link href="/blog">
+                    <ArrowLeft className="mr-1 size-3.5" />
+                    Back to the blog
+                  </Link>
+                </Button>
+              }
+            />
+          </div>
+        </section>
+      </main>
     );
   }
 
   if (isLoading || !data) {
     return (
-      <PageLayout header="Article">
-        <div className="mx-auto max-w-3xl space-y-3">
-          <Skeleton className="h-64 w-full rounded-xl" />
-          <Skeleton className="h-8 w-3/4" />
-          <Skeleton className="h-40 w-full" />
-        </div>
-      </PageLayout>
+      <main>
+        <div className="h-44 animate-pulse bg-foreground/10 md:h-52" />
+        <section className="py-12 md:py-14">
+          <div className="container mx-auto max-w-3xl space-y-3 px-4 sm:px-6">
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-40 w-full" />
+          </div>
+        </section>
+      </main>
     );
   }
 
+  const cover = data.coverImage || "/images/landing/classroom-2.jpg";
+
   return (
-    <PageLayout
-      subtitle={data.categoryName}
-      header={data.title}
-      description={`${data.authorName} · ${formatDate(data.publishedAt)} · ${data.readMinutes} min read`}
-    >
-      <article className="mx-auto max-w-3xl space-y-5">
-        <Button asChild variant="ghost" size="sm" className="-ml-2 h-8 text-xs">
-          <Link href="/blog">
-            <ArrowLeft className="mr-1 size-3.5" />
-            All articles
-          </Link>
-        </Button>
+    <main>
+      <CatalogHero
+        eyebrow={data.categoryName}
+        title={data.title}
+        subtitle={`${data.authorName} · ${formatDate(data.publishedAt)} · ${data.readMinutes} min read`}
+        image={cover}
+        actions={
+          <Button
+            asChild
+            size="lg"
+            variant="outline"
+            className={catalogDarkOutlineClass}
+          >
+            <Link href="/blog">
+              <ArrowLeft className="size-4" />
+              All articles
+            </Link>
+          </Button>
+        }
+      />
 
-        <div className="aspect-[16/8] overflow-hidden rounded-xl bg-muted">
-          <SecureImage
-            src={data.coverImage}
-            alt=""
-            className="h-full w-full object-cover"
-          />
-        </div>
-
-        <div className="space-y-4">
+      <article className="py-12 md:py-14">
+        <div className="container mx-auto max-w-3xl space-y-4 px-4 sm:px-6 lg:px-8">
           {data.content.split("\n\n").map((paragraph, index) => (
             <p
               key={index}
-              className="text-[15px] leading-relaxed text-foreground/90"
+              className="text-base leading-relaxed text-foreground/90"
             >
               {paragraph}
             </p>
           ))}
         </div>
       </article>
-    </PageLayout>
+    </main>
   );
 }

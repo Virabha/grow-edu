@@ -9,6 +9,11 @@ import { RolesGuard } from "./auth/guards/roles.guard";
 import { SelfOrAdminGuard } from "./auth/guards/self-or-admin.guard";
 import { BatchAccessGuard } from "./batches/access/batch-access.guard";
 import { InstructorModule } from "./instructor/instructor.module";
+import { SiteBuilderModule } from "./site-builder/site-builder.module";
+import { AdminRbacModule } from "./admin-rbac/admin-rbac.module";
+import { SystemModule } from "./system/system.module";
+import { TeacherApplicationsModule } from "./teacher-applications/teacher-applications.module";
+import { CourseLanguagesModule } from "./course-languages/course-languages.module";
 import { AdminResourcesModule } from "./admin-resources/admin-resources.module";
 import { CertificateTemplateModule } from "./certificate-template/certificate-template.module";
 import { BlogModule } from "./blog/blog.module";
@@ -135,6 +140,11 @@ import { EnterpriseModule } from "./enterprise/enterprise.module";
     ReportingModule,
     CareersModule,
     EnterpriseModule,
+    SiteBuilderModule,
+    AdminRbacModule,
+    SystemModule,
+    TeacherApplicationsModule,
+    CourseLanguagesModule,
   ],
   controllers: [AppController],
   providers: [

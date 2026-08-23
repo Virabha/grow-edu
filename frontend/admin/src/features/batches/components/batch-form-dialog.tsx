@@ -6,11 +6,12 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Form,
   FormControl,
@@ -98,6 +99,7 @@ const defaults: Values = {
 
 const FIELD_CLS = "h-8 text-xs";
 const LABEL_CLS = "text-xs font-medium";
+const FORM_ID = "batch-form";
 
 function DatePickerField({
   value,
@@ -268,9 +270,10 @@ export function BatchFormDialog(props: {
         <SheetHeader className="px-6 py-4 border-b shrink-0">
           <SheetTitle>{isEditing ? "Edit Batch" : "New Batch"}</SheetTitle>
         </SheetHeader>
-        <ScrollArea className="flex-1 px-6 py-4">
-          <Form {...form}>
+        <Form {...form}>
+          <SheetBody className="px-6 py-4">
             <form
+              id={FORM_ID}
               onSubmit={form.handleSubmit(handleSubmitForm)}
               className="space-y-2.5 px-1"
             >
@@ -578,21 +581,21 @@ export function BatchFormDialog(props: {
                   )}
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  {isEditing ? "Save changes" : "Create batch"}
-                </Button>
-              </div>
             </form>
-          </Form>
-        </ScrollArea>
+          </SheetBody>
+          <SheetFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" form={FORM_ID} disabled={isPending}>
+              {isEditing ? "Save changes" : "Create batch"}
+            </Button>
+          </SheetFooter>
+        </Form>
       </SheetContent>
     </Sheet>
   );

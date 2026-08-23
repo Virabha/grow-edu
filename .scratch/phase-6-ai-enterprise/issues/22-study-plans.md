@@ -6,11 +6,11 @@
 
 **Blocked by:** 01, 05
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-study-plans.int-spec.ts
 
 - [x] The plan draws on the weak-topic map rather than on the syllabus order alone
 - [x] The plan respects declared available time
-- [ ] An upcoming test date shifts the plan toward revision
+- [x] An upcoming test date shifts the plan toward revision
 - [x] Spaced-repetition items due today appear in the plan
 - [x] A student with no history still gets a usable plan

@@ -35,6 +35,41 @@ describe('funnel-analytics', () => {
     admin = await createUser(database, 'PLATFORM_ADMIN');
   });
 
+  describe('capture never blocks the response it measures', () => {
+    it('browsing the catalogue writes no funnel event of its own', async () => {
+      await request(app.getHttpServer()).get('/batches').expect(200);
+
+      const rows = await database.db.select().from(funnelEvents);
+      expect(rows).toEqual([]);
+    });
+
+    it('reading a batch curriculum writes no funnel event of its own', async () => {
+      await request(app.getHttpServer())
+        .get('/batches')
+        .expect(200);
+      await request(app.getHttpServer())
+        .get('/batches?search=nothing-matches-this')
+        .expect(200);
+
+      const rows = await database.db.select().from(funnelEvents);
+      expect(rows).toEqual([]);
+    });
+
+    it('records a catalogue view only when the client posts it separately', async () => {
+      await request(app.getHttpServer()).get('/batches').expect(200);
+      expect(await database.db.select().from(funnelEvents)).toEqual([]);
+
+      await request(app.getHttpServer())
+        .post('/events')
+        .send({ kind: 'CATALOGUE_VIEW', source: 'google' })
+        .expect(202);
+
+      const rows = await database.db.select().from(funnelEvents);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].kind).toBe('CATALOGUE_VIEW');
+    });
+  });
+
   describe('POST /events (event capture)', () => {
     it('captures an event without requiring auth', async () => {
       await request(app.getHttpServer())

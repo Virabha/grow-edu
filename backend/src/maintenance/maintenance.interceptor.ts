@@ -5,15 +5,38 @@ import {
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { EMPTY, Observable } from 'rxjs';
 import type { Request, Response } from 'express';
 import { SettingsService } from '../settings/settings.service';
 
-const EXEMPT_PREFIXES = ['/auth/', '/public/', '/health'];
+const EXEMPT_PREFIXES = ['/auth/', '/public/'];
+const EXEMPT_PATHS = ['/health'];
 
 @Injectable()
 export class MaintenanceInterceptor implements NestInterceptor {
-  constructor(private readonly settings: SettingsService) {}
+  constructor(
+    private readonly settings: SettingsService,
+    private readonly jwt: JwtService,
+  ) {}
+
+  private isPlatformAdmin(request: Request & { user?: { role?: string } }): boolean {
+    if (request.user?.role) {
+      return request.user.role === 'PLATFORM_ADMIN';
+    }
+
+    const header = request.headers.authorization;
+    if (!header?.startsWith('Bearer ')) {
+      return false;
+    }
+
+    try {
+      const payload = this.jwt.verify<{ role?: string }>(header.slice(7));
+      return payload.role === 'PLATFORM_ADMIN';
+    } catch {
+      return false;
+    }
+  }
 
   async intercept(
     context: ExecutionContext,
@@ -24,11 +47,11 @@ export class MaintenanceInterceptor implements NestInterceptor {
     const response = http.getResponse<Response>();
     const { path } = request;
 
-    if (request.user?.role === 'PLATFORM_ADMIN') {
+    if (this.isPlatformAdmin(request)) {
       return next.handle();
     }
 
-    if (EXEMPT_PREFIXES.some((p) => path === p || path.startsWith(p))) {
+    if (EXEMPT_PATHS.includes(path) || EXEMPT_PREFIXES.some((p) => path.startsWith(p))) {
       return next.handle();
     }
 

@@ -17,7 +17,12 @@ import {
 } from "../../database/schema";
 import { CLOCK, Clock } from "../../common/clock";
 import { SSO_PROVIDER, SsoProvider, trustedClaimsOnly } from "./sso-provider";
+import { IdentityService } from "../../auth/identity.service";
 import { ConfigureSsoDto } from "./dto/configure-sso.dto";
+
+function ssoSubjectKey(companyId: string, externalSubject: string): string {
+  return `${companyId}:${externalSubject}`;
+}
 
 @Injectable()
 export class SsoService {
@@ -26,6 +31,7 @@ export class SsoService {
     private readonly db: PostgresJsDatabase<typeof schema>,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(SSO_PROVIDER) private readonly provider: SsoProvider,
+    private readonly identities: IdentityService,
   ) {}
 
   async configure(
@@ -156,6 +162,11 @@ export class SsoService {
         externalSubject: claims.subject,
         linkedAt: this.clock.now(),
       });
+      await this.identities.linkIdentity(
+        byEmail.userId,
+        "SSO",
+        ssoSubjectKey(companyId, claims.subject),
+      );
       return byEmail.userId;
     }
 
@@ -186,6 +197,12 @@ export class SsoService {
       externalSubject,
       linkedAt: now,
     });
+
+    await this.identities.linkIdentity(
+      newUser.userId,
+      "SSO",
+      ssoSubjectKey(companyId, externalSubject),
+    );
 
     return newUser.userId;
   }

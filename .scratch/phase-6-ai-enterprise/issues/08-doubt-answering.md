@@ -6,11 +6,11 @@
 
 **Blocked by:** 01, 03, 06, 07
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-doubts.int-spec.ts
 
 - [x] Posting a doubt returns immediately with a pending state
 - [x] The answer is produced by a queued job, never inline with the request
 - [x] The answer carries citations to the lessons it drew on
-- [ ] The student is notified when the answer arrives
+- [x] The student is notified when the answer arrives
 - [x] An answer is grounded in retrieved content rather than the model's own knowledge

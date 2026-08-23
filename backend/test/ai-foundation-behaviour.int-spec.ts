@@ -4,7 +4,7 @@ import { INestApplication } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import * as request from 'supertest';
 
-import { MODEL_PROVIDER } from '../src/ai/model-provider';
+import { HttpModelProvider, MODEL_PROVIDER } from '../src/ai/model-provider';
 import { BATCH_RECONCILE_JOB } from '../src/ai/batch.service';
 import { STUDY_PLAN_REGEN_JOB } from '../src/ai/study-plan.service';
 import { DOUBT_DRAIN_JOB } from '../src/batches/engagement/doubt-answer.service';
@@ -89,6 +89,26 @@ describe('model provider port boundary (ticket 01)', () => {
     const provider = files.find((f) => f.path === 'ai/model-provider.ts');
     expect(provider).toBeDefined();
     expect(provider?.source).toContain(ANTHROPIC_API_BASE);
+  });
+});
+
+describe('MODEL_PROVIDER DI binding (ticket 01)', () => {
+  let database: TestDatabase;
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    database = await createTestDatabase();
+    app = await createTestApp(database, new TestClock());
+  });
+
+  afterAll(async () => {
+    if (app) await app.close();
+    if (database) await database.destroy();
+  });
+
+  it('MODEL_PROVIDER token resolves to an HttpModelProvider instance in the running app', () => {
+    const bound = app.get(MODEL_PROVIDER);
+    expect(bound).toBeInstanceOf(HttpModelProvider);
   });
 });
 
@@ -196,6 +216,45 @@ describe('prompt caching — per-call recording (ticket 03)', () => {
     expect(provider.calls[0].cachedPrefix).toBe(provider.calls[1].cachedPrefix);
     expect(provider.calls[0].cachedPrefix).not.toContain(student.userId);
     expect(provider.calls[0].cachedPrefix).not.toContain(student2.userId);
+  });
+
+  it('cached prefix is byte-identical even when clock advances between the two doubt submissions', async () => {
+    const batchId = await createBatch(database, admin.userId);
+    const subjectId = await createSubject(database, batchId);
+
+    const student2 = await createUser(database, 'LEARNER');
+    await enrol(database, batchId, student.userId);
+    await enrol(database, batchId, student2.userId);
+
+    await createLesson(database, subjectId, {
+      title: 'Shared lesson',
+      textContent: 'Shared course content for both students.',
+      status: 'READY',
+    });
+
+    provider.structuredFor = () => ({
+      answer: 'A complete sufficient answer about the topic that is very detailed.',
+      citations: [],
+    });
+
+    await request(app.getHttpServer())
+      .post(`/batches/${batchId}/doubts`)
+      .set(...authHeader(app, student))
+      .send({ title: 'First question', body: 'Explain this topic please.' })
+      .expect(201);
+
+    clock.advance(3_600_000);
+
+    await request(app.getHttpServer())
+      .post(`/batches/${batchId}/doubts`)
+      .set(...authHeader(app, student2))
+      .send({ title: 'Second question', body: 'Also explain this topic.' })
+      .expect(201);
+
+    await queue.enqueue(DOUBT_DRAIN_JOB, undefined);
+
+    expect(provider.calls.length).toBe(2);
+    expect(provider.calls[0].cachedPrefix).toBe(provider.calls[1].cachedPrefix);
   });
 });
 

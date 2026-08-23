@@ -6,11 +6,11 @@
 
 **Blocked by:** 24
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/sso.int-spec.ts
 
 - [x] First sign-in with a matching verified email links to the existing account
-- [ ] Linking reuses the Phase 1 merge mechanism rather than a parallel one
+- [x] Linking reuses the Phase 1 merge mechanism rather than a parallel one
 - [x] An unverified email does not silently link
-- [ ] A linked account keeps its existing enrolments and progress
+- [x] A linked account keeps its existing enrolments and progress
 - [x] Signing in twice does not create a second link

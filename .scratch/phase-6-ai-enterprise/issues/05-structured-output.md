@@ -6,11 +6,11 @@
 
 **Blocked by:** 01
 
-**Status:** partial
-**Covered by:** src/ai/structured.spec.ts, test/ai-question-generation.int-spec.ts
+**Status:** done
+**Covered by:** src/ai/structured.spec.ts, src/ai/parsed-shapes.spec.ts, test/ai-doubts.int-spec.ts, test/ai-question-generation.int-spec.ts
 
-- [ ] Every parsed feature declares its response shape
-- [ ] A response failing the shape is rejected and recorded as a failure
+- [x] Every parsed feature declares its response shape
+- [x] A response failing the shape is rejected and recorded as a failure
 - [x] A rejected response persists nothing partial
-- [ ] A rejected response is retried a bounded number of times, then gives up visibly
-- [ ] Prose is never parsed with a regular expression to recover a field
+- [x] A rejected response is retried a bounded number of times, then gives up visibly
+- [x] Prose is never parsed with a regular expression to recover a field

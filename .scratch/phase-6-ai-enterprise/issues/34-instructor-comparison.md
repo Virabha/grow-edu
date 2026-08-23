@@ -6,11 +6,11 @@
 
 **Blocked by:** 30
 
-**Status:** partial
-**Covered by:** (none — no integration test file found for this ticket)
+**Status:** done
+**Covered by:** test/instructor-comparison.int-spec.ts
 
-- [ ] The report covers attendance, results and responsiveness
-- [ ] Responsiveness derives from recorded timestamps, not from editable fields
-- [ ] An instructor with no batches appears rather than vanishing
-- [ ] An instructor cannot read another instructor's comparison
-- [ ] The report is bounded by a date range
+- [x] The report covers attendance, results and responsiveness
+- [x] Responsiveness derives from recorded timestamps, not from editable fields
+- [x] An instructor with no batches appears rather than vanishing
+- [x] An instructor cannot read another instructor's comparison
+- [x] The report is bounded by a date range

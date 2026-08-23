@@ -44,7 +44,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (payload.role === 'PLATFORM_ADMIN') {
       const [row] = await this.db
-        .select({ permissions: adminRoles.permissions })
+        .select({
+          adminRoleId: users.adminRoleId,
+          permissions: adminRoles.permissions,
+        })
         .from(users)
         .leftJoin(
           adminRoles,
@@ -56,8 +59,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         .where(eq(users.userId, payload.sub))
         .limit(1);
 
-      if (row?.permissions != null) {
-        permissions = row.permissions;
+      if (row?.adminRoleId) {
+        permissions = row.permissions ?? [];
       }
     }
 

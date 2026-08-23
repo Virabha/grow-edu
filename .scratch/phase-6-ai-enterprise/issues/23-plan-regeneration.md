@@ -6,11 +6,11 @@
 
 **Blocked by:** 22
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-plan-regeneration.int-spec.ts
 
 - [x] Regeneration runs on a repeating job
 - [x] A student cannot force regeneration on demand
 - [x] Falling behind shifts the plan rather than accumulating an impossible backlog
-- [ ] Racing ahead pulls work forward
+- [x] Racing ahead pulls work forward
 - [x] A regeneration failure leaves the previous plan in place

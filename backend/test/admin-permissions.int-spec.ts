@@ -7,6 +7,7 @@ import { createTestApp, authHeader, TestActor } from './support/test-app';
 import { createTestDatabase, truncateAll, TestDatabase } from './support/test-database';
 import { createUser } from './support/factories';
 import { users, adminRoles } from '../src/database/schema';
+import { AdminsService } from '../src/admin-rbac/admins/admins.service';
 
 async function createAdminRole(
   database: TestDatabase,
@@ -328,6 +329,31 @@ describe('admin permissions (RBAC)', () => {
         .expect(200);
     });
 
+    it('a soft-deleted role denies access rather than restoring it', async () => {
+      const roleId = await createAdminRole(database, ['admins:read'], 'ToSoftDelete');
+      await assignRoleToAdmin(database, restrictedAdmin.userId, roleId);
+
+      await request(app.getHttpServer())
+        .get('/admins')
+        .set(...authHeader(app, restrictedAdmin))
+        .expect(200);
+
+      await database.db
+        .update(adminRoles)
+        .set({ isDeleted: true })
+        .where(eq(adminRoles.roleId, roleId));
+
+      await request(app.getHttpServer())
+        .get('/admins')
+        .set(...authHeader(app, restrictedAdmin))
+        .expect(403);
+
+      await request(app.getHttpServer())
+        .get('/admin-roles')
+        .set(...authHeader(app, restrictedAdmin))
+        .expect(403);
+    });
+
     it('PATCH /admins/:id with roleId null clears role and restores access', async () => {
       const roleId = await createAdminRole(database, ['admins:read'], 'ToClear');
       await assignRoleToAdmin(database, restrictedAdmin.userId, roleId);
@@ -351,6 +377,149 @@ describe('admin permissions (RBAC)', () => {
         .get('/admin-roles')
         .set(...authHeader(app, restrictedAdmin))
         .expect(200);
+    });
+  });
+
+  describe('last active admin cannot be locked out', () => {
+    async function suspend(target: TestActor): Promise<void> {
+      await request(app.getHttpServer())
+        .patch(`/admins/${target.userId}`)
+        .set(...authHeader(app, superAdmin))
+        .send({ isActive: false })
+        .expect(200);
+    }
+
+    it('a suspended admin loses API access immediately, not after the cache TTL', async () => {
+      await request(app.getHttpServer())
+        .get('/admins')
+        .set(...authHeader(app, restrictedAdmin))
+        .expect(200);
+
+      await suspend(restrictedAdmin);
+
+      await request(app.getHttpServer())
+        .patch(`/admins/${superAdmin.userId}`)
+        .set(...authHeader(app, restrictedAdmin))
+        .send({ isActive: false })
+        .expect(401);
+
+      const [row] = await database.db
+        .select({ suspendedAt: users.suspendedAt })
+        .from(users)
+        .where(eq(users.userId, superAdmin.userId));
+      expect(row.suspendedAt).toBeNull();
+    });
+
+    it('the service refuses to suspend the last active admin', async () => {
+      await suspend(restrictedAdmin);
+
+      const service = app.get(AdminsService);
+      await expect(
+        service.update(superAdmin.userId, { isActive: false }, restrictedAdmin.userId),
+      ).rejects.toThrow(/last active admin/i);
+    });
+
+    it('the service refuses to remove the last active admin', async () => {
+      await suspend(restrictedAdmin);
+
+      const service = app.get(AdminsService);
+      await expect(
+        service.remove(superAdmin.userId, restrictedAdmin.userId),
+      ).rejects.toThrow(/last active admin/i);
+    });
+
+    it('suspending an admin is still allowed while another stays active', async () => {
+      await suspend(restrictedAdmin);
+
+      const [row] = await database.db
+        .select({ suspendedAt: users.suspendedAt })
+        .from(users)
+        .where(eq(users.userId, restrictedAdmin.userId));
+      expect(row.suspendedAt).not.toBeNull();
+    });
+
+    it('removing an already-suspended admin succeeds when another admin is active', async () => {
+      await suspend(restrictedAdmin);
+
+      await request(app.getHttpServer())
+        .delete(`/admins/${restrictedAdmin.userId}`)
+        .set(...authHeader(app, superAdmin))
+        .expect(200);
+
+      const [row] = await database.db
+        .select({ role: users.role })
+        .from(users)
+        .where(eq(users.userId, restrictedAdmin.userId));
+      expect(row.role).toBe('LEARNER');
+    });
+
+    it('demotion clears the admin role assignment', async () => {
+      const roleId = await createAdminRole(database, ['admins:read'], 'ToDemote');
+      await assignRoleToAdmin(database, restrictedAdmin.userId, roleId);
+
+      await request(app.getHttpServer())
+        .delete(`/admins/${restrictedAdmin.userId}`)
+        .set(...authHeader(app, superAdmin))
+        .expect(200);
+
+      const [row] = await database.db
+        .select({ adminRoleId: users.adminRoleId })
+        .from(users)
+        .where(eq(users.userId, restrictedAdmin.userId));
+      expect(row.adminRoleId).toBeNull();
+    });
+  });
+
+  describe('role and roleId input validation', () => {
+    it('role names collide case-insensitively', async () => {
+      await request(app.getHttpServer())
+        .post('/admin-roles')
+        .set(...authHeader(app, superAdmin))
+        .send({ name: 'Duplicate', permissions: ['roles:read'] })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post('/admin-roles')
+        .set(...authHeader(app, superAdmin))
+        .send({ name: 'duplicate', permissions: ['roles:read'] })
+        .expect(409);
+    });
+
+    it('renaming a role onto an existing name in another case is refused', async () => {
+      await createAdminRole(database, ['roles:read'], 'Taken');
+      const otherId = await createAdminRole(database, ['roles:read'], 'Free');
+
+      await request(app.getHttpServer())
+        .patch(`/admin-roles/${otherId}`)
+        .set(...authHeader(app, superAdmin))
+        .send({ name: 'TAKEN' })
+        .expect(409);
+    });
+
+    it('an empty roleId is rejected instead of being persisted', async () => {
+      await request(app.getHttpServer())
+        .patch(`/admins/${restrictedAdmin.userId}`)
+        .set(...authHeader(app, superAdmin))
+        .send({ roleId: '' })
+        .expect(400);
+
+      const [row] = await database.db
+        .select({ adminRoleId: users.adminRoleId })
+        .from(users)
+        .where(eq(users.userId, restrictedAdmin.userId));
+      expect(row.adminRoleId).toBeNull();
+    });
+
+    it('an unknown roleId is rejected on create', async () => {
+      await request(app.getHttpServer())
+        .post('/admins')
+        .set(...authHeader(app, superAdmin))
+        .send({
+          name: 'Bad Role Admin',
+          email: `bra-${randomUUID().slice(0, 6)}@test.example`,
+          roleId: randomUUID(),
+        })
+        .expect(404);
     });
   });
 });

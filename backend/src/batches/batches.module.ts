@@ -40,6 +40,8 @@ import { BatchLifecycleService } from "./lifecycle/batch-lifecycle.service";
 import { ApprovalsController } from "./lifecycle/approvals.controller";
 import { ApprovalsService } from "./lifecycle/approvals.service";
 import { PublicationService } from "./lifecycle/publication.service";
+import { CourseReviewController } from "./lifecycle/course-review.controller";
+import { CourseReviewService } from "./lifecycle/course-review.service";
 import { CloneBatchController } from "./lifecycle/clone-batch.controller";
 import { CloneBatchService } from "./lifecycle/clone-batch.service";
 import { BatchReportingController } from "./reporting/batch-reporting.controller";
@@ -78,6 +80,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     BatchEnrolmentController,
     WaitlistController,
     ApprovalsController,
+    CourseReviewController,
     BatchReportingController,
     StudentFeedbackController,
     BatchSchedulingController,
@@ -95,6 +98,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     CorporateReportController,
   ],
   providers: [
+    CourseReviewService,
     BatchAccessService,
     BatchCapacityService,
     BatchMediaService,

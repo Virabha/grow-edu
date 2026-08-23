@@ -7,7 +7,7 @@ import { createTestDatabase, truncateAll, TestDatabase } from './support/test-da
 import { createTestApp, authHeader, TestActor } from './support/test-app';
 import { TestClock } from './support/test-clock';
 import { createUser, createCompany, createCorporateAdmin, createBatch, enrol } from './support/factories';
-import { users, batchEnrollments } from '../src/database/schema';
+import { users, batchEnrollments, userIdentities } from '../src/database/schema';
 import {
   SSO_PROVIDER,
   SsoTokenClaims,
@@ -440,6 +440,104 @@ describe('single sign-on (tickets 24, 25, 26)', () => {
       .send({ companyId, label: 'attempt' });
 
     expect(privilegedRes.status).toBe(403);
+  });
+
+  describe('ticket 25: linking goes through the shared identity mechanism', () => {
+    async function configuredCompany() {
+      const admin = await createUser(database, 'PLATFORM_ADMIN');
+      const companyId = await createCompany(database);
+      await setupSso(companyId, admin);
+      return { admin, companyId };
+    }
+
+    it('registers an SSO sign-in method on the shared identity table', async () => {
+      const { companyId } = await configuredCompany();
+      claimsToReturn = {
+        subject: ssoSubject(),
+        email: ssoEmail(),
+        emailVerified: true,
+      };
+
+      const res = await signIn(companyId);
+      expect(res.status).toBe(200);
+
+      const rows = await database.db
+        .select()
+        .from(userIdentities)
+        .where(eq(userIdentities.userId, res.body.user.id as string));
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0].provider).toBe('SSO');
+      expect(rows[0].subject).toBe(`${companyId}:${ssoSubject()}`);
+    });
+
+    it('shows the SSO method through the account sign-in methods endpoint', async () => {
+      const { companyId } = await configuredCompany();
+      claimsToReturn = {
+        subject: ssoSubject(),
+        email: ssoEmail(),
+        emailVerified: true,
+      };
+
+      const res = await signIn(companyId);
+      const listed = await request(app.getHttpServer())
+        .get('/auth/identities')
+        .set('Authorization', `Bearer ${res.body.access_token as string}`)
+        .expect(200);
+
+      expect(
+        listed.body.some(
+          (entry: { provider: string }) => entry.provider === 'SSO',
+        ),
+      ).toBe(true);
+    });
+
+    it('does not register a second identity when the same student returns', async () => {
+      const { companyId } = await configuredCompany();
+      claimsToReturn = {
+        subject: ssoSubject(),
+        email: ssoEmail(),
+        emailVerified: true,
+      };
+
+      const first = await signIn(companyId);
+      const second = await signIn(companyId);
+      expect(second.body.user.id).toBe(first.body.user.id);
+
+      const rows = await database.db
+        .select()
+        .from(userIdentities)
+        .where(eq(userIdentities.userId, first.body.user.id as string));
+
+      expect(rows).toHaveLength(1);
+    });
+
+    it('keeps existing enrolments when an account is linked', async () => {
+      const { admin, companyId } = await configuredCompany();
+      const batchId = await createBatch(database, admin.userId);
+      const email = ssoEmail();
+
+      const userId = randomUUID();
+      await database.db.insert(users).values({
+        userId,
+        email,
+        password: 'not-a-real-hash',
+        role: 'LEARNER',
+        emailVerified: true,
+      });
+      await enrol(database, batchId, userId);
+
+      claimsToReturn = { subject: ssoSubject(), email, emailVerified: true };
+      const res = await signIn(companyId);
+
+      expect(res.status).toBe(200);
+      expect(res.body.user.id).toBe(userId);
+
+      await request(app.getHttpServer())
+        .get(`/batches/${batchId}/content`)
+        .set('Authorization', `Bearer ${res.body.access_token as string}`)
+        .expect(200);
+    });
   });
 
   describe('ticket 26: authentication is delegated, authorisation is not', () => {

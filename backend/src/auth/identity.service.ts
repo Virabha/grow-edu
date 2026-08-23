@@ -13,7 +13,7 @@ import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
 import { userIdentities, users } from '../database/schema';
 
-type Provider = 'PHONE' | 'GOOGLE' | 'PASSWORD';
+type Provider = 'PHONE' | 'GOOGLE' | 'PASSWORD' | 'SSO';
 
 @Injectable()
 export class IdentityService {

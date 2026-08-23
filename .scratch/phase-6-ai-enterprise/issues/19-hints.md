@@ -6,11 +6,11 @@
 
 **Blocked by:** 01, 05
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-hints.int-spec.ts
 
 - [x] Hints escalate in specificity across a bounded sequence
 - [x] The bound is enforced by the server, not by the client hiding a button
 - [x] Every hint taken is recorded against the submission
 - [x] Hint requests are rate-limited independently of the run rate limit
-- [ ] A hint never contains a complete working solution
+- [x] A hint never contains a complete working solution

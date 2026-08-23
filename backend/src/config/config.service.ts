@@ -139,6 +139,13 @@ export class AppConfigService {
     return this.configService.get("CODE_EXECUTION_TOKEN", { infer: true });
   }
 
+  get codeExecutionProvider(): "judge0" | "http" {
+    return (
+      this.configService.get("CODE_EXECUTION_PROVIDER", { infer: true }) ??
+      "judge0"
+    );
+  }
+
   isDevelopment(): boolean {
     return this.nodeEnv === "development";
   }

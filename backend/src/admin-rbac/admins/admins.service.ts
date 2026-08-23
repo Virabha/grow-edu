@@ -7,11 +7,12 @@ import {
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import * as bcrypt from 'bcrypt';
-import { and, asc, eq, ilike, inArray, isNull, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, isNotNull, ne, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DATABASE_CONNECTION } from '../../database/database.module';
 import * as schema from '../../database/schema';
 import { users, userDevices, adminRoles } from '../../database/schema';
+import { AccountSuspensionService } from '../../auth/account-suspension.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { UpdateAdminDto } from './dto/update-admin.dto';
 
@@ -36,6 +37,7 @@ export class AdminsService {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly accountSuspension: AccountSuspensionService,
   ) {}
 
   async findAll(filters: {
@@ -175,6 +177,20 @@ export class AdminsService {
     };
   }
 
+  private async countOtherActiveAdmins(excludeUserId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(users)
+      .where(
+        and(
+          eq(users.role, 'PLATFORM_ADMIN'),
+          isNull(users.suspendedAt),
+          ne(users.userId, excludeUserId),
+        ),
+      );
+    return Number(row?.count ?? 0);
+  }
+
   private async validateRoleId(roleId: string): Promise<void> {
     const [role] = await this.db
       .select({ roleId: adminRoles.roleId })
@@ -197,7 +213,7 @@ export class AdminsService {
       throw new ConflictException(`A user with email "${dto.email}" already exists`);
     }
 
-    if (dto.roleId) {
+    if (dto.roleId != null) {
       await this.validateRoleId(dto.roleId);
     }
 
@@ -259,13 +275,19 @@ export class AdminsService {
   }
 
   async update(userId: string, dto: UpdateAdminDto, currentUserId: string) {
-    await this.findOne(userId);
+    const existing = await this.findOne(userId);
 
     if (userId === currentUserId && dto.isActive === false) {
       throw new ForbiddenException('You cannot revoke your own admin access');
     }
 
-    if (dto.roleId) {
+    if (dto.isActive === false && existing.isActive) {
+      if ((await this.countOtherActiveAdmins(userId)) === 0) {
+        throw new ForbiddenException('Cannot suspend the last active admin account');
+      }
+    }
+
+    if (dto.roleId != null) {
       await this.validateRoleId(dto.roleId);
     }
 
@@ -311,6 +333,10 @@ export class AdminsService {
       throw new NotFoundException(`Admin "${userId}" not found`);
     }
 
+    if (set.suspendedAt !== undefined) {
+      this.accountSuspension.forget(userId);
+    }
+
     let roleName: string | null = null;
     if (updated.adminRoleId) {
       const [roleRow] = await this.db
@@ -347,18 +373,13 @@ export class AdminsService {
       throw new NotFoundException(`Admin "${userId}" not found`);
     }
 
-    const [activeAdminCount] = await this.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(users)
-      .where(and(eq(users.role, 'PLATFORM_ADMIN'), isNull(users.suspendedAt)));
-
-    if (Number(activeAdminCount?.count ?? 0) <= 1) {
+    if ((await this.countOtherActiveAdmins(userId)) === 0) {
       throw new ForbiddenException('Cannot remove the last active admin account');
     }
 
     await this.db
       .update(users)
-      .set({ role: 'LEARNER', updatedAt: new Date() })
+      .set({ role: 'LEARNER', adminRoleId: null, updatedAt: new Date() })
       .where(eq(users.userId, userId));
 
     return { id: userId, revoked: true };

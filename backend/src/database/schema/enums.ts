@@ -172,6 +172,9 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "CODE_VERDICT",
   "PROJECT_MILESTONE_REVIEWED",
   "PATH_CERTIFICATE",
+  "COURSE_REVIEW_REQUESTED",
+  "COURSE_APPROVED",
+  "COURSE_CHANGES_REQUESTED",
   "GENERIC",
 ]);
 
@@ -314,6 +317,24 @@ export const batchVisibilityEnum = pgEnum("batch_visibility", [
   "CORPORATE_ONLY",
 ]);
 
+export const batchReviewStateEnum = pgEnum("batch_review_state", [
+  "DRAFT",
+  "PENDING_REVIEW",
+  "CHANGES_REQUESTED",
+  "APPROVED",
+]);
+
+export const batchReviewEventEnum = pgEnum("batch_review_event", [
+  "SUBMITTED",
+  "APPROVED",
+  "CHANGES_REQUESTED",
+  "WITHDRAWN",
+  "PUBLISHED",
+  "UNPUBLISHED",
+  "ACTIVATED",
+  "DEACTIVATED",
+]);
+
 export const documentAnnotationStateEnum = pgEnum("document_annotation_state", [
   "ANCHORED",
   "ORPHANED",
@@ -352,6 +373,7 @@ export const identityProviderEnum = pgEnum("identity_provider", [
   "PASSWORD",
   "PHONE",
   "GOOGLE",
+  "SSO",
 ]);
 
 export const parentLinkStatusEnum = pgEnum("parent_link_status", [

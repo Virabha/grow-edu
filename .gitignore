@@ -19,6 +19,10 @@ dist/
 # Stray vector-db artifacts dropped at repo root and inside packages
 ruvector.db
 
+# Judge0 is cloned by infra/judge0-up.sh, not vendored. The generated
+# judge0.conf holds the database, redis and API secrets.
+infra/judge0/
+
 /package.json
 /dev.mjs
 /pnpm-workspace.yaml

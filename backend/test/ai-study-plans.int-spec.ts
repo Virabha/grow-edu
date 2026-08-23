@@ -324,4 +324,56 @@ describe('ai study plans (ticket 22)', () => {
       .set(...authHeader(app, student))
       .expect(404);
   });
+
+  it('upcoming test title and date appear in the model request cached prefix', async () => {
+    const batchId = await createBatch(database, admin.userId);
+    await enrol(database, batchId, student.userId);
+
+    const now = clock.now();
+    await database.db.insert(assessmentTests).values({
+      batchId,
+      title: 'Midterm Revision Test',
+      opensAt: new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000),
+      isDeleted: false,
+      createdBy: admin.userId,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await queue.enqueue(STUDY_PLAN_REGEN_JOB, undefined);
+
+    expect(provider.calls).toHaveLength(1);
+    expect(provider.calls[0].cachedPrefix).toContain('Midterm Revision Test');
+    expect(provider.calls[0].cachedPrefix).toContain('Upcoming Tests');
+  });
+
+  it('cached prefix differs between a run with an upcoming test and one without', async () => {
+    const batchId = await createBatch(database, admin.userId);
+    await enrol(database, batchId, student.userId);
+
+    await queue.enqueue(STUDY_PLAN_REGEN_JOB, undefined);
+    const prefixWithoutTest = provider.calls[0].cachedPrefix;
+
+    provider.calls = [];
+    clock.advance(1000);
+
+    const now = clock.now();
+    await database.db.insert(assessmentTests).values({
+      batchId,
+      title: 'Final Mock Exam',
+      opensAt: new Date(now.getTime() + 6 * 24 * 60 * 60 * 1000),
+      isDeleted: false,
+      createdBy: admin.userId,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await queue.enqueue(STUDY_PLAN_REGEN_JOB, undefined);
+    const prefixWithTest = provider.calls[0].cachedPrefix;
+
+    expect(prefixWithTest).not.toBe(prefixWithoutTest);
+    expect(prefixWithTest).toContain('Final Mock Exam');
+    expect(prefixWithoutTest).not.toContain('Final Mock Exam');
+    expect(prefixWithoutTest).not.toContain('Upcoming Tests');
+  });
 });

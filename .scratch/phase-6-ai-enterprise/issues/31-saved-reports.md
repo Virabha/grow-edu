@@ -6,11 +6,11 @@
 
 **Blocked by:** 30
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/report-builder.int-spec.ts
 
 - [x] A saved report is evaluated against the viewer's scope
 - [x] A corporate administrator viewing a shared report sees only their own corporate
-- [ ] Scheduling reuses the existing job queue
-- [ ] An export produces the same rows the viewer would see interactively
+- [x] Scheduling reuses the existing job queue
+- [x] An export produces the same rows the viewer would see interactively
 - [x] Revoking a share stops access immediately

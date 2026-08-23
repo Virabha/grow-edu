@@ -7,10 +7,12 @@ import { ProblemService } from "./bank/problem.service";
 import { ValidationService } from "./bank/validation.service";
 import { AiCodeReviewController } from "./code-review.controller";
 import { AiCodeReviewService } from "./code-review.service";
+import { AppConfigService } from "../config";
 import {
   EXECUTION_PROVIDER,
   HttpExecutionProvider,
 } from "./execution/execution-provider";
+import { Judge0ExecutionProvider } from "./execution/judge0-provider";
 import { AiHintController } from "./hint.controller";
 import { AiHintService } from "./hint.service";
 import { FrontendService } from "./runs/frontend.service";
@@ -27,7 +29,14 @@ import { RunService } from "./runs/run.service";
     FrontendService,
     AiCodeReviewService,
     AiHintService,
-    { provide: EXECUTION_PROVIDER, useClass: HttpExecutionProvider },
+    {
+      provide: EXECUTION_PROVIDER,
+      inject: [AppConfigService],
+      useFactory: (config: AppConfigService) =>
+        config.codeExecutionProvider === "http"
+          ? new HttpExecutionProvider(config)
+          : new Judge0ExecutionProvider(config),
+    },
   ],
   exports: [ProblemService, RunService],
 })

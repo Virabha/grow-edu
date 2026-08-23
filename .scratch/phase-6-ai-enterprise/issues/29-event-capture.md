@@ -6,11 +6,11 @@
 
 **Blocked by:** nothing
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/funnel-analytics.int-spec.ts
 
 - [x] Page views, catalogue views, checkout starts and completions are captured
-- [ ] Capture never blocks the response it measures
+- [x] Capture never blocks the response it measures
 - [x] An event carries enough context to attribute it to a source
 - [x] Events are retained on a defined schedule rather than for ever
 - [x] A malformed event is dropped rather than failing the request

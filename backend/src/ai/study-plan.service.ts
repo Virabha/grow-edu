@@ -4,7 +4,7 @@ import {
   Logger,
   OnModuleInit,
 } from "@nestjs/common";
-import { and, asc, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { CLOCK, Clock } from "../common/clock";
@@ -31,6 +31,7 @@ import { StudyPlanInputs, StudyPlanItem } from "../database/schema/ai-study-plan
 export const STUDY_PLAN_REGEN_JOB = "ai.study-plan.regenerate";
 const REGEN_INTERVAL_MS = 24 * 60 * 60 * 1_000;
 const REGEN_CONCURRENCY = 4;
+const PULL_FORWARD_DAYS = 3;
 
 interface AiPlanResponse {
   summary: string;
@@ -185,6 +186,24 @@ export class StudyPlanService implements OnModuleInit {
         ),
       );
 
+    const pullForwardCutoff = new Date(now.getTime() + PULL_FORWARD_DAYS * 24 * 60 * 60 * 1_000);
+
+    const upcomingReviewItems =
+      dueReviewItems.length === 0
+        ? await this.db
+            .select({ reviewItemId: reviewItems.reviewItemId })
+            .from(reviewItems)
+            .where(
+              and(
+                eq(reviewItems.userId, userId),
+                isNull(reviewItems.retiredAt),
+                gt(reviewItems.dueAt, now),
+                lte(reviewItems.dueAt, pullForwardCutoff),
+              ),
+            )
+            .limit(10)
+        : [];
+
     const enrolledBatches = await this.db
       .select({
         batchId: batchEnrollments.batchId,
@@ -264,6 +283,15 @@ export class StudyPlanService implements OnModuleInit {
       });
     }
 
+    if (upcomingReviewItems.length > 0) {
+      sources.push({
+        sourceId: "upcoming-reviews",
+        kind: "upcoming_review_items",
+        title: "Review Items to Pull Forward",
+        body: `${upcomingReviewItems.length} review item(s) are scheduled within the next ${PULL_FORWARD_DAYS} days. The student is ahead of schedule — include these in the plan.`,
+      });
+    }
+
     const question =
       `Today is ${toDayString(now)}. ` +
       `I have ${availableMinutes} minutes available to study. ` +
@@ -277,6 +305,7 @@ export class StudyPlanService implements OnModuleInit {
       weakTopicCount: weakTopicRows.length,
       reviewItemsDue: dueReviewItems.length,
       upcomingTestCount: upcomingTests.length,
+      pulledForwardCount: upcomingReviewItems.length,
     };
 
     const result = await this.ai.completeStructured<AiPlanResponse>(

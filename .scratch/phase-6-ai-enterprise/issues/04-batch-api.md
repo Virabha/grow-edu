@@ -6,11 +6,11 @@
 
 **Blocked by:** 01, 02
 
-**Status:** partial
-**Covered by:** test/ai-question-generation.int-spec.ts
+**Status:** done
+**Covered by:** test/ai-foundation-behaviour.int-spec.ts, test/ai-batch-lifecycle.int-spec.ts, test/ai-question-generation.int-spec.ts
 
 - [x] A bulk request is submitted as a batch rather than as N individual calls
 - [x] Polling and reconciliation happen on a repeating job, never inline with a request
 - [x] A partially completed batch persists the completed items and retries only the rest
-- [ ] A reconciled item is never processed twice
-- [ ] Batch usage is attributed the same way individual calls are
+- [x] A reconciled item is never processed twice
+- [x] Batch usage is attributed the same way individual calls are

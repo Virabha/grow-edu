@@ -60,6 +60,7 @@ export const configSchema = z
 
     CODE_EXECUTION_URL: z.string().url().optional(),
     CODE_EXECUTION_TOKEN: z.string().optional(),
+    CODE_EXECUTION_PROVIDER: z.enum(["judge0", "http"]).default("judge0"),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production") {

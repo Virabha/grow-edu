@@ -6,11 +6,11 @@
 
 **Blocked by:** 29, 30
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/retention-cohorts.int-spec.ts
 
 - [x] Cohorts are computed on a repeating job and materialised
-- [ ] A read serves materialised rows rather than recomputing
+- [x] A read serves materialised rows rather than recomputing
 - [x] Cohorts break down by joining month and by source
-- [ ] A recomputation failure leaves the previous materialisation readable
-- [ ] The report is scoped to the viewer
+- [x] A recomputation failure leaves the previous materialisation readable
+- [x] The report is scoped to the viewer

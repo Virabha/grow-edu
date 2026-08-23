@@ -6,10 +6,10 @@
 
 **Blocked by:** 01, 05, 21
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-code-review.int-spec.ts
 
-- [ ] Review runs only after a judged verdict exists
+- [x] Review runs only after a judged verdict exists
 - [x] Review never alters the verdict
 - [x] Commentary covers approach, complexity, naming and structure
 - [x] A failed review leaves the verdict and the submission intact

@@ -6,11 +6,11 @@
 
 **Blocked by:** 01
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-foundation.int-spec.ts
 
-- [ ] Every model call writes a usage row carrying feature, organisation and model
+- [x] Every model call writes a usage row carrying feature, organisation and model
 - [x] Input, output, cache-read and cache-write tokens are stored separately
-- [ ] A call that fails still records the attempt and its feature
-- [ ] The owner can read cost aggregated by feature and by organisation for a date range
+- [x] A call that fails still records the attempt and its feature
+- [x] The owner can read cost aggregated by feature and by organisation for a date range
 - [x] A student cannot read cost data through any path

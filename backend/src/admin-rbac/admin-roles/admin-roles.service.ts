@@ -19,6 +19,10 @@ function toResponse(row: AdminRoleRow) {
   return { ...row, id: row.roleId, memberCount: 0 };
 }
 
+function nameMatches(name: string) {
+  return sql`lower(${adminRoles.name}) = lower(${name})`;
+}
+
 @Injectable()
 export class AdminRolesService {
   constructor(
@@ -78,7 +82,7 @@ export class AdminRolesService {
     const [existing] = await this.db
       .select({ roleId: adminRoles.roleId })
       .from(adminRoles)
-      .where(and(eq(adminRoles.name, dto.name), eq(adminRoles.isDeleted, false)))
+      .where(and(nameMatches(dto.name), eq(adminRoles.isDeleted, false)))
       .limit(1);
     if (existing) {
       throw new ConflictException(`A role named "${dto.name}" already exists`);
@@ -106,11 +110,11 @@ export class AdminRolesService {
       throw new ForbiddenException('System roles cannot be modified');
     }
 
-    if (dto.name && dto.name !== existing.name) {
+    if (dto.name && dto.name.toLowerCase() !== existing.name.toLowerCase()) {
       const [conflict] = await this.db
         .select({ roleId: adminRoles.roleId })
         .from(adminRoles)
-        .where(and(eq(adminRoles.name, dto.name), eq(adminRoles.isDeleted, false)))
+        .where(and(nameMatches(dto.name), eq(adminRoles.isDeleted, false)))
         .limit(1);
       if (conflict) {
         throw new ConflictException(`A role named "${dto.name}" already exists`);

@@ -6,11 +6,11 @@
 
 **Blocked by:** 24, 25
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/sso.int-spec.ts
 
-- [ ] A provider claiming an administrator role does not grant one
+- [x] A provider claiming an administrator role does not grant one
 - [x] Access derives from enrolment records after sign-in
-- [ ] A provider claim cannot add a batch enrolment
-- [ ] A revoked enrolment stays revoked across a fresh sign-on
-- [ ] Role changes require the existing administrative path
+- [x] A provider claim cannot add a batch enrolment
+- [x] A revoked enrolment stays revoked across a fresh sign-on
+- [x] Role changes require the existing administrative path

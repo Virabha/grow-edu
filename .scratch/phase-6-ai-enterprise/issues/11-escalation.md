@@ -6,11 +6,11 @@
 
 **Blocked by:** 08, 10
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-escalation.int-spec.ts
 
 - [x] Marking an answer unhelpful moves the doubt to an instructor inbox
 - [x] The escalated doubt carries the automated answer that was rejected
-- [ ] The student is told a human has been reached
+- [x] The student is told a human has been reached
 - [x] Escalation is available on every automated answer, not only failed ones
-- [ ] An escalated doubt cannot be answered automatically a second time
+- [x] An escalated doubt cannot be answered automatically a second time

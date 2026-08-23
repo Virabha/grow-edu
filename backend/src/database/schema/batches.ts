@@ -27,6 +27,8 @@ import {
   lessonTypeEnum,
   lessonStatusEnum,
   batchVisibilityEnum,
+  batchReviewStateEnum,
+  batchReviewEventEnum,
 } from "./enums";
 import { organizationId } from "./organizations";
 
@@ -59,6 +61,13 @@ export const batches = pgTable(
     categoryId: text("category_id"),
     status: batchStatusEnum("status").notNull().default("DRAFT"),
     visibility: batchVisibilityEnum("visibility").notNull().default("PUBLIC"),
+    reviewState: batchReviewStateEnum("review_state").notNull().default("DRAFT"),
+    isActive: boolean("is_active").notNull().default(true),
+    submittedBy: text("submitted_by"),
+    submittedAt: timestamp("submitted_at"),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at"),
+    reviewNotes: text("review_notes"),
     goalKey: text("goal_key"),
     levelKey: text("level_key"),
     isDeleted: boolean("is_deleted").notNull().default(false),
@@ -76,6 +85,47 @@ export const batches = pgTable(
     statusIdx: index("batches_status_idx").on(table.status),
     startDateIdx: index("batches_start_date_idx").on(table.startDate),
     deliveryModeIdx: index("batches_delivery_mode_idx").on(table.deliveryMode),
+  })
+);
+
+export const batchReviewers = pgTable(
+  "batch_reviewers",
+  {
+    organizationId: organizationId(),
+    batchReviewerId: text("batch_reviewer_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    batchId: text("batch_id").notNull(),
+    reviewerId: text("reviewer_id").notNull(),
+    assignedBy: text("assigned_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    batchIdx: index("batch_reviewers_batch_idx").on(table.batchId),
+    reviewerIdx: index("batch_reviewers_reviewer_idx").on(table.reviewerId),
+    uniquePair: unique("batch_reviewers_batch_reviewer_unique").on(
+      table.batchId,
+      table.reviewerId
+    ),
+  })
+);
+
+export const batchReviewEvents = pgTable(
+  "batch_review_events",
+  {
+    organizationId: organizationId(),
+    reviewEventId: text("review_event_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    batchId: text("batch_id").notNull(),
+    event: batchReviewEventEnum("event").notNull(),
+    actorId: text("actor_id").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    batchIdx: index("batch_review_events_batch_idx").on(table.batchId),
+    createdIdx: index("batch_review_events_created_idx").on(table.createdAt),
   })
 );
 

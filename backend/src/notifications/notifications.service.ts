@@ -31,6 +31,9 @@ export type NotificationType =
   | "CODE_VERDICT"
   | "PROJECT_MILESTONE_REVIEWED"
   | "PATH_CERTIFICATE"
+  | "COURSE_REVIEW_REQUESTED"
+  | "COURSE_APPROVED"
+  | "COURSE_CHANGES_REQUESTED"
   | "GENERIC";
 
 export interface CreateNotificationInput {

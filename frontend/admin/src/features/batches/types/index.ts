@@ -1,5 +1,11 @@
 export type BatchStatus = "DRAFT" | "UPCOMING" | "ONGOING" | "COMPLETED" | "ARCHIVED";
 
+export type CourseReviewState =
+  | "DRAFT"
+  | "PENDING_REVIEW"
+  | "CHANGES_REQUESTED"
+  | "APPROVED";
+
 export type BatchSessionType = "LIVE" | "RECORDING";
 
 export type BatchLiveProvider =
@@ -33,6 +39,13 @@ export interface Batch {
   teachers: BatchTeacher[];
   categoryId: string | null;
   status: BatchStatus;
+  reviewState: CourseReviewState;
+  isActive: boolean;
+  submittedBy: string | null;
+  submittedAt: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNotes: string | null;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -149,6 +162,8 @@ export interface BatchFilters {
   status?: BatchStatus;
   targetExam?: string;
   categoryId?: string;
+  reviewState?: CourseReviewState;
+  isActive?: boolean;
   page?: number;
   limit?: number;
 }

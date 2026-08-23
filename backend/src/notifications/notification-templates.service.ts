@@ -54,6 +54,18 @@ const DEFAULT_TEMPLATES: Record<NotificationType, { subject: string; body: strin
     subject: "Your {{pathTitle}} credential has been issued",
     body: "{{body}}",
   },
+  COURSE_REVIEW_REQUESTED: {
+    subject: "{{courseTitle}} is waiting for review",
+    body: "{{body}}",
+  },
+  COURSE_APPROVED: {
+    subject: "{{courseTitle}} has been approved",
+    body: "{{body}}",
+  },
+  COURSE_CHANGES_REQUESTED: {
+    subject: "{{courseTitle}} needs changes before it can go live",
+    body: "{{body}}",
+  },
   GENERIC: { subject: "{{title}}", body: "{{body}}" },
 };
 

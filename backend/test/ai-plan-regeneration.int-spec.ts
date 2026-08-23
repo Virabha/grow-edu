@@ -235,6 +235,52 @@ describe('ai plan regeneration (ticket 23)', () => {
     expect(plan.inputs.reviewItemsDue).toBe(0);
   });
 
+  it('racing ahead — upcoming review items are passed to the model when a student is ahead of schedule', async () => {
+    const batchId = await createBatch(database, admin.userId);
+    await enrol(database, batchId, student.userId);
+
+    const now = clock.now();
+    const { reviewItems } = await import('../src/database/schema');
+    await database.db.insert(reviewItems).values([
+      {
+        userId: student.userId,
+        questionId: 'q-ahead-1',
+        source: 'BOOKMARKED_QUESTION',
+        intervalDays: 2,
+        easeFactor: '2.5',
+        dueAt: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000),
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        userId: student.userId,
+        questionId: 'q-ahead-2',
+        source: 'BOOKMARKED_QUESTION',
+        intervalDays: 3,
+        easeFactor: '2.5',
+        dueAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    await queue.enqueue(STUDY_PLAN_REGEN_JOB, undefined);
+
+    const [plan] = await database.db
+      .select()
+      .from(aiStudyPlans)
+      .where(
+        and(eq(aiStudyPlans.userId, student.userId), isNull(aiStudyPlans.supersededAt)),
+      );
+
+    expect(plan.inputs.reviewItemsDue).toBe(0);
+    expect(plan.inputs.pulledForwardCount).toBeGreaterThan(0);
+
+    expect(provider.calls).toHaveLength(1);
+    expect(provider.calls[0].cachedPrefix).toContain('Review Items to Pull Forward');
+    expect(provider.calls[0].cachedPrefix).toContain('ahead of schedule');
+  });
+
   it('a plan generated for a student who fell behind records more review items due', async () => {
     const batchId = await createBatch(database, admin.userId);
     await enrol(database, batchId, student.userId);

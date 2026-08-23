@@ -6,7 +6,17 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -47,7 +57,7 @@ import {
 } from "../dto/batch-content.dto";
 
 const MAX_PAGE_LIMIT = 100;
-const CACHE_PREFIX = "batches:";
+export const CACHE_PREFIX = "batches:";
 const PUBLIC_LIST_TTL = 300;
 
 type Instructor = {
@@ -105,6 +115,16 @@ export class BatchCatalogueService {
       conditions.push(eq(batches.status, filters.status));
     } else if (isPublic) {
       conditions.push(inArray(batches.status, ["UPCOMING", "ONGOING"]));
+    }
+    if (isPublic) {
+      conditions.push(eq(batches.isActive, true));
+      conditions.push(isNotNull(batches.publishedAt));
+    }
+    if (filters.reviewState) {
+      conditions.push(eq(batches.reviewState, filters.reviewState));
+    }
+    if (filters.isActive !== undefined) {
+      conditions.push(eq(batches.isActive, filters.isActive));
     }
     if (filters.search) {
       const pattern = `%${filters.search}%`;
@@ -175,11 +195,24 @@ export class BatchCatalogueService {
     if (!batch) throw new NotFoundException("Batch not found");
 
     let isEnrolled = false;
+    if (viewer.userId) {
+      isEnrolled = await this.access.isEnrolled(batch.batchId, viewer.userId);
+    }
+    const isStaff =
+      viewer.role === "PLATFORM_ADMIN" ||
+      (viewer.role === "INSTRUCTOR" &&
+        viewer.userId !== undefined &&
+        (await this.access.taughtBatchIds(viewer.userId)).includes(
+          batch.batchId,
+        ));
+    if (!isStaff && !isEnrolled && (!batch.isActive || !batch.publishedAt)) {
+      throw new NotFoundException("Batch not found");
+    }
+
     let pendingPaymentId: string | null = null;
     let pendingPaymentStatus: "PENDING" | "PROOF_UPLOADED" | null = null;
 
     if (viewer.userId) {
-      isEnrolled = await this.access.isEnrolled(batch.batchId, viewer.userId);
       if (!isEnrolled) {
         const [match] = await this.db
           .select({ paymentId: payments.paymentId, status: payments.status })

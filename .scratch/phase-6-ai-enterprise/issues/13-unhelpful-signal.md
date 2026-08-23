@@ -6,11 +6,11 @@
 
 **Blocked by:** 11
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-escalation.int-spec.ts
 
 - [x] Every unhelpful mark is recorded with the question, the answer and the context
-- [ ] The owner can read them grouped by batch, subject and topic
-- [ ] The report distinguishes an answer marked unhelpful from one that failed to generate
-- [ ] An instructor can see the unhelpful set for their own batches
+- [x] The owner can read them grouped by batch, subject and topic
+- [x] The report distinguishes an answer marked unhelpful from one that failed to generate
+- [x] An instructor can see the unhelpful set for their own batches
 - [x] A student cannot read another student's doubts through this report

@@ -6,11 +6,11 @@
 
 **Blocked by:** 01, 05, 21
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/ai-project-feedback.int-spec.ts
 
 - [x] An automated pass runs on submission and reaches the reviewer
 - [x] The draft is never visible to the student
 - [x] Suggested rubric scores are stored as suggestions, not as scores
 - [x] A reviewer can discard the draft entirely
-- [ ] Committed feedback is attributed to the reviewer
+- [x] Committed feedback is attributed to the reviewer

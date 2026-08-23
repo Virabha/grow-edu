@@ -305,6 +305,63 @@ describe('ai-doubts: answering, citation and labelling', () => {
       );
       expect(routedNotif).toBeDefined();
     });
+
+    it('every citation in an accepted answer resolves to a lesson the asking student can open', async () => {
+      provider.structuredFor = () => ({
+        answer: 'A valid answer citing only accessible lesson content from the course.',
+        citations: [{ lessonId, title: 'Lesson on the topic' }],
+      });
+
+      const response = await request(app.getHttpServer())
+        .post(`/batches/${batchId}/doubts`)
+        .set(...authHeader(app, student))
+        .send({ title: 'My question', body: 'Please explain' })
+        .expect(201);
+
+      const doubtId = response.body.doubtId;
+      await queue.enqueue(DOUBT_DRAIN_JOB, undefined);
+
+      const aiAnswer = await database.db
+        .select()
+        .from(aiDoubtAnswers)
+        .where(eq(aiDoubtAnswers.doubtId, doubtId))
+        .limit(1);
+
+      expect(aiAnswer[0].status).toBe('ANSWERED');
+
+      for (const citation of aiAnswer[0].citations) {
+        await request(app.getHttpServer())
+          .get(`/batches/${batchId}/lessons/${citation.lessonId}`)
+          .set(...authHeader(app, student))
+          .expect(200);
+      }
+    });
+
+    it('a rejected answer is never observable as ANSWERED through the read path', async () => {
+      const fakeId = 'bbbbbbbb-cccc-dddd-eeee-ffffffffffff';
+      provider.structuredFor = () => ({
+        answer: 'An answer citing a lesson that does not exist anywhere at all',
+        citations: [{ lessonId: fakeId, title: 'Nonexistent lesson' }],
+      });
+
+      const response = await request(app.getHttpServer())
+        .post(`/batches/${batchId}/doubts`)
+        .set(...authHeader(app, student))
+        .send({ title: 'My question', body: 'Please explain' })
+        .expect(201);
+
+      const doubtId = response.body.doubtId;
+      await queue.enqueue(DOUBT_DRAIN_JOB, undefined);
+
+      const getResponse = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/doubts/${doubtId}`)
+        .set(...authHeader(app, student))
+        .expect(200);
+
+      expect(getResponse.body.aiAnswer).toBeDefined();
+      expect(getResponse.body.aiAnswer.status).toBe('REJECTED');
+      expect(getResponse.body.aiAnswer.answerText).toBeNull();
+    });
   });
 
   describe('ticket 10 — answer labelling', () => {
@@ -571,6 +628,28 @@ describe('ai-doubts: answering, citation and labelling', () => {
 
       expect(getResponse.body.aiAnswer).toBeDefined();
       expect(getResponse.body.aiAnswer.status).toBe('FAILED');
+    });
+
+    it('instructor is notified when provider fails and doubt routes to human', async () => {
+      provider.failNext = true;
+
+      await request(app.getHttpServer())
+        .post(`/batches/${batchId}/doubts`)
+        .set(...authHeader(app, student))
+        .send({ title: 'Provider failure question', body: 'Please explain this' })
+        .expect(201);
+
+      await queue.enqueue(DOUBT_DRAIN_JOB, undefined);
+
+      const instructorNotifs = await database.db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.userId, instructor.userId));
+
+      const routedNotif = instructorNotifs.find(
+        (n) => n.type === 'BATCH_DOUBT_REPLY' && n.title.includes('Doubt needs instructor'),
+      );
+      expect(routedNotif).toBeDefined();
     });
 
     it('repeated provider failure does not retry without bound', async () => {

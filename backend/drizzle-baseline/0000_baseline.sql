@@ -191,6 +191,18 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
+ CREATE TYPE "batch_review_event" AS ENUM('SUBMITTED', 'APPROVED', 'CHANGES_REQUESTED', 'WITHDRAWN', 'PUBLISHED', 'UNPUBLISHED', 'ACTIVATED', 'DEACTIVATED');
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ CREATE TYPE "batch_review_state" AS ENUM('DRAFT', 'PENDING_REVIEW', 'CHANGES_REQUESTED', 'APPROVED');
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
  CREATE TYPE "batch_session_status" AS ENUM('SCHEDULED', 'LIVE', 'ENDED', 'CANCELLED');
 EXCEPTION
  WHEN duplicate_object THEN null;
@@ -323,7 +335,7 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- CREATE TYPE "identity_provider" AS ENUM('PASSWORD', 'PHONE', 'GOOGLE');
+ CREATE TYPE "identity_provider" AS ENUM('PASSWORD', 'PHONE', 'GOOGLE', 'SSO');
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
@@ -383,7 +395,7 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- CREATE TYPE "notification_type" AS ENUM('BATCH_ANNOUNCEMENT', 'BATCH_DOUBT_REPLY', 'BATCH_SESSION_SCHEDULED', 'BATCH_QUIZ_PUBLISHED', 'BATCH_RESOURCE_ADDED', 'BATCH_ENROLLMENT', 'BATCH_CERTIFICATE', 'PAYMENT_APPROVED', 'PAYMENT_REJECTED', 'WEEKLY_REPORT_CARD', 'PARENT_LINK_REQUEST', 'BADGE_AWARDED', 'DAILY_REVIEW_DUE', 'CODE_VERDICT', 'PROJECT_MILESTONE_REVIEWED', 'PATH_CERTIFICATE', 'GENERIC');
+ CREATE TYPE "notification_type" AS ENUM('BATCH_ANNOUNCEMENT', 'BATCH_DOUBT_REPLY', 'BATCH_SESSION_SCHEDULED', 'BATCH_QUIZ_PUBLISHED', 'BATCH_RESOURCE_ADDED', 'BATCH_ENROLLMENT', 'BATCH_CERTIFICATE', 'PAYMENT_APPROVED', 'PAYMENT_REJECTED', 'WEEKLY_REPORT_CARD', 'PARENT_LINK_REQUEST', 'BADGE_AWARDED', 'DAILY_REVIEW_DUE', 'CODE_VERDICT', 'PROJECT_MILESTONE_REVIEWED', 'PATH_CERTIFICATE', 'COURSE_REVIEW_REQUESTED', 'COURSE_APPROVED', 'COURSE_CHANGES_REQUESTED', 'GENERIC');
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
@@ -1080,6 +1092,26 @@ CREATE TABLE IF NOT EXISTS "batch_resources" (
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "batch_review_events" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"review_event_id" text PRIMARY KEY NOT NULL,
+	"batch_id" text NOT NULL,
+	"event" "batch_review_event" NOT NULL,
+	"actor_id" text NOT NULL,
+	"notes" text,
+	"created_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "batch_reviewers" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"batch_reviewer_id" text PRIMARY KEY NOT NULL,
+	"batch_id" text NOT NULL,
+	"reviewer_id" text NOT NULL,
+	"assigned_by" text NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "batch_reviewers_batch_reviewer_unique" UNIQUE("batch_id","reviewer_id")
+);
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "batch_sessions" (
 	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
 	"session_id" text PRIMARY KEY NOT NULL,
@@ -1156,6 +1188,13 @@ CREATE TABLE IF NOT EXISTS "batches" (
 	"category_id" text,
 	"status" "batch_status" DEFAULT 'DRAFT' NOT NULL,
 	"visibility" "batch_visibility" DEFAULT 'PUBLIC' NOT NULL,
+	"review_state" "batch_review_state" DEFAULT 'DRAFT' NOT NULL,
+	"is_active" boolean DEFAULT true NOT NULL,
+	"submitted_by" text,
+	"submitted_at" timestamp,
+	"reviewed_by" text,
+	"reviewed_at" timestamp,
+	"review_notes" text,
 	"goal_key" text,
 	"level_key" text,
 	"is_deleted" boolean DEFAULT false NOT NULL,
@@ -3272,6 +3311,10 @@ CREATE INDEX IF NOT EXISTS "batch_recurrence_series_batch_idx" ON "batch_recurre
 CREATE INDEX IF NOT EXISTS "batch_resources_batch_idx" ON "batch_resources" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_resources_type_idx" ON "batch_resources" ("type");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_resources_subject_idx" ON "batch_resources" ("subject_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_review_events_batch_idx" ON "batch_review_events" ("batch_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_review_events_created_idx" ON "batch_review_events" ("created_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_reviewers_batch_idx" ON "batch_reviewers" ("batch_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_reviewers_reviewer_idx" ON "batch_reviewers" ("reviewer_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_sessions_batch_idx" ON "batch_sessions" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_sessions_subject_idx" ON "batch_sessions" ("subject_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_sessions_scheduled_start_idx" ON "batch_sessions" ("scheduled_start_at");--> statement-breakpoint

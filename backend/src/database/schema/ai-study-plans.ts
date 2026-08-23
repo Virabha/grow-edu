@@ -24,6 +24,7 @@ export interface StudyPlanInputs {
   weakTopicCount: number;
   reviewItemsDue: number;
   upcomingTestCount: number;
+  pulledForwardCount?: number;
 }
 
 export const studentStudyPreferences = pgTable(

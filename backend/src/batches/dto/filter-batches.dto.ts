@@ -1,5 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsEnum, IsOptional, IsString } from "class-validator";
+import { Transform } from "class-transformer";
+import { IsBoolean, IsEnum, IsOptional, IsString } from "class-validator";
 import { PaginationDto } from "../../common/dto/pagination.dto";
 
 export class FilterBatchesDto extends PaginationDto {
@@ -35,4 +36,22 @@ export class FilterBatchesDto extends PaginationDto {
   @IsString()
   @IsOptional()
   instructorId?: string;
+
+  @ApiProperty({
+    enum: ["DRAFT", "PENDING_REVIEW", "CHANGES_REQUESTED", "APPROVED"],
+    required: false,
+  })
+  @IsEnum(["DRAFT", "PENDING_REVIEW", "CHANGES_REQUESTED", "APPROVED"])
+  @IsOptional()
+  reviewState?: "DRAFT" | "PENDING_REVIEW" | "CHANGES_REQUESTED" | "APPROVED";
+
+  @ApiProperty({ required: false, type: Boolean })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === "true" || value === true) return true;
+    if (value === "false" || value === false) return false;
+    return undefined;
+  })
+  @IsBoolean()
+  isActive?: boolean;
 }

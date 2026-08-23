@@ -6,11 +6,11 @@
 
 **Blocked by:** 29, 30
 
-**Status:** partial
+**Status:** done
 **Covered by:** test/funnel-analytics.int-spec.ts
 
 - [x] The funnel shows progression across the captured stages
 - [x] A stage with no data reads as unknown rather than zero
 - [x] The funnel breaks down by source
 - [x] A date range bounds the report
-- [ ] The report is scoped to the viewer
+- [x] The report is scoped to the viewer

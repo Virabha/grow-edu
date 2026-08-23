@@ -6,11 +6,11 @@
 
 **Blocked by:** 01, 02
 
-**Status:** partial
-**Covered by:** src/ai/prompt.spec.ts
+**Status:** done
+**Covered by:** src/ai/prompt.spec.ts, test/ai-foundation-behaviour.int-spec.ts
 
 - [x] Two questions against the same batch produce byte-identical prefixes
 - [x] Retrieved grounding material is ordered deterministically, not by map or set iteration
-- [ ] No timestamp, request identifier or user identifier appears before the cache breakpoint
+- [x] No timestamp, request identifier or user identifier appears before the cache breakpoint
 - [x] The assembled prefix is exercised by a test that compares two real assemblies, not by inspection
-- [ ] Cache-read tokens returned by the provider are recorded against the call
+- [x] Cache-read tokens returned by the provider are recorded against the call

@@ -25,6 +25,7 @@ import {
   batchInstructors,
   batchQuizzes,
   batchResources,
+  batchReviewEvents,
   batchSessions,
   batchSubjects,
   batches,
@@ -41,6 +42,13 @@ import { CdnService } from "../../cdn/cdn.service";
 import { CLOCK, Clock } from "../../common/clock";
 import { AuditLogService } from "../../audit/audit-log.service";
 import { BatchAccessService, Viewer } from "../access/batch-access.service";
+import { AuthoringCapabilityService } from "../access/authoring-capability.service";
+import {
+  assertEditableInReviewState,
+  assertReopenable,
+  assertVersionMatches,
+  versionOf,
+} from "./authoring-write-gate";
 import { BatchMediaService } from "../batch-media.service";
 import { CreateBatchDto } from "../dto/create-batch.dto";
 import { UpdateBatchDto } from "../dto/update-batch.dto";
@@ -58,6 +66,16 @@ import {
 
 const MAX_PAGE_LIMIT = 100;
 export const CACHE_PREFIX = "batches:";
+
+function assertScheduleOrder(
+  startDate: string | Date | null | undefined,
+  endDate: string | Date | null | undefined,
+): void {
+  if (startDate == null || endDate == null) return;
+  if (new Date(endDate) <= new Date(startDate)) {
+    throw new BadRequestException("endDate must be after startDate");
+  }
+}
 const PUBLIC_LIST_TTL = 300;
 
 type Instructor = {
@@ -80,6 +98,7 @@ export class BatchCatalogueService {
     private readonly cdn: CdnService,
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly auditLog: AuditLogService,
+    private readonly capabilities: AuthoringCapabilityService,
   ) {}
 
   async findAll(filters: FilterBatchesDto, viewer: Viewer) {
@@ -153,7 +172,7 @@ export class BatchCatalogueService {
         .select()
         .from(batches)
         .where(where)
-        .orderBy(desc(batches.startDate))
+        .orderBy(sql`${batches.startDate} DESC NULLS LAST`)
         .limit(limit)
         .offset(offset),
       this.db
@@ -250,9 +269,7 @@ export class BatchCatalogueService {
   }
 
   async create(dto: CreateBatchDto, createdBy: string, creatorRole?: string) {
-    if (new Date(dto.endDate) <= new Date(dto.startDate)) {
-      throw new BadRequestException("endDate must be after startDate");
-    }
+    assertScheduleOrder(dto.startDate, dto.endDate);
     await this.assertSlugFree(dto.slug);
 
     const isInstructorCreated = creatorRole === "INSTRUCTOR";
@@ -279,15 +296,25 @@ export class BatchCatalogueService {
               : undefined,
           currency: dto.currency ?? "INR",
           capacity: dto.capacity,
-          startDate: new Date(dto.startDate),
-          endDate: new Date(dto.endDate),
+          startDate: dto.startDate != null ? new Date(dto.startDate) : null,
+          endDate: dto.endDate != null ? new Date(dto.endDate) : null,
           deliveryMode: dto.deliveryMode ?? "LIVE",
           categoryId: dto.categoryId,
+          visibility: dto.visibility ?? "PUBLIC",
+          certificateDesignId: dto.certificateDesignId,
+          level: dto.level,
+          promoVideoId: dto.promoVideoId,
+          outcomes: dto.outcomes ?? [],
+          requirements: dto.requirements ?? [],
+          targetAudience: dto.targetAudience ?? [],
+          skills: dto.skills ?? [],
+          faq: dto.faq ?? [],
+          estimatedDurationMinutes: dto.estimatedDurationMinutes,
           status: effectiveStatus,
           createdBy,
           publishedAt:
             effectiveStatus === "UPCOMING" || effectiveStatus === "ONGOING"
-              ? new Date()
+              ? this.clock.now()
               : undefined,
         })
         .returning();
@@ -323,15 +350,15 @@ export class BatchCatalogueService {
     return created;
   }
 
-  async update(batchId: string, dto: UpdateBatchDto) {
-    await this.access.requireBatch(batchId);
-    if (
-      dto.startDate &&
-      dto.endDate &&
-      new Date(dto.endDate) <= new Date(dto.startDate)
-    ) {
-      throw new BadRequestException("endDate must be after startDate");
-    }
+  async update(batchId: string, dto: UpdateBatchDto, actorRole?: string) {
+    const existing = await this.access.requireBatch(batchId);
+    this.capabilities.assertMayWrite(dto, actorRole);
+    assertEditableInReviewState(existing.reviewState);
+    assertVersionMatches(dto.version, existing.updatedAt);
+    assertScheduleOrder(
+      dto.startDate !== undefined ? dto.startDate : existing.startDate,
+      dto.endDate !== undefined ? dto.endDate : existing.endDate,
+    );
     if (dto.slug) await this.assertSlugFree(dto.slug, batchId);
 
     const [updated] = await this.db
@@ -355,26 +382,76 @@ export class BatchCatalogueService {
         ...(dto.currency !== undefined && { currency: dto.currency }),
         ...(dto.capacity !== undefined && { capacity: dto.capacity }),
         ...(dto.startDate !== undefined && {
-          startDate: new Date(dto.startDate),
+          startDate: dto.startDate === null ? null : new Date(dto.startDate),
         }),
-        ...(dto.endDate !== undefined && { endDate: new Date(dto.endDate) }),
+        ...(dto.endDate !== undefined && {
+          endDate: dto.endDate === null ? null : new Date(dto.endDate),
+        }),
+        ...(dto.level !== undefined && { level: dto.level }),
+        ...(dto.promoVideoId !== undefined && {
+          promoVideoId: dto.promoVideoId,
+        }),
+        ...(dto.outcomes !== undefined && { outcomes: dto.outcomes }),
+        ...(dto.requirements !== undefined && {
+          requirements: dto.requirements,
+        }),
+        ...(dto.targetAudience !== undefined && {
+          targetAudience: dto.targetAudience,
+        }),
+        ...(dto.skills !== undefined && { skills: dto.skills }),
+        ...(dto.faq !== undefined && { faq: dto.faq }),
+        ...(dto.estimatedDurationMinutes !== undefined && {
+          estimatedDurationMinutes: dto.estimatedDurationMinutes,
+        }),
         ...(dto.deliveryMode !== undefined && {
           deliveryMode: dto.deliveryMode,
         }),
         ...(dto.categoryId !== undefined && { categoryId: dto.categoryId }),
+        ...(dto.visibility !== undefined && { visibility: dto.visibility }),
+        ...(dto.certificateDesignId !== undefined && {
+          certificateDesignId: dto.certificateDesignId,
+        }),
         ...(dto.status !== undefined && {
           status: dto.status,
           ...(dto.status === "UPCOMING" || dto.status === "ONGOING"
-            ? { publishedAt: new Date() }
+            ? { publishedAt: this.clock.now() }
             : {}),
         }),
-        updatedAt: new Date(),
+        updatedAt: this.clock.now(),
       })
       .where(eq(batches.batchId, batchId))
       .returning();
 
     await this.invalidate();
-    return updated;
+    return this.present(updated);
+  }
+
+  async reopenForEditing(batchId: string, actorId: string) {
+    const existing = await this.access.requireBatch(batchId);
+    assertReopenable(existing.reviewState);
+
+    const now = this.clock.now();
+    const [updated] = await this.db
+      .update(batches)
+      .set({
+        reviewState: "CHANGES_REQUESTED",
+        status: "DRAFT",
+        publishedAt: null,
+        updatedAt: now,
+      })
+      .where(eq(batches.batchId, batchId))
+      .returning();
+
+    await this.db.insert(batchReviewEvents).values({
+      batchId,
+      event: "CHANGES_REQUESTED",
+      actorId,
+      notes: "Reopened for editing by the author.",
+      createdAt: now,
+    });
+
+    await this.invalidate();
+    return this.present(updated);
   }
 
   async remove(batchId: string) {
@@ -1075,6 +1152,7 @@ export class BatchCatalogueService {
       price: Number(batch.price),
       compareAtPrice:
         batch.compareAtPrice == null ? null : Number(batch.compareAtPrice),
+      version: versionOf(batch.updatedAt),
     };
   }
 

@@ -411,6 +411,7 @@ export class CourseReviewService {
     if (batch.startDate && batch.startDate.getTime() <= now.getTime()) {
       return "ONGOING";
     }
+    if (!batch.startDate && !batch.endDate) return "ONGOING";
     return "UPCOMING";
   }
 
@@ -420,7 +421,9 @@ export class CourseReviewService {
     if (!batch.description?.trim() && !batch.shortDescription?.trim()) {
       missing.push("a description");
     }
-    if (!batch.startDate || !batch.endDate) missing.push("start and end dates");
+    if (batch.deliveryMode !== "RECORDED" && (!batch.startDate || !batch.endDate)) {
+      missing.push("start and end dates");
+    }
 
     const [{ count }] = await this.db
       .select({ count: sql<number>`count(*)::int` })

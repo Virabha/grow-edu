@@ -29,8 +29,16 @@ import {
   batchVisibilityEnum,
   batchReviewStateEnum,
   batchReviewEventEnum,
+  courseLevelEnum,
 } from "./enums";
 import { organizationId } from "./organizations";
+
+export type RichDocument = Array<Record<string, unknown>>;
+
+export interface CourseFaqEntry {
+  question: string;
+  answer: string;
+}
 
 // ─── Batches (PW-style cohorts) ──────────────────────────────────────────────
 
@@ -53,8 +61,20 @@ export const batches = pgTable(
     compareAtPrice: decimal("compare_at_price", { precision: 10, scale: 2 }),
     currency: text("currency").notNull().default("INR"),
     capacity: integer("capacity"),
-    startDate: timestamp("start_date").notNull(),
-    endDate: timestamp("end_date").notNull(),
+    startDate: timestamp("start_date"),
+    endDate: timestamp("end_date"),
+    descriptionRich: jsonb("description_rich").$type<RichDocument>(),
+    level: courseLevelEnum("level"),
+    promoVideoId: text("promo_video_id"),
+    outcomes: jsonb("outcomes").$type<string[]>().notNull().default([]),
+    requirements: jsonb("requirements").$type<string[]>().notNull().default([]),
+    targetAudience: jsonb("target_audience")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    skills: jsonb("skills").$type<string[]>().notNull().default([]),
+    faq: jsonb("faq").$type<CourseFaqEntry[]>().notNull().default([]),
+    estimatedDurationMinutes: integer("estimated_duration_minutes"),
     deliveryMode: batchDeliveryModeEnum("delivery_mode")
       .notNull()
       .default("LIVE"),

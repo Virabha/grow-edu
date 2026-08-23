@@ -8,6 +8,7 @@ import { EmailModule } from "../email/email.module";
 import { FilesModule } from "../files/files.module";
 import { PaymentModule } from "../payment/payment.module";
 import { BatchAccessService } from "./access/batch-access.service";
+import { AuthoringCapabilityService } from "./access/authoring-capability.service";
 import { BatchCapacityService } from "./access/batch-capacity.service";
 import { BatchAssessmentController } from "./assessment/batch-assessment.controller";
 import { BatchAssessmentService } from "./assessment/batch-assessment.service";
@@ -102,6 +103,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     CourseReviewService,
     ReviewCommentService,
     BatchAccessService,
+    AuthoringCapabilityService,
     BatchCapacityService,
     BatchMediaService,
     BatchCatalogueService,
@@ -138,6 +140,7 @@ import { TimetableService } from "./scheduling/timetable.service";
   ],
   exports: [
     BatchAccessService,
+    AuthoringCapabilityService,
     BatchEnrolmentService,
     LessonProgressService,
     CertificateService,

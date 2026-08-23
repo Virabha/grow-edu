@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { BatchAccess } from "../access/batch-access.decorator";
+import { AuthoringCapabilityService } from "../access/authoring-capability.service";
 import { Public } from "../../auth/decorators/public.decorator";
 import { Roles, UserRole } from "../../auth/decorators/roles.decorator";
 import { RequirePermissions } from "../../auth/decorators/require-permissions.decorator";
@@ -51,6 +52,7 @@ export class BatchCatalogueController {
     private readonly catalogue: BatchCatalogueService,
     private readonly rich: RichLessonService,
     private readonly curriculum: CurriculumService,
+    private readonly authoringCapabilities: AuthoringCapabilityService,
   ) {}
 
   @ApiOperation({ summary: "List batches (public filters to published)" })
@@ -62,22 +64,50 @@ export class BatchCatalogueController {
     return this.catalogue.findAll(query, user ?? {});
   }
 
-  @ApiOperation({ summary: "Create a batch (admin or instructor)" })
+  @ApiOperation({ summary: "Create a batch (admin only)" })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.PLATFORM_ADMIN)
   @RequirePermissions('batches:write')
   @Post()
   create(@Body() dto: CreateBatchDto, @CurrentUser() user: AuthedUser) {
     return this.catalogue.create(dto, user.userId, user.role);
   }
 
+  @ApiOperation({ summary: "What the current actor may do with this batch" })
+  @ApiBearerAuth()
+  @BatchAccess("MANAGE")
+  @Get(":batchId/capabilities")
+  capabilities(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.authoringCapabilities.forBatch(batchId, user);
+  }
+
   @ApiOperation({ summary: "Update a batch (admin or batch teacher)" })
   @ApiBearerAuth()
   @BatchAccess("MANAGE")
   @Patch(":batchId")
-  update(@Param("batchId") batchId: string, @Body() dto: UpdateBatchDto) {
-    return this.catalogue.update(batchId, dto);
+  update(
+    @Param("batchId") batchId: string,
+    @Body() dto: UpdateBatchDto,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.catalogue.update(batchId, dto, user.role);
+  }
+
+  @ApiOperation({
+    summary: "Reopen an approved course for editing (admin or batch teacher)",
+  })
+  @ApiBearerAuth()
+  @BatchAccess("MANAGE")
+  @Post(":batchId/reopen-for-editing")
+  reopenForEditing(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.catalogue.reopenForEditing(batchId, user.userId);
   }
 
   @ApiOperation({ summary: "Soft-delete a batch (admin or batch teacher)" })

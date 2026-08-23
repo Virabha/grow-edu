@@ -86,7 +86,7 @@ export class BatchEnrolmentService implements OnModuleInit {
           eq(batches.isDeleted, false),
         ),
       )
-      .orderBy(desc(batches.startDate));
+      .orderBy(sql`${batches.startDate} DESC NULLS LAST`);
 
     return rows.map((r) => ({
       ...r.batch,

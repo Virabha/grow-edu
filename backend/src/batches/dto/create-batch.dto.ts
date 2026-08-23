@@ -10,9 +10,22 @@ import {
   IsString,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 import { AssignInstructorDto } from "./batch-content.dto";
+
+export class CourseFaqEntryDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  question: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  answer: string;
+}
 
 export class CreateBatchDto {
   @ApiProperty()
@@ -77,13 +90,17 @@ export class CreateBatchDto {
   @IsOptional()
   capacity?: number;
 
-  @ApiProperty()
+  @ApiProperty({ required: false, nullable: true })
   @IsDateString()
-  startDate: string;
+  @ValidateIf((_, value) => value !== null)
+  @IsOptional()
+  startDate?: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ required: false, nullable: true })
   @IsDateString()
-  endDate: string;
+  @ValidateIf((_, value) => value !== null)
+  @IsOptional()
+  endDate?: string | null;
 
   @ApiProperty({
     enum: ["LIVE", "RECORDED", "HYBRID"],
@@ -114,4 +131,68 @@ export class CreateBatchDto {
   @IsEnum(["DRAFT", "UPCOMING", "ONGOING", "COMPLETED", "ARCHIVED"])
   @IsOptional()
   status?: "DRAFT" | "UPCOMING" | "ONGOING" | "COMPLETED" | "ARCHIVED";
+
+  @ApiProperty({
+    enum: ["PUBLIC", "CORPORATE_ONLY", "UNLISTED"],
+    default: "PUBLIC",
+    required: false,
+  })
+  @IsEnum(["PUBLIC", "CORPORATE_ONLY", "UNLISTED"])
+  @IsOptional()
+  visibility?: "PUBLIC" | "CORPORATE_ONLY" | "UNLISTED";
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  certificateDesignId?: string;
+
+  @ApiProperty({
+    enum: ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL_LEVELS"],
+    required: false,
+  })
+  @IsEnum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL_LEVELS"])
+  @IsOptional()
+  level?: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
+
+  @ApiProperty({ required: false, description: "Bunny Stream video id" })
+  @IsString()
+  @IsOptional()
+  promoVideoId?: string;
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  outcomes?: string[];
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  requirements?: string[];
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  targetAudience?: string[];
+
+  @ApiProperty({ type: [String], required: false })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  skills?: string[];
+
+  @ApiProperty({ type: [CourseFaqEntryDto], required: false })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CourseFaqEntryDto)
+  @IsOptional()
+  faq?: CourseFaqEntryDto[];
+
+  @ApiProperty({ required: false })
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  estimatedDurationMinutes?: number;
 }

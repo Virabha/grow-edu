@@ -5,6 +5,9 @@
 # Specification and decision records — kept local, not published with the code.
 specs/
 
+# Working notes: ticket breakdowns derived from the SPEC-AUTHORING-*.md files.
+.scratch/
+
 # Dependencies and build output
 node_modules/
 dist/

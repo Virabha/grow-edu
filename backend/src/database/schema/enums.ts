@@ -315,6 +315,14 @@ export const lessonTranscriptStatusEnum = pgEnum("lesson_transcript_status", [
 export const batchVisibilityEnum = pgEnum("batch_visibility", [
   "PUBLIC",
   "CORPORATE_ONLY",
+  "UNLISTED",
+]);
+
+export const courseLevelEnum = pgEnum("course_level", [
+  "BEGINNER",
+  "INTERMEDIATE",
+  "ADVANCED",
+  "ALL_LEVELS",
 ]);
 
 export const batchReviewStateEnum = pgEnum("batch_review_state", [

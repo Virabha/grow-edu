@@ -19,6 +19,7 @@ import {
 import { partitionCourseDraft } from "../lib/draft-schema";
 import { AutosaveIndicator } from "./autosave-indicator";
 import { ReopenForEditingBanner } from "./reopen-for-editing-banner";
+import { ReviewDecisionBar } from "./review-decision-bar";
 import { StepBasicInfo } from "./step-basic-info";
 import { StepMoreInfo } from "./step-more-info";
 import { CurriculumTree } from "./curriculum/curriculum-tree";
@@ -32,6 +33,16 @@ const STEPS = [
 ] as const;
 
 type StepId = (typeof STEPS)[number]["id"];
+
+const STEP_FOR: Record<
+  "basic" | "more" | "curriculum" | "publish",
+  StepId
+> = {
+  basic: 1,
+  more: 2,
+  curriculum: 3,
+  publish: 4,
+};
 
 export type CourseWizardMode = "author" | "review";
 
@@ -205,13 +216,20 @@ export function CourseWizard({
         )}
         {step === 4 && (
           <StepPublish
-            batch={batch}
-            isAdmin={capabilities.canPublish}
-            onUpdated={(updated) => setBatch(updated)}
-            onPrev={() => setStep(3)}
+            {...stepProps}
+            onGoToStep={(target) => setStep(STEP_FOR[target])}
+            onBatchChanged={(updated) => setBatch(updated)}
           />
         )}
       </div>
+
+      {mode === "review" ? (
+        <ReviewDecisionBar
+          batch={batch}
+          onDecided={(updated) => setBatch(updated)}
+          onGoToStep={(target) => setStep(STEP_FOR[target])}
+        />
+      ) : null}
 
       <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-6">
         <Button

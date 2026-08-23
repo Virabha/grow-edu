@@ -33,6 +33,8 @@ export const courseDraftFieldSchemas = {
   compareAtPrice: z.number().min(0).nullable(),
   currency: nonEmpty.max(8),
   visibility: z.enum(["PUBLIC", "CORPORATE_ONLY", "UNLISTED"]),
+  awardsCertificate: z.boolean(),
+  certificateDesignId: z.string(),
 } as const;
 
 type DraftField = keyof typeof courseDraftFieldSchemas;

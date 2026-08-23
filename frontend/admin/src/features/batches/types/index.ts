@@ -63,6 +63,8 @@ export interface Batch {
   skills: string[];
   faq: CourseFaqEntry[];
   estimatedDurationMinutes: number | null;
+  awardsCertificate: boolean;
+  scheduledPublishAt: string | null;
   version: string;
   teachers: BatchTeacher[];
   categoryId: string | null;
@@ -217,6 +219,7 @@ export interface CreateBatchDto {
   status?: BatchStatus;
   visibility?: BatchVisibility;
   certificateDesignId?: string;
+  awardsCertificate?: boolean;
   descriptionRich?: RichDocument;
   level?: CourseLevel;
   promoVideoId?: string;

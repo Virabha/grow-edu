@@ -1,435 +1,364 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { CalendarClock, Loader2, Rocket, Send } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  Send,
-  ShieldCheck,
-} from "lucide-react";
-import { toast } from "sonner";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
-import { useUpdateBatch } from "@/features/batches/hooks/use-batches";
 import type { Batch } from "@/features/batches/types";
-import {
-  useMySubmissions,
-  useApprovalQueue,
-  useApproveLesson,
-  useRejectLesson,
-  useSubmitLessonForApproval,
-  useCurriculum,
-} from "../hooks/use-courses";
-import type { LessonStatus } from "../types";
+import { ReviewStateBadge } from "@/features/course-review/components/review-state-badge";
+import { CourseCertificateCard } from "@/features/certificates/components/course-certificate-card";
+import { ReadinessChecklist } from "./readiness-checklist";
+import { CourseInstructors } from "./course-instructors";
+import type { ReadinessStep } from "../hooks/use-course-readiness";
+import type { CourseStepProps } from "./step-props";
 
-const STATUS_BADGE: Record<LessonStatus, string> = {
-  DRAFT: "bg-zinc-500",
-  PENDING_APPROVAL: "bg-amber-500",
-  PROCESSING: "bg-blue-500",
-  SCHEDULED: "bg-purple-500",
-  READY: "bg-emerald-600",
-};
-
-const STATUS_LABELS: Record<LessonStatus, string> = {
-  DRAFT: "Draft",
-  PENDING_APPROVAL: "Awaiting approval",
-  PROCESSING: "Processing",
-  SCHEDULED: "Scheduled",
-  READY: "Published",
-};
-
-interface InstructorViewProps {
-  batch: Batch;
-  onPrev: () => void;
-}
-
-function InstructorView({ batch, onPrev }: InstructorViewProps) {
-  const { data: curriculum = [], isLoading } = useCurriculum(batch.batchId);
-  const submitForApproval = useSubmitLessonForApproval(batch.batchId);
-  const { data: submissions = [] } = useMySubmissions();
-
-  const allLessons = curriculum.flatMap((s) => s.lessons);
-  const draftLessons = allLessons.filter((l) => l.status === "DRAFT");
-  const pendingLessons = allLessons.filter(
-    (l) => l.status === "PENDING_APPROVAL",
-  );
-  const readyLessons = allLessons.filter((l) => l.status === "READY");
-
-  const submitAll = async () => {
-    if (draftLessons.length === 0) {
-      toast.info("No draft lessons to submit");
-      return;
-    }
-    for (const lesson of draftLessons) {
-      try {
-        await submitForApproval.mutateAsync(lesson.lessonId);
-      } catch (err: unknown) {
-        toast.error(
-          getApiError(err, `Failed to submit "${lesson.title}"`).message,
-        );
-      }
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="space-y-3">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-      </div>
-    );
-  }
-
-  const batchSubmissions = submissions.filter(
-    (s) => s.batchId === batch.batchId,
-  );
-  const rejectedLessons = batchSubmissions.filter(
-    (s) => s.status === "DRAFT" && s.comment,
-  );
-
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl border border-border bg-card p-3 text-center">
-          <p className="text-lg font-semibold">{draftLessons.length}</p>
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-            Draft
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-3 text-center">
-          <p className="text-lg font-semibold text-amber-600">
-            {pendingLessons.length}
-          </p>
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-            Pending
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-3 text-center">
-          <p className="text-lg font-semibold text-emerald-600">
-            {readyLessons.length}
-          </p>
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-            Published
-          </p>
-        </div>
-      </div>
-
-      {rejectedLessons.length > 0 && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-destructive">
-            <AlertCircle className="size-4" />
-            Lessons returned for revision
-          </div>
-          <ul className="space-y-1.5 text-sm">
-            {rejectedLessons.map((s) => (
-              <li key={s.itemId} className="space-y-0.5">
-                <span className="font-medium">{s.title}</span>
-                {s.comment && (
-                  <p className="text-xs text-muted-foreground">{s.comment}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {allLessons.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-            Lesson status
-          </p>
-          {curriculum.map((section) => (
-            <div key={section.subjectId} className="space-y-1">
-              <p className="text-xs font-medium text-foreground">
-                {section.name}
-              </p>
-              {section.lessons.map((lesson) => (
-                <div
-                  key={lesson.lessonId}
-                  className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2"
-                >
-                  <span className="flex-1 text-sm truncate">{lesson.title}</span>
-                  <Badge className={STATUS_BADGE[lesson.status]}>
-                    {STATUS_LABELS[lesson.status]}
-                  </Badge>
-                  {lesson.status === "DRAFT" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-6 px-2 text-xs"
-                      onClick={() =>
-                        submitForApproval.mutate(lesson.lessonId)
-                      }
-                      disabled={submitForApproval.isPending}
-                    >
-                      <Send className="mr-1 size-3" />
-                      Submit
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {pendingLessons.length > 0 && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700">
-          <Clock className="size-4 shrink-0" />
-          <span>
-            {pendingLessons.length} lesson
-            {pendingLessons.length !== 1 ? "s" : ""} waiting for admin
-            approval.
-          </span>
-        </div>
-      )}
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-between pt-2">
-        <Button variant="outline" onClick={onPrev}>
-          Back
-        </Button>
-        {draftLessons.length > 0 && (
-          <Button
-            onClick={submitAll}
-            disabled={submitForApproval.isPending}
-          >
-            {submitForApproval.isPending && (
-              <Loader2 className="mr-2 size-4 animate-spin" />
-            )}
-            <Send className="mr-2 size-4" />
-            Submit all {draftLessons.length} draft
-            {draftLessons.length !== 1 ? "s" : ""} for approval
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-interface AdminViewProps {
-  batch: Batch;
-  onUpdated: (batch: Batch) => void;
-  onPrev: () => void;
-}
-
-function AdminView({ batch, onUpdated, onPrev }: AdminViewProps) {
-  const { data: curriculum = [], isLoading: curriculumLoading } =
-    useCurriculum(batch.batchId);
-  const { data: queue = [], isLoading: queueLoading } = useApprovalQueue();
-  const approveLesson = useApproveLesson();
-  const rejectLesson = useRejectLesson();
-  const updateBatch = useUpdateBatch();
-
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [rejectComment, setRejectComment] = useState("");
-  const [publishing, setPublishing] = useState(false);
-
-  const batchQueue = queue.filter((item) => item.batchId === batch.batchId);
-  const allLessons = curriculum.flatMap((s) => s.lessons);
-  const readyCount = allLessons.filter((l) => l.status === "READY").length;
-
-  const publishBatch = async () => {
-    setPublishing(true);
-    try {
-      const updated = await updateBatch.mutateAsync({
-        batchId: batch.batchId,
-        dto: { status: "ONGOING" },
-      });
-      onUpdated(updated);
-      toast.success("Course published!");
-    } catch (err: unknown) {
-      toast.error(getApiError(err, "Failed to publish").message);
-    } finally {
-      setPublishing(false);
-    }
-  };
-
-  const submitReject = async () => {
-    if (!rejectingId) return;
-    await rejectLesson.mutateAsync({ lessonId: rejectingId, comment: rejectComment });
-    setRejectingId(null);
-    setRejectComment("");
-  };
-
-  const isLoading = curriculumLoading || queueLoading;
-
-  if (isLoading) {
-    return (
-      <div className="space-y-3">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-      </div>
-    );
-  }
-
-  const isPublished = batch.status === "ONGOING" || batch.status === "UPCOMING";
-
-  return (
-    <div className="space-y-5">
-      <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-medium">{batch.title}</p>
-            <p className="text-xs text-muted-foreground">
-              {readyCount} of {allLessons.length} lesson
-              {allLessons.length !== 1 ? "s" : ""} published
-            </p>
-          </div>
-          <Badge
-            className={
-              isPublished
-                ? "bg-emerald-600"
-                : batch.status === "DRAFT"
-                  ? "bg-zinc-500"
-                  : "bg-amber-500"
-            }
-          >
-            {batch.status}
-          </Badge>
-        </div>
-
-        {!isPublished && (
-          <Button
-            className="w-full"
-            onClick={publishBatch}
-            disabled={publishing || allLessons.length === 0}
-          >
-            {publishing && <Loader2 className="mr-2 size-4 animate-spin" />}
-            <ShieldCheck className="mr-2 size-4" />
-            Publish course to students
-          </Button>
-        )}
-
-        {isPublished && (
-          <div className="flex items-center gap-2 text-sm text-emerald-600">
-            <CheckCircle2 className="size-4" />
-            Course is live for enrolled students
-          </div>
-        )}
-      </div>
-
-      {batchQueue.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Pending approvals ({batchQueue.length})
-          </p>
-          {batchQueue.map((item) => (
-            <div
-              key={item.itemId}
-              className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-2"
-            >
-              {rejectingId === item.itemId ? (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">{item.title}</p>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Rejection reason</Label>
-                    <Input
-                      value={rejectComment}
-                      onChange={(e) => setRejectComment(e.target.value)}
-                      className="h-8 text-sm"
-                      placeholder="Explain what the instructor should fix…"
-                      autoFocus
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      className="h-7"
-                      variant="destructive"
-                      onClick={submitReject}
-                      disabled={rejectLesson.isPending || !rejectComment.trim()}
-                    >
-                      {rejectLesson.isPending && (
-                        <Loader2 className="mr-1 size-3 animate-spin" />
-                      )}
-                      Send back
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="h-7"
-                      variant="ghost"
-                      onClick={() => {
-                        setRejectingId(null);
-                        setRejectComment("");
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{item.title}</p>
-                    {item.submittedByName && (
-                      <p className="text-xs text-muted-foreground">
-                        by {item.submittedByName}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 gap-1.5">
-                    <Button
-                      size="sm"
-                      className="h-7 bg-emerald-600 hover:bg-emerald-700 text-white"
-                      onClick={() => approveLesson.mutate(item.itemId)}
-                      disabled={approveLesson.isPending}
-                    >
-                      <CheckCircle2 className="mr-1 size-3" />
-                      Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 border-destructive/40 text-destructive hover:bg-destructive/5"
-                      onClick={() => setRejectingId(item.itemId)}
-                    >
-                      Reject
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {batchQueue.length === 0 && allLessons.length > 0 && (
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
-          <CheckCircle2 className="size-4 text-emerald-600" />
-          No lessons pending approval
-        </div>
-      )}
-
-      <div className="flex justify-between pt-2">
-        <Button variant="outline" onClick={onPrev}>
-          Back
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-interface StepPublishProps {
-  batch: Batch;
-  isAdmin: boolean;
-  onUpdated: (batch: Batch) => void;
-  onPrev: () => void;
+interface StepPublishProps extends CourseStepProps {
+  onGoToStep: (step: ReadinessStep) => void;
+  onBatchChanged: (batch: Batch) => void;
 }
 
 export function StepPublish({
   batch,
-  isAdmin,
-  onUpdated,
-  onPrev,
+  editable,
+  capabilities,
+  autosave,
+  applyLocally,
+  onGoToStep,
+  onBatchChanged,
 }: StepPublishProps) {
-  if (isAdmin) {
-    return <AdminView batch={batch} onUpdated={onUpdated} onPrev={onPrev} />;
+  const [working, setWorking] = useState<string | null>(null);
+  const [publishAt, setPublishAt] = useState("");
+
+  const isAdmin = capabilities.canEditCommercials;
+  const commercialsEditable = editable && isAdmin;
+
+  const commit = useCallback(
+    (patch: Record<string, unknown>) => {
+      applyLocally(patch as Partial<Batch>);
+      autosave.set(patch);
+    },
+    [applyLocally, autosave],
+  );
+
+  async function act(label: string, run: () => Promise<Batch>) {
+    setWorking(label);
+    try {
+      onBatchChanged(await run());
+      toast.success(label);
+    } catch (error) {
+      const api = getApiError(error, `Could not ${label.toLowerCase()}`);
+      const missing = missingFrom(error);
+      toast.error(missing.length > 0 ? missing.join(" · ") : api.message);
+    } finally {
+      setWorking(null);
+    }
   }
-  return <InstructorView batch={batch} onPrev={onPrev} />;
+
+  const post = (path: string, body: Record<string, unknown> = {}) =>
+    apiClient
+      .post<Batch>(`/admin/courses/${batch.batchId}/${path}`, body)
+      .then((r) => r.data);
+
+  return (
+    <div className="space-y-8">
+      <section className="space-y-3">
+        <header className="flex flex-wrap items-center gap-2">
+          <h2 className="text-sm font-semibold">Review</h2>
+          <ReviewStateBadge state={batch.reviewState} />
+        </header>
+
+        <ReadinessChecklist batchId={batch.batchId} onGoToStep={onGoToStep} />
+
+        <div className="flex flex-wrap gap-2">
+          {(batch.reviewState === "DRAFT" ||
+            batch.reviewState === "CHANGES_REQUESTED") && (
+            <Button
+              size="sm"
+              disabled={working !== null}
+              onClick={() => act("Sent for review", () => post("submit-for-review"))}
+            >
+              {working === "Sent for review" ? (
+                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+              ) : (
+                <Send className="mr-1.5 size-3.5" />
+              )}
+              Send for review
+            </Button>
+          )}
+
+          {batch.reviewState === "PENDING_REVIEW" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={working !== null}
+              onClick={() => act("Withdrawn", () => post("withdraw-review"))}
+            >
+              Withdraw submission
+            </Button>
+          )}
+
+          {batch.reviewState === "APPROVED" && !batch.publishedAt && isAdmin && (
+            <Button
+              size="sm"
+              disabled={working !== null}
+              onClick={() => act("Published", () => post("publish"))}
+            >
+              <Rocket className="mr-1.5 size-3.5" />
+              Publish now
+            </Button>
+          )}
+        </div>
+
+        {batch.reviewNotes && batch.reviewState === "CHANGES_REQUESTED" && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+            <p className="text-xs font-medium">What the reviewer asked for</p>
+            <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">
+              {batch.reviewNotes}
+            </p>
+          </div>
+        )}
+      </section>
+
+      <Separator />
+
+      <section className="space-y-4">
+        <header>
+          <h2 className="text-sm font-semibold">Pricing</h2>
+          <p className="text-xs text-muted-foreground">
+            {isAdmin
+              ? "What learners pay to enrol."
+              : "Set by an administrator."}
+          </p>
+        </header>
+
+        <RadioGroup
+          value={batch.price === 0 ? "FREE" : "PAID"}
+          disabled={!commercialsEditable}
+          onValueChange={(value) =>
+            commit(value === "FREE" ? { price: 0 } : { price: 999 })
+          }
+          className="flex gap-4"
+        >
+          <div className="flex items-center gap-1.5">
+            <RadioGroupItem value="PAID" id="price-paid" />
+            <Label htmlFor="price-paid" className="text-xs font-normal">
+              Paid
+            </Label>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <RadioGroupItem value="FREE" id="price-free" />
+            <Label htmlFor="price-free" className="text-xs font-normal">
+              Free
+            </Label>
+          </div>
+        </RadioGroup>
+
+        {batch.price !== 0 && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="price" className="text-xs font-medium">
+                Price
+              </Label>
+              <Input
+                id="price"
+                type="number"
+                min={0}
+                defaultValue={batch.price}
+                disabled={!commercialsEditable}
+                onChange={(e) => commit({ price: Number(e.target.value) })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="compare" className="text-xs font-medium">
+                Compare at
+              </Label>
+              <Input
+                id="compare"
+                type="number"
+                min={0}
+                defaultValue={batch.compareAtPrice ?? ""}
+                disabled={!commercialsEditable}
+                onChange={(e) =>
+                  commit({
+                    compareAtPrice:
+                      e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="currency" className="text-xs font-medium">
+                Currency
+              </Label>
+              <Input
+                id="currency"
+                defaultValue={batch.currency}
+                disabled={!commercialsEditable}
+                onChange={(e) => commit({ currency: e.target.value })}
+              />
+            </div>
+          </div>
+        )}
+      </section>
+
+      <Separator />
+
+      <section className="space-y-3">
+        <header>
+          <h2 className="text-sm font-semibold">Who can find it</h2>
+        </header>
+        <Select
+          value={batch.visibility}
+          disabled={!commercialsEditable}
+          onValueChange={(value) => commit({ visibility: value })}
+        >
+          <SelectTrigger className="sm:w-72">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="PUBLIC">Public — listed in the catalogue</SelectItem>
+            <SelectItem value="UNLISTED">
+              Unlisted — only by direct link
+            </SelectItem>
+            <SelectItem value="CORPORATE_ONLY">
+              Corporate only — assigned organisations
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </section>
+
+      <Separator />
+
+      <CourseInstructors
+        batchId={batch.batchId}
+        canAssign={capabilities.canAssignInstructors && editable}
+      />
+
+      <Separator />
+
+      <section className="space-y-3">
+        <header>
+          <h2 className="text-sm font-semibold">Certificate</h2>
+        </header>
+
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <Label className="text-xs font-medium">
+              This course awards a certificate
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              It cannot be approved until a template is chosen.
+            </p>
+          </div>
+          <Switch
+            checked={batch.awardsCertificate}
+            disabled={!commercialsEditable}
+            onCheckedChange={(checked) =>
+              commit({ awardsCertificate: checked })
+            }
+          />
+        </div>
+
+        {batch.awardsCertificate && (
+          <CourseCertificateCard
+            batchId={batch.batchId}
+            currentDesignId={batch.certificateDesignId ?? null}
+          />
+        )}
+      </section>
+
+      {isAdmin && batch.reviewState === "APPROVED" && (
+        <>
+          <Separator />
+          <section className="space-y-3">
+            <header>
+              <h2 className="text-sm font-semibold">Schedule the launch</h2>
+              <p className="text-xs text-muted-foreground">
+                {batch.scheduledPublishAt
+                  ? `Scheduled for ${new Date(batch.scheduledPublishAt).toLocaleString()}.`
+                  : "Or publish it at a chosen time instead of now."}
+              </p>
+            </header>
+
+            {batch.scheduledPublishAt ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={working !== null}
+                onClick={() =>
+                  act("Schedule cancelled", () =>
+                    apiClient
+                      .delete<Batch>(
+                        `/admin/courses/${batch.batchId}/schedule-publication`,
+                      )
+                      .then((r) => r.data),
+                  )
+                }
+              >
+                Cancel the schedule
+              </Button>
+            ) : (
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="publish-at" className="text-xs font-medium">
+                    Publish at
+                  </Label>
+                  <Input
+                    id="publish-at"
+                    type="datetime-local"
+                    value={publishAt}
+                    onChange={(e) => setPublishAt(e.target.value)}
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={working !== null || publishAt === ""}
+                  onClick={() =>
+                    act("Scheduled", () =>
+                      post("schedule-publication", {
+                        publishAt: new Date(publishAt).toISOString(),
+                      }),
+                    )
+                  }
+                >
+                  <CalendarClock className="mr-1.5 size-3.5" />
+                  Schedule
+                </Button>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function missingFrom(error: unknown): string[] {
+  if (typeof error !== "object" || error === null) return [];
+  const data = (error as { response?: { data?: unknown } }).response?.data;
+  if (typeof data !== "object" || data === null) return [];
+  const missing = (data as { missing?: unknown }).missing;
+  if (!Array.isArray(missing)) return [];
+  return missing
+    .map((entry) =>
+      typeof entry === "object" && entry !== null && "message" in entry
+        ? String((entry as { message: unknown }).message)
+        : "",
+    )
+    .filter((message) => message.length > 0);
 }

@@ -231,6 +231,29 @@ export class BatchEngagementController {
   }
 
   @BatchAccess("READ")
+
+  @ApiOperation({ summary: "Mark a doubt resolved (author or staff)" })
+  @BatchAccess("READ")
+  @Post(":batchId/doubts/:doubtId/resolve")
+  resolveDoubt(
+    @Param("batchId") batchId: string,
+    @Param("doubtId") doubtId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.engagement.resolveDoubt(batchId, doubtId, user);
+  }
+
+  @ApiOperation({ summary: "Reopen a doubt (author or staff)" })
+  @BatchAccess("READ")
+  @Post(":batchId/doubts/:doubtId/reopen")
+  reopenDoubt(
+    @Param("batchId") batchId: string,
+    @Param("doubtId") doubtId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.engagement.reopenDoubt(batchId, doubtId, user);
+  }
+
   @ApiOperation({ summary: "Delete a doubt reply" })
   @Delete(":batchId/doubts/:doubtId/replies/:replyId")
   deleteReply(

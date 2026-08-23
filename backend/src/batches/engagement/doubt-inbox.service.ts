@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, asc, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { AuditLogService } from "../../audit/audit-log.service";
@@ -97,6 +97,33 @@ export class DoubtInboxService {
         assignedTo: doubt.assignedTo,
       };
     });
+  }
+
+  async unansweredCount(
+    viewer: SignedInViewer,
+  ): Promise<{ unansweredCount: number }> {
+    const taught = await this.access.taughtBatchIds(viewer.userId);
+    const scope =
+      viewer.role === "PLATFORM_ADMIN" ? null : taught;
+
+    if (scope !== null && scope.length === 0) {
+      return { unansweredCount: 0 };
+    }
+
+    const conditions = [
+      eq(batchDoubts.status, "OPEN"),
+      eq(batchDoubts.isDeleted, false),
+    ];
+    if (scope !== null) {
+      conditions.push(inArray(batchDoubts.batchId, scope));
+    }
+
+    const [row] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(batchDoubts)
+      .where(and(...conditions));
+
+    return { unansweredCount: row?.count ?? 0 };
   }
 
   async assign(

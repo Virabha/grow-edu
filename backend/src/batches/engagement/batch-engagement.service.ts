@@ -3,10 +3,11 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   OnModuleInit,
 } from "@nestjs/common";
-import { and, asc, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -32,7 +33,11 @@ import {
 } from "../access/batch-access.service";
 import { BatchMediaService } from "../batch-media.service";
 import { CLOCK, Clock } from "../../common/clock";
-import { JOB_QUEUE, JobQueue } from "../../jobs/job-queue";
+import {
+  JOB_QUEUE,
+  JobQueue,
+  registerAndRepeat,
+} from "../../jobs/job-queue";
 import {
   CreateBatchAnnouncementDto,
   UpdateBatchAnnouncementDto,
@@ -69,6 +74,21 @@ type AnchorContext =
   | { type: "QUESTION"; questionId: string; prompt: string }
   | null;
 
+export const CLOSE_STALE_DOUBTS_JOB = "batches.doubts.close-stale";
+const STALE_DOUBT_DAYS = 7;
+const MILLIS_PER_DAY = 86_400_000;
+const EVERY_HOUR = 60 * 60 * 1000;
+
+type DoubtStatus = "OPEN" | "ANSWERED" | "CLOSED";
+
+function nextStatusAfterReply(
+  current: DoubtStatus,
+  fromStaff: boolean,
+): DoubtStatus {
+  if (fromStaff) return "ANSWERED";
+  return current === "ANSWERED" ? "OPEN" : current;
+}
+
 @Injectable()
 export class BatchEngagementService implements OnModuleInit {
   constructor(
@@ -80,6 +100,8 @@ export class BatchEngagementService implements OnModuleInit {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
   ) {}
+
+  private readonly logger = new Logger(BatchEngagementService.name);
 
   onModuleInit(): void {
     this.jobs.register<AnnouncementFanout>(
@@ -96,6 +118,16 @@ export class BatchEngagementService implements OnModuleInit {
           },
         );
       },
+    );
+
+    registerAndRepeat(
+      this.jobs,
+      CLOSE_STALE_DOUBTS_JOB,
+      async () => {
+        await this.closeStaleDoubts();
+      },
+      EVERY_HOUR,
+      (err) => this.logger.error("Could not close stale doubts", err),
     );
   }
 
@@ -215,6 +247,69 @@ export class BatchEngagementService implements OnModuleInit {
       .limit(500);
 
     return rows.map((r) => this.presentResource(r, isStaff));
+  }
+
+  async resolveDoubt(
+    batchId: string,
+    doubtId: string,
+    viewer: SignedInViewer,
+  ) {
+    const { isStaff } = await this.access.require(batchId, viewer, "READ");
+    const doubt = await this.requireDoubt(batchId, doubtId);
+
+    if (!isStaff && doubt.askedBy !== viewer.userId) {
+      throw new NotFoundException("Doubt not found");
+    }
+
+    const [updated] = await this.db
+      .update(batchDoubts)
+      .set({ status: "CLOSED", updatedAt: this.clock.now() })
+      .where(eq(batchDoubts.doubtId, doubtId))
+      .returning();
+
+    return updated;
+  }
+
+  async reopenDoubt(batchId: string, doubtId: string, viewer: SignedInViewer) {
+    const { isStaff } = await this.access.require(batchId, viewer, "READ");
+    const doubt = await this.requireDoubt(batchId, doubtId);
+
+    if (!isStaff && doubt.askedBy !== viewer.userId) {
+      throw new NotFoundException("Doubt not found");
+    }
+
+    const [updated] = await this.db
+      .update(batchDoubts)
+      .set({
+        status: "OPEN",
+        answeredAt: null,
+        updatedAt: this.clock.now(),
+      })
+      .where(eq(batchDoubts.doubtId, doubtId))
+      .returning();
+
+    return updated;
+  }
+
+  async closeStaleDoubts(): Promise<number> {
+    const cutoff = new Date(
+      this.clock.now().getTime() - STALE_DOUBT_DAYS * MILLIS_PER_DAY,
+    );
+
+    const closed = await this.db
+      .update(batchDoubts)
+      .set({ status: "CLOSED", updatedAt: this.clock.now() })
+      .where(
+        and(
+          eq(batchDoubts.status, "ANSWERED"),
+          eq(batchDoubts.isDeleted, false),
+          isNotNull(batchDoubts.answeredAt),
+          lte(batchDoubts.answeredAt, cutoff),
+        ),
+      )
+      .returning({ doubtId: batchDoubts.doubtId });
+
+    return closed.length;
   }
 
   async createResource(
@@ -646,8 +741,9 @@ export class BatchEngagementService implements OnModuleInit {
       .update(batchDoubts)
       .set({
         replyCount: sql`${batchDoubts.replyCount} + 1`,
-        status: isStaff ? "ANSWERED" : doubt.status,
-        updatedAt: new Date(),
+        status: nextStatusAfterReply(doubt.status, isStaff),
+        answeredAt: isStaff ? this.clock.now() : null,
+        updatedAt: this.clock.now(),
       })
       .where(eq(batchDoubts.doubtId, doubtId));
 

@@ -542,6 +542,7 @@ export const batchDoubts = pgTable(
     assignedBy: text("assigned_by"),
     title: text("title").notNull(),
     body: text("body").notNull(),
+    answeredAt: timestamp("answered_at"),
     attachments: jsonb("attachments").$type<string[]>().default([]),
     status: batchDoubtStatusEnum("status").notNull().default("OPEN"),
     replyCount: integer("reply_count").notNull().default(0),

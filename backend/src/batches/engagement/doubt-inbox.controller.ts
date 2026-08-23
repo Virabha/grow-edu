@@ -27,6 +27,13 @@ export class DoubtInboxController {
     return this.inbox.inbox(user);
   }
 
+  @ApiOperation({ summary: "How many doubts are waiting for an answer" })
+  @Roles(UserRole.INSTRUCTOR, UserRole.PLATFORM_ADMIN)
+  @Get("instructor/doubts/unanswered-count")
+  unansweredCount(@CurrentUser() user: AuthedUser) {
+    return this.inbox.unansweredCount(user);
+  }
+
   @BatchAccess("MANAGE")
   @ApiOperation({ summary: "Send a doubt to a colleague on the same batch" })
   @Post("batches/:batchId/doubts/:doubtId/assign")

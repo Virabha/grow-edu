@@ -126,6 +126,8 @@ export interface BatchSession {
   actualStartAt: string | null;
   actualEndAt: string | null;
   status: BatchSessionStatus;
+  externalMeetingRef: string | null;
+  autoRecord: boolean;
   recordingVideoId: string | null;
   recordingDurationSeconds: number | null;
   recordingThumbnail: string | null;
@@ -251,6 +253,7 @@ export interface CreateBatchSessionDto {
   joinUrl?: string;
   meetingId?: string;
   meetingPasscode?: string;
+  autoRecord?: boolean;
   scheduledStartAt?: string;
   scheduledEndAt?: string;
   recordingVideoId?: string;

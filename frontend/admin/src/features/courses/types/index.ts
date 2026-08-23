@@ -5,7 +5,9 @@ export type LessonType =
   | "DOCUMENT"
   | "AUDIO"
   | "RICH"
-  | "LIVE_SESSION";
+  | "LIVE_SESSION"
+  | "CODING"
+  | "ASSIGNMENT";
 
 export type LessonStatus =
   | "DRAFT"
@@ -35,6 +37,8 @@ export interface CourseLesson {
   documentFileKey: string | null;
   quizId: string | null;
   sessionId: string | null;
+  problemId: string | null;
+  assignmentId: string | null;
   duration: number | null;
 }
 
@@ -113,6 +117,8 @@ export interface CreateLessonPayload {
   documentFileKey?: string;
   quizId?: string;
   sessionId?: string;
+  problemId?: string;
+  assignmentId?: string;
   duration?: number;
   status?: LessonStatus;
 }
@@ -138,10 +144,24 @@ export const COURSE_LEVELS: { value: CourseLevel; label: string }[] = [
 
 export const LESSON_TYPE_LABELS: Record<LessonType, string> = {
   VIDEO: "Video",
-  TEXT: "Text / Article",
+  TEXT: "Text",
   QUIZ: "Quiz",
-  DOCUMENT: "Document / PDF",
+  DOCUMENT: "Document",
   AUDIO: "Audio",
-  RICH: "Rich content",
+  RICH: "Article",
   LIVE_SESSION: "Live session",
+  CODING: "Coding exercise",
+  ASSIGNMENT: "Assignment",
+};
+
+export const LESSON_TYPE_HINTS: Record<LessonType, string> = {
+  VIDEO: "A recorded lesson learners watch",
+  TEXT: "A short written note",
+  QUIZ: "Questions that grade themselves",
+  DOCUMENT: "A PDF or slide deck",
+  AUDIO: "A recording learners listen to",
+  RICH: "A formatted article with code, images and inline questions",
+  LIVE_SESSION: "A scheduled class in the timetable",
+  CODING: "A problem from the bank with test cases",
+  ASSIGNMENT: "Work learners submit for marking",
 };

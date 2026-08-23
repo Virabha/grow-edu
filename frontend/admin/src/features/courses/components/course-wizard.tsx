@@ -21,7 +21,7 @@ import { AutosaveIndicator } from "./autosave-indicator";
 import { ReopenForEditingBanner } from "./reopen-for-editing-banner";
 import { StepBasicInfo } from "./step-basic-info";
 import { StepMoreInfo } from "./step-more-info";
-import { StepCurriculum } from "./step-curriculum";
+import { CurriculumTree } from "./curriculum/curriculum-tree";
 import { StepPublish } from "./step-publish";
 
 const STEPS = [
@@ -201,11 +201,7 @@ export function CourseWizard({
         {step === 1 && <StepBasicInfo {...stepProps} />}
         {step === 2 && <StepMoreInfo {...stepProps} />}
         {step === 3 && (
-          <StepCurriculum
-            batchId={batch.batchId}
-            onPrev={() => setStep(2)}
-            onNext={() => setStep(4)}
-          />
+          <CurriculumTree batchId={batch.batchId} editable={editable} />
         )}
         {step === 4 && (
           <StepPublish

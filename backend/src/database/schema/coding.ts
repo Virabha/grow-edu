@@ -9,6 +9,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 import type { ContentBlock } from "./assessment";
+import type { RichDocument } from "../../common/rich-document/rich-document";
 import {
   codingCaseVisibilityEnum,
   codingProblemKindEnum,
@@ -30,10 +31,12 @@ export const codingProblems = pgTable(
     title: text("title").notNull(),
     slug: text("slug").notNull(),
     statement: jsonb("statement").$type<ContentBlock[]>().notNull().default([]),
+    statementRich: jsonb("statement_rich").$type<RichDocument>(),
     constraintsText: jsonb("constraints_text")
       .$type<ContentBlock[]>()
       .notNull()
       .default([]),
+    constraintsRich: jsonb("constraints_rich").$type<RichDocument>(),
     topicId: text("topic_id"),
     difficulty: integer("difficulty").notNull().default(1),
     status: codingProblemStatusEnum("status").notNull().default("DRAFT"),
@@ -141,6 +144,7 @@ export const codingEditorials = pgTable(
       .$defaultFn(() => crypto.randomUUID()),
     problemId: text("problem_id").notNull(),
     body: jsonb("body").$type<ContentBlock[]>().notNull().default([]),
+    bodyRich: jsonb("body_rich").$type<RichDocument>(),
     modelSolution: text("model_solution").notNull(),
     modelSolutionLanguage: text("model_solution_language").notNull(),
     timeComplexity: text("time_complexity").notNull(),

@@ -27,6 +27,7 @@ import {
   Viewer,
 } from "../access/batch-access.service";
 import { inlineQuestionIds, parseRichBlocks } from "./rich-content";
+import { contentBlocksToRichDocument } from "../../common/rich-document/from-content-blocks";
 
 @Injectable()
 export class RichLessonService {
@@ -49,18 +50,26 @@ export class RichLessonService {
     await this.assertQuestionsExist(questionIds);
     const now = this.clock.now();
 
+    const blocksRich = contentBlocksToRichDocument(blocks);
+
     const [stored] = await this.db
       .insert(richLessonContent)
       .values({
         lessonId: lesson.lessonId,
         blocks,
+        blocksRich,
         inlineQuestionIds: questionIds,
         createdAt: now,
         updatedAt: now,
       })
       .onConflictDoUpdate({
         target: richLessonContent.lessonId,
-        set: { blocks, inlineQuestionIds: questionIds, updatedAt: now },
+        set: {
+          blocks,
+          blocksRich,
+          inlineQuestionIds: questionIds,
+          updatedAt: now,
+        },
       })
       .returning();
 
@@ -82,11 +91,12 @@ export class RichLessonService {
       .from(richLessonContent)
       .where(eq(richLessonContent.lessonId, lessonId));
     if (!stored) {
-      return { lessonId, blocks: [], inlineQuestionIds: [] };
+      return { lessonId, blocks: [], blocksRich: [], inlineQuestionIds: [] };
     }
     return {
       lessonId,
       blocks: await this.hydrate(stored.blocks, isStaff),
+      blocksRich: stored.blocksRich ?? contentBlocksToRichDocument(stored.blocks),
       inlineQuestionIds: stored.inlineQuestionIds,
     };
   }

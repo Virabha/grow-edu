@@ -9,6 +9,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 import type { ContentBlock } from "./assessment";
+import type { RichDocument } from "../../common/rich-document/rich-document";
 import {
   curriculumItemKindEnum,
   documentAnnotationStateEnum,
@@ -261,6 +262,7 @@ export const richLessonContent = pgTable(
       .$defaultFn(() => crypto.randomUUID()),
     lessonId: text("lesson_id").notNull(),
     blocks: jsonb("blocks").$type<RichLessonBlock[]>().notNull(),
+    blocksRich: jsonb("blocks_rich").$type<RichDocument>(),
     inlineQuestionIds: jsonb("inline_question_ids")
       .$type<string[]>()
       .notNull()

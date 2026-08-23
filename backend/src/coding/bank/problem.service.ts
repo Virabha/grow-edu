@@ -21,6 +21,7 @@ import {
 } from "../../database/schema";
 import { EXECUTION_SETTINGS_GROUP } from "../../settings/settings.definitions";
 import { SettingsService } from "../../settings/settings.service";
+import { contentBlocksToRichDocument } from "../../common/rich-document/from-content-blocks";
 import {
   CreateProblemDto,
   UpdateProblemDto,
@@ -50,9 +51,15 @@ export class ProblemService {
         title: dto.title,
         slug: dto.slug,
         statement: parseContent(statement, "statement"),
+        statementRich: contentBlocksToRichDocument(
+          parseContent(statement, "statement"),
+        ),
         constraintsText: parseContent(constraintsText, "constraints", {
           allowEmpty: true,
         }),
+        constraintsRich: contentBlocksToRichDocument(
+          parseContent(constraintsText, "constraints", { allowEmpty: true }),
+        ),
         topicId: dto.topicId ?? null,
         difficulty: dto.difficulty ?? 1,
         createdBy,
@@ -79,11 +86,17 @@ export class ProblemService {
         ...(dto.difficulty !== undefined && { difficulty: dto.difficulty }),
         ...(statement !== undefined && {
           statement: parseContent(statement, "statement"),
+          statementRich: contentBlocksToRichDocument(
+            parseContent(statement, "statement"),
+          ),
         }),
         ...(constraintsText !== undefined && {
           constraintsText: parseContent(constraintsText, "constraints", {
             allowEmpty: true,
           }),
+          constraintsRich: contentBlocksToRichDocument(
+            parseContent(constraintsText, "constraints", { allowEmpty: true }),
+          ),
         }),
         ...this.reopenGate(existing),
         updatedAt: now,
@@ -136,7 +149,12 @@ export class ProblemService {
     return {
       ...this.summarise(problem),
       statement: problem.statement,
+      statementRich:
+        problem.statementRich ?? contentBlocksToRichDocument(problem.statement),
       constraints: problem.constraintsText,
+      constraintsRich:
+        problem.constraintsRich ??
+        contentBlocksToRichDocument(problem.constraintsText),
       languages: languages.map((language) => ({
         language: language.language,
         starterCode: language.starterCode,
@@ -288,11 +306,14 @@ export class ProblemService {
   ) {
     await this.require(problemId);
     const now = this.clock.now();
+    const parsedBody = parseContent(body, "editorial");
+    const bodyRich = contentBlocksToRichDocument(parsedBody);
     const [saved] = await this.db
       .insert(codingEditorials)
       .values({
         problemId,
-        body: parseContent(body, "editorial"),
+        body: parsedBody,
+        bodyRich,
         modelSolution: dto.modelSolution,
         modelSolutionLanguage: dto.modelSolutionLanguage,
         timeComplexity: dto.timeComplexity,
@@ -303,7 +324,8 @@ export class ProblemService {
       .onConflictDoUpdate({
         target: codingEditorials.problemId,
         set: {
-          body: parseContent(body, "editorial"),
+          body: parsedBody,
+          bodyRich,
           modelSolution: dto.modelSolution,
           modelSolutionLanguage: dto.modelSolutionLanguage,
           timeComplexity: dto.timeComplexity,

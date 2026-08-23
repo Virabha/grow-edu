@@ -105,14 +105,20 @@ export class BatchEngagementController {
   })
   @BatchAccess("READ")
   @ApiQuery({ name: "subjectId", required: false })
+  @ApiQuery({ name: "attachedToLessonId", required: false })
   @Get(":batchId/resources")
   listResources(
     @Param("batchId") batchId: string,
     @Query("type") type: "DPP" | "NOTES" | "REFERENCE" | undefined,
     @Query("subjectId") subjectId: string | undefined,
+    @Query("attachedToLessonId") attachedToLessonId: string | undefined,
     @CurrentUser() user: AuthedUser,
   ) {
-    return this.engagement.listResources(batchId, user, { type, subjectId });
+    return this.engagement.listResources(batchId, user, {
+      type,
+      subjectId,
+      attachedToLessonId,
+    });
   }
 
   @BatchAccess("MANAGE")

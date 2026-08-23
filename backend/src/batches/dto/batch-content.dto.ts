@@ -121,6 +121,13 @@ export class CreateLessonDto {
   @IsString()
   problemId?: string;
 
+  @ApiPropertyOptional({
+    description: "The assignment an ASSIGNMENT lesson resolves to",
+  })
+  @IsString()
+  @IsOptional()
+  assignmentId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()

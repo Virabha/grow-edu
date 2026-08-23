@@ -15,7 +15,7 @@ import {
   MinLength,
   ValidateNested,
 } from "class-validator";
-import { QuizCorrectAnswer } from "../../database/schema/batches";
+import { QuizCorrectAnswer, RichDocument } from "../../database/schema/batches";
 
 export class CreateBatchQuizDto {
   @ApiProperty()
@@ -140,6 +140,19 @@ export class CreateQuizQuestionDto {
   @IsString()
   @IsOptional()
   explanation?: string;
+
+  @ApiProperty({ required: false, description: "Rich document for the stem" })
+  @IsArray()
+  @IsOptional()
+  promptRich?: RichDocument;
+
+  @ApiProperty({
+    required: false,
+    description: "Rich document for the explanation",
+  })
+  @IsArray()
+  @IsOptional()
+  explanationRich?: RichDocument;
 }
 
 export class UpdateQuizQuestionDto extends PartialType(CreateQuizQuestionDto) {}

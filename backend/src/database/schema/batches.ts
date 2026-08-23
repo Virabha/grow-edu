@@ -32,8 +32,9 @@ import {
   courseLevelEnum,
 } from "./enums";
 import { organizationId } from "./organizations";
+import type { RichDocument } from "../../common/rich-document/rich-document";
 
-export type RichDocument = Array<Record<string, unknown>>;
+export type { RichDocument };
 
 export interface CourseFaqEntry {
   question: string;
@@ -502,6 +503,7 @@ export const batchResources = pgTable(
     pageCount: integer("page_count"),
     dayNumber: integer("day_number"),
     lessonId: text("lesson_id"),
+    attachedToLessonId: text("attached_to_lesson_id"),
     publishAt: timestamp("publish_at"),
     isDownloadable: boolean("is_downloadable").notNull().default(false),
     uploadedBy: text("uploaded_by").notNull(),
@@ -513,6 +515,9 @@ export const batchResources = pgTable(
     batchIdx: index("batch_resources_batch_idx").on(table.batchId),
     typeIdx: index("batch_resources_type_idx").on(table.type),
     subjectIdx: index("batch_resources_subject_idx").on(table.subjectId),
+    attachedIdx: index("batch_resources_attached_idx").on(
+      table.attachedToLessonId,
+    ),
   })
 );
 
@@ -692,6 +697,8 @@ export const batchQuizQuestions = pgTable(
     allowPartialCredit: boolean("allow_partial_credit").notNull().default(false),
     marks: decimal("marks", { precision: 6, scale: 2 }).notNull().default("1"),
     explanation: text("explanation"),
+    promptRich: jsonb("prompt_rich").$type<RichDocument>(),
+    explanationRich: jsonb("explanation_rich").$type<RichDocument>(),
     isDeleted: boolean("is_deleted").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

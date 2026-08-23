@@ -23,6 +23,7 @@ import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import {
   batchInstructors,
+  assignments,
   batchQuizzes,
   batchResources,
   batchReviewEvents,
@@ -726,6 +727,7 @@ export class BatchCatalogueService {
         sessionId: dto.sessionId,
         quizId: dto.quizId,
         problemId: dto.problemId,
+        assignmentId: dto.assignmentId,
         isFreePreview: dto.isFreePreview ?? false,
         status,
         order: dto.order,
@@ -783,7 +785,10 @@ export class BatchCatalogueService {
   private async requireTypeTargets(
     batchId: string,
     type: CreateLessonDto["type"] | undefined,
-    dto: Pick<CreateLessonDto, "sessionId" | "quizId" | "problemId">,
+    dto: Pick<
+      CreateLessonDto,
+      "sessionId" | "quizId" | "problemId" | "assignmentId"
+    >,
   ): Promise<void> {
     if (type === "CODING") {
       if (!dto.problemId) {
@@ -807,6 +812,25 @@ export class BatchCatalogueService {
         throw new BadRequestException(
           "Publish the coding problem before attaching it to a lesson",
         );
+      }
+    }
+    if (type === "ASSIGNMENT") {
+      if (!dto.assignmentId) {
+        throw new BadRequestException(
+          "An assignment lesson must name the assignment it resolves to",
+        );
+      }
+      const [assignment] = await this.db
+        .select({ id: assignments.id })
+        .from(assignments)
+        .where(
+          and(
+            eq(assignments.id, dto.assignmentId),
+            eq(assignments.batchId, batchId),
+          ),
+        );
+      if (!assignment) {
+        throw new NotFoundException("No such assignment in this batch");
       }
     }
     if (type === "LIVE_SESSION") {

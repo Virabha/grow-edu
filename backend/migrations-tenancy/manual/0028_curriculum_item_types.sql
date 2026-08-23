@@ -5,8 +5,10 @@
 -- they own. The assignments module already exists; this is the association it
 -- was missing.
 --
--- Batch resources already carry a lesson association; only the index it needs
--- to be filtered by is missing.
+-- Batch resources already carry lesson_id, but it means "the document lesson
+-- this upload became" — every resource mirrors itself into the curriculum. An
+-- attachment on an existing item is a different relationship, so it gets its
+-- own column rather than overloading that one.
 
 ALTER TYPE "lesson_type" ADD VALUE IF NOT EXISTS 'ASSIGNMENT';
 --> statement-breakpoint
@@ -14,7 +16,10 @@ ALTER TYPE "lesson_type" ADD VALUE IF NOT EXISTS 'ASSIGNMENT';
 ALTER TABLE "lessons" ADD COLUMN IF NOT EXISTS "assignment_id" text;
 --> statement-breakpoint
 
-CREATE INDEX IF NOT EXISTS "batch_resources_lesson_idx" ON "batch_resources" ("lesson_id");
+ALTER TABLE "batch_resources" ADD COLUMN IF NOT EXISTS "attached_to_lesson_id" text;
+--> statement-breakpoint
+
+CREATE INDEX IF NOT EXISTS "batch_resources_attached_idx" ON "batch_resources" ("attached_to_lesson_id");
 --> statement-breakpoint
 
 -- Three further auto-graded question types (SPEC-AUTHORING-2, ticket 02), and
@@ -32,3 +37,13 @@ ALTER TYPE "batch_quiz_question_type" ADD VALUE IF NOT EXISTS 'FILL_BLANK';
 --> statement-breakpoint
 
 ALTER TABLE "batch_quiz_questions" ADD COLUMN IF NOT EXISTS "allow_partial_credit" boolean DEFAULT false NOT NULL;
+--> statement-breakpoint
+
+-- Rich stems and explanations (SPEC-AUTHORING-2, ticket 03), following the
+-- Phase 1 pattern: a rich column beside the text one, which stays as the
+-- plain-text projection so existing consumers are untouched.
+
+ALTER TABLE "batch_quiz_questions" ADD COLUMN IF NOT EXISTS "prompt_rich" jsonb;
+--> statement-breakpoint
+
+ALTER TABLE "batch_quiz_questions" ADD COLUMN IF NOT EXISTS "explanation_rich" jsonb;

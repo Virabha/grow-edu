@@ -30,6 +30,12 @@ import {
   UpdateQuizQuestionDto,
 } from "../dto/batch-quiz.dto";
 import { fractionEarned, validateQuestionShape } from "./quiz-grading";
+import { richDocumentToPlainText } from "../../common/rich-document/rich-document";
+import type { RichDocument } from "../../database/schema/batches";
+
+function plainTextOf(document: RichDocument | undefined): string {
+  return document ? richDocumentToPlainText(document) : "";
+}
 
 @Injectable()
 export class BatchAssessmentService {
@@ -258,7 +264,9 @@ export class BatchAssessmentService {
           correctAnswer: dto.correctAnswer,
           allowPartialCredit: dto.allowPartialCredit ?? false,
           marks: dto.marks.toString(),
-          explanation: dto.explanation,
+          explanation: dto.explanation ?? plainTextOf(dto.explanationRich),
+          promptRich: dto.promptRich,
+          explanationRich: dto.explanationRich,
         })
         .returning();
       await this.bumpVersion(tx, quizId);
@@ -316,7 +324,15 @@ export class BatchAssessmentService {
           ...(dto.explanation !== undefined && {
             explanation: dto.explanation,
           }),
-          updatedAt: new Date(),
+          ...(dto.promptRich !== undefined && {
+            promptRich: dto.promptRich,
+            prompt: plainTextOf(dto.promptRich) || existing.prompt,
+          }),
+          ...(dto.explanationRich !== undefined && {
+            explanationRich: dto.explanationRich,
+            explanation: plainTextOf(dto.explanationRich),
+          }),
+          updatedAt: this.clock.now(),
         })
         .where(eq(batchQuizQuestions.questionId, questionId))
         .returning();

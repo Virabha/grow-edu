@@ -35,6 +35,14 @@ export class CreateBatchResourceDto {
   @IsOptional()
   subjectId?: string;
 
+  @ApiProperty({
+    required: false,
+    description: "Attach this resource to one item rather than the whole batch",
+  })
+  @IsString()
+  @IsOptional()
+  attachedToLessonId?: string;
+
   @ApiProperty({ required: false })
   @IsInt()
   @Min(0)

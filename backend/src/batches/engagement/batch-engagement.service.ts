@@ -174,7 +174,11 @@ export class BatchEngagementService implements OnModuleInit {
   async listResources(
     batchId: string,
     viewer: Viewer,
-    filters: { type?: "DPP" | "NOTES" | "REFERENCE"; subjectId?: string },
+    filters: {
+      type?: "DPP" | "NOTES" | "REFERENCE";
+      subjectId?: string;
+      attachedToLessonId?: string;
+    },
   ) {
     const { isStaff } = await this.access.require(batchId, viewer, "READ");
     const conditions = [
@@ -184,6 +188,11 @@ export class BatchEngagementService implements OnModuleInit {
     if (filters.type) conditions.push(eq(batchResources.type, filters.type));
     if (filters.subjectId) {
       conditions.push(eq(batchResources.subjectId, filters.subjectId));
+    }
+    if (filters.attachedToLessonId) {
+      conditions.push(
+        eq(batchResources.attachedToLessonId, filters.attachedToLessonId),
+      );
     }
     if (!isStaff) {
       const now = this.clock.now();
@@ -219,6 +228,7 @@ export class BatchEngagementService implements OnModuleInit {
       .values({
         batchId,
         subjectId: dto.subjectId,
+        attachedToLessonId: dto.attachedToLessonId,
         title: dto.title,
         description: dto.description,
         type: dto.type,

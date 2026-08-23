@@ -255,6 +255,7 @@ export class BatchEngagementController {
   }
 
   @ApiOperation({ summary: "Delete a doubt reply" })
+  @BatchAccess("READ")
   @Delete(":batchId/doubts/:doubtId/replies/:replyId")
   deleteReply(
     @Param("batchId") batchId: string,

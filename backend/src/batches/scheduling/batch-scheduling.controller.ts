@@ -125,6 +125,7 @@ export class BatchSchedulingController {
   }
 
   @ApiOperation({ summary: "Record attendance for a live session (learner)" })
+  @BatchAccess("READ")
   @Post(":batchId/sessions/:sessionId/attendance")
   recordAttendance(
     @Param("batchId") batchId: string,

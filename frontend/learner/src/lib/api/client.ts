@@ -40,7 +40,16 @@ apiClient.interceptors.request.use((config) => {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ message?: string | string[]; error?: string }>) => {
+  (error: AxiosError<{ message?: string | string[]; error?: string; code?: string }>) => {
+    if (
+      error.response?.status === 503 &&
+      error.response.data?.code === "MAINTENANCE_MODE" &&
+      typeof window !== "undefined"
+    ) {
+      window.location.href = "/maintenance";
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 401 && typeof window !== "undefined") {
       try {
         localStorage.removeItem("learner-auth");

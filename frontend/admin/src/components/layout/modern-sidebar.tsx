@@ -199,7 +199,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
     const isOpen = openGroups[group.label] ?? false;
     const hasActive = group.items.some((item) => isActive(item.href));
 
-    if (collapsed) {
+    if (collapsed || group.items.length <= 1) {
       return (
         <>
           {group.items.map((item) => (

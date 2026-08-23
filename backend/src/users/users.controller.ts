@@ -25,6 +25,7 @@ import { UserRole } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Authenticated } from '../auth/decorators/authenticated.decorator';
 import { SelfOrAdmin } from '../auth/decorators/self-or-admin.decorator';
+import { RequirePermissions } from '../auth/decorators/require-permissions.decorator';
 
 @ApiTags('users')
 @Controller('users')
@@ -37,6 +38,7 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'List of users' })
   @UseGuards(RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.CORPORATE_ADMIN)
+  @RequirePermissions('users:read')
   @Get()
   async findAll(
     @Query() query: FilterUsersDto,
@@ -140,6 +142,7 @@ export class UsersController {
   }
 
   @SelfOrAdmin()
+  @RequirePermissions('users:read')
   @ApiOperation({ summary: 'Get user by ID' })
   @ApiResponse({ status: 200, description: 'User details' })
   @ApiResponse({ status: 404, description: 'User not found' })
@@ -152,6 +155,7 @@ export class UsersController {
   }
 
   @SelfOrAdmin()
+  @RequirePermissions('users:write')
   @ApiOperation({ summary: 'Update user' })
   @ApiResponse({ status: 200, description: 'User updated successfully' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
@@ -169,6 +173,7 @@ export class UsersController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @UseGuards(RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('users:suspend')
   @Post(':userId/suspend')
   @HttpCode(HttpStatus.OK)
   async suspend(
@@ -184,6 +189,7 @@ export class UsersController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @UseGuards(RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('users:suspend')
   @Post(':userId/reinstate')
   @HttpCode(HttpStatus.OK)
   async reinstate(@Param('userId') userId: string) {
@@ -194,6 +200,7 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'User deleted successfully' })
   @UseGuards(RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('users:delete')
   @Delete(':userId')
   async delete(@Param('userId') userId: string, @CurrentUser() user: { role: string }) {
     return this.usersService.delete(userId, user.role);

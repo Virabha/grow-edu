@@ -19,6 +19,7 @@ import { AdminListOrdersDto } from './dto/admin-list-orders.dto';
 import { RequestRefundDto } from './dto/request-refund.dto';
 import { ResolveRefundDto } from './dto/resolve-refund.dto';
 import { Authenticated } from '../auth/decorators/authenticated.decorator';
+import { RequirePermissions } from '../auth/decorators/require-permissions.decorator';
 
 @ApiTags('orders')
 @Controller()
@@ -68,6 +69,7 @@ export class OrdersController {
   @ApiOperation({ summary: 'Admin: list all orders, paginated, filterable by status / buyer' })
   @ApiResponse({ status: 200 })
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('orders:read')
   @Get('admin/orders')
   adminListOrders(@Query() dto: AdminListOrdersDto) {
     return this.ordersService.adminListOrders(dto);
@@ -77,6 +79,7 @@ export class OrdersController {
   @ApiResponse({ status: 200 })
   @ApiResponse({ status: 404 })
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('orders:read')
   @Get('admin/orders/:orderId')
   adminGetOrder(@Param('orderId') orderId: string) {
     return this.ordersService.adminGetOrder(orderId);
@@ -87,6 +90,7 @@ export class OrdersController {
   @ApiResponse({ status: 400 })
   @ApiResponse({ status: 404 })
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('orders:write')
   @Patch('admin/orders/:orderId/refund')
   adminResolveRefund(
     @CurrentUser() user: { userId: string },

@@ -4,6 +4,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Authenticated } from "../auth/decorators/authenticated.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Roles, UserRole } from "../auth/decorators/roles.decorator";
+import { RequirePermissions } from "../auth/decorators/require-permissions.decorator";
 import { IssueCreditNoteDto } from "./dto/issue-credit-note.dto";
 import { InvoicesService } from "./invoices.service";
 
@@ -36,6 +37,7 @@ export class InvoicesController {
   }
 
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('invoices:read')
   @ApiOperation({ summary: "Admin: the whole invoice ledger in issue order" })
   @Get("admin/invoices")
   listAll() {
@@ -43,6 +45,7 @@ export class InvoicesController {
   }
 
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('invoices:read')
   @ApiOperation({ summary: "Admin: correct an invoice by issuing a credit note" })
   @Post("admin/invoices/:invoiceId/credit-note")
   creditNote(

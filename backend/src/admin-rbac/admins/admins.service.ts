@@ -11,7 +11,7 @@ import { and, asc, eq, ilike, inArray, isNull, isNotNull, sql } from 'drizzle-or
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DATABASE_CONNECTION } from '../../database/database.module';
 import * as schema from '../../database/schema';
-import { users, userDevices } from '../../database/schema';
+import { users, userDevices, adminRoles } from '../../database/schema';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { UpdateAdminDto } from './dto/update-admin.dto';
 
@@ -76,8 +76,17 @@ export class AdminsService {
           lastName: users.lastName,
           suspendedAt: users.suspendedAt,
           createdAt: users.createdAt,
+          adminRoleId: users.adminRoleId,
+          roleName: adminRoles.name,
         })
         .from(users)
+        .leftJoin(
+          adminRoles,
+          and(
+            eq(users.adminRoleId, adminRoles.roleId),
+            eq(adminRoles.isDeleted, false),
+          ),
+        )
         .where(where)
         .orderBy(asc(users.email))
         .limit(limit)
@@ -113,8 +122,8 @@ export class AdminsService {
         id: row.userId,
         name: buildName(row.firstName, row.lastName, row.email),
         email: row.email,
-        roleId: null as string | null,
-        roleName: null as string | null,
+        roleId: row.adminRoleId,
+        roleName: row.roleName ?? null,
         isActive: row.suspendedAt === null,
         lastLoginAt: lastSeenMap.get(row.userId) ?? null,
         createdAt: row.createdAt,
@@ -137,8 +146,17 @@ export class AdminsService {
         lastName: users.lastName,
         suspendedAt: users.suspendedAt,
         createdAt: users.createdAt,
+        adminRoleId: users.adminRoleId,
+        roleName: adminRoles.name,
       })
       .from(users)
+      .leftJoin(
+        adminRoles,
+        and(
+          eq(users.adminRoleId, adminRoles.roleId),
+          eq(adminRoles.isDeleted, false),
+        ),
+      )
       .where(and(eq(users.userId, userId), eq(users.role, 'PLATFORM_ADMIN')))
       .limit(1);
 
@@ -150,11 +168,22 @@ export class AdminsService {
       id: row.userId,
       name: buildName(row.firstName, row.lastName, row.email),
       email: row.email,
-      roleId: null as string | null,
-      roleName: null as string | null,
+      roleId: row.adminRoleId,
+      roleName: row.roleName ?? null,
       isActive: row.suspendedAt === null,
       createdAt: row.createdAt,
     };
+  }
+
+  private async validateRoleId(roleId: string): Promise<void> {
+    const [role] = await this.db
+      .select({ roleId: adminRoles.roleId })
+      .from(adminRoles)
+      .where(and(eq(adminRoles.roleId, roleId), eq(adminRoles.isDeleted, false)))
+      .limit(1);
+    if (!role) {
+      throw new NotFoundException(`Admin role "${roleId}" not found`);
+    }
   }
 
   async create(dto: CreateAdminDto) {
@@ -168,6 +197,10 @@ export class AdminsService {
       throw new ConflictException(`A user with email "${dto.email}" already exists`);
     }
 
+    if (dto.roleId) {
+      await this.validateRoleId(dto.roleId);
+    }
+
     const tempPassword = generateTemporaryPassword();
     const hashedPassword = await bcrypt.hash(tempPassword, 12);
     const { firstName, lastName } = splitName(dto.name);
@@ -179,6 +212,7 @@ export class AdminsService {
       lastName: lastName || undefined,
       role: 'PLATFORM_ADMIN',
       emailVerified: true,
+      adminRoleId: dto.roleId ?? null,
     };
 
     if (dto.isActive === false) {
@@ -195,18 +229,29 @@ export class AdminsService {
         lastName: users.lastName,
         suspendedAt: users.suspendedAt,
         createdAt: users.createdAt,
+        adminRoleId: users.adminRoleId,
       });
 
     if (!created) {
       throw new Error('Insert returned no row');
     }
 
+    let roleName: string | null = null;
+    if (created.adminRoleId) {
+      const [roleRow] = await this.db
+        .select({ name: adminRoles.name })
+        .from(adminRoles)
+        .where(eq(adminRoles.roleId, created.adminRoleId))
+        .limit(1);
+      roleName = roleRow?.name ?? null;
+    }
+
     return {
       id: created.userId,
       name: buildName(created.firstName, created.lastName, created.email),
       email: created.email,
-      roleId: null as string | null,
-      roleName: null as string | null,
+      roleId: created.adminRoleId,
+      roleName,
       isActive: created.suspendedAt === null,
       temporaryPassword: tempPassword,
       createdAt: created.createdAt,
@@ -220,11 +265,16 @@ export class AdminsService {
       throw new ForbiddenException('You cannot revoke your own admin access');
     }
 
+    if (dto.roleId) {
+      await this.validateRoleId(dto.roleId);
+    }
+
     const set: {
       updatedAt: Date;
       firstName?: string;
       lastName?: string;
       suspendedAt?: Date | null;
+      adminRoleId?: string | null;
     } = { updatedAt: new Date() };
 
     if (dto.name !== undefined) {
@@ -239,6 +289,10 @@ export class AdminsService {
       set.suspendedAt = new Date();
     }
 
+    if ('roleId' in dto) {
+      set.adminRoleId = dto.roleId ?? null;
+    }
+
     const [updated] = await this.db
       .update(users)
       .set(set)
@@ -250,18 +304,29 @@ export class AdminsService {
         lastName: users.lastName,
         suspendedAt: users.suspendedAt,
         createdAt: users.createdAt,
+        adminRoleId: users.adminRoleId,
       });
 
     if (!updated) {
       throw new NotFoundException(`Admin "${userId}" not found`);
     }
 
+    let roleName: string | null = null;
+    if (updated.adminRoleId) {
+      const [roleRow] = await this.db
+        .select({ name: adminRoles.name })
+        .from(adminRoles)
+        .where(eq(adminRoles.roleId, updated.adminRoleId))
+        .limit(1);
+      roleName = roleRow?.name ?? null;
+    }
+
     return {
       id: updated.userId,
       name: buildName(updated.firstName, updated.lastName, updated.email),
       email: updated.email,
-      roleId: null as string | null,
-      roleName: null as string | null,
+      roleId: updated.adminRoleId,
+      roleName,
       isActive: updated.suspendedAt === null,
       createdAt: updated.createdAt,
     };

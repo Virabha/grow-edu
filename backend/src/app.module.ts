@@ -8,6 +8,7 @@ import { AuthenticatedGuard } from "./auth/guards/authenticated.guard";
 import { RolesGuard } from "./auth/guards/roles.guard";
 import { SelfOrAdminGuard } from "./auth/guards/self-or-admin.guard";
 import { BatchAccessGuard } from "./batches/access/batch-access.guard";
+import { PermissionsGuard } from "./auth/guards/permissions.guard";
 import { InstructorModule } from "./instructor/instructor.module";
 import { SiteBuilderModule } from "./site-builder/site-builder.module";
 import { AdminRbacModule } from "./admin-rbac/admin-rbac.module";
@@ -73,6 +74,7 @@ import { PageBuilderModule } from "./page-builder/page-builder.module";
 import { ReportingModule } from "./reporting/reporting.module";
 import { CareersModule } from "./careers/careers.module";
 import { EnterpriseModule } from "./enterprise/enterprise.module";
+import { MaintenanceModule } from "./maintenance/maintenance.module";
 
 @Module({
   imports: [
@@ -140,6 +142,7 @@ import { EnterpriseModule } from "./enterprise/enterprise.module";
     ReportingModule,
     CareersModule,
     EnterpriseModule,
+    MaintenanceModule,
     SiteBuilderModule,
     AdminRbacModule,
     SystemModule,
@@ -153,6 +156,7 @@ import { EnterpriseModule } from "./enterprise/enterprise.module";
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: AuthenticatedGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
     { provide: APP_GUARD, useClass: SelfOrAdminGuard },
     { provide: APP_GUARD, useClass: BatchAccessGuard },
   ],

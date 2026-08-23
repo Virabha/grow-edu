@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Fraunces } from "next/font/google";
+import Script from "next/script";
 
 import "../../globals.css";
 import { Toaster } from "sonner";
@@ -86,11 +87,81 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-export default function RootLayout({
+type MaintenanceStatus = {
+  enabled: boolean;
+  title: string;
+  message: string;
+  expectedBack: string;
+};
+
+type AnalyticsConfig = {
+  analyticsEnabled: boolean;
+  ga4MeasurementId: string | null;
+  gtmEnabled: boolean;
+  gtmContainerId: string | null;
+};
+
+async function fetchPublicConfig(): Promise<{
+  maintenance: MaintenanceStatus | null;
+  analytics: AnalyticsConfig | null;
+}> {
+  const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+  try {
+    const [maintenanceRes, analyticsRes] = await Promise.all([
+      fetch(`${base}/public/maintenance`, { cache: "no-store" }),
+      fetch(`${base}/public/analytics-config`, { next: { revalidate: 300 } }),
+    ]);
+    const maintenance = maintenanceRes.ok
+      ? ((await maintenanceRes.json()) as MaintenanceStatus)
+      : null;
+    const analytics = analyticsRes.ok
+      ? ((await analyticsRes.json()) as AnalyticsConfig)
+      : null;
+    return { maintenance, analytics };
+  } catch {
+    return { maintenance: null, analytics: null };
+  }
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { maintenance, analytics } = await fetchPublicConfig();
+
+  if (maintenance?.enabled) {
+    return (
+      <html lang="en">
+        <body
+          className={`${inter.variable} ${fraunces.variable} font-sans antialiased`}
+        >
+          <div className="min-h-screen flex items-center justify-center bg-background p-6">
+            <div className="max-w-lg w-full text-center space-y-4">
+              <h1 className="text-3xl font-bold">{maintenance.title}</h1>
+              <p className="text-muted-foreground">{maintenance.message}</p>
+              {maintenance.expectedBack && (
+                <p className="text-sm text-muted-foreground">
+                  Expected back: {maintenance.expectedBack}
+                </p>
+              )}
+            </div>
+          </div>
+        </body>
+      </html>
+    );
+  }
+
+  const ga4Id =
+    analytics?.analyticsEnabled && analytics.ga4MeasurementId
+      ? analytics.ga4MeasurementId
+      : null;
+
+  const gtmId =
+    analytics?.gtmEnabled && analytics.gtmContainerId
+      ? analytics.gtmContainerId
+      : null;
+
   return (
     <html lang="en">
       <head>
@@ -134,10 +205,45 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${fraunces.variable} font-sans antialiased overflow-x-hidden`}
       >
+        {gtmId && (
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+              height="0"
+              width="0"
+              style={{ display: "none", visibility: "hidden" }}
+            />
+          </noscript>
+        )}
         <QueryProvider>
           {children}
           <Toaster position="top-center" richColors closeButton />
         </QueryProvider>
+        {gtmId && (
+          <Script
+            id="gtm-init"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtmId}');`,
+            }}
+          />
+        )}
+        {ga4Id && (
+          <Script
+            id="ga4-src"
+            src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`}
+            strategy="afterInteractive"
+          />
+        )}
+        {ga4Id && (
+          <Script
+            id="ga4-init"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga4Id}');`,
+            }}
+          />
+        )}
       </body>
     </html>
   );

@@ -16,6 +16,7 @@ import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { BatchAccess } from "../access/batch-access.decorator";
 import { Public } from "../../auth/decorators/public.decorator";
 import { Roles, UserRole } from "../../auth/decorators/roles.decorator";
+import { RequirePermissions } from "../../auth/decorators/require-permissions.decorator";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
 import { OptionalJwtAuthGuard } from "../../auth/guards/optional-jwt-auth.guard";
 import { RolesGuard } from "../../auth/guards/roles.guard";
@@ -65,6 +66,7 @@ export class BatchCatalogueController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @RequirePermissions('batches:write')
   @Post()
   create(@Body() dto: CreateBatchDto, @CurrentUser() user: AuthedUser) {
     return this.catalogue.create(dto, user.userId, user.role);
@@ -97,6 +99,7 @@ export class BatchCatalogueController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('batches:write')
   @Post(":batchId/instructors")
   assignInstructor(
     @Param("batchId") batchId: string,
@@ -110,6 +113,7 @@ export class BatchCatalogueController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('batches:write')
   @Delete(":batchId/instructors/:instructorId")
   removeInstructor(
     @Param("batchId") batchId: string,

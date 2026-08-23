@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { Roles, UserRole } from "../../auth/decorators/roles.decorator";
+import { RequirePermissions } from "../../auth/decorators/require-permissions.decorator";
 import { RejectSubmissionDto } from "../dto/reject-submission.dto";
 import {
   SchedulePublicationDto,
@@ -27,6 +28,7 @@ export class ApprovalsController {
   ) {}
 
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('courses:read')
   @ApiOperation({
     summary: "Everything waiting for approval, whatever batch it belongs to",
   })
@@ -36,6 +38,7 @@ export class ApprovalsController {
   }
 
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('courses:publish')
   @ApiOperation({ summary: "Approve an item and publish it to students" })
   @Post("admin/approvals/lessons/:lessonId/approve")
   approve(
@@ -46,6 +49,7 @@ export class ApprovalsController {
   }
 
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('courses:publish')
   @ApiOperation({ summary: "Send an item back to its author with a comment" })
   @Post("admin/approvals/lessons/:lessonId/reject")
   reject(
@@ -57,6 +61,7 @@ export class ApprovalsController {
   }
 
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('courses:publish')
   @ApiOperation({
     summary: "Approve an item now but publish it at a chosen time",
   })
@@ -70,6 +75,7 @@ export class ApprovalsController {
   }
 
   @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions('courses:publish')
   @ApiOperation({ summary: "Call off a publication that has not fired yet" })
   @Delete("admin/approvals/lessons/:lessonId/schedule")
   cancelSchedule(

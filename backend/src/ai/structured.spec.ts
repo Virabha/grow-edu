@@ -125,4 +125,47 @@ describe("structured output", () => {
 
     expect(schema.required).toEqual(["required"]);
   });
+
+  it("tells the model every constraint it will be judged against", () => {
+    const schema = toJsonSchema(CHAPTERS) as {
+      properties: Record<string, Record<string, unknown>>;
+    };
+
+    expect(schema.properties.summary.minLength).toBe(5);
+  });
+
+  it("carries minLength through arrays and nested objects", () => {
+    const schema = toJsonSchema(CHAPTERS) as {
+      properties: {
+        chapters: {
+          items: { properties: Record<string, Record<string, unknown>> };
+        };
+      };
+    };
+
+    expect(schema.properties.chapters.items.properties.title.minLength).toBe(1);
+  });
+
+  it("does not put minLength on a non-string field", () => {
+    const schema = toJsonSchema({
+      type: "object",
+      fields: { count: { type: "integer", minLength: 3 } },
+    }) as { properties: Record<string, Record<string, unknown>> };
+
+    expect(schema.properties.count.minLength).toBeUndefined();
+  });
+
+  it("a value the schema forbids is also one parseStructured rejects", () => {
+    const schema = toJsonSchema(CHAPTERS) as {
+      properties: Record<string, Record<string, unknown>>;
+    };
+    const declared = schema.properties.summary.minLength as number;
+
+    expect(() =>
+      parseStructured({ summary: "x".repeat(declared - 1), chapters: [] }, CHAPTERS),
+    ).toThrow(StructuredOutputRejected);
+    expect(() =>
+      parseStructured({ summary: "x".repeat(declared), chapters: [] }, CHAPTERS),
+    ).not.toThrow();
+  });
 });

@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 export class UpdateAdminDto {
   @ApiPropertyOptional({ description: 'Full name of the admin' })
@@ -9,10 +9,11 @@ export class UpdateAdminDto {
   @MaxLength(100)
   name?: string;
 
-  @ApiPropertyOptional({ description: 'Admin role id (for display only until schema supports user-role link)' })
+  @ApiPropertyOptional({ description: 'Admin role id; send null to clear the role assignment', nullable: true })
   @IsOptional()
+  @ValidateIf((o: UpdateAdminDto) => o.roleId !== null)
   @IsString()
-  roleId?: string;
+  roleId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

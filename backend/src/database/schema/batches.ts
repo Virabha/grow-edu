@@ -242,6 +242,7 @@ export const lessons = pgTable(
     resourceId: text("resource_id"),
     quizId: text("quiz_id"),
     problemId: text("problem_id"),
+    assignmentId: text("assignment_id"),
     isFreePreview: boolean("is_free_preview").notNull().default(false),
     status: lessonStatusEnum("status").notNull().default("DRAFT"),
     order: integer("order").notNull(),
@@ -655,10 +656,22 @@ export const batchQuizzes = pgTable(
   })
 );
 
+export interface QuizShortAnswerKey {
+  accepted: string[];
+  pattern?: string;
+}
+
+export interface QuizFillBlankKey {
+  gaps: Array<{ accepted: string[] }>;
+}
+
 export type QuizCorrectAnswer =
   | string
   | string[]
-  | { value: number; tolerance?: number };
+  | boolean
+  | { value: number; tolerance?: number }
+  | QuizShortAnswerKey
+  | QuizFillBlankKey;
 
 export const batchQuizQuestions = pgTable(
   "batch_quiz_questions",
@@ -676,6 +689,7 @@ export const batchQuizQuestions = pgTable(
       .$type<Array<{ id: string; text: string }>>()
       .default([]),
     correctAnswer: jsonb("correct_answer").$type<QuizCorrectAnswer>().notNull(),
+    allowPartialCredit: boolean("allow_partial_credit").notNull().default(false),
     marks: decimal("marks", { precision: 6, scale: 2 }).notNull().default("1"),
     explanation: text("explanation"),
     isDeleted: boolean("is_deleted").notNull().default(false),

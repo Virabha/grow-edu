@@ -6,6 +6,7 @@ import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import {
   batchAttendance,
+  assignmentSubmissions,
   batchQuizAttempts,
   codingFrontendResults,
   codingRuns,
@@ -322,6 +323,10 @@ export class LessonProgressService {
           type === "QUIZ" ? await this.quizSubmitted(lesson, userId) : false,
         problemSolved:
           type === "CODING" ? await this.problemSolved(lesson, userId) : false,
+        assignmentSubmitted:
+          type === "ASSIGNMENT"
+            ? await this.assignmentSubmitted(lesson, userId)
+            : false,
         attendanceSeconds:
           type === "LIVE_SESSION"
             ? await this.attendanceSeconds(lesson, userId)
@@ -358,6 +363,24 @@ export class LessonProgressService {
       )
       .limit(1);
     return attempt !== undefined;
+  }
+
+  private async assignmentSubmitted(
+    lesson: LessonRow,
+    userId: string,
+  ): Promise<boolean> {
+    if (lesson.assignmentId === null) return false;
+    const [submission] = await this.db
+      .select({ id: assignmentSubmissions.id })
+      .from(assignmentSubmissions)
+      .where(
+        and(
+          eq(assignmentSubmissions.assignmentId, lesson.assignmentId),
+          eq(assignmentSubmissions.userId, userId),
+        ),
+      )
+      .limit(1);
+    return submission !== undefined;
   }
 
   private async problemSolved(

@@ -29,6 +29,7 @@ import {
   UpdateBatchQuizDto,
   UpdateQuizQuestionDto,
 } from "../dto/batch-quiz.dto";
+import { fractionEarned, validateQuestionShape } from "./quiz-grading";
 
 @Injectable()
 export class BatchAssessmentService {
@@ -244,7 +245,7 @@ export class BatchAssessmentService {
     dto: CreateQuizQuestionDto,
   ) {
     await this.requireQuiz(batchId, quizId);
-    this.validateQuestionShape(dto);
+    validateQuestionShape(dto);
     const [created] = await this.db.transaction(async (tx) => {
       const rows = await tx
         .insert(batchQuizQuestions)
@@ -255,6 +256,7 @@ export class BatchAssessmentService {
           prompt: dto.prompt,
           options: dto.options ?? [],
           correctAnswer: dto.correctAnswer,
+          allowPartialCredit: dto.allowPartialCredit ?? false,
           marks: dto.marks.toString(),
           explanation: dto.explanation,
         })
@@ -286,7 +288,7 @@ export class BatchAssessmentService {
     if (!existing) throw new NotFoundException("Question not found");
 
     if (dto.type || dto.correctAnswer !== undefined) {
-      this.validateQuestionShape({
+      validateQuestionShape({
         type: dto.type ?? existing.type,
         options: dto.options ?? existing.options,
         correctAnswer:
@@ -306,6 +308,9 @@ export class BatchAssessmentService {
           ...(dto.options !== undefined && { options: dto.options }),
           ...(dto.correctAnswer !== undefined && {
             correctAnswer: dto.correctAnswer,
+          }),
+          ...(dto.allowPartialCredit !== undefined && {
+            allowPartialCredit: dto.allowPartialCredit,
           }),
           ...(dto.marks !== undefined && { marks: dto.marks.toString() }),
           ...(dto.explanation !== undefined && {
@@ -570,8 +575,12 @@ export class BatchAssessmentService {
         continue;
       }
 
-      if (this.isCorrect(q, given)) {
+      const fraction = fractionEarned(q, given);
+      if (fraction >= 1) {
         earned += marks;
+        correctCount++;
+      } else if (fraction > 0) {
+        earned += marks * fraction;
         correctCount++;
       } else {
         earned -= marks * negativeFraction;
@@ -588,80 +597,11 @@ export class BatchAssessmentService {
     };
   }
 
-  private isCorrect(
-    question: typeof batchQuizQuestions.$inferSelect,
-    given: unknown,
-  ): boolean {
-    if (question.type === "MCQ_SINGLE") {
-      return given === question.correctAnswer;
-    }
-    if (question.type === "MCQ_MULTI") {
-      if (!Array.isArray(given) || !Array.isArray(question.correctAnswer)) {
-        return false;
-      }
-      const givenSet = new Set(given);
-      const correctSet = new Set(question.correctAnswer as string[]);
-      return (
-        givenSet.size === correctSet.size &&
-        [...givenSet].every((v) => correctSet.has(v as string))
-      );
-    }
-    const expected = question.correctAnswer as {
-      value: number;
-      tolerance?: number;
-    };
-    const numeric = Number(given);
-    if (Number.isNaN(numeric)) return false;
-    return Math.abs(numeric - expected.value) <= (expected.tolerance ?? 0);
-  }
-
   private async bumpVersion(tx: Queryable, quizId: string): Promise<void> {
     await tx
       .update(batchQuizzes)
       .set({ version: sql`${batchQuizzes.version} + 1`, updatedAt: new Date() })
       .where(eq(batchQuizzes.quizId, quizId));
-  }
-
-  private validateQuestionShape(q: {
-    type: "MCQ_SINGLE" | "MCQ_MULTI" | "NUMERICAL";
-    options?: Array<{ id: string; text: string }> | null;
-    correctAnswer: QuizCorrectAnswer;
-  }) {
-    if (q.type === "MCQ_SINGLE" || q.type === "MCQ_MULTI") {
-      if (!q.options || q.options.length < 2) {
-        throw new BadRequestException("MCQ questions need at least 2 options");
-      }
-      const ids = new Set(q.options.map((o) => o.id));
-      if (q.type === "MCQ_SINGLE") {
-        if (typeof q.correctAnswer !== "string" || !ids.has(q.correctAnswer)) {
-          throw new BadRequestException(
-            "MCQ_SINGLE correctAnswer must be an option id",
-          );
-        }
-      } else if (
-        !Array.isArray(q.correctAnswer) ||
-        q.correctAnswer.length === 0 ||
-        !q.correctAnswer.every((a) => typeof a === "string" && ids.has(a))
-      ) {
-        throw new BadRequestException(
-          "MCQ_MULTI correctAnswer must be a non-empty array of option ids",
-        );
-      }
-      return;
-    }
-
-    const ca = q.correctAnswer;
-    if (
-      typeof ca !== "object" ||
-      ca === null ||
-      Array.isArray(ca) ||
-      typeof ca.value !== "number" ||
-      (ca.tolerance !== undefined && typeof ca.tolerance !== "number")
-    ) {
-      throw new BadRequestException(
-        "NUMERICAL correctAnswer must be { value: number, tolerance?: number }",
-      );
-    }
   }
 
   private async requireQuiz(batchId: string, quizId: string) {

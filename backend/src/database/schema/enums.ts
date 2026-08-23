@@ -33,6 +33,7 @@ export const lessonTypeEnum = pgEnum("lesson_type", [
   "RICH",
   "LIVE_SESSION",
   "CODING",
+  "ASSIGNMENT",
 ]);
 
 export const lessonStatusEnum = pgEnum("lesson_status", [
@@ -147,6 +148,9 @@ export const batchQuizQuestionTypeEnum = pgEnum("batch_quiz_question_type", [
   "MCQ_SINGLE",
   "MCQ_MULTI",
   "NUMERICAL",
+  "TRUE_FALSE",
+  "SHORT_ANSWER",
+  "FILL_BLANK",
 ]);
 
 export const batchQuizAttemptStatusEnum = pgEnum("batch_quiz_attempt_status", [

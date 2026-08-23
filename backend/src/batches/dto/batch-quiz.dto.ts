@@ -97,9 +97,9 @@ export class CreateQuizQuestionDto {
   @Min(0)
   order: number;
 
-  @ApiProperty({ enum: ["MCQ_SINGLE", "MCQ_MULTI", "NUMERICAL"] })
-  @IsEnum(["MCQ_SINGLE", "MCQ_MULTI", "NUMERICAL"])
-  type: "MCQ_SINGLE" | "MCQ_MULTI" | "NUMERICAL";
+  @ApiProperty({ enum: ["MCQ_SINGLE", "MCQ_MULTI", "NUMERICAL", "TRUE_FALSE", "SHORT_ANSWER", "FILL_BLANK"] })
+  @IsEnum(["MCQ_SINGLE", "MCQ_MULTI", "NUMERICAL", "TRUE_FALSE", "SHORT_ANSWER", "FILL_BLANK"])
+  type: "MCQ_SINGLE" | "MCQ_MULTI" | "NUMERICAL" | "TRUE_FALSE" | "SHORT_ANSWER" | "FILL_BLANK";
 
   @ApiProperty()
   @IsString()
@@ -114,10 +114,22 @@ export class CreateQuizQuestionDto {
   options?: QuizOptionDto[];
 
   @ApiProperty({
-    description: "MCQ_SINGLE: option id; MCQ_MULTI: option ids; NUMERICAL: {value, tolerance?}",
+    description:
+      "MCQ_SINGLE: option id. MCQ_MULTI: option ids. NUMERICAL: {value, tolerance?}. " +
+      "TRUE_FALSE: boolean. SHORT_ANSWER: {accepted[], pattern?}. FILL_BLANK: {gaps[]}",
   })
   @IsDefined()
   correctAnswer: QuizCorrectAnswer;
+
+  @ApiProperty({
+    required: false,
+    default: false,
+    description:
+      "MCQ_MULTI only. When off, only an exactly correct selection scores.",
+  })
+  @IsBoolean()
+  @IsOptional()
+  allowPartialCredit?: boolean;
 
   @ApiProperty({ default: 1 })
   @IsNumber()

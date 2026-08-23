@@ -23,6 +23,7 @@ const LESSON_TYPES = [
   "RICH",
   "LIVE_SESSION",
   "CODING",
+  "ASSIGNMENT",
 ] as const;
 const LESSON_STATUSES = [
   "DRAFT",

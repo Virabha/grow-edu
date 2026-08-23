@@ -6,7 +6,8 @@ export type LessonKind =
   | "AUDIO"
   | "RICH"
   | "LIVE_SESSION"
-  | "CODING";
+  | "CODING"
+  | "ASSIGNMENT";
 
 export interface CompletionThresholds {
   videoWatchedPercent: number;
@@ -34,6 +35,7 @@ export interface CompletionInput {
   pageCount: number | null;
   blockCount: number | null;
   quizSubmitted: boolean;
+  assignmentSubmitted: boolean;
   attendanceSeconds: number;
   markedComplete: boolean;
   problemSolved: boolean;
@@ -88,6 +90,8 @@ export function isComplete(
       return input.quizSubmitted;
     case "CODING":
       return input.problemSolved;
+    case "ASSIGNMENT":
+      return input.assignmentSubmitted;
     case "LIVE_SESSION":
       return (
         input.attendanceSeconds >= thresholds.liveSessionMinAttendanceSeconds
@@ -115,6 +119,7 @@ export function honoursClientCompletion(
       return !measurable(blockCount);
     case "QUIZ":
     case "CODING":
+    case "ASSIGNMENT":
     case "LIVE_SESSION":
       return false;
     case "TEXT":

@@ -23,6 +23,7 @@ import {
   SubmitForReviewDto,
   WithdrawSubmissionDto,
 } from "./course-review.dto";
+import { SchedulePublicationDto } from "../dto/unlock-rule.dto";
 import { CourseReviewService } from "./course-review.service";
 import { CreateReviewCommentDto } from "./review-comment.dto";
 import { ReviewCommentService } from "./review-comment.service";
@@ -147,6 +148,35 @@ export class CourseReviewController {
 
   @ApiOperation({ summary: "Publish an approved course to the catalogue" })
   @Roles(UserRole.PLATFORM_ADMIN)
+
+  @ApiOperation({ summary: "What a course still needs before review" })
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @Get("admin/courses/:batchId/readiness")
+  readiness(@Param("batchId") batchId: string) {
+    return this.review.readinessFor(batchId);
+  }
+
+  @ApiOperation({ summary: "Schedule an approved course to publish (admin)" })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @Post("admin/courses/:batchId/schedule-publication")
+  schedulePublication(
+    @Param("batchId") batchId: string,
+    @Body() dto: SchedulePublicationDto,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.review.schedulePublication(batchId, dto.publishAt ?? "", user);
+  }
+
+  @ApiOperation({ summary: "Cancel a scheduled publication (admin)" })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @Delete("admin/courses/:batchId/schedule-publication")
+  cancelScheduledPublication(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.review.cancelScheduledPublication(batchId, user);
+  }
+
   @RequirePermissions("courses:publish")
   @Post("admin/courses/:batchId/publish")
   publish(

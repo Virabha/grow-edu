@@ -47,6 +47,7 @@ import { AuthoringCapabilityService } from "../access/authoring-capability.servi
 import {
   assertEditableInReviewState,
   assertReopenable,
+  isCertificateOnlyChange,
   assertVersionMatches,
   versionOf,
 } from "./authoring-write-gate";
@@ -303,6 +304,7 @@ export class BatchCatalogueService {
           categoryId: dto.categoryId,
           visibility: dto.visibility ?? "PUBLIC",
           certificateDesignId: dto.certificateDesignId,
+          awardsCertificate: dto.awardsCertificate ?? false,
           level: dto.level,
           promoVideoId: dto.promoVideoId,
           outcomes: dto.outcomes ?? [],
@@ -354,7 +356,9 @@ export class BatchCatalogueService {
   async update(batchId: string, dto: UpdateBatchDto, actorRole?: string) {
     const existing = await this.access.requireBatch(batchId);
     this.capabilities.assertMayWrite(dto, actorRole);
-    assertEditableInReviewState(existing.reviewState);
+    if (!isCertificateOnlyChange(dto)) {
+      assertEditableInReviewState(existing.reviewState);
+    }
     assertVersionMatches(dto.version, existing.updatedAt);
     assertScheduleOrder(
       dto.startDate !== undefined ? dto.startDate : existing.startDate,
@@ -411,6 +415,9 @@ export class BatchCatalogueService {
         ...(dto.visibility !== undefined && { visibility: dto.visibility }),
         ...(dto.certificateDesignId !== undefined && {
           certificateDesignId: dto.certificateDesignId,
+        }),
+        ...(dto.awardsCertificate !== undefined && {
+          awardsCertificate: dto.awardsCertificate,
         }),
         ...(dto.status !== undefined && {
           status: dto.status,

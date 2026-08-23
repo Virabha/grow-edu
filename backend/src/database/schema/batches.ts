@@ -90,6 +90,8 @@ export const batches = pgTable(
     reviewedAt: timestamp("reviewed_at"),
     reviewNotes: text("review_notes"),
     certificateDesignId: text("certificate_design_id"),
+    awardsCertificate: boolean("awards_certificate").notNull().default(false),
+    scheduledPublishAt: timestamp("scheduled_publish_at"),
     goalKey: text("goal_key"),
     levelKey: text("level_key"),
     isDeleted: boolean("is_deleted").notNull().default(false),

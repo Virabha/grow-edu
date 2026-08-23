@@ -28,6 +28,16 @@ export function assertVersionMatches(
   });
 }
 
+const ALWAYS_EDITABLE_FIELDS = new Set(["certificateDesignId", "version"]);
+
+export function isCertificateOnlyChange(payload: object): boolean {
+  const keys = Object.keys(payload).filter(
+    (key) => (payload as Record<string, unknown>)[key] !== undefined,
+  );
+  if (keys.length === 0) return false;
+  return keys.every((key) => ALWAYS_EDITABLE_FIELDS.has(key));
+}
+
 export function assertEditableInReviewState(reviewState: ReviewState): void {
   if (reviewState === "DRAFT" || reviewState === "CHANGES_REQUESTED") return;
 

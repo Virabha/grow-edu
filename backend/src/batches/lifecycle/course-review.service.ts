@@ -3,9 +3,11 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  OnModuleInit,
 } from "@nestjs/common";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { AuditLogService } from "../../audit/audit-log.service";
@@ -17,9 +19,20 @@ import {
   batchInstructors,
   batchReviewEvents,
   batchReviewers,
+  batchSubjects,
   batches,
+  lessons,
   users,
 } from "../../database/schema";
+import { readinessOf, type Readiness } from "./publishable";
+import {
+  JOB_QUEUE,
+  JobQueue,
+  registerAndRepeat,
+} from "../../jobs/job-queue";
+
+export const PUBLISH_DUE_COURSES_JOB = "course.publish.scheduled";
+const EVERY_FIVE_MINUTES = 5 * 60 * 1000;
 import { NotificationsService } from "../../notifications/notifications.service";
 import { CACHE_PREFIX } from "../catalogue/batch-catalogue.service";
 import {
@@ -41,7 +54,7 @@ export interface Actor {
 const REVIEWER_ROLES = new Set(["PLATFORM_ADMIN"]);
 
 @Injectable()
-export class CourseReviewService {
+export class CourseReviewService implements OnModuleInit {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
@@ -49,10 +62,26 @@ export class CourseReviewService {
     private readonly audit: AuditLogService,
     private readonly notifications: NotificationsService,
     private readonly cache: CacheService,
+    @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
   ) {}
+
+  private readonly logger = new Logger(CourseReviewService.name);
 
   private async invalidate(): Promise<void> {
     await this.cache.delByPrefix(CACHE_PREFIX);
+  }
+
+  onModuleInit(): void {
+    registerAndRepeat(
+      this.jobs,
+      PUBLISH_DUE_COURSES_JOB,
+      async () => {
+        await this.publishDueCourses();
+      },
+      EVERY_FIVE_MINUTES,
+      (err) =>
+        this.logger.error("Could not schedule course publication", err),
+    );
   }
 
   async submit(batchId: string, dto: SubmitForReviewDto, actor: Actor) {
@@ -157,6 +186,12 @@ export class CourseReviewService {
     const approved = dto.decision === "APPROVE";
     const publishNow = approved && dto.publishNow === true;
 
+    if (approved && batch.awardsCertificate && !batch.certificateDesignId) {
+      throw new BadRequestException(
+        "This course says it awards a certificate. Choose a template before approving it.",
+      );
+    }
+
     const [updated] = await this.db
       .update(batches)
       .set({
@@ -178,6 +213,9 @@ export class CourseReviewService {
       actor.userId,
       dto.notes,
     );
+    if (approved) {
+      await this.readyLessonsOf(batchId, now);
+    }
     if (publishNow) {
       await this.recordEvent(batchId, "PUBLISHED", actor.userId);
     }
@@ -415,28 +453,87 @@ export class CourseReviewService {
     return "UPCOMING";
   }
 
-  private async assertReadyForReview(batch: BatchRow): Promise<void> {
-    const missing: string[] = [];
-    if (!batch.title?.trim()) missing.push("a title");
-    if (!batch.description?.trim() && !batch.shortDescription?.trim()) {
-      missing.push("a description");
-    }
-    if (batch.deliveryMode !== "RECORDED" && (!batch.startDate || !batch.endDate)) {
-      missing.push("start and end dates");
-    }
-
-    const [{ count }] = await this.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(batchInstructors)
-      .where(eq(batchInstructors.batchId, batch.batchId));
-    if (count === 0) missing.push("at least one instructor");
-
-    if (missing.length > 0) {
-      throw new BadRequestException(
-        `This course still needs ${missing.join(", ")} before it can go for review`,
+  private async readyLessonsOf(batchId: string, now: Date): Promise<void> {
+    const sections = await this.db
+      .select({ subjectId: batchSubjects.subjectId })
+      .from(batchSubjects)
+      .where(
+        and(
+          eq(batchSubjects.batchId, batchId),
+          eq(batchSubjects.isDeleted, false),
+        ),
       );
-    }
+    if (sections.length === 0) return;
+
+    await this.db
+      .update(lessons)
+      .set({ status: "READY", updatedAt: now })
+      .where(
+        and(
+          inArray(
+            lessons.subjectId,
+            sections.map((section) => section.subjectId),
+          ),
+          eq(lessons.isDeleted, false),
+        ),
+      );
   }
+
+  async readinessFor(batchId: string): Promise<Readiness> {
+    const batch = await this.requireBatch(batchId);
+    return this.readinessOfBatch(batch);
+  }
+
+  private async readinessOfBatch(batch: BatchRow): Promise<Readiness> {
+    const [[{ instructorCount }], sections] = await Promise.all([
+      this.db
+        .select({ instructorCount: sql<number>`count(*)::int` })
+        .from(batchInstructors)
+        .where(eq(batchInstructors.batchId, batch.batchId)),
+      this.db
+        .select({ subjectId: batchSubjects.subjectId })
+        .from(batchSubjects)
+        .where(
+          and(
+            eq(batchSubjects.batchId, batch.batchId),
+            eq(batchSubjects.isDeleted, false),
+          ),
+        ),
+    ]);
+
+    const subjectIds = sections.map((section) => section.subjectId);
+    const items =
+      subjectIds.length === 0
+        ? []
+        : await this.db
+            .select()
+            .from(lessons)
+            .where(
+              and(
+                inArray(lessons.subjectId, subjectIds),
+                eq(lessons.isDeleted, false),
+              ),
+            );
+
+    return readinessOf({
+      batch,
+      instructorCount,
+      sectionCount: sections.length,
+      items,
+    });
+  }
+
+  private async assertReadyForReview(batch: BatchRow): Promise<void> {
+    const readiness = await this.readinessOfBatch(batch);
+    if (readiness.submittable) return;
+
+    throw new BadRequestException({
+      code: "COURSE_NOT_READY",
+      message: "This course is not ready to go for review yet",
+      missing: readiness.missing.filter((entry) => entry.blocksSubmission),
+    });
+  }
+
 
   private async requireBatch(batchId: string): Promise<BatchRow> {
     const [batch] = await this.db
@@ -599,6 +696,93 @@ export class CourseReviewService {
         dedupeKey: `course-review:${batchId}:${actorId}`,
       });
     }
+  }
+
+  async schedulePublication(
+    batchId: string,
+    publishAt: string,
+    actor: Actor,
+  ) {
+    const batch = await this.requireBatch(batchId);
+    if (batch.reviewState !== "APPROVED") {
+      throw new BadRequestException(
+        "Only an approved course can be scheduled to publish",
+      );
+    }
+
+    const when = new Date(publishAt);
+    if (when.getTime() <= this.clock.now().getTime()) {
+      throw new BadRequestException(
+        "A scheduled publication has to be in the future",
+      );
+    }
+
+    const [updated] = await this.db
+      .update(batches)
+      .set({ scheduledPublishAt: when, updatedAt: this.clock.now() })
+      .where(eq(batches.batchId, batchId))
+      .returning();
+
+    await this.audit.record({
+      action: "course.schedule-publication",
+      targetType: "batch",
+      targetId: batchId,
+      after: { scheduledPublishAt: when.toISOString() },
+    });
+
+    return this.present(updated);
+  }
+
+  async cancelScheduledPublication(batchId: string, actor: Actor) {
+    await this.requireBatch(batchId);
+
+    const [updated] = await this.db
+      .update(batches)
+      .set({ scheduledPublishAt: null, updatedAt: this.clock.now() })
+      .where(eq(batches.batchId, batchId))
+      .returning();
+
+    await this.audit.record({
+      action: "course.cancel-scheduled-publication",
+      targetType: "batch",
+      targetId: batchId,
+      after: { scheduledPublishAt: null },
+    });
+
+    return this.present(updated);
+  }
+
+  async publishDueCourses(): Promise<number> {
+    const now = this.clock.now();
+    const due = await this.db
+      .select()
+      .from(batches)
+      .where(
+        and(
+          eq(batches.reviewState, "APPROVED"),
+          eq(batches.isDeleted, false),
+          isNotNull(batches.scheduledPublishAt),
+          lte(batches.scheduledPublishAt, now),
+        ),
+      );
+
+    for (const batch of due) {
+      await this.db
+        .update(batches)
+        .set({
+          publishedAt: now,
+          isActive: true,
+          status: this.statusFor(batch, now),
+          scheduledPublishAt: null,
+          updatedAt: now,
+        })
+        .where(eq(batches.batchId, batch.batchId));
+
+      await this.recordEvent(batch.batchId, "PUBLISHED", batch.createdBy);
+    }
+
+    if (due.length > 0) await this.invalidate();
+    return due.length;
   }
 
   private async notifyAuthor(

@@ -2,6 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -145,6 +146,15 @@ export class CreateBatchDto {
   @IsString()
   @IsOptional()
   certificateDesignId?: string;
+
+  @ApiProperty({
+    required: false,
+    default: false,
+    description: "Whether finishing this course awards a certificate",
+  })
+  @IsBoolean()
+  @IsOptional()
+  awardsCertificate?: boolean;
 
   @ApiProperty({
     enum: ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL_LEVELS"],

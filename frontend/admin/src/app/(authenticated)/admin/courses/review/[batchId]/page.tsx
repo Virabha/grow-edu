@@ -13,7 +13,6 @@ export default function ReviewCoursePage(props: {
       batchId={batchId}
       backHref="/admin/courses/review"
       backLabel="Review queue"
-      subtitle="Review"
       mode="review"
     />
   );

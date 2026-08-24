@@ -43,7 +43,6 @@ export default function InstructorDashboardPage() {
 
   return (
     <PageLayout
-      subtitle="Studio"
       header="Dashboard"
       description="Your teaching at a glance."
     >

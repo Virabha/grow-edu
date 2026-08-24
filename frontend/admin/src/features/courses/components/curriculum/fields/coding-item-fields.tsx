@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, ExternalLink, Pencil, Search, Unlink } from "lucide-react";
+import { AlertCircle, Check, ExternalLink, Pencil, Search, Unlink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,13 @@ export function CodingItemFields({ lesson, editable, commit }: ItemFieldsProps) 
   return (
     <div className="space-y-3">
       <p className="text-xs font-medium">Coding problem</p>
+
+      {!lesson.problemId && (
+        <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+          <AlertCircle className="size-3 shrink-0" />
+          No problem linked — this item will show as incomplete.
+        </p>
+      )}
 
       {lesson.problemId &&
         (linked ? (

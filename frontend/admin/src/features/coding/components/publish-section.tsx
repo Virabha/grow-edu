@@ -15,9 +15,9 @@ function CheckItem({ ok, label }: CheckItemProps) {
   return (
     <div className="flex items-center gap-2 text-sm">
       {ok ? (
-        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
       ) : (
-        <XCircle className="h-4 w-4 text-destructive shrink-0" />
+        <XCircle className="h-4 w-4 shrink-0 text-destructive" />
       )}
       <span className={ok ? "text-foreground" : "text-muted-foreground"}>{label}</span>
     </div>
@@ -36,14 +36,14 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
   const canPublishAlgorithmic = !isFrontend && problem.status === "VALIDATED" && hasEditorial;
 
   return (
-    <div className="space-y-4 max-w-lg">
+    <div className="space-y-4">
       {isFrontend ? (
         <>
           <p className="text-sm text-muted-foreground">
             A <strong>Frontend</strong> problem can be published once it has at least one
             assertion and a complete editorial.
           </p>
-          <div className="rounded-lg border border-border bg-card p-4 space-y-2">
+          <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-4">
             <CheckItem
               ok={problem.statement.length > 0}
               label="Statement has at least one block"
@@ -60,7 +60,7 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
             </Alert>
           ) : (
             <Button
-              size="sm"
+              className="h-9"
               disabled={!canPublishFrontend || publish.isPending}
               onClick={() => publish.mutate()}
             >
@@ -84,7 +84,7 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
               with CODE_EXECUTION_PROVIDER=http.
             </AlertDescription>
           </Alert>
-          <div className="rounded-lg border border-border bg-card p-4 space-y-2">
+          <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-4">
             <CheckItem
               ok={problem.statement.length > 0}
               label="Statement has at least one block"
@@ -103,7 +103,7 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
           ) : (
             <>
               <Button
-                size="sm"
+                className="h-9"
                 disabled={!canPublishAlgorithmic || publish.isPending}
                 onClick={() => publish.mutate()}
               >

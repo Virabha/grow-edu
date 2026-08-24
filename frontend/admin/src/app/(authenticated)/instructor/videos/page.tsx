@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 export default function InstructorVideosPage() {
   return (
     <PageLayout
-      subtitle="Studio"
       header="Videos"
       description="Video lessons are now managed per-batch under the Content tab."
     >

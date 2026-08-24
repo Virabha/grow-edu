@@ -32,7 +32,6 @@ export default function BatchReviewQueuePage() {
 
   return (
     <PageLayout
-      subtitle="Cohorts"
       header="Approve batches"
       description="Batches their instructors have sent for sign-off. Open one to read every section before you decide."
       actions={

@@ -10,7 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
   useResolveReviewComment,
@@ -24,8 +23,8 @@ export function InstructorReviewNotes({ batchId }: { batchId: string }) {
   const comments = data ?? [];
   const open = comments.filter((comment) => !comment.resolvedAt);
 
-  if (isLoading) {
-    return <Skeleton className="h-40 w-full rounded-xl" />;
+  if (isLoading || comments.length === 0) {
+    return null;
   }
 
   return (

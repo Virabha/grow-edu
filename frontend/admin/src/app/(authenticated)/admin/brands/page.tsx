@@ -7,7 +7,6 @@ export default function BrandsPage() {
     <ResourcePage
       path="brands"
       idKey="id"
-      subtitle="Appearance"
       title="Brands"
       description="Partner and employer logos shown on the marketing site."
       noun="brand"

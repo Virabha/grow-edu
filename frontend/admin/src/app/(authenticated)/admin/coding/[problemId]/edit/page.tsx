@@ -26,9 +26,9 @@ const STATUS_TONE: Record<ProblemStatus, string> = {
 
 function EditorSkeleton() {
   return (
-    <div className="space-y-4 max-w-2xl">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-64 w-full" />
+    <div className="mx-auto w-full max-w-3xl space-y-4">
+      <Skeleton className="h-12 w-full rounded-2xl" />
+      <Skeleton className="h-64 w-full rounded-2xl" />
     </div>
   );
 }
@@ -43,17 +43,21 @@ export default function EditCodingProblemPage({
   const [tab, setTab] = useState("details");
 
   const backButton = (
-    <Button variant="ghost" size="sm" asChild className="gap-1.5">
+    <Button variant="outline" size="sm" asChild className="h-9 gap-1.5">
       <Link href="/admin/coding">
         <ArrowLeft className="size-3.5" />
-        Back
+        All problems
       </Link>
     </Button>
   );
 
   if (isLoading) {
     return (
-      <PageLayout header="Loading…" subtitle="Coding" actions={backButton}>
+      <PageLayout
+        header="Loading…"
+        description="Edit problem details, statement, test cases, and publish settings."
+        actions={backButton}
+      >
         <EditorSkeleton />
       </PageLayout>
     );
@@ -61,7 +65,10 @@ export default function EditCodingProblemPage({
 
   if (!problem) {
     return (
-      <PageLayout header="Problem not found" subtitle="Coding" actions={backButton}>
+      <PageLayout
+        header="Problem not found"
+        actions={backButton}
+      >
         <p className="text-sm text-muted-foreground">
           This problem does not exist or you do not have access to it.
         </p>
@@ -72,7 +79,7 @@ export default function EditCodingProblemPage({
   return (
     <PageLayout
       header={problem.title}
-      subtitle="Coding"
+      description="Edit problem details, statement, test cases, and publish settings."
       actions={
         <div className="flex items-center gap-2">
           <Badge className={STATUS_TONE[problem.status]}>{problem.status}</Badge>
@@ -80,59 +87,83 @@ export default function EditCodingProblemPage({
         </div>
       }
     >
-      <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="flex-wrap h-auto gap-1">
-          <TabsTrigger value="details">Details</TabsTrigger>
-          <TabsTrigger value="statement">Statement</TabsTrigger>
-          <TabsTrigger value="constraints">Constraints</TabsTrigger>
-          <TabsTrigger value="assertions">Assertions</TabsTrigger>
-          <TabsTrigger value="cases">Test cases</TabsTrigger>
-          <TabsTrigger value="languages">Languages</TabsTrigger>
-          <TabsTrigger value="editorial">Editorial</TabsTrigger>
-          <TabsTrigger value="publish">Publish</TabsTrigger>
-        </TabsList>
+      <div className="mx-auto w-full max-w-3xl">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+          <Tabs value={tab} onValueChange={setTab} className="w-full">
+            <div className="border-b border-border px-4 pt-3 sm:px-5">
+              <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
+                <TabsTrigger value="details" className="h-9">
+                  Details
+                </TabsTrigger>
+                <TabsTrigger value="statement" className="h-9">
+                  Statement
+                </TabsTrigger>
+                <TabsTrigger value="constraints" className="h-9">
+                  Constraints
+                </TabsTrigger>
+                <TabsTrigger value="assertions" className="h-9">
+                  Assertions
+                </TabsTrigger>
+                <TabsTrigger value="cases" className="h-9">
+                  Test cases
+                </TabsTrigger>
+                <TabsTrigger value="languages" className="h-9">
+                  Languages
+                </TabsTrigger>
+                <TabsTrigger value="editorial" className="h-9">
+                  Editorial
+                </TabsTrigger>
+                <TabsTrigger value="publish" className="h-9">
+                  Publish
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
-        <TabsContent value="details" className="mt-4">
-          <DetailsSection problem={problem} />
-        </TabsContent>
+            <div className="p-4 sm:p-5">
+              <TabsContent value="details" className="mt-0">
+                <DetailsSection problem={problem} />
+              </TabsContent>
 
-        <TabsContent value="statement" className="mt-4">
-          <BlocksSection
-            problem={problem}
-            field="statement"
-            label="Statement"
-            requireNonEmpty
-          />
-        </TabsContent>
+              <TabsContent value="statement" className="mt-0">
+                <BlocksSection
+                  problem={problem}
+                  field="statement"
+                  label="Statement"
+                  requireNonEmpty
+                />
+              </TabsContent>
 
-        <TabsContent value="constraints" className="mt-4">
-          <BlocksSection
-            problem={problem}
-            field="constraints"
-            label="Constraints"
-          />
-        </TabsContent>
+              <TabsContent value="constraints" className="mt-0">
+                <BlocksSection
+                  problem={problem}
+                  field="constraints"
+                  label="Constraints"
+                />
+              </TabsContent>
 
-        <TabsContent value="assertions" className="mt-4">
-          <AssertionsSection problem={problem} />
-        </TabsContent>
+              <TabsContent value="assertions" className="mt-0">
+                <AssertionsSection problem={problem} />
+              </TabsContent>
 
-        <TabsContent value="cases" className="mt-4">
-          <TestCasesSection problem={problem} />
-        </TabsContent>
+              <TabsContent value="cases" className="mt-0">
+                <TestCasesSection problem={problem} />
+              </TabsContent>
 
-        <TabsContent value="languages" className="mt-4">
-          <LanguagesSection problem={problem} />
-        </TabsContent>
+              <TabsContent value="languages" className="mt-0">
+                <LanguagesSection problem={problem} />
+              </TabsContent>
 
-        <TabsContent value="editorial" className="mt-4">
-          <EditorialSection problem={problem} />
-        </TabsContent>
+              <TabsContent value="editorial" className="mt-0">
+                <EditorialSection problem={problem} />
+              </TabsContent>
 
-        <TabsContent value="publish" className="mt-4">
-          <PublishSection problem={problem} />
-        </TabsContent>
-      </Tabs>
+              <TabsContent value="publish" className="mt-0">
+                <PublishSection problem={problem} />
+              </TabsContent>
+            </div>
+          </Tabs>
+        </div>
+      </div>
     </PageLayout>
   );
 }

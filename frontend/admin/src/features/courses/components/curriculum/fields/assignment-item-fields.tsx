@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ClipboardList } from "lucide-react";
+import { AlertCircle, ClipboardList } from "lucide-react";
 import { toast } from "sonner";
 import {
   Form,
@@ -357,6 +357,10 @@ export function AssignmentItemFields({
     return (
       <div className="space-y-3">
         <p className={LABEL_CLS}>Assignment</p>
+        <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+          <AlertCircle className="size-3 shrink-0" />
+          No assignment linked — this item will show as incomplete.
+        </p>
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">Create an assignment for this item</p>
           <CreateAssignmentForm

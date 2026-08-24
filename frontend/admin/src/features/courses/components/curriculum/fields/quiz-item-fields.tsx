@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Pencil, Trash2, ListChecks } from "lucide-react";
+import { AlertCircle, Plus, Pencil, Trash2, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import {
   Form,
@@ -433,6 +433,10 @@ export function QuizItemFields({ batchId, lesson, commit }: ItemFieldsProps) {
     return (
       <div className="space-y-3">
         <p className={LABEL_CLS}>Quiz</p>
+        <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+          <AlertCircle className="size-3 shrink-0" />
+          No quiz linked — this item will show as incomplete.
+        </p>
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">Create a quiz for this item</p>
           <CreateQuizForm

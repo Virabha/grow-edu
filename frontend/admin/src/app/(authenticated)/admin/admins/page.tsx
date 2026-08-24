@@ -17,7 +17,6 @@ export default function AdminsPage() {
     <ResourcePage
       path="admins"
       idKey="id"
-      subtitle="Access"
       title="Admins and roles"
       description="People with access to this dashboard. The main admin account cannot be removed."
       noun="admin"

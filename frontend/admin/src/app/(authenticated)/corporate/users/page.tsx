@@ -24,7 +24,7 @@ export default function CorporateUserManagementPage() {
             limit: 100,
         },
     });
-    return (<PageLayout header="User Management" subtitle="Corporate" description="Manage your company's users and their course access." actions={<Button onClick={() => {
+    return (<PageLayout header="User Management" description="Manage your company's users and their course access." actions={<Button onClick={() => {
                 toast.info("Add users feature coming soon. You'll be able to add users via CSV upload or manual entry.");
             }}>
           <UserPlusIcon className="h-4 w-4 mr-2"/>

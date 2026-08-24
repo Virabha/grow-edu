@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import type { FieldPath } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -23,12 +24,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { Pencil, Plus } from "lucide-react";
-import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
 import { useUpsertAssertion } from "../hooks/use-coding";
 import type { BlockVisibility, ProblemAssertion, ProblemDetail } from "../types";
+import { FIELD_CLS, FORM_PANEL_CLS, LABEL_CLS, LIST_ROW_CLS } from "./form-styles";
 
 const schema = z.object({
   visibility: z.enum(["VISIBLE", "HIDDEN"]),
@@ -37,9 +37,6 @@ const schema = z.object({
 });
 
 type Values = z.infer<typeof schema>;
-
-const FIELD_CLS = "text-xs";
-const LABEL_CLS = "text-xs font-medium";
 
 const defaults: Values = {
   visibility: "VISIBLE",
@@ -80,13 +77,16 @@ function AssertionForm({ ordinal, initial, problemId, onDone }: AssertionFormPro
       });
       onDone();
     } catch (err) {
-      toast.error(getApiError(err, "Failed to save assertion").message);
+      const apiError = getApiError(err, "Failed to save assertion");
+      for (const [field, message] of Object.entries(apiError.fieldErrors)) {
+        form.setError(field as FieldPath<Values>, { type: "server", message });
+      }
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3 p-3 rounded-lg border border-border bg-muted/20">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className={FORM_PANEL_CLS}>
         <p className="text-xs font-semibold text-muted-foreground">
           Assertion #{ordinal}
         </p>
@@ -98,7 +98,7 @@ function AssertionForm({ ordinal, initial, problemId, onDone }: AssertionFormPro
               <FormLabel className={LABEL_CLS}>Visibility</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
-                  <SelectTrigger className="h-8 text-xs">
+                  <SelectTrigger className={FIELD_CLS}>
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
@@ -120,7 +120,7 @@ function AssertionForm({ ordinal, initial, problemId, onDone }: AssertionFormPro
               <FormControl>
                 <Input
                   {...field}
-                  className={`h-8 ${FIELD_CLS}`}
+                  className={FIELD_CLS}
                   placeholder="The component renders a button"
                 />
               </FormControl>
@@ -138,7 +138,7 @@ function AssertionForm({ ordinal, initial, problemId, onDone }: AssertionFormPro
                 <Textarea
                   {...field}
                   rows={5}
-                  className="font-mono text-xs resize-y"
+                  className="resize-y font-mono text-xs"
                   placeholder={"const btn = document.querySelector('button');\nassert(btn !== null, 'button element exists');"}
                 />
               </FormControl>
@@ -146,12 +146,12 @@ function AssertionForm({ ordinal, initial, problemId, onDone }: AssertionFormPro
             </FormItem>
           )}
         />
-        <div className="flex gap-2 justify-end">
-          <Button type="button" variant="outline" size="sm" onClick={onDone}>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" className="h-9" onClick={onDone}>
             Cancel
           </Button>
-          <Button type="submit" size="sm" disabled={upsert.isPending}>
-            {upsert.isPending ? "Saving…" : "Save assertion"}
+          <Button type="submit" className="h-9" disabled={upsert.isLoading}>
+            {upsert.isLoading ? "Saving…" : "Save assertion"}
           </Button>
         </div>
       </form>
@@ -166,14 +166,34 @@ export function AssertionsSection({ problem }: { problem: ProblemDetail }) {
   const nextOrdinal = problem.assertions.length + 1;
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
         Assertions are JavaScript snippets that run against the submitted frontend code.
         A <strong>Frontend</strong> problem needs at least one assertion to publish.
       </p>
 
-      {problem.assertions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No assertions yet.</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className={LABEL_CLS}>
+          Assertions ({problem.assertions.length})
+        </p>
+        {!addingNew && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            aria-label="Add assertion"
+            title="Add assertion"
+            onClick={() => setAddingNew(true)}
+          >
+            <Plus />
+          </Button>
+        )}
+      </div>
+
+      {problem.assertions.length === 0 && !addingNew ? (
+        <p className="text-xs text-muted-foreground">
+          No assertions yet. Use + to add the first one.
+        </p>
       ) : (
         <div className="space-y-2">
           {problem.assertions.map((a) =>
@@ -186,11 +206,8 @@ export function AssertionsSection({ problem }: { problem: ProblemDetail }) {
                 onDone={() => setEditingOrdinal(null)}
               />
             ) : (
-              <div
-                key={a.ordinal}
-                className="flex items-start gap-3 rounded-lg border border-border bg-card p-3"
-              >
-                <div className="flex-1 min-w-0 space-y-1">
+              <div key={a.ordinal} className={LIST_ROW_CLS}>
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold">#{a.ordinal}</span>
                     <Badge variant="outline" className="text-[10px]">
@@ -198,16 +215,18 @@ export function AssertionsSection({ problem }: { problem: ProblemDetail }) {
                     </Badge>
                   </div>
                   <p className="text-sm font-medium">{a.description}</p>
-                  <pre className="text-xs font-mono bg-muted rounded px-2 py-1 overflow-x-auto whitespace-pre-wrap break-all">
+                  <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1 font-mono text-xs">
                     {a.script}
                   </pre>
                 </div>
                 <Button
+                  size="icon"
                   variant="ghost"
-                  size="sm"
+                  className="size-9 shrink-0"
+                  aria-label={`Edit assertion ${a.ordinal}`}
                   onClick={() => setEditingOrdinal(a.ordinal)}
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil />
                 </Button>
               </div>
             ),
@@ -215,25 +234,12 @@ export function AssertionsSection({ problem }: { problem: ProblemDetail }) {
         </div>
       )}
 
-      {addingNew ? (
-        <>
-          <Separator />
-          <AssertionForm
-            ordinal={nextOrdinal}
-            problemId={problem.problemId}
-            onDone={() => setAddingNew(false)}
-          />
-        </>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5"
-          onClick={() => setAddingNew(true)}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add assertion
-        </Button>
+      {addingNew && (
+        <AssertionForm
+          ordinal={nextOrdinal}
+          problemId={problem.problemId}
+          onDone={() => setAddingNew(false)}
+        />
       )}
     </div>
   );

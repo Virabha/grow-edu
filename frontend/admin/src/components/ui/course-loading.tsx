@@ -48,7 +48,7 @@ export function CourseLoading({ type = "view", title }: CourseLoadingProps) {
     const Icon = iconMap[type];
     const defaultTitle = titleMap[type];
     const subtitle = subtitleMap[type];
-    return (<PageLayout header={title || defaultTitle} subtitle={subtitle}>
+    return (<PageLayout header={title || defaultTitle} description={subtitle}>
       <motion.div variants={loadingVariants} initial="hidden" animate="visible" className="space-y-6">
         <motion.div variants={itemVariants}>
           <Card className="border-2 border-dashed border-border/50 bg-card/50 backdrop-blur-sm">

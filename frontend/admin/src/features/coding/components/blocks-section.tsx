@@ -54,7 +54,7 @@ export function BlocksSection({
   }
 
   return (
-    <div className="space-y-3 max-w-2xl">
+    <div className="space-y-4">
       <BlockEditor
         value={blocks}
         onChange={(b) => {
@@ -66,8 +66,8 @@ export function BlocksSection({
       {error !== null && (
         <p className="text-xs text-destructive">{error}</p>
       )}
-      <div className="flex justify-end">
-        <Button size="sm" onClick={handleSave} disabled={update.isPending}>
+      <div className="flex justify-end border-t border-border pt-4">
+        <Button className="h-9" onClick={handleSave} disabled={update.isPending}>
           {update.isPending ? "Saving…" : `Save ${label.toLowerCase()}`}
         </Button>
       </div>

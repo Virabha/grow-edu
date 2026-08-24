@@ -63,7 +63,7 @@ export default function AdminCategoriesPage() {
     const onConfirmDelete = useCallback(() => {
         if (deletingItem) deleteCategory.mutate(deletingItem.categoryId);
     }, [deletingItem, deleteCategory]);
-    return (<PageLayout subtitle="Catalogue" header="Categories" description="Categories that organise courses and coupon scopes." actions={
+    return (<PageLayout header="Categories" description="Categories that organise courses and coupon scopes." actions={
         <Button size="sm" onClick={handleCreate} className="gap-1.5">
           <Plus className="size-3.5"/>
           Add category

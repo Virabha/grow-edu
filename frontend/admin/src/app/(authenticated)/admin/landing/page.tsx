@@ -61,7 +61,6 @@ const sections = [
 export default function AdminLandingPage() {
   return (
     <PageLayout
-      subtitle="Console"
       header="Landing page"
       description="Manage every block of content shown on the learner-facing site."
     >

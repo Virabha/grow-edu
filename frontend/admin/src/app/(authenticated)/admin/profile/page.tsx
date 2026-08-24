@@ -114,7 +114,7 @@ export default function AdminProfilePage() {
 
   if (isLoading) {
     return (
-      <PageLayout subtitle="Account" header="Admin profile">
+      <PageLayout header="Admin profile">
         <Skeleton className="h-72 w-full max-w-3xl rounded-lg" />
       </PageLayout>
     );
@@ -122,7 +122,6 @@ export default function AdminProfilePage() {
 
   return (
     <PageLayout
-      subtitle="Account"
       header="Admin profile"
       description="Your own details and sign-in credentials."
     >

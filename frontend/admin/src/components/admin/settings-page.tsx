@@ -34,12 +34,10 @@ interface SettingsResponse {
  */
 export function SettingsPage({
   group,
-  subtitle = "Settings",
   /** Extra content rendered under the form, e.g. a live preview. */
   children,
 }: {
   group: string;
-  subtitle?: string;
   children?: (values: Record<string, FieldValue>) => React.ReactNode;
 }) {
   const queryClient = useQueryClient();
@@ -82,7 +80,7 @@ export function SettingsPage({
 
   if (isLoading || !data) {
     return (
-      <PageLayout header="Settings" subtitle={subtitle}>
+      <PageLayout header="Settings">
         <div className="max-w-2xl space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-16 w-full rounded-md" />
@@ -94,7 +92,6 @@ export function SettingsPage({
 
   return (
     <PageLayout
-      subtitle={subtitle}
       header={data.meta.title}
       description={data.meta.description}
       actions={

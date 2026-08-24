@@ -55,9 +55,6 @@ export function CreateCourseForm() {
   return (
     <div className="space-y-5 p-5 sm:p-6">
       <header className="space-y-1">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          New course
-        </p>
         <h2 className="font-display text-lg font-medium tracking-tight text-foreground">
           Start with a title
         </h2>

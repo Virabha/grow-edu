@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import type { FieldPath } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -23,12 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
 import { AlertTriangle, Pencil, Plus } from "lucide-react";
-import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
 import { useUpsertCase } from "../hooks/use-coding";
 import type { BlockVisibility, ProblemCase, ProblemDetail } from "../types";
+import { FIELD_CLS, FORM_PANEL_CLS, LABEL_CLS, LIST_ROW_CLS } from "./form-styles";
 
 const schema = z.object({
   visibility: z.enum(["VISIBLE", "HIDDEN"]),
@@ -38,8 +38,6 @@ const schema = z.object({
 });
 
 type Values = z.infer<typeof schema>;
-
-const LABEL_CLS = "text-xs font-medium";
 
 const defaults: Values = {
   visibility: "VISIBLE",
@@ -83,13 +81,16 @@ function CaseForm({ ordinal, initial, problemId, onDone }: CaseFormProps) {
       });
       onDone();
     } catch (err) {
-      toast.error(getApiError(err, "Failed to save test case").message);
+      const apiError = getApiError(err, "Failed to save test case");
+      for (const [field, message] of Object.entries(apiError.fieldErrors)) {
+        form.setError(field as FieldPath<Values>, { type: "server", message });
+      }
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3 p-3 rounded-lg border border-border bg-muted/20">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className={FORM_PANEL_CLS}>
         <p className="text-xs font-semibold text-muted-foreground">
           Test case #{ordinal}
         </p>
@@ -101,7 +102,7 @@ function CaseForm({ ordinal, initial, problemId, onDone }: CaseFormProps) {
               <FormLabel className={LABEL_CLS}>Visibility</FormLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
-                  <SelectTrigger className="h-8 text-xs">
+                  <SelectTrigger className={FIELD_CLS}>
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
@@ -124,7 +125,7 @@ function CaseForm({ ordinal, initial, problemId, onDone }: CaseFormProps) {
                 <Textarea
                   {...field}
                   rows={3}
-                  className="font-mono text-xs resize-y"
+                  className="resize-y font-mono text-xs"
                   placeholder="[2,7,11,15]\n9"
                 />
               </FormControl>
@@ -142,7 +143,7 @@ function CaseForm({ ordinal, initial, problemId, onDone }: CaseFormProps) {
                 <Textarea
                   {...field}
                   rows={2}
-                  className="font-mono text-xs resize-y"
+                  className="resize-y font-mono text-xs"
                   placeholder="[0,1]"
                 />
               </FormControl>
@@ -160,7 +161,7 @@ function CaseForm({ ordinal, initial, problemId, onDone }: CaseFormProps) {
                 <Textarea
                   {...field}
                   rows={2}
-                  className="text-xs resize-y"
+                  className="resize-y text-xs"
                   placeholder="nums[0] + nums[1] = 9"
                 />
               </FormControl>
@@ -168,12 +169,12 @@ function CaseForm({ ordinal, initial, problemId, onDone }: CaseFormProps) {
             </FormItem>
           )}
         />
-        <div className="flex gap-2 justify-end">
-          <Button type="button" variant="outline" size="sm" onClick={onDone}>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" className="h-9" onClick={onDone}>
             Cancel
           </Button>
-          <Button type="submit" size="sm" disabled={upsert.isPending}>
-            {upsert.isPending ? "Saving…" : "Save test case"}
+          <Button type="submit" className="h-9" disabled={upsert.isLoading}>
+            {upsert.isLoading ? "Saving…" : "Save test case"}
           </Button>
         </div>
       </form>
@@ -188,7 +189,7 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
   const nextOrdinal = problem.cases.length + 1;
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <Alert>
         <AlertTriangle className="h-4 w-4" />
         <AlertDescription>
@@ -199,8 +200,26 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
         </AlertDescription>
       </Alert>
 
-      {problem.cases.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No test cases yet.</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className={LABEL_CLS}>Test cases ({problem.cases.length})</p>
+        {!addingNew && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            aria-label="Add test case"
+            title="Add test case"
+            onClick={() => setAddingNew(true)}
+          >
+            <Plus />
+          </Button>
+        )}
+      </div>
+
+      {problem.cases.length === 0 && !addingNew ? (
+        <p className="text-xs text-muted-foreground">
+          No test cases yet. Use + to add the first one.
+        </p>
       ) : (
         <div className="space-y-2">
           {problem.cases.map((c) =>
@@ -213,11 +232,8 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
                 onDone={() => setEditingOrdinal(null)}
               />
             ) : (
-              <div
-                key={c.ordinal}
-                className="flex items-start gap-3 rounded-lg border border-border bg-card p-3"
-              >
-                <div className="flex-1 min-w-0 space-y-1">
+              <div key={c.ordinal} className={LIST_ROW_CLS}>
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold">#{c.ordinal}</span>
                     <Badge variant="outline" className="text-[10px]">
@@ -226,12 +242,20 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <p className="text-[10px] font-semibold text-muted-foreground uppercase">Input</p>
-                      <pre className="text-xs font-mono bg-muted rounded px-2 py-1 whitespace-pre-wrap break-all">{c.input}</pre>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                        Input
+                      </p>
+                      <pre className="whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1 font-mono text-xs">
+                        {c.input}
+                      </pre>
                     </div>
                     <div>
-                      <p className="text-[10px] font-semibold text-muted-foreground uppercase">Expected output</p>
-                      <pre className="text-xs font-mono bg-muted rounded px-2 py-1 whitespace-pre-wrap break-all">{c.expectedOutput}</pre>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                        Expected output
+                      </p>
+                      <pre className="whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1 font-mono text-xs">
+                        {c.expectedOutput}
+                      </pre>
                     </div>
                   </div>
                   {c.explanation !== null && (
@@ -239,11 +263,13 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
                   )}
                 </div>
                 <Button
+                  size="icon"
                   variant="ghost"
-                  size="sm"
+                  className="size-9 shrink-0"
+                  aria-label={`Edit test case ${c.ordinal}`}
                   onClick={() => setEditingOrdinal(c.ordinal)}
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil />
                 </Button>
               </div>
             ),
@@ -251,25 +277,12 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
         </div>
       )}
 
-      {addingNew ? (
-        <>
-          <Separator />
-          <CaseForm
-            ordinal={nextOrdinal}
-            problemId={problem.problemId}
-            onDone={() => setAddingNew(false)}
-          />
-        </>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5"
-          onClick={() => setAddingNew(true)}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add test case
-        </Button>
+      {addingNew && (
+        <CaseForm
+          ordinal={nextOrdinal}
+          problemId={problem.problemId}
+          onDone={() => setAddingNew(false)}
+        />
       )}
     </div>
   );

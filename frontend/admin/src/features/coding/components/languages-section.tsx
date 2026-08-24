@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import type { FieldPath } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -23,12 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
 import { Info, Pencil, Plus } from "lucide-react";
-import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
 import { useCodingLanguages, useUpsertLanguage } from "../hooks/use-coding";
 import type { ProblemDetail, ProblemLanguage } from "../types";
+import { FIELD_CLS, FORM_PANEL_CLS, LABEL_CLS, LIST_ROW_CLS } from "./form-styles";
 
 const LANG_SENTINEL = "__none__";
 
@@ -39,13 +39,27 @@ const schema = z.object({
     .refine((v) => v !== LANG_SENTINEL, "Select a language"),
   starterCode: z.string(),
   referenceSolution: z.string(),
-  timeLimitMs: z.string(),
-  memoryLimitMb: z.string(),
+  timeLimitMs: z.string().superRefine((val, ctx) => {
+    if (val.trim() === "") return;
+    const n = Number(val);
+    if (!Number.isInteger(n)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Must be a whole number" });
+    } else if (n < 100) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Minimum is 100 ms" });
+    }
+  }),
+  memoryLimitMb: z.string().superRefine((val, ctx) => {
+    if (val.trim() === "") return;
+    const n = Number(val);
+    if (!Number.isInteger(n)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Must be a whole number" });
+    } else if (n < 16) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Minimum is 16 MB" });
+    }
+  }),
 });
 
 type Values = z.infer<typeof schema>;
-
-const LABEL_CLS = "text-xs font-medium";
 
 const defaults: Values = {
   language: LANG_SENTINEL,
@@ -101,13 +115,16 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
       });
       onDone();
     } catch (err) {
-      toast.error(getApiError(err, "Failed to save language").message);
+      const apiError = getApiError(err, "Failed to save language");
+      for (const [field, message] of Object.entries(apiError.fieldErrors)) {
+        form.setError(field as FieldPath<Values>, { type: "server", message });
+      }
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3 p-3 rounded-lg border border-border bg-muted/20">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className={FORM_PANEL_CLS}>
         <FormField
           control={form.control}
           name="language"
@@ -119,7 +136,7 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
               ) : (
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger className={FIELD_CLS}>
                       <SelectValue placeholder="Select language" />
                     </SelectTrigger>
                   </FormControl>
@@ -147,7 +164,7 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
                 <Textarea
                   {...field}
                   rows={5}
-                  className="font-mono text-xs resize-y"
+                  className="resize-y font-mono text-xs"
                   placeholder="// starter code shown to learners"
                 />
               </FormControl>
@@ -165,7 +182,7 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
                 <Textarea
                   {...field}
                   rows={5}
-                  className="font-mono text-xs resize-y"
+                  className="resize-y font-mono text-xs"
                   placeholder="// reference solution used for validation"
                 />
               </FormControl>
@@ -181,7 +198,7 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
               <FormItem>
                 <FormLabel className={LABEL_CLS}>Time limit (ms)</FormLabel>
                 <FormControl>
-                  <Input {...field} className="h-8 text-xs" type="number" min={0} placeholder="2000" />
+                  <Input {...field} className={FIELD_CLS} inputMode="numeric" placeholder="2000" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -194,19 +211,19 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
               <FormItem>
                 <FormLabel className={LABEL_CLS}>Memory limit (MB)</FormLabel>
                 <FormControl>
-                  <Input {...field} className="h-8 text-xs" type="number" min={0} placeholder="256" />
+                  <Input {...field} className={FIELD_CLS} inputMode="numeric" placeholder="256" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
-        <div className="flex gap-2 justify-end">
-          <Button type="button" variant="outline" size="sm" onClick={onDone}>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" className="h-9" onClick={onDone}>
             Cancel
           </Button>
-          <Button type="submit" size="sm" disabled={upsert.isPending}>
-            {upsert.isPending ? "Saving…" : "Save language"}
+          <Button type="submit" className="h-9" disabled={upsert.isLoading}>
+            {upsert.isLoading ? "Saving…" : "Save language"}
           </Button>
         </div>
       </form>
@@ -238,14 +255,32 @@ export function LanguagesSection({ problem }: { problem: ProblemDetail }) {
   }
 
   return (
-    <div className="space-y-4 max-w-2xl">
+    <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
         Configure starter code and reference solutions for each language you want to
         support for this problem.
       </p>
 
-      {problem.languages.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No languages configured yet.</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className={LABEL_CLS}>Languages ({problem.languages.length})</p>
+        {!addingNew && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            aria-label="Add language"
+            title="Add language"
+            onClick={() => setAddingNew(true)}
+          >
+            <Plus />
+          </Button>
+        )}
+      </div>
+
+      {problem.languages.length === 0 && !addingNew ? (
+        <p className="text-xs text-muted-foreground">
+          No languages configured yet. Use + to add the first one.
+        </p>
       ) : (
         <div className="space-y-2">
           {problem.languages.map((l) =>
@@ -258,11 +293,8 @@ export function LanguagesSection({ problem }: { problem: ProblemDetail }) {
                 onDone={() => setEditingLang(null)}
               />
             ) : (
-              <div
-                key={l.language}
-                className="flex items-start gap-3 rounded-lg border border-border bg-card p-3"
-              >
-                <div className="flex-1 min-w-0 space-y-1">
+              <div key={l.language} className={LIST_ROW_CLS}>
+                <div className="min-w-0 flex-1 space-y-1">
                   <p className="text-sm font-semibold">{l.language}</p>
                   <div className="flex gap-4 text-xs text-muted-foreground">
                     {l.timeLimitMs !== null && (
@@ -276,11 +308,13 @@ export function LanguagesSection({ problem }: { problem: ProblemDetail }) {
                   </div>
                 </div>
                 <Button
+                  size="icon"
                   variant="ghost"
-                  size="sm"
+                  className="size-9 shrink-0"
+                  aria-label={`Edit ${l.language}`}
                   onClick={() => setEditingLang(l.language)}
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil />
                 </Button>
               </div>
             ),
@@ -288,25 +322,12 @@ export function LanguagesSection({ problem }: { problem: ProblemDetail }) {
         </div>
       )}
 
-      {addingNew ? (
-        <>
-          <Separator />
-          <LangForm
-            problemId={problem.problemId}
-            availableLanguages={langs}
-            onDone={() => setAddingNew(false)}
-          />
-        </>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5"
-          onClick={() => setAddingNew(true)}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add language
-        </Button>
+      {addingNew && (
+        <LangForm
+          problemId={problem.problemId}
+          availableLanguages={langs}
+          onDone={() => setAddingNew(false)}
+        />
       )}
     </div>
   );

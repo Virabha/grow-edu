@@ -175,7 +175,6 @@ export default function CourseRatingsPage() {
 
   return (
     <PageLayout
-      subtitle="Catalogue"
       header="Reviews and ratings"
       description="Moderate learner reviews."
       filters={

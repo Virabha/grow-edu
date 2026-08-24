@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Plus, Trash2 } from "lucide-react";
+import { AlertCircle, Plus, Trash2 } from "lucide-react";
 import type { Batch, CourseFaqEntry } from "@/features/batches/types";
 import { uploadFile } from "@/lib/api/upload";
 import { richDocumentToPlainText } from "@/lib/rich-document";
@@ -21,6 +21,7 @@ export function StepMoreInfo({
   autosave,
   applyLocally,
   validity,
+  readinessRequirements,
 }: CourseStepProps) {
   const commit = useCallback(
     (patch: Record<string, unknown>) => {
@@ -37,6 +38,11 @@ export function StepMoreInfo({
     },
     [commit, autosave],
   );
+
+  const descriptionError =
+    readinessRequirements.find((r) => r.field === "description")?.message ?? null;
+  const outcomesError =
+    readinessRequirements.find((r) => r.field === "outcomes")?.message ?? null;
 
   const editFaq = useCallback(
     (index: number, patch: Partial<CourseFaqEntry>) => {
@@ -73,6 +79,12 @@ export function StepMoreInfo({
             })
           }
         />
+        {descriptionError !== null && (
+          <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+            <AlertCircle className="size-3 shrink-0" />
+            {descriptionError}
+          </p>
+        )}
       </section>
 
       <section className="space-y-5">
@@ -95,6 +107,12 @@ export function StepMoreInfo({
           onChange={(next) => commit({ outcomes: next })}
           onReorder={(next) => commitNow({ outcomes: next })}
         />
+        {outcomesError !== null && (
+          <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+            <AlertCircle className="size-3 shrink-0" />
+            {outcomesError}
+          </p>
+        )}
 
         <OrderedListEditor
           label="Requirements"

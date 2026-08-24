@@ -158,7 +158,6 @@ export default function PageBuilderPage() {
 
   return (
     <PageLayout
-      subtitle="Appearance"
       header="Page builder"
       description="Build custom pages by stacking sections from the template library."
       actions={

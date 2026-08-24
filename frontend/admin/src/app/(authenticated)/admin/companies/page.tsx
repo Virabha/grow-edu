@@ -57,7 +57,6 @@ export default function CompanyManagementPage() {
 
   return (
     <PageLayout
-      subtitle="Console"
       header="Companies"
       description="Corporate accounts and their enrolment licences."
       actions={

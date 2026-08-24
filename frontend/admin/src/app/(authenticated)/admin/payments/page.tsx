@@ -104,7 +104,6 @@ export default function PaymentManagementPage() {
 
   return (
     <PageLayout
-      subtitle="Console"
       header="Payments"
       description="Track platform revenue, transactions, and verification queue."
       actions={

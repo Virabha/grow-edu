@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, Loader2, Radio } from "lucide-react";
+import { AlertCircle, AlertTriangle, ExternalLink, Loader2, Radio } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/ui/date-picker";
@@ -139,6 +139,13 @@ export function LiveSessionItemFields({
   return (
     <div className="space-y-3">
       <p className="text-xs font-medium">Schedule the live class</p>
+
+      {!lesson.sessionId && (
+        <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+          <AlertCircle className="size-3 shrink-0" />
+          No live session scheduled — this item will show as incomplete.
+        </p>
+      )}
 
       <div className="space-y-1.5">
         <Label className="text-xs font-medium">How it runs</Label>

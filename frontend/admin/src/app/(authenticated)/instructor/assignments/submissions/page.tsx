@@ -72,7 +72,6 @@ export default function AssignmentSubmissionsPage() {
 
   return (
     <PageLayout
-      subtitle="Teaching"
       header="Assignment submissions"
       description="What learners have handed in, and what still needs marking."
       actions={

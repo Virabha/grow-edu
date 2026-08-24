@@ -48,7 +48,6 @@ export default function CertificatesPage() {
 
   return (
     <PageLayout
-      subtitle="Learning"
       header="Certificate"
       description="The certificates learners receive when they complete a course. Start from a ready-made design or build your own."
       actions={

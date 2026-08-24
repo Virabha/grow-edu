@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,6 +30,7 @@ export function StepBasicInfo({
   autosave,
   applyLocally,
   validity,
+  readinessRequirements,
 }: CourseStepProps) {
   const { data: categories = [] } = useCategories();
   const { data: languages = [] } = useCourseLanguages();
@@ -53,6 +55,27 @@ export function StepBasicInfo({
     [applyLocally, autosave],
   );
 
+  const commitSchedule = useCallback(
+    (patch: { startDate?: string | null; endDate?: string | null }) => {
+      applyLocally(patch as Partial<Batch>);
+      const start =
+        patch.startDate !== undefined ? patch.startDate : batch.startDate;
+      const end = patch.endDate !== undefined ? patch.endDate : batch.endDate;
+      if (start && end && new Date(end).getTime() <= new Date(start).getTime()) {
+        return;
+      }
+      autosave.set(patch);
+    },
+    [applyLocally, autosave, batch.startDate, batch.endDate],
+  );
+
+  const scheduleOrderError =
+    batch.startDate &&
+    batch.endDate &&
+    new Date(batch.endDate).getTime() <= new Date(batch.startDate).getTime()
+      ? "The end date must be after the start date."
+      : null;
+
   const onTitleChange = useCallback(
     (patch: Record<string, unknown>) => {
       const title = String(patch.title ?? "");
@@ -66,6 +89,9 @@ export function StepBasicInfo({
     },
     [commit],
   );
+
+  const scheduleError =
+    readinessRequirements.find((r) => r.field === "schedule")?.message ?? null;
 
   return (
     <div className="space-y-6">
@@ -268,6 +294,66 @@ export function StepBasicInfo({
         </div>
         </div>
       </section>
+
+      {batch.deliveryMode !== "RECORDED" && (
+        <section className="space-y-3">
+          <header className="space-y-0.5">
+            <h2 className="text-sm font-medium tracking-tight text-foreground">
+              Schedule
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              When this cohort runs.
+            </p>
+          </header>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">
+                Start date<span className="ml-0.5 text-destructive">*</span>
+              </Label>
+              <DatePicker
+                className="h-9"
+                disabled={!editable}
+                placeholder="Pick a start date"
+                value={batch.startDate ? new Date(batch.startDate) : undefined}
+                onChange={(date) =>
+                  commitSchedule({
+                    startDate: date ? date.toISOString() : null,
+                  })
+                }
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">
+                End date<span className="ml-0.5 text-destructive">*</span>
+              </Label>
+              <DatePicker
+                className="h-9"
+                disabled={!editable}
+                placeholder="Pick an end date"
+                value={batch.endDate ? new Date(batch.endDate) : undefined}
+                onChange={(date) =>
+                  commitSchedule({ endDate: date ? date.toISOString() : null })
+                }
+              />
+              {scheduleOrderError !== null && (
+                <p
+                  role="alert"
+                  className="flex items-center gap-1 text-xs text-destructive"
+                >
+                  <AlertCircle className="size-3 shrink-0" />
+                  {scheduleOrderError}
+                </p>
+              )}
+            </div>
+          </div>
+          {scheduleError !== null && (
+            <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+              <AlertCircle className="size-3 shrink-0" />
+              {scheduleError}
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

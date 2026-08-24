@@ -26,7 +26,6 @@ export default function InstructorAssignmentsPage() {
     <ResourcePage
       path="assignments"
       idKey="id"
-      subtitle="Teaching"
       title="Assignments"
       description="Work you set for learners, how they submit it, and how far grading has got."
       noun="assignment"

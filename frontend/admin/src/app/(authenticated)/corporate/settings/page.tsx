@@ -54,7 +54,7 @@ export default function CorporateSettingsPage() {
         <Skeleton className="h-64 w-full"/>
       </PageLayout>);
     }
-    return (<PageLayout header="Corporate Settings" subtitle="Company" description="Manage your company account information and preferences.">
+    return (<PageLayout header="Corporate Settings" description="Manage your company account information and preferences.">
       <Card>
         <CardHeader>
           <CardTitle>Company Information</CardTitle>

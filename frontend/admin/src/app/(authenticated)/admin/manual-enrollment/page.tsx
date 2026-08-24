@@ -59,7 +59,6 @@ export default function ManualEnrollmentPage() {
 
   return (
     <PageLayout
-      subtitle="Enrolments"
       header="Manual enrolment"
       description="Give a learner access to a batch without a purchase — for corporate seats, scholarships or support fixes."
     >

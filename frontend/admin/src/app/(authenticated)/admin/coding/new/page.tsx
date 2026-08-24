@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import type { FieldPath } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -114,14 +115,15 @@ export default function NewCodingProblemPage() {
       router.push(`/admin/coding/${problem.problemId}/edit`);
     } catch (err) {
       const apiError = getApiError(err, "Failed to create problem");
-      toast.error(apiError.message);
+      for (const [field, message] of Object.entries(apiError.fieldErrors)) {
+        form.setError(field as FieldPath<Values>, { type: "server", message });
+      }
     }
   }
 
   return (
     <PageLayout
       header="New coding problem"
-      subtitle="Coding"
       actions={
         <Button variant="ghost" size="sm" asChild className="gap-1.5">
           <Link href="/admin/coding">
@@ -247,7 +249,7 @@ export default function NewCodingProblemPage() {
                     setStatement(blocks);
                     setStatementError(null);
                   }}
-                  disabled={create.isPending}
+                  disabled={create.isLoading}
                 />
                 {statementError !== null && (
                   <p className="mt-2 text-xs text-destructive">{statementError}</p>
@@ -263,7 +265,7 @@ export default function NewCodingProblemPage() {
                 <BlockEditor
                   value={constraints}
                   onChange={setConstraints}
-                  disabled={create.isPending}
+                  disabled={create.isLoading}
                 />
               </CardContent>
             </Card>
@@ -271,8 +273,8 @@ export default function NewCodingProblemPage() {
             <Separator />
 
             <div className="flex justify-end">
-              <Button type="submit" disabled={create.isPending}>
-                {create.isPending ? "Creating…" : "Create problem"}
+              <Button type="submit" disabled={create.isLoading}>
+                {create.isLoading ? "Creating…" : "Create problem"}
               </Button>
             </div>
           </form>

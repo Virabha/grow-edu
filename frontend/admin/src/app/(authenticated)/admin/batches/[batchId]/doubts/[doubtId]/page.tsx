@@ -124,7 +124,7 @@ export default function AdminDoubtDetailPage(props: {
 
   if (isLoading) {
     return (
-      <PageLayout subtitle="Doubt" header="Loading…">
+      <PageLayout header="Loading…">
         <div className="space-y-2">
           <Skeleton className="h-32 w-full rounded-xl" />
           <Skeleton className="h-20 w-full rounded-xl" />
@@ -157,7 +157,6 @@ export default function AdminDoubtDetailPage(props: {
 
   return (
     <PageLayout
-      subtitle="Doubt"
       header={doubt.title}
       description={`Asked by ${nameOf(doubt.author)} · ${formatDateTime(
         doubt.createdAt,

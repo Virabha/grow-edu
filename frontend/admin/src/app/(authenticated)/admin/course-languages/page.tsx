@@ -7,7 +7,6 @@ export default function CourseLanguagesPage() {
     <ResourcePage
       path="course-languages"
       idKey="id"
-      subtitle="Catalogue"
       title="Languages"
       description="Options authors pick when creating a course."
       noun="language"

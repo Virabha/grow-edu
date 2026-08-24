@@ -11,7 +11,6 @@ export default function ReportsPage() {
   return (
     <PageLayout
       header="Reports"
-      subtitle="Analytics"
       description="Build, save and share reports across enrolments, funnels, retention and instructor performance."
     >
       <Tabs defaultValue="builder" className="space-y-4">

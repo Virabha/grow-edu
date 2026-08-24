@@ -37,20 +37,15 @@ interface AvatarUploadResponse {
 }
 
 function SectionHeader({
-  eyebrow,
   title,
   description,
 }: {
-  eyebrow: string;
   title: string;
   description: string;
 }) {
   return (
     <div className="mb-5">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        {eyebrow}
-      </p>
-      <p className="font-display mt-1 text-xl font-medium text-foreground">
+      <p className="font-display text-xl font-medium text-foreground">
         {title}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">{description}</p>
@@ -119,7 +114,7 @@ export default function InstructorProfilePage() {
 
   if (isLoading) {
     return (
-      <PageLayout subtitle="Profile" header="Profile Settings">
+      <PageLayout header="Profile Settings">
         <div className="space-y-4">
           <Skeleton className="h-48 rounded-2xl" />
           <Skeleton className="h-64 rounded-2xl" />
@@ -131,7 +126,7 @@ export default function InstructorProfilePage() {
 
   if (error) {
     return (
-      <PageLayout subtitle="Profile" header="Profile Settings">
+      <PageLayout header="Profile Settings">
         <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-center">
           <p className="text-sm text-destructive">
             {getApiError(error, "Failed to load profile.").message}
@@ -151,7 +146,6 @@ export default function InstructorProfilePage() {
 
   return (
     <PageLayout
-      subtitle="Profile"
       header="Profile Settings"
       description="Manage your public instructor profile and account information."
     >
@@ -159,7 +153,6 @@ export default function InstructorProfilePage() {
         <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
           <section className="rounded-2xl border border-border bg-card p-5 flex flex-col items-center gap-3">
             <SectionHeader
-              eyebrow="Profile"
               title="Photo"
               description="Click to change your avatar."
             />
@@ -207,7 +200,6 @@ export default function InstructorProfilePage() {
 
           <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
             <SectionHeader
-              eyebrow="Basics"
               title="Personal Information"
               description="Your name and professional headline as learners see them."
             />
@@ -283,7 +275,6 @@ export default function InstructorProfilePage() {
 
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <SectionHeader
-            eyebrow="Contact"
             title="Address & Phone"
             description="Optional contact information for your account."
           />
@@ -351,7 +342,6 @@ export default function InstructorProfilePage() {
 
         <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <SectionHeader
-            eyebrow="Online"
             title="Social Links"
             description="Add your public profiles so learners can follow your work."
           />

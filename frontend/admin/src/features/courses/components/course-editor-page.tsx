@@ -14,7 +14,6 @@ interface CourseEditorPageProps {
   batchId: string;
   backHref: string;
   backLabel: string;
-  subtitle: string;
   mode?: CourseWizardMode;
 }
 
@@ -22,7 +21,6 @@ export function CourseEditorPage({
   batchId,
   backHref,
   backLabel,
-  subtitle,
   mode = "author",
 }: CourseEditorPageProps) {
   const { data: batch, isLoading } = useBatch(batchId);
@@ -53,7 +51,6 @@ export function CourseEditorPage({
 
   return (
     <PageLayout
-      subtitle={subtitle}
       header={batch.title}
       description="Edits save as you type."
       actions={
@@ -79,12 +76,10 @@ export function CourseEditorPage({
         </div>
       }
     >
-      <div className="mx-auto grid w-full max-w-6xl gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mx-auto w-full max-w-5xl space-y-4 [&>*]:min-w-0">
+        <InstructorReviewNotes batchId={batchId} />
         <div className="overflow-hidden rounded-2xl border border-border bg-card">
           <CourseWizard initialBatch={batch} initialStep={1} mode={mode} />
-        </div>
-        <div className="space-y-4">
-          <InstructorReviewNotes batchId={batchId} />
         </div>
       </div>
     </PageLayout>

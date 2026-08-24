@@ -60,7 +60,6 @@ export interface ResourcePageProps {
   path: string;
   /** Field the API uses as the primary key. */
   idKey: string;
-  subtitle?: string;
   title: string;
   description?: string;
   columns: ColumnSpec[];
@@ -84,7 +83,6 @@ export interface ResourcePageProps {
 export function ResourcePage({
   path,
   idKey,
-  subtitle,
   title,
   description,
   columns,
@@ -273,7 +271,6 @@ export function ResourcePage({
 
   return (
     <PageLayout
-      subtitle={subtitle}
       header={title}
       description={description}
       actions={

@@ -81,7 +81,6 @@ export default function CodingProblemsPage() {
   return (
     <PageLayout
       header="Coding problems"
-      subtitle="Authoring"
       description="Frontend and algorithmic problems for assignments and practice."
       actions={
         <Button size="sm" asChild className="gap-1.5">

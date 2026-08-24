@@ -5,6 +5,7 @@ import {
   Users,
   Building2,
   ClipboardCheck,
+  Radio,
   Code2,
   CreditCard,
   Shield,
@@ -80,6 +81,11 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
             label: "All courses",
             href: "/admin/courses",
             icon: <PlayCircle className="h-4 w-4" />,
+          },
+          {
+            label: "Live batches",
+            href: "/admin/courses?delivery=LIVE",
+            icon: <Radio className="h-4 w-4" />,
           },
           {
             label: "Approve courses",

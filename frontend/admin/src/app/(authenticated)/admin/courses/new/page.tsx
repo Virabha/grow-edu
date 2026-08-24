@@ -9,7 +9,6 @@ import { CreateCourseForm } from "@/features/courses/components/create-course-fo
 export default function NewCoursePage() {
   return (
     <PageLayout
-      subtitle="Catalogue"
       header="Create a course"
       description="Title first — fill the rest as you go."
       actions={

@@ -7,7 +7,6 @@ export default function BlogCategoriesPage() {
     <ResourcePage
       path="blog/categories"
       idKey="id"
-      subtitle="Blog"
       title="Blog categories"
       description="Group posts so readers can browse by topic."
       noun="category"

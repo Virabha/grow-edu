@@ -35,7 +35,6 @@ export default function InstructorCoursesPage() {
 
   return (
     <PageLayout
-      subtitle="Teaching"
       header="My courses"
       description="Courses you teach. Edits save as you type."
       filters={

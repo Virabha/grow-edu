@@ -20,7 +20,6 @@ export default function ThemesPage() {
 
   return (
     <PageLayout
-      subtitle="Appearance"
       header="Site theme"
       description="The layout the public site renders with. Switching takes effect immediately for visitors."
     >

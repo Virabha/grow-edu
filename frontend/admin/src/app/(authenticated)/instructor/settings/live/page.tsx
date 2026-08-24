@@ -131,10 +131,7 @@ function ZoomSection({
     <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
       {/* Form card */}
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Live meeting
-        </p>
-        <p className="font-display mt-1 text-xl font-medium text-foreground">
+        <p className="font-display text-xl font-medium text-foreground">
           Zoom Live Setting
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -333,10 +330,7 @@ function JitsiSection({
     <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
       {/* Form card */}
       <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Live meeting
-        </p>
-        <p className="font-display mt-1 text-xl font-medium text-foreground">
+        <p className="font-display text-xl font-medium text-foreground">
           Jitsi Setting
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -480,7 +474,6 @@ export default function InstructorLiveSettingsPage() {
   if (isLoading) {
     return (
       <PageLayout
-        subtitle="Settings"
         header="Live Meeting Settings"
         description="Configure your Zoom and Jitsi credentials for live sessions."
       >
@@ -493,7 +486,6 @@ export default function InstructorLiveSettingsPage() {
   if (error) {
     return (
       <PageLayout
-        subtitle="Settings"
         header="Live Meeting Settings"
         description="Configure your Zoom and Jitsi credentials for live sessions."
       >
@@ -516,7 +508,6 @@ export default function InstructorLiveSettingsPage() {
 
   return (
     <PageLayout
-      subtitle="Settings"
       header="Live Meeting Settings"
       description="Configure your Zoom and Jitsi credentials for live sessions."
     >

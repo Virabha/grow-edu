@@ -7,7 +7,6 @@ export default function CourseLevelsPage() {
     <ResourcePage
       path="course-levels"
       idKey="id"
-      subtitle="Catalogue"
       title="Levels"
       description="Difficulty options authors pick from."
       noun="level"

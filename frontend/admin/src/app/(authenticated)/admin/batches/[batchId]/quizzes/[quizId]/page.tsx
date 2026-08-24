@@ -54,7 +54,6 @@ export default function AdminQuizDetailPage(props: {
 
   return (
     <PageLayout
-      subtitle="Quiz"
       header={quiz.title}
       description={quiz.description ?? "Manage questions"}
       actions={

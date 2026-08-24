@@ -7,7 +7,6 @@ export default function SocialLinksPage() {
     <ResourcePage
       path="social-links"
       idKey="id"
-      subtitle="Appearance"
       title="Social links"
       description="Profiles linked from the header and footer."
       noun="link"

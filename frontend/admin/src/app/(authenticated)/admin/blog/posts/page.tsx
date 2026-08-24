@@ -7,7 +7,6 @@ export default function BlogPostsPage() {
     <ResourcePage
       path="blog/posts"
       idKey="id"
-      subtitle="Blog"
       title="Blog posts"
       description="Write and publish articles for the public site."
       noun="post"

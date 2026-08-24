@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import type { ContentBlock } from "../types";
+import { FIELD_CLS } from "./form-styles";
 
 interface BlockEditorProps {
   value: ContentBlock[];
@@ -55,10 +56,10 @@ export function BlockEditor({ value, onChange, disabled = false }: BlockEditorPr
       {value.map((block, index) => (
         <div
           key={index}
-          className="rounded-lg border border-border bg-muted/20 p-3 space-y-2"
+          className="space-y-2 rounded-xl border border-border bg-muted/30 p-4"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               {block.type === "TEXT"
                 ? "Text"
                 : block.type === "CODE"
@@ -71,32 +72,35 @@ export function BlockEditor({ value, onChange, disabled = false }: BlockEditorPr
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0"
+                size="icon"
+                className="size-9 shrink-0"
                 disabled={disabled || index === 0}
+                aria-label="Move block up"
                 onClick={() => moveUp(index)}
               >
-                <ChevronUp className="h-3.5 w-3.5" />
+                <ChevronUp />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0"
+                size="icon"
+                className="size-9 shrink-0"
                 disabled={disabled || index === value.length - 1}
+                aria-label="Move block down"
                 onClick={() => moveDown(index)}
               >
-                <ChevronDown className="h-3.5 w-3.5" />
+                <ChevronDown />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                size="icon"
+                className="size-9 shrink-0 text-destructive hover:text-destructive"
                 disabled={disabled}
+                aria-label="Remove block"
                 onClick={() => remove(index)}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 />
               </Button>
             </div>
           </div>
@@ -110,12 +114,12 @@ export function BlockEditor({ value, onChange, disabled = false }: BlockEditorPr
               placeholder="Enter text content…"
               rows={3}
               disabled={disabled}
-              className="text-sm resize-y"
+              className="resize-y text-sm"
             />
           ) : block.type === "CODE" ? (
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div>
-                <Label className="text-xs">Language</Label>
+                <Label className="text-xs font-medium">Language</Label>
                 <Input
                   value={block.language}
                   onChange={(e) =>
@@ -126,12 +130,12 @@ export function BlockEditor({ value, onChange, disabled = false }: BlockEditorPr
                     })
                   }
                   placeholder="e.g. javascript, python, html"
-                  className="h-7 text-xs mt-1"
+                  className={`mt-1 ${FIELD_CLS}`}
                   disabled={disabled}
                 />
               </div>
               <div>
-                <Label className="text-xs">Code</Label>
+                <Label className="text-xs font-medium">Code</Label>
                 <Textarea
                   value={block.code}
                   onChange={(e) =>
@@ -144,12 +148,12 @@ export function BlockEditor({ value, onChange, disabled = false }: BlockEditorPr
                   placeholder="Enter code…"
                   rows={6}
                   disabled={disabled}
-                  className="mt-1 font-mono text-sm resize-y"
+                  className="mt-1 resize-y font-mono text-sm"
                 />
               </div>
             </div>
           ) : block.type === "MATH" ? (
-            <p className="text-xs text-muted-foreground font-mono bg-muted rounded px-2 py-1">
+            <p className="rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
               {block.latex}
             </p>
           ) : (
@@ -165,23 +169,21 @@ export function BlockEditor({ value, onChange, disabled = false }: BlockEditorPr
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          className="h-9 gap-1.5"
           onClick={addText}
           disabled={disabled}
-          className="gap-1.5"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="size-3.5" />
           Add text
         </Button>
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          className="h-9 gap-1.5"
           onClick={addCode}
           disabled={disabled}
-          className="gap-1.5"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="size-3.5" />
           Add code
         </Button>
       </div>

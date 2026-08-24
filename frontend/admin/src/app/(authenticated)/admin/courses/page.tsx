@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Eye,
@@ -10,6 +10,7 @@ import {
   Plus,
   Power,
   PowerOff,
+  Radio,
   Send,
   Undo2,
   Upload,
@@ -48,6 +49,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBatches } from "@/features/batches/hooks/use-batches";
 import type {
   Batch,
+  BatchDeliveryMode,
   BatchStatus,
   CourseReviewState,
 } from "@/features/batches/types";
@@ -84,6 +86,12 @@ function formatDate(iso: string | null): string {
 
 type OrderBy = "newest" | "oldest" | "title_asc" | "title_desc";
 
+const DELIVERY_LABEL: Record<BatchDeliveryMode, string> = {
+  RECORDED: "Recorded",
+  LIVE: "Live cohort",
+  HYBRID: "Hybrid",
+};
+
 type PendingAction =
   | { kind: "publish"; course: Batch }
   | { kind: "unpublish"; course: Batch }
@@ -100,6 +108,7 @@ export default function AdminCoursesPage() {
   const [reviewState, setReviewState] = useState<CourseReviewState | "ALL">(
     "ALL",
   );
+  const [delivery, setDelivery] = useState<BatchDeliveryMode | "ALL">("ALL");
   const [orderBy, setOrderBy] = useState<OrderBy>("newest");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -119,9 +128,25 @@ export default function AdminCoursesPage() {
   const setActive = useSetCourseActive();
   const withdraw = useWithdrawReview();
 
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get(
+      "delivery",
+    );
+    if (
+      requested === "LIVE" ||
+      requested === "HYBRID" ||
+      requested === "RECORDED"
+    ) {
+      setDelivery(requested);
+    }
+  }, []);
+
   const items = useMemo(() => {
     let rows = data?.data ?? [];
 
+    if (delivery !== "ALL") {
+      rows = rows.filter((course) => course.deliveryMode === delivery);
+    }
     if (dateFrom) {
       rows = rows.filter((course) => course.createdAt.slice(0, 10) >= dateFrom);
     }
@@ -141,12 +166,13 @@ export default function AdminCoursesPage() {
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [data, dateFrom, dateTo, orderBy]);
+  }, [data, delivery, dateFrom, dateTo, orderBy]);
 
   const awaitingReview = queue?.length ?? 0;
   const activeFilterCount = [
     status !== "ALL",
     reviewState !== "ALL",
+    delivery !== "ALL",
     orderBy !== "newest",
     Boolean(dateFrom),
     Boolean(dateTo),
@@ -202,7 +228,6 @@ export default function AdminCoursesPage() {
 
   return (
     <PageLayout
-      subtitle="Catalogue"
       header="Courses"
       description="Review state and catalogue status."
       actions={
@@ -264,6 +289,20 @@ export default function AdminCoursesPage() {
                 Changes requested
               </SelectItem>
               <SelectItem value="APPROVED">Approved</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={delivery}
+            onValueChange={(v) => setDelivery(v as BatchDeliveryMode | "ALL")}
+          >
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Delivery" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Any delivery</SelectItem>
+              <SelectItem value="RECORDED">Recorded, self-paced</SelectItem>
+              <SelectItem value="LIVE">Live cohort</SelectItem>
+              <SelectItem value="HYBRID">Hybrid</SelectItem>
             </SelectContent>
           </Select>
           <Select
@@ -332,8 +371,12 @@ export default function AdminCoursesPage() {
                         >
                           {course.title}
                         </Link>
-                        <p className="text-xs text-muted-foreground">
-                          {course.targetExam ?? course.language}
+                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <span>{DELIVERY_LABEL[course.deliveryMode]}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="truncate">
+                            {course.targetExam ?? course.language}
+                          </span>
                         </p>
                       </TableCell>
                       <TableCell>
@@ -384,6 +427,15 @@ export default function AdminCoursesPage() {
                                 Edit course
                               </Link>
                             </DropdownMenuItem>
+
+                            {course.deliveryMode !== "RECORDED" && (
+                              <DropdownMenuItem asChild>
+                                <Link href={`/admin/batches/${course.batchId}`}>
+                                  <Radio className="mr-2 size-3.5" />
+                                  Run the batch
+                                </Link>
+                              </DropdownMenuItem>
+                            )}
 
                             {course.reviewState === "PENDING_REVIEW" ? (
                               <>

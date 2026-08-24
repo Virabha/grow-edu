@@ -94,7 +94,7 @@ export default function CertificateTemplateEditorPage({
 
   if (isLoading || !template || !draft) {
     return (
-      <PageLayout subtitle="Learning" header="Certificate">
+      <PageLayout header="Certificate">
         <div className="grid gap-4 xl:grid-cols-[minmax(0,380px)_1fr]">
           <Skeleton className="h-[560px] rounded-xl" />
           <Skeleton className="h-[560px] rounded-xl" />
@@ -162,7 +162,6 @@ export default function CertificateTemplateEditorPage({
 
   return (
     <PageLayout
-      subtitle="Learning"
       header={template.name}
       description="Everything you change shows in the preview straight away. Save when it looks right."
       actions={

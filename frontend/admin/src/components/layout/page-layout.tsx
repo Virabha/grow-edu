@@ -10,7 +10,6 @@ interface PageLayoutProps {
   children: ReactNode;
 
   header?: string;
-  subtitle?: string;
 
   description?: string;
 
@@ -64,8 +63,6 @@ export function PageLayout({
 
   header,
 
-  subtitle,
-
   description,
 
   actions,
@@ -76,7 +73,7 @@ export function PageLayout({
 
   containerClassName,
 }: PageLayoutProps) {
-  const hasHeader = header || subtitle || description || actions;
+  const hasHeader = header || description || actions;
 
   const { inlineFilters, content } = partitionPageFilters(children);
 
@@ -114,15 +111,9 @@ export function PageLayout({
             <div
               className={cn(
                 "min-w-0 flex-1 pr-1",
-                (header || subtitle) && description && "space-y-0.5",
+                header && description && "space-y-0.5",
               )}
             >
-              {subtitle && (
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                  {subtitle}
-                </p>
-              )}
-
               {header && (
                 <h1 className="font-display truncate text-lg font-medium tracking-tight text-foreground sm:text-xl md:text-2xl">
                   {header}

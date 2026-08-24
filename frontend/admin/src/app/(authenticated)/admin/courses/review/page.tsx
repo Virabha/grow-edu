@@ -31,7 +31,6 @@ export default function CourseReviewQueuePage() {
 
   return (
     <PageLayout
-      subtitle="Catalogue"
       header="Review queue"
       description="Courses waiting for sign-off."
       actions={

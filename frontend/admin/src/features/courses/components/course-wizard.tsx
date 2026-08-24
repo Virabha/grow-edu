@@ -26,6 +26,7 @@ import { StepMoreInfo } from "./step-more-info";
 import { CurriculumTree } from "./curriculum/curriculum-tree";
 import { StepPublish } from "./step-publish";
 import { VideoEncodingMonitor } from "./video-encoding-monitor";
+import { useCourseReadiness } from "../hooks/use-course-readiness";
 
 const STEPS = [
   { id: 1, label: "Basic info", icon: BookOpen },
@@ -99,6 +100,7 @@ export function CourseWizard({
   });
 
   const validity = useStepValidity();
+  const { data: readiness } = useCourseReadiness(batch.batchId);
 
   const validateStep = useCallback((): boolean => {
     if (mode === "review") return true;
@@ -142,8 +144,9 @@ export function CourseWizard({
       autosave,
       applyLocally,
       validity,
+      readinessRequirements: readiness?.missing ?? [],
     }),
-    [batch, editable, capabilities, autosave, applyLocally, validity],
+    [batch, editable, capabilities, autosave, applyLocally, validity, readiness],
   );
 
   return (

@@ -99,7 +99,6 @@ const GROUPS: SettingGroup[] = [
 export default function SettingsPage() {
   return (
     <PageLayout
-      subtitle="Platform"
       header="Settings"
       description="Everything that configures how grotutor looks, charges and communicates."
     >

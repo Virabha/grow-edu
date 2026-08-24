@@ -84,7 +84,6 @@ export default function AdminUserManagementPage() {
 
   return (
     <PageLayout
-      subtitle="Console"
       header="Users"
       description="Every account on the platform, by role."
       actions={

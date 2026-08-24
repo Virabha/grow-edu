@@ -49,7 +49,6 @@ export default function InstructorSalesPage() {
 
   return (
     <PageLayout
-      subtitle="Earnings"
       header="My sales"
       description="What your courses sold this period, and what you have earned after commission."
     >

@@ -74,7 +74,6 @@ export default function HomeSectionsPage() {
 
   return (
     <PageLayout
-      subtitle="Appearance"
       header="Home page sections"
       description="Which blocks appear on the public home page, and the order they run in."
     >

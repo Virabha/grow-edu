@@ -21,6 +21,7 @@ import { getApiError } from "@/lib/api/errors";
 import { BlockEditor } from "./block-editor";
 import { useUpsertEditorial } from "../hooks/use-coding";
 import type { ContentBlock, ProblemDetail } from "../types";
+import { FIELD_CLS, LABEL_CLS } from "./form-styles";
 
 const schema = z.object({
   modelSolution: z.string().min(1, "Model solution is required"),
@@ -30,9 +31,6 @@ const schema = z.object({
 });
 
 type Values = z.infer<typeof schema>;
-
-const FIELD_CLS = "h-8 text-xs";
-const LABEL_CLS = "text-xs font-medium";
 
 function getDefaults(problem: ProblemDetail): Values {
   const ed = problem.editorial;
@@ -88,7 +86,7 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
   }
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       <p className="text-xs text-muted-foreground">
         A <strong>Frontend</strong> problem requires an editorial to publish.
         The model solution is not shown to learners until they complete the problem.
@@ -150,7 +148,7 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
                   <Textarea
                     {...field}
                     rows={8}
-                    className="font-mono text-xs resize-y"
+                    className="resize-y font-mono text-xs"
                     placeholder="// full model solution"
                   />
                 </FormControl>
@@ -160,21 +158,23 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
           />
           <Separator />
           <div>
-            <p className="text-xs font-medium mb-2">Editorial body</p>
-            <BlockEditor
-              value={body}
-              onChange={(b) => {
-                setBody(b);
-                setBodyError(null);
-              }}
-              disabled={upsert.isPending}
-            />
+            <p className={LABEL_CLS}>Editorial body</p>
+            <div className="mt-2">
+              <BlockEditor
+                value={body}
+                onChange={(b) => {
+                  setBody(b);
+                  setBodyError(null);
+                }}
+                disabled={upsert.isPending}
+              />
+            </div>
             {bodyError !== null && (
               <p className="mt-2 text-xs text-destructive">{bodyError}</p>
             )}
           </div>
-          <div className="flex justify-end">
-            <Button type="submit" size="sm" disabled={upsert.isPending}>
+          <div className="flex justify-end border-t border-border pt-4">
+            <Button type="submit" className="h-9" disabled={upsert.isPending}>
               {upsert.isPending ? "Saving…" : "Save editorial"}
             </Button>
           </div>

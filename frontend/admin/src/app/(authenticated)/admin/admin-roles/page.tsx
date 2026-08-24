@@ -103,7 +103,6 @@ export default function AdminRolesPage() {
 
   return (
     <PageLayout
-      subtitle="Access"
       header="Roles and permissions"
       description="What each group of admins is allowed to do. System roles cannot be edited or removed."
       actions={

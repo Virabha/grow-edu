@@ -255,7 +255,6 @@ export default function AdminBatchDetailPage(props: {
 
   return (
     <PageLayout
-      subtitle="Cohort"
       header={batch.title}
       description={batch.shortDescription ?? batch.targetExam ?? "Manage this batch."}
       actions={

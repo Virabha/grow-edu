@@ -100,7 +100,7 @@ export default function InstructorApplyPage() {
 
   if (submitted) {
     return (
-      <PageLayout subtitle="Teaching" header="Application received">
+      <PageLayout header="Application received">
         <Card className="max-w-xl">
           <CardContent className="space-y-3 py-8 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
@@ -133,7 +133,6 @@ export default function InstructorApplyPage() {
 
   return (
     <PageLayout
-      subtitle="Teaching"
       header="Become an instructor"
       description="Apply to publish courses on grotutor."
     >

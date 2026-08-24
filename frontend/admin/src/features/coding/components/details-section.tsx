@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
+import type { FieldPath } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -23,10 +24,10 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle } from "lucide-react";
-import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
 import { useUpdateProblem } from "../hooks/use-coding";
 import type { ProblemDetail, ProblemKind } from "../types";
+import { FIELD_CLS, LABEL_CLS } from "./form-styles";
 
 const DIFFICULTY_SENTINEL = "__none__";
 
@@ -41,9 +42,6 @@ const schema = z.object({
 });
 
 type Values = z.infer<typeof schema>;
-
-const FIELD_CLS = "h-8 text-xs";
-const LABEL_CLS = "text-xs font-medium";
 
 function problemToValues(p: ProblemDetail): Values {
   return {
@@ -81,12 +79,15 @@ export function DetailsSection({ problem }: { problem: ProblemDetail }) {
         difficulty: difficultyNum,
       });
     } catch (err) {
-      toast.error(getApiError(err, "Failed to save details").message);
+      const apiError = getApiError(err, "Failed to save details");
+      for (const [field, message] of Object.entries(apiError.fieldErrors)) {
+        form.setError(field as FieldPath<Values>, { type: "server", message });
+      }
     }
   }
 
   return (
-    <div className="space-y-4 max-w-lg">
+    <div className="space-y-4">
       {kind === "ALGORITHMIC" && (
         <Alert>
           <AlertTriangle className="h-4 w-4" />
@@ -99,7 +100,7 @@ export function DetailsSection({ problem }: { problem: ProblemDetail }) {
         </Alert>
       )}
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3">
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
           <FormField
             control={form.control}
             name="title"
@@ -135,7 +136,7 @@ export function DetailsSection({ problem }: { problem: ProblemDetail }) {
                   <FormLabel className={LABEL_CLS}>Kind</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger className={FIELD_CLS}>
                         <SelectValue />
                       </SelectTrigger>
                     </FormControl>
@@ -156,7 +157,7 @@ export function DetailsSection({ problem }: { problem: ProblemDetail }) {
                   <FormLabel className={LABEL_CLS}>Difficulty (1–10)</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger className={FIELD_CLS}>
                         <SelectValue placeholder="None" />
                       </SelectTrigger>
                     </FormControl>
@@ -174,9 +175,9 @@ export function DetailsSection({ problem }: { problem: ProblemDetail }) {
               )}
             />
           </div>
-          <div className="flex justify-end pt-2">
-            <Button type="submit" size="sm" disabled={update.isPending}>
-              {update.isPending ? "Saving…" : "Save details"}
+          <div className="flex justify-end border-t border-border pt-4">
+            <Button type="submit" className="h-9" disabled={update.isLoading}>
+              {update.isLoading ? "Saving…" : "Save details"}
             </Button>
           </div>
         </form>

@@ -23,7 +23,6 @@ export default function CorporateDashboardPage() {
 
   return (
     <PageLayout
-      subtitle="Corporate"
       header="Dashboard"
       description="Your team's learning at a glance."
     >

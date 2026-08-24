@@ -42,7 +42,6 @@ export default function ContentModerationPage() {
 
     return (
         <PageLayout
-            subtitle="Console"
             header="Moderation"
             description="Review draft batches and publish when ready."
             filters={

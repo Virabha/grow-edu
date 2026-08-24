@@ -7,7 +7,6 @@ export default function BadgesPage() {
     <ResourcePage
       path="badges"
       idKey="id"
-      subtitle="People"
       title="Instructor badges"
       description="Recognition awarded to instructors who hit a threshold."
       noun="badge"

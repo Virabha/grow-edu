@@ -116,7 +116,6 @@ export default function MenuBuilderPage() {
 
   return (
     <PageLayout
-      subtitle="Appearance"
       header="Menu builder"
       description="The four navigation menus on the public site. Reorder items and point them wherever you need."
     >

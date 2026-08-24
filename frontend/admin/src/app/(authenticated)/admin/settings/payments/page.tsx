@@ -210,7 +210,6 @@ export default function PaymentSettingsPage() {
 
   return (
     <PageLayout
-      subtitle="Console"
       header="Payment settings"
       description="Configure the QR code, UPI ID, and bank details learners see at checkout."
     >
@@ -224,10 +223,7 @@ export default function PaymentSettingsPage() {
         >
           {/* ── QR + UPI ──────────────────────────────────────────── */}
           <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              QR & UPI
-            </p>
-            <p className="font-display mt-1 text-xl font-medium text-foreground">
+            <p className="font-display text-xl font-medium text-foreground">
               Direct payment.
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -312,10 +308,7 @@ export default function PaymentSettingsPage() {
 
           {/* ── Bank details ──────────────────────────────────────── */}
           <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Bank
-            </p>
-            <p className="font-display mt-1 text-xl font-medium text-foreground">
+            <p className="font-display text-xl font-medium text-foreground">
               Bank transfer details.
             </p>
             <p className="mt-1 text-xs text-muted-foreground">

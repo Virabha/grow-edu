@@ -34,7 +34,6 @@ export default function CorporateEnrollmentsPage() {
 
   return (
     <PageLayout
-      subtitle="Corporate"
       header="Seats and roster"
       description="What your organisation bought, and who has claimed a seat."
     >

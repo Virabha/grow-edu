@@ -113,7 +113,6 @@ export default function AdminDashboardPage() {
 
   return (
     <PageLayout
-      subtitle="Console"
       header="Dashboard"
       description="Live operational metrics for grotutor."
       actions={

@@ -90,9 +90,7 @@ function Section({
 }) {
   return (
     <section className="space-y-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        — {title}
-      </p>
+      <h3 className="text-sm font-medium text-foreground">{title}</h3>
       <div className="space-y-4">{children}</div>
     </section>
   );
@@ -159,9 +157,6 @@ export function PaymentDetailSheet({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="sm:max-w-xl">
           <SheetHeader className="py-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Payment
-            </p>
             <SheetTitle>
               {payment
                 ? `₹${parseFloat(String(payment.amount)).toFixed(2)}`
@@ -367,9 +362,6 @@ export function PaymentDetailSheet({
       >
         <DialogContent>
           <DialogHeader>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Review payment
-            </p>
             <DialogTitle>
               {action === "approve"
                 ? "Approve & enrol the learner?"

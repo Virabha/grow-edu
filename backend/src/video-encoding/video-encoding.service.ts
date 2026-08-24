@@ -3,7 +3,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnModuleInit,
 } from '@nestjs/common';
+import { JOB_QUEUE, JobQueue, registerAndRepeat } from '../jobs/job-queue';
 import { and, eq } from 'drizzle-orm';
 import { CLOCK, Clock } from '../common/clock';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -12,12 +14,15 @@ import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
 import { AppConfigService } from '../config';
 import { EmailService } from '../email/email.service';
-import { BUNNY_CLIENT, BunnyClient } from './bunny-client';
+import { BUNNY_CLIENT, BunnyClient, bunnyOutcome } from './bunny-client';
 
 type RenditionKind = 'VIDEO' | 'AUDIO';
 
+export const ENCODING_RECONCILE_JOB = 'video-encoding.reconcile';
+const RECONCILE_INTERVAL_MS = 60_000;
+
 @Injectable()
-export class VideoEncodingService {
+export class VideoEncodingService implements OnModuleInit {
   private readonly logger = new Logger(VideoEncodingService.name);
 
   constructor(
@@ -27,7 +32,21 @@ export class VideoEncodingService {
     private readonly config: AppConfigService,
     private readonly emailService: EmailService,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
   ) {}
+
+  onModuleInit(): void {
+    registerAndRepeat(
+      this.jobs,
+      ENCODING_RECONCILE_JOB,
+      async () => {
+        await this.reconcileProcessingJobs();
+      },
+      RECONCILE_INTERVAL_MS,
+      (err) =>
+        this.logger.error('Could not schedule encoding reconciliation', err),
+    );
+  }
 
   private get libraryId(): string {
     const id = this.config.bunnyStreamLibraryId;
@@ -251,30 +270,22 @@ export class VideoEncodingService {
     errorMessage?: string;
   }> {
     const data = await this.bunny.getVideoStatus(this.libraryId, videoId);
-
-    let status: string;
-    switch (data.status) {
-      case 4:
-        status = 'COMPLETED';
-        break;
-      case 5:
-      case 6:
-        status = 'FAILED';
-        break;
-      default:
-        status = 'PROCESSING';
-    }
+    const outcome = bunnyOutcome(data.status);
 
     return {
-      status,
+      status: outcome.settled ? outcome.status : 'PROCESSING',
       progress: data.encodeProgress,
       errorMessage:
-        data.status === 5
-          ? 'Video encoding failed'
-          : data.status === 6
-            ? 'Video upload failed'
-            : undefined,
+        outcome.settled && outcome.status === 'FAILED'
+          ? outcome.errorMessage
+          : undefined,
     };
+  }
+
+  private embedUrl(outputPath: string | null): string | null {
+    return outputPath
+      ? `https://iframe.mediadelivery.net/embed/${this.libraryId}/${outputPath}`
+      : null;
   }
 
   private async discardRendition(
@@ -396,6 +407,53 @@ export class VideoEncodingService {
     } catch (error) {
       this.logger.error(`Failed to send encoding ${outcome} email: ${error}`);
     }
+  }
+
+  async listProcessingJobs(batchId: string) {
+    return this.db
+      .select({
+        jobId: schema.videoEncodingJobs.jobId,
+        lessonId: schema.videoEncodingJobs.lessonId,
+        renditionKind: schema.videoEncodingJobs.renditionKind,
+      })
+      .from(schema.videoEncodingJobs)
+      .where(
+        and(
+          eq(schema.videoEncodingJobs.batchId, batchId),
+          eq(schema.videoEncodingJobs.status, 'PROCESSING'),
+        ),
+      );
+  }
+
+  async reconcileProcessingJobs(): Promise<number> {
+    const stalled = await this.db
+      .select({ jobId: schema.videoEncodingJobs.jobId })
+      .from(schema.videoEncodingJobs)
+      .where(eq(schema.videoEncodingJobs.status, 'PROCESSING'));
+
+    let settled = 0;
+    for (const { jobId } of stalled) {
+      try {
+        const status = await this.getJobStatus(jobId);
+        if (status.status === 'COMPLETED' || status.status === 'FAILED') {
+          await this.handleJobCompletion(
+            jobId,
+            status.status,
+            status.errorMessage,
+          );
+          settled += 1;
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Could not reconcile encoding job ${jobId}: ${String(error)}`,
+        );
+      }
+    }
+
+    if (settled > 0) {
+      this.logger.log(`Reconciled ${settled} stalled encoding job(s)`);
+    }
+    return settled;
   }
 
   async getEncodingJobByJobId(jobId: string) {
@@ -556,13 +614,10 @@ export class VideoEncodingService {
 
       if (lesson) {
         if (job.renditionKind === 'AUDIO') {
-          const audioUrl = job.outputPath
-            ? `https://iframe.mediadelivery.net/embed/${this.libraryId}/${job.outputPath}`
-            : null;
           await this.db
             .update(schema.lessons)
             .set({
-              audioUrl,
+              audioUrl: this.embedUrl(job.outputPath),
               audioDuration: duration ?? null,
               updatedAt: this.clock.now(),
             })
@@ -572,6 +627,7 @@ export class VideoEncodingService {
             .update(schema.lessons)
             .set({
               status: 'READY',
+              videoUrl: this.embedUrl(job.outputPath),
               duration: duration ?? null,
               updatedAt: this.clock.now(),
             })

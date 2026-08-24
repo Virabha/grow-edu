@@ -12,6 +12,7 @@ export function VideoItemFields({ batchId, lesson, editable }: ItemFieldsProps) 
           batchId={batchId}
           lessonId={lesson.lessonId}
           lessonTitle={lesson.title}
+          lesson={lesson}
         />
       ) : (
         <p className="text-xs text-muted-foreground">

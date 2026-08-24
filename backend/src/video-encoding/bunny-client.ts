@@ -19,6 +19,36 @@ export interface BunnyClient {
   deleteVideo(libraryId: string, videoId: string): Promise<void>;
 }
 
+export type BunnyOutcome =
+  | { settled: false }
+  | { settled: true; status: 'COMPLETED' }
+  | { settled: true; status: 'FAILED'; errorMessage: string };
+
+export const BUNNY_STATUS_FINISHED = 4;
+export const BUNNY_STATUS_ENCODE_FAILED = 5;
+export const BUNNY_STATUS_UPLOAD_FAILED = 6;
+
+export function bunnyOutcome(code: number): BunnyOutcome {
+  switch (code) {
+    case BUNNY_STATUS_FINISHED:
+      return { settled: true, status: 'COMPLETED' };
+    case BUNNY_STATUS_ENCODE_FAILED:
+      return {
+        settled: true,
+        status: 'FAILED',
+        errorMessage: 'Video encoding failed',
+      };
+    case BUNNY_STATUS_UPLOAD_FAILED:
+      return {
+        settled: true,
+        status: 'FAILED',
+        errorMessage: 'Video upload failed',
+      };
+    default:
+      return { settled: false };
+  }
+}
+
 @Injectable()
 export class HttpBunnyClient implements BunnyClient {
   private readonly baseUrl = 'https://video.bunnycdn.com';

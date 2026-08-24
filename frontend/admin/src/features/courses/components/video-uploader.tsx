@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import * as tus from "tus-js-client";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 import { getApiError } from "@/lib/api/errors";
 import { coursesApi } from "../api/courses.api";
-import { useVideoStatus } from "../hooks/use-courses";
-import type { VideoUploadCredential } from "../types";
+import { useVideoStatus, usePendingEncodingJobs } from "../hooks/use-courses";
+import type { CourseLesson, VideoUploadCredential } from "../types";
 import {
   useVideoUploadStore,
   registerUpload,
@@ -28,12 +28,14 @@ interface VideoUploaderProps {
   batchId: string;
   lessonId: string;
   lessonTitle: string;
+  lesson: CourseLesson;
 }
 
 export function VideoUploader({
   batchId,
   lessonId,
   lessonTitle,
+  lesson,
 }: VideoUploaderProps) {
   const slice = useVideoUploadStore(
     (s) => s.uploads[lessonId] ?? DEFAULT_SLICE,
@@ -45,7 +47,35 @@ export function VideoUploader({
 
   const { phase, progress, jobId, errorMessage } = slice;
 
-  const { data: jobStatus } = useVideoStatus(jobId, phase === "encoding");
+  const { data: pendingJobs } = usePendingEncodingJobs(batchId);
+
+  useEffect(() => {
+    if (phase !== "idle") return;
+    if (lesson.status !== "PROCESSING") return;
+    if (!pendingJobs) return;
+    const job = pendingJobs.find(
+      (j) => j.lessonId === lessonId && j.renditionKind === "VIDEO",
+    );
+    if (!job) return;
+    setJobId(lessonId, job.jobId);
+    setPhase(lessonId, "encoding");
+  }, [pendingJobs, lesson.status, lessonId, phase, setJobId, setPhase]);
+
+  const effectivePhase =
+    phase !== "idle"
+      ? phase
+      : lesson.videoUrl
+        ? "done"
+        : lesson.status === "PROCESSING"
+          ? "encoding"
+          : "idle";
+
+  const { data: jobStatus } = useVideoStatus(
+    jobId,
+    effectivePhase === "encoding",
+  );
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -122,43 +152,67 @@ export function VideoUploader({
     reset(lessonId);
   }, [lessonId, reset]);
 
-  if (phase === "done") {
+  const hiddenInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept="video/*"
+      className="hidden"
+      onChange={handleFileChange}
+    />
+  );
+
+  if (effectivePhase === "done") {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-600">
-        <CheckCircle2 className="size-4 shrink-0" />
-        <span className="font-medium">Video encoded and ready</span>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="ml-auto h-6 px-2 text-xs"
-          onClick={handleReset}
-        >
-          Replace
-        </Button>
-      </div>
+      <>
+        {hiddenInput}
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-600">
+          <CheckCircle2 className="size-4 shrink-0" />
+          <span className="font-medium">
+            {lesson.videoUrl && phase === "idle"
+              ? "Video attached"
+              : "Video encoded and ready"}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-auto h-6 px-2 text-xs"
+            onClick={
+              lesson.videoUrl && phase === "idle"
+                ? () => fileInputRef.current?.click()
+                : handleReset
+            }
+          >
+            Replace
+          </Button>
+        </div>
+      </>
     );
   }
 
-  if (phase === "failed") {
+  if (effectivePhase === "failed") {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-        <XCircle className="size-4 shrink-0" />
-        <span className="font-medium">
-          {errorMessage ?? "Upload or encoding failed"}
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="ml-auto h-6 px-2 text-xs"
-          onClick={handleReset}
-        >
-          Retry
-        </Button>
-      </div>
+      <>
+        {hiddenInput}
+        <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <XCircle className="size-4 shrink-0" />
+          <span className="font-medium">
+            {errorMessage ?? "Upload or encoding failed"}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="ml-auto h-6 px-2 text-xs"
+            onClick={handleReset}
+          >
+            Retry
+          </Button>
+        </div>
+      </>
     );
   }
 
-  if (phase === "encoding") {
+  if (effectivePhase === "encoding") {
     const encodingStatus = jobStatus?.status;
     const encodingProgress = jobStatus?.progress ?? 0;
     const isQueued = !encodingStatus || encodingStatus === "PENDING";
@@ -181,7 +235,7 @@ export function VideoUploader({
     );
   }
 
-  if (phase === "uploading") {
+  if (effectivePhase === "uploading") {
     return (
       <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2">
         <div className="flex items-center gap-2 text-sm">
@@ -215,7 +269,7 @@ export function VideoUploader({
       />
       <label
         htmlFor={`video-upload-${lessonId}`}
-        className="flex h-8 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-muted-foreground/40 bg-background px-3 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
+        className="flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-muted-foreground/40 bg-background px-3 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
       >
         <UploadCloud className="size-3.5" />
         Upload video

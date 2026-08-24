@@ -136,6 +136,32 @@ export class VideoEncodingController {
     );
   }
 
+  @ApiOperation({
+    summary: "List encoding jobs still processing for a batch",
+  })
+  @ApiResponse({ status: 200, description: "Pending encoding jobs" })
+  @Get("pending/:batchId")
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.INSTRUCTOR, UserRole.PLATFORM_ADMIN)
+  async listPending(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: { userId: string; role: string },
+  ) {
+    if (
+      user.role !== UserRole.PLATFORM_ADMIN &&
+      !(await this.videoEncodingService.isBatchInstructor(
+        batchId,
+        user.userId,
+      ))
+    ) {
+      throw new ForbiddenException(
+        "You can only access encoding data for batches you teach",
+      );
+    }
+
+    return this.videoEncodingService.listProcessingJobs(batchId);
+  }
+
   @ApiOperation({ summary: "Get encoding job status" })
   @ApiResponse({ status: 200, description: "Job status" })
   @Get("status/:jobId")

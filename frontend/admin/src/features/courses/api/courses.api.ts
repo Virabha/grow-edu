@@ -5,6 +5,7 @@ import type {
   CourseSubject,
   CreateLessonPayload,
   LessonSubmission,
+  PendingEncodingJob,
   ReorderLessonsPayload,
   UpdateLessonPayload,
   VideoEncodingJobStatus,
@@ -53,6 +54,11 @@ export const coursesApi = {
   getVideoStatus: (jobId: string) =>
     apiClient
       .get<VideoEncodingJobStatus>(`/video-encoding/status/${jobId}`)
+      .then((r) => r.data),
+
+  getPendingJobs: (batchId: string) =>
+    apiClient
+      .get<PendingEncodingJob[]>(`/video-encoding/pending/${batchId}`)
       .then((r) => r.data),
 
   getMySubmissions: () =>

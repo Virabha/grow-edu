@@ -15,6 +15,7 @@ import { timingSafeEqual } from "crypto";
 import { AppConfigService } from "../config";
 import { VideoEncodingService } from "./video-encoding.service";
 import { BunnyWebhookDto } from "./dto/bunny-webhook.dto";
+import { bunnyOutcome } from "./bunny-client";
 import { Public } from "../auth/decorators/public.decorator";
 
 @ApiTags("video-encoding")
@@ -60,27 +61,17 @@ export class VideoEncodingWebhookController implements OnModuleInit {
     }
 
     const { VideoGuid: videoGuid, Status: bunnyStatus } = body;
+    const outcome = bunnyOutcome(bunnyStatus);
 
-    let status: "COMPLETED" | "FAILED" | null = null;
-    let errorMessage: string | undefined;
-
-    if (bunnyStatus === 3 || bunnyStatus === 4) {
-      status = "COMPLETED";
-    } else if (bunnyStatus === 5 || bunnyStatus === 6) {
-      status = "FAILED";
-      errorMessage =
-        bunnyStatus === 5 ? "Video encoding failed" : "Video upload failed";
-    }
-
-    if (status) {
+    if (outcome.settled) {
       await this.videoEncodingService.handleJobCompletion(
         videoGuid,
-        status,
-        errorMessage,
+        outcome.status,
+        outcome.status === "FAILED" ? outcome.errorMessage : undefined,
       );
     }
 
-    return { received: true, processed: !!status, videoGuid };
+    return { received: true, processed: outcome.settled, videoGuid };
   }
 }
 

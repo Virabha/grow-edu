@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { useVideoStatus } from "../hooks/use-courses";
+import { useQueryClient } from "@tanstack/react-query";
+import { useVideoStatus, courseKeys } from "../hooks/use-courses";
 import {
   useVideoUploadStore,
   type LessonUploadSlice,
@@ -22,6 +23,7 @@ interface EncodingJobMonitorProps {
 }
 
 function EncodingJobMonitor({ lessonId, jobId }: EncodingJobMonitorProps) {
+  const qc = useQueryClient();
   const setPhase = useVideoUploadStore((s) => s.setPhase);
   const { data: jobStatus } = useVideoStatus(jobId, true);
 
@@ -29,6 +31,7 @@ function EncodingJobMonitor({ lessonId, jobId }: EncodingJobMonitorProps) {
     if (!jobStatus) return;
     if (jobStatus.status === "COMPLETED") {
       setPhase(lessonId, "done");
+      qc.invalidateQueries({ queryKey: courseKeys.curriculum(jobStatus.batchId) });
       toast.success("Video encoded and ready");
     } else if (jobStatus.status === "FAILED") {
       setPhase(lessonId, "failed", jobStatus.errorMessage ?? undefined);
@@ -36,7 +39,7 @@ function EncodingJobMonitor({ lessonId, jobId }: EncodingJobMonitorProps) {
         `Encoding failed: ${jobStatus.errorMessage ?? "unknown error"}`,
       );
     }
-  }, [jobStatus, lessonId, setPhase]);
+  }, [jobStatus, lessonId, setPhase, qc]);
 
   return null;
 }

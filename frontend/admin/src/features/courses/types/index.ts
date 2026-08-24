@@ -129,6 +129,12 @@ export interface ReorderLessonsPayload {
   lessons: Array<{ lessonId: string; order: number }>;
 }
 
+export interface PendingEncodingJob {
+  jobId: string;
+  lessonId: string;
+  renditionKind: "VIDEO" | "AUDIO";
+}
+
 export type CourseLevel =
   | "BEGINNER"
   | "INTERMEDIATE"

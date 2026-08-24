@@ -12,12 +12,16 @@ import type {
   UpdateLessonPayload,
 } from "../types";
 
-const keys = {
+
+export const courseKeys = {
   curriculum: (batchId: string) => ["courses", "curriculum", batchId] as const,
   submissions: () => ["courses", "submissions"] as const,
   approvalQueue: () => ["courses", "approvalQueue"] as const,
   videoStatus: (jobId: string) => ["courses", "videoStatus", jobId] as const,
+  pendingJobs: (batchId: string) => ["courses", "pendingJobs", batchId] as const,
 };
+
+const keys = courseKeys;
 
 export function useCurriculum(batchId: string | null) {
   return useQuery({
@@ -152,5 +156,14 @@ export function useSubmitLessonForApproval(batchId: string) {
     },
     onError: (err: unknown) =>
       toast.error(getApiError(err, "Failed to submit for approval").message),
+  });
+}
+
+export function usePendingEncodingJobs(batchId: string) {
+  return useQuery({
+    queryKey: keys.pendingJobs(batchId),
+    queryFn: () => coursesApi.getPendingJobs(batchId),
+    enabled: !!batchId,
+    staleTime: 30_000,
   });
 }

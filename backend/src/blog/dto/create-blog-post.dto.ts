@@ -9,6 +9,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import type { RichDocument } from '../../common/rich-document/rich-document';
 
 const POST_STATUSES = ['DRAFT', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED'] as const;
 export type BlogPostStatus = (typeof POST_STATUSES)[number];
@@ -59,11 +60,31 @@ export class CreateBlogPostDto {
   @IsDateString()
   scheduledAt?: string;
 
-  @ApiPropertyOptional({ description: 'Category ID', maxLength: 100 })
+  @ApiPropertyOptional({
+    description: 'Primary category ID. Superseded by categoryIds when both are sent.',
+    maxLength: 100,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   categoryId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Category IDs. The first entry becomes the primary category used for breadcrumbs and canonical URLs.',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  categoryIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      'Plate JSONB rich document. Takes precedence over `content` when rendering the public post.',
+  })
+  @IsOptional()
+  contentRich?: RichDocument;
 
   @ApiPropertyOptional({ description: 'Post tags', type: [String] })
   @IsOptional()

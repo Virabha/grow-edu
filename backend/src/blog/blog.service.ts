@@ -7,11 +7,12 @@ import {
   OnModuleInit,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { SQL, and, count, desc, eq, ilike, lte, sql } from 'drizzle-orm';
+import { SQL, and, asc, count, desc, eq, ilike, inArray, lte, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
-import { blogCategories, blogPosts } from '../database/schema';
+import { blogCategories, blogPosts, blogPostCategories } from '../database/schema';
+import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 import { CLOCK, Clock } from '../common/clock';
 import { JOB_QUEUE, JobQueue, registerAndRepeat } from '../jobs/job-queue';
 import { CreateBlogCategoryDto } from './dto/create-blog-category.dto';
@@ -65,7 +66,80 @@ export class BlogService implements OnModuleInit {
     @Inject(DATABASE_CONNECTION) private readonly db: Db,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
+    private readonly revalidation: RevalidationService,
   ) {}
+
+  private async syncPostCategories(
+    postId: string,
+    categoryIds: string[],
+  ): Promise<string | null> {
+    const unique = [...new Set(categoryIds.filter(Boolean))];
+
+    if (unique.length > 0) {
+      const found = await this.db
+        .select({ id: blogCategories.id })
+        .from(blogCategories)
+        .where(
+          and(
+            inArray(blogCategories.id, unique),
+            eq(blogCategories.isDeleted, false),
+          ),
+        );
+      const known = new Set(found.map((c) => c.id));
+      const missing = unique.filter((id) => !known.has(id));
+      if (missing.length > 0) {
+        throw new NotFoundException(`Unknown blog categories: ${missing.join(', ')}`);
+      }
+    }
+
+    await this.db
+      .delete(blogPostCategories)
+      .where(eq(blogPostCategories.postId, postId));
+
+    if (unique.length === 0) return null;
+
+    await this.db.insert(blogPostCategories).values(
+      unique.map((categoryId, index) => ({
+        postId,
+        categoryId,
+        displayOrder: index,
+      })),
+    );
+
+    return unique[0] ?? null;
+  }
+
+  private async categoriesForPosts(
+    postIds: string[],
+  ): Promise<Map<string, { id: string; name: string; slug: string }[]>> {
+    const byPost = new Map<string, { id: string; name: string; slug: string }[]>();
+    if (postIds.length === 0) return byPost;
+
+    const rows = await this.db
+      .select({
+        postId: blogPostCategories.postId,
+        id: blogCategories.id,
+        name: blogCategories.name,
+        slug: blogCategories.slug,
+      })
+      .from(blogPostCategories)
+      .innerJoin(blogCategories, eq(blogPostCategories.categoryId, blogCategories.id))
+      .where(
+        and(
+          inArray(blogPostCategories.postId, postIds),
+          eq(blogCategories.isDeleted, false),
+        ),
+      )
+      .orderBy(asc(blogPostCategories.displayOrder));
+
+    for (const row of rows) {
+      const list = byPost.get(row.postId);
+      const entry = { id: row.id, name: row.name, slug: row.slug };
+      if (list) list.push(entry);
+      else byPost.set(row.postId, [entry]);
+    }
+    return byPost;
+  }
 
   onModuleInit() {
     registerAndRepeat(
@@ -379,14 +453,18 @@ export class BlogService implements OnModuleInit {
     const scheduledAt =
       status === 'SCHEDULED' && dto.scheduledAt ? new Date(dto.scheduledAt) : null;
 
+    const requestedCategories =
+      dto.categoryIds ?? (dto.categoryId ? [dto.categoryId] : []);
+
     const [row] = await this.db
       .insert(blogPosts)
       .values({
-        categoryId: dto.categoryId ?? null,
+        categoryId: requestedCategories[0] ?? null,
         title: dto.title,
         slug,
         excerpt: dto.excerpt ?? null,
         content: dto.content,
+        contentRich: dto.contentRich ?? null,
         coverImageUrl: dto.coverImageUrl ?? null,
         authorName: dto.authorName ?? null,
         status,
@@ -400,7 +478,17 @@ export class BlogService implements OnModuleInit {
         structuredData: dto.structuredData ?? null,
       })
       .returning();
-    return row;
+
+    const primary = await this.syncPostCategories(row.id, requestedCategories);
+    if (primary !== row.categoryId) {
+      await this.db
+        .update(blogPosts)
+        .set({ categoryId: primary })
+        .where(eq(blogPosts.id, row.id));
+    }
+
+    this.revalidation.trigger(REVALIDATE_TAGS.blog);
+    return this.getPost(row.id);
   }
 
   async getPost(id: string) {
@@ -413,6 +501,7 @@ export class BlogService implements OnModuleInit {
         slug: blogPosts.slug,
         excerpt: blogPosts.excerpt,
         content: blogPosts.content,
+        contentRich: blogPosts.contentRich,
         coverImageUrl: blogPosts.coverImageUrl,
         authorName: blogPosts.authorName,
         authorUserId: blogPosts.authorUserId,
@@ -435,7 +524,9 @@ export class BlogService implements OnModuleInit {
       .where(and(eq(blogPosts.id, id), eq(blogPosts.isDeleted, false)))
       .limit(1);
     if (!row) throw new NotFoundException(`Blog post ${id} not found`);
-    return row;
+
+    const categories = (await this.categoriesForPosts([row.id])).get(row.id) ?? [];
+    return { ...row, categories, categoryIds: categories.map((c) => c.id) };
   }
 
   async updatePost(id: string, dto: UpdateBlogPostDto) {
@@ -476,6 +567,7 @@ export class BlogService implements OnModuleInit {
         ...(dto.slug !== undefined && { slug: slugify(dto.slug) }),
         ...(dto.excerpt !== undefined && { excerpt: dto.excerpt }),
         ...(dto.content !== undefined && { content: dto.content }),
+        ...(dto.contentRich !== undefined && { contentRich: dto.contentRich }),
         ...(dto.coverImageUrl !== undefined && { coverImageUrl: dto.coverImageUrl }),
         ...(dto.authorName !== undefined && { authorName: dto.authorName }),
         ...(dto.status !== undefined && { status: dto.status }),
@@ -492,7 +584,22 @@ export class BlogService implements OnModuleInit {
       })
       .where(eq(blogPosts.id, id))
       .returning();
-    return updated;
+
+    const requestedCategories =
+      dto.categoryIds ?? (dto.categoryId !== undefined ? [dto.categoryId].filter(Boolean) as string[] : undefined);
+
+    if (requestedCategories !== undefined) {
+      const primary = await this.syncPostCategories(id, requestedCategories);
+      if (primary !== updated.categoryId) {
+        await this.db
+          .update(blogPosts)
+          .set({ categoryId: primary })
+          .where(eq(blogPosts.id, id));
+      }
+    }
+
+    this.revalidation.trigger(REVALIDATE_TAGS.blog);
+    return this.getPost(id);
   }
 
   async publishPost(id: string) {
@@ -575,7 +682,15 @@ export class BlogService implements OnModuleInit {
       if (!cat) {
         return { data: [], pagination: paginationMeta(page, limit, 0) };
       }
-      conditions.push(eq(blogPosts.categoryId, cat.id));
+      const tagged = await this.db
+        .select({ postId: blogPostCategories.postId })
+        .from(blogPostCategories)
+        .where(eq(blogPostCategories.categoryId, cat.id));
+      const postIds = tagged.map((t) => t.postId);
+      if (postIds.length === 0) {
+        return { data: [], pagination: paginationMeta(page, limit, 0) };
+      }
+      conditions.push(inArray(blogPosts.id, postIds));
     }
 
     const where = and(...conditions);
@@ -604,8 +719,10 @@ export class BlogService implements OnModuleInit {
       this.db.select({ total: count() }).from(blogPosts).where(where),
     ]);
 
+    const byPost = await this.categoriesForPosts(rows.map((r) => r.id));
+
     return {
-      data: rows,
+      data: rows.map((r) => ({ ...r, categories: byPost.get(r.id) ?? [] })),
       pagination: paginationMeta(page, limit, Number(total)),
     };
   }
@@ -618,6 +735,7 @@ export class BlogService implements OnModuleInit {
         slug: blogPosts.slug,
         excerpt: blogPosts.excerpt,
         content: blogPosts.content,
+        contentRich: blogPosts.contentRich,
         coverImageUrl: blogPosts.coverImageUrl,
         authorName: blogPosts.authorName,
         status: blogPosts.status,
@@ -650,8 +768,11 @@ export class BlogService implements OnModuleInit {
       .set({ viewCount: sql`${blogPosts.viewCount} + 1` })
       .where(eq(blogPosts.id, row.id));
 
+    const categories = (await this.categoriesForPosts([row.id])).get(row.id) ?? [];
+
     return {
       ...row,
+      categories,
       views: row.views + 1,
       meta: {
         title: row.metaTitle ?? row.title,

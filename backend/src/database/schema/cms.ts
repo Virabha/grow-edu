@@ -8,9 +8,11 @@ import {
   index,
   unique,
   uniqueIndex,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { blogPostStatusEnum, pageStatusEnum } from "./enums";
 import { organizationId } from "./organizations";
+import type { RichDocument } from "../../common/rich-document/rich-document";
 
 // =============================================
 // CMS / LANDING PAGE TABLES
@@ -209,6 +211,7 @@ export const blogPosts = pgTable(
     slug: text("slug").notNull(),
     excerpt: text("excerpt"),
     content: text("content").notNull(),
+    contentRich: jsonb("content_rich").$type<RichDocument>(),
     coverImageUrl: text("cover_image_url"),
     authorName: text("author_name"),
     authorUserId: text("author_user_id"),
@@ -232,6 +235,25 @@ export const blogPosts = pgTable(
     slugKey: uniqueIndex("blog_posts_slug_key").on(
       table.organizationId,
       table.slug,
+    ),
+  }),
+);
+
+export const blogPostCategories = pgTable(
+  "blog_post_categories",
+  {
+    organizationId: organizationId(),
+    postId: text("post_id").notNull(),
+    categoryId: text("category_id").notNull(),
+    displayOrder: integer("display_order").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.postId, table.categoryId] }),
+    categoryIdx: index("blog_post_categories_category_idx").on(table.categoryId),
+    postIdx: index("blog_post_categories_post_idx").on(
+      table.postId,
+      table.displayOrder,
     ),
   }),
 );

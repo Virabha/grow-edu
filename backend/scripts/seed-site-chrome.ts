@@ -55,12 +55,21 @@ const SOCIAL_LINKS = [
   { platform: "instagram", url: "https://www.instagram.com/grotutor", icon: "Instagram" },
 ];
 
-const GENERAL_CONTACT = {
-  siteName: "grotutor",
-  tagline: "Online Learning Platform",
-  contactEmail: "contact@grotutor.com",
-  contactPhone: "+91-6309046611",
-  address: "House No# 2-13-58, Uppal, Hyderabad, Telangana, Pin - 500039",
+const SETTINGS_DEFAULTS: Record<string, Record<string, string>> = {
+  general: {
+    siteName: "grotutor",
+    tagline: "Online Learning Platform",
+    contactEmail: "contact@grotutor.com",
+    contactPhone: "+91-6309046611",
+    address: "House No# 2-13-58, Uppal, Hyderabad, Telangana, Pin - 500039",
+  },
+  footer: {
+    copyrightText: `© ${new Date().getFullYear()} grotutor. All rights reserved.`,
+    footerNote: "Designed in Hyderabad. Built for India.",
+  },
+  logo: {
+    logoAlt: "grotutor",
+  },
 };
 
 const HOME_SECTIONS: { key: string; title: string }[] = [
@@ -169,34 +178,39 @@ async function main() {
     `home sections: ${sectionsCreated} created, ${HOME_SECTIONS.length - sectionsCreated} already present`,
   );
 
-  const [generalRow] = await db
-    .select({ value: siteSettings.value })
-    .from(siteSettings)
-    .where(eq(siteSettings.key, "settings:general"))
-    .limit(1);
+  for (const [group, desired] of Object.entries(SETTINGS_DEFAULTS)) {
+    const key = `settings:${group}`;
+    const [row] = await db
+      .select({ value: siteSettings.value })
+      .from(siteSettings)
+      .where(eq(siteSettings.key, key))
+      .limit(1);
 
-  const current = (generalRow?.value ?? {}) as Record<string, unknown>;
-  const next = { ...current };
-  let repaired = 0;
-  for (const [key, value] of Object.entries(GENERAL_CONTACT)) {
-    const existing = current[key];
-    if (typeof existing !== "string" || PLACEHOLDER_VALUES.has(existing)) {
-      next[key] = value;
-      repaired++;
+    const current = (row?.value ?? {}) as Record<string, unknown>;
+    const next = { ...current };
+    let repaired = 0;
+
+    for (const [field, value] of Object.entries(desired)) {
+      const existing = current[field];
+      if (typeof existing !== "string" || PLACEHOLDER_VALUES.has(existing)) {
+        next[field] = value;
+        repaired++;
+      }
     }
-  }
 
-  if (repaired > 0) {
+    if (repaired === 0) {
+      console.log(`${group} settings: already populated, left untouched`);
+      continue;
+    }
+
     await db
       .insert(siteSettings)
-      .values({ key: "settings:general", value: next, updatedAt: new Date() })
+      .values({ key, value: next, updatedAt: new Date() })
       .onConflictDoUpdate({
         target: [siteSettings.organizationId, siteSettings.key],
         set: { value: next, updatedAt: new Date() },
       });
-    console.log(`general settings: ${repaired} empty/placeholder field(s) filled from brand constants`);
-  } else {
-    console.log("general settings: already populated, left untouched");
+    console.log(`${group} settings: ${repaired} empty/placeholder field(s) filled`);
   }
 
   await sql.end();

@@ -15,6 +15,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 
+import { Authenticated } from "../../auth/decorators/authenticated.decorator";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { VideoEncodingService } from "../../video-encoding/video-encoding.service";
 import { BatchAccess } from "../access/batch-access.decorator";
@@ -61,6 +62,7 @@ export class BatchSchedulingController {
     return this.archive.listForBatch(batchId, user);
   }
 
+  @Authenticated()
   @ApiOperation({
     summary: "Signed playback for an archived class the viewer is entitled to",
   })

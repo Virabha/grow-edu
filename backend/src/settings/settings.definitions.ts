@@ -57,7 +57,7 @@ export const GROUPS: Record<string, GroupDefinition> = {
     fields: [
       { key: 'metaTitle', label: 'Default Meta Title', type: 'text', placeholder: 'My Platform | Learn Online' },
       { key: 'metaDescription', label: 'Default Meta Description', type: 'textarea', placeholder: 'Describe your platform in 150–160 characters' },
-      { key: 'ogImage', label: 'Open Graph Image URL', type: 'text', placeholder: 'https://example.com/og.png' },
+      { key: 'ogImage', label: 'Open Graph Image', type: 'image', placeholder: 'https://example.com/og.png' },
       { key: 'googleSiteVerification', label: 'Google Site Verification', type: 'text', placeholder: 'Verification token from Search Console' },
       { key: 'robots', label: 'robots.txt Content', type: 'textarea', placeholder: 'User-agent: *\nAllow: /' },
     ],
@@ -76,9 +76,9 @@ export const GROUPS: Record<string, GroupDefinition> = {
       description: 'Upload your site logos and favicon.',
     },
     fields: [
-      { key: 'lightLogo', label: 'Light Logo URL', type: 'text', placeholder: 'https://cdn.example.com/logo-light.svg' },
-      { key: 'darkLogo', label: 'Dark Logo URL', type: 'text', placeholder: 'https://cdn.example.com/logo-dark.svg' },
-      { key: 'favicon', label: 'Favicon URL', type: 'text', placeholder: 'https://cdn.example.com/favicon.ico' },
+      { key: 'lightLogo', label: 'Light Logo', type: 'image', placeholder: 'https://cdn.example.com/logo-light.svg' },
+      { key: 'darkLogo', label: 'Dark Logo', type: 'image', placeholder: 'https://cdn.example.com/logo-dark.svg' },
+      { key: 'favicon', label: 'Favicon', type: 'image', placeholder: 'https://cdn.example.com/favicon.ico' },
       { key: 'logoAlt', label: 'Logo Alt Text', type: 'text', placeholder: 'Company name' },
       { key: 'logoWidth', label: 'Logo Width (px)', type: 'number', placeholder: '160' },
     ],

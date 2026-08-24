@@ -11,6 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ImageUploadField } from "@/components/ui/image-upload-field";
+import type { UploadType } from "@/lib/api/upload";
 
 export type FieldType =
   | "text"
@@ -33,6 +35,8 @@ export interface FieldSpec {
   options?: { value: string; label: string }[];
   /** Hide the field from the create/edit form (list-only column). */
   formHidden?: boolean;
+  /** Storage folder hint for `type: "image"` fields. */
+  uploadType?: UploadType;
 }
 
 export type FieldValue = string | number | boolean | null | undefined;
@@ -125,6 +129,13 @@ export function ResourceField({
             ))}
           </SelectContent>
         </Select>
+      ) : field.type === "image" ? (
+        <ImageUploadField
+          value={value === null || value === undefined ? "" : String(value)}
+          onChange={(url) => onChange(url)}
+          uploadType={field.uploadType}
+          placeholder={field.placeholder}
+        />
       ) : field.type === "colour" ? (
         <div className="flex items-center gap-2">
           <input

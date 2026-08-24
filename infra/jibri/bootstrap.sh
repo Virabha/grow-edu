@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 ENV_FILE=/etc/groedu-jibri.env
 WORK_DIR=/opt/groedu
@@ -42,7 +43,15 @@ done
 chmod 600 "${GRANT_FILE}"
 log "bootstrap grant received"
 
-read_grant() { jq -r ".$1" "${GRANT_FILE}"; }
+read_grant() {
+  local val
+  val=$(jq -r ".$1" "${GRANT_FILE}")
+  if [[ -z "${val}" || "${val}" == "null" ]]; then
+    log "grant field '$1' is missing or null"
+    exit 1
+  fi
+  printf '%s' "${val}"
+}
 
 XMPP_DOMAIN_VALUE=$(read_grant domain)
 ROOM_NAME=$(read_grant roomName)
@@ -51,6 +60,12 @@ BUNNY_UPLOAD_URL=$(read_grant bunnyUploadUrl)
 BUNNY_ACCESS_KEY=$(read_grant bunnyAccessKey)
 CALLBACK_URL=$(read_grant callbackUrl)
 MAX_DURATION=$(read_grant maxDurationSeconds)
+XMPP_SERVER_VALUE=$(read_grant xmppServer)
+JIBRI_XMPP_USER_VALUE=$(read_grant jibriXmppUser)
+JIBRI_XMPP_PASSWORD_VALUE=$(read_grant jibriXmppPassword)
+JIBRI_RECORDER_USER_VALUE=$(read_grant jibriRecorderUser)
+JIBRI_RECORDER_PASSWORD_VALUE=$(read_grant jibriRecorderPassword)
+JIBRI_BREWERY_MUC_VALUE=$(read_grant jibriBreweryMuc)
 
 cat > "${RUNTIME_ENV}" <<EOF
 GROEDU_API_URL=${GROEDU_API_URL}
@@ -71,17 +86,17 @@ rm -f "${ENV_FILE}"
 
 cat > /opt/groedu/jibri/.env <<EOF
 CONFIG=/opt/groedu/jibri/config
-XMPP_SERVER=$(read_grant xmppServer)
+XMPP_SERVER=${XMPP_SERVER_VALUE}
 XMPP_DOMAIN=meet.jitsi
 XMPP_AUTH_DOMAIN=auth.meet.jitsi
 XMPP_INTERNAL_MUC_DOMAIN=internal-muc.meet.jitsi
 XMPP_RECORDER_DOMAIN=recorder.meet.jitsi
 PUBLIC_URL=https://${XMPP_DOMAIN_VALUE}
-JIBRI_XMPP_USER=$(read_grant jibriXmppUser)
-JIBRI_XMPP_PASSWORD=$(read_grant jibriXmppPassword)
-JIBRI_RECORDER_USER=$(read_grant jibriRecorderUser)
-JIBRI_RECORDER_PASSWORD=$(read_grant jibriRecorderPassword)
-JIBRI_BREWERY_MUC=$(read_grant jibriBreweryMuc)
+JIBRI_XMPP_USER=${JIBRI_XMPP_USER_VALUE}
+JIBRI_XMPP_PASSWORD=${JIBRI_XMPP_PASSWORD_VALUE}
+JIBRI_RECORDER_USER=${JIBRI_RECORDER_USER_VALUE}
+JIBRI_RECORDER_PASSWORD=${JIBRI_RECORDER_PASSWORD_VALUE}
+JIBRI_BREWERY_MUC=${JIBRI_BREWERY_MUC_VALUE}
 JIBRI_RECORDING_DIR=/config/recordings
 JIBRI_FINALIZE_RECORDING_SCRIPT_PATH=/config/finalize.sh
 JIBRI_STRIP_DOMAIN_JID=muc

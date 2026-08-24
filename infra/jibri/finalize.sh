@@ -18,6 +18,11 @@ report() {
     --arg error "${error}" \
     '{succeeded: $succeeded, durationSeconds: $durationSeconds} + (if $error == "" then {} else {error: $error} end)')
 
+  if [[ -z "${payload}" ]]; then
+    log "failed to build report payload"
+    return 1
+  fi
+
   for attempt in 1 2 3 4 5; do
     if curl --fail --silent --show-error --max-time 30 \
       -X POST "${CALLBACK_URL}" \

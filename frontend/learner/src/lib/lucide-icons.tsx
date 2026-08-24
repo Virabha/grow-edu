@@ -15,6 +15,20 @@ import {
   Star,
   TrendingUp,
   Zap,
+  ShieldCheck,
+  Laptop,
+  HeartHandshake,
+  Building2,
+  Heart,
+  Lightbulb,
+  Facebook,
+  Linkedin,
+  Youtube,
+  Instagram,
+  Twitter,
+  Github,
+  Send,
+  Link as LinkIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -35,8 +49,32 @@ const iconMap: Record<string, LucideIcon> = {
   Star,
   TrendingUp,
   Zap,
+  ShieldCheck,
+  Laptop,
+  HeartHandshake,
+  Building2,
+  Heart,
+  Lightbulb,
+  Facebook,
+  Linkedin,
+  Youtube,
+  Instagram,
+  Twitter,
+  Github,
+  Telegram: Send,
+  X: Twitter,
+  Link: LinkIcon,
 };
 
-export function getLucideIcon(name: string): LucideIcon {
-  return iconMap[name] ?? BookOpen;
+const lowercaseIndex = new Map(
+  Object.entries(iconMap).map(([key, icon]) => [key.toLowerCase(), icon]),
+);
+
+export function getLucideIcon(name: string, fallback: LucideIcon = BookOpen): LucideIcon {
+  if (!name) return fallback;
+  return iconMap[name] ?? lowercaseIndex.get(name.toLowerCase()) ?? fallback;
+}
+
+export function getSocialIcon(name: string): LucideIcon {
+  return getLucideIcon(name, LinkIcon);
 }

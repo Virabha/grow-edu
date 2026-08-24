@@ -94,6 +94,7 @@ export class UsersController {
   @Authenticated()
   @ApiOperation({ summary: 'Change own password' })
   @ApiResponse({ status: 200, description: 'Password changed' })
+  @HttpCode(HttpStatus.OK)
   @Post('me/password')
   async changePassword(
     @CurrentUser() user: { userId: string; deviceId?: string },

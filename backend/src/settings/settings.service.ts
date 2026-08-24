@@ -1,12 +1,10 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { CmsService } from '../cms/cms.service';
-import { CacheService } from '../cache/cache.service';
 import { GROUPS } from './settings.definitions';
 import type { FieldSpec, FieldValue, SettingsResponse } from './settings.types';
+import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 
 const SECRET_MASK = '**redacted**';
-const CACHE_TTL = 60;
-const CACHE_PREFIX = 'settings:group:';
 
 function isValueRecord(v: unknown): v is Record<string, FieldValue> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -75,7 +73,7 @@ function validateValues(
 export class SettingsService {
   constructor(
     private readonly cmsService: CmsService,
-    private readonly cache: CacheService,
+    private readonly revalidation: RevalidationService,
   ) {}
 
   async getGroup(group: string): Promise<SettingsResponse> {
@@ -84,9 +82,7 @@ export class SettingsService {
       throw new NotFoundException(`Unknown settings group: ${group}`);
     }
 
-    const cacheKey = CACHE_PREFIX + group;
-    const cached = await this.cache.get<Record<string, FieldValue>>(cacheKey);
-    const stored = cached ?? await this.loadStored(group);
+    const stored = await this.loadStored(group);
 
     const values = { ...definition.defaults, ...stored };
     const masked = maskSecrets(definition.fields, values);
@@ -120,7 +116,7 @@ export class SettingsService {
       value: merged as Record<string, unknown>,
     });
 
-    await this.cache.del(CACHE_PREFIX + group);
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
 
     return this.getGroup(group);
   }
@@ -141,7 +137,6 @@ export class SettingsService {
       }
     }
 
-    await this.cache.set(CACHE_PREFIX + group, validValue, CACHE_TTL);
     return validValue;
   }
 }

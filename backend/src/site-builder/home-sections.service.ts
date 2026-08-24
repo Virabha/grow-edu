@@ -10,6 +10,7 @@ import * as schema from '../database/schema';
 import { homeSections } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { CreateHomeSectionDto, UpdateHomeSectionDto } from './dto/home-section.dto';
+import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 
 type Db = PostgresJsDatabase<typeof schema>;
 
@@ -31,6 +32,7 @@ function toRow(row: typeof homeSections.$inferSelect) {
 export class HomeSectionsService {
   constructor(
     @Inject(DATABASE_CONNECTION) private readonly db: Db,
+    private readonly revalidation: RevalidationService,
   ) {}
 
   async list(page: number, limit: number) {
@@ -82,6 +84,7 @@ export class HomeSectionsService {
         config: dto.config ?? {},
       })
       .returning();
+    this.revalidation.trigger(REVALIDATE_TAGS.homeSections);
     return toRow(row);
   }
 
@@ -100,6 +103,7 @@ export class HomeSectionsService {
       })
       .where(eq(homeSections.sectionId, sectionId))
       .returning();
+    this.revalidation.trigger(REVALIDATE_TAGS.homeSections);
     return toRow(row);
   }
 
@@ -108,6 +112,7 @@ export class HomeSectionsService {
     await this.db
       .delete(homeSections)
       .where(eq(homeSections.sectionId, sectionId));
+    this.revalidation.trigger(REVALIDATE_TAGS.homeSections);
     return { deleted: true, sectionId };
   }
 
@@ -130,6 +135,7 @@ export class HomeSectionsService {
           .where(eq(homeSections.sectionId, order[i]));
       }
     });
+    this.revalidation.trigger(REVALIDATE_TAGS.homeSections);
     return { reordered: order.length };
   }
 }

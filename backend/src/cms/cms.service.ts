@@ -34,6 +34,7 @@ import { UpsertSiteSettingDto } from './dto/upsert-site-setting.dto';
 import { CreateServiceApplicationDto } from './dto/create-service-application.dto';
 import { UpdateApplicationStatusDto } from './dto/update-application-status.dto';
 import { StorageService } from '../storage/storage.service';
+import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 
 @Injectable()
 export class CmsService {
@@ -41,6 +42,7 @@ export class CmsService {
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly storageService: StorageService,
+    private readonly revalidation: RevalidationService,
   ) {}
 
   /** Resolve a storage key to a full CDN URL. */
@@ -336,6 +338,7 @@ export class CmsService {
         isActive: dto.isActive ?? true,
       })
       .returning();
+    this.revalidation.trigger(REVALIDATE_TAGS.testimonials);
     return row;
   }
 
@@ -357,12 +360,14 @@ export class CmsService {
       })
       .where(eq(testimonials.testimonialId, id))
       .returning();
+    this.revalidation.trigger(REVALIDATE_TAGS.testimonials);
     return row;
   }
 
   async deleteTestimonial(id: string) {
     await this.getTestimonialById(id);
     await this.db.delete(testimonials).where(eq(testimonials.testimonialId, id));
+    this.revalidation.trigger(REVALIDATE_TAGS.testimonials);
     return { deleted: true, testimonialId: id };
   }
 

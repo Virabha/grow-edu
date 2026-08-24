@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { asc, eq, ilike, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DATABASE_CONNECTION } from '../../database/database.module';
+import { RevalidationService, REVALIDATE_TAGS } from '../../site-config/revalidation.service';
 import * as schema from '../../database/schema';
 import { socialLinks } from '../../database/schema';
 import { CreateSocialLinkDto } from './dto/create-social-link.dto';
@@ -12,6 +13,7 @@ export class SocialLinksService {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly revalidation: RevalidationService,
   ) {}
 
   async findAll(filters: { search?: string; page?: number; limit?: number } = {}) {
@@ -77,6 +79,7 @@ export class SocialLinksService {
     if (!created) {
       throw new Error('Insert returned no row');
     }
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
     return created;
   }
 
@@ -101,12 +104,14 @@ export class SocialLinksService {
     if (!updated) {
       throw new NotFoundException(`Social link with id "${id}" not found`);
     }
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
     return updated;
   }
 
   async remove(id: string) {
     await this.findOne(id);
     await this.db.delete(socialLinks).where(eq(socialLinks.id, id));
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
     return { id, deleted: true };
   }
 }

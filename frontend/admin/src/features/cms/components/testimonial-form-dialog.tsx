@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { ImageUploadField } from "@/components/ui/image-upload-field";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
 import { useCreateTestimonial, useUpdateTestimonial } from "../hooks/use-cms";
@@ -167,8 +168,15 @@ export function TestimonialFormDialog(props: {
               )} />
               <FormField control={form.control} name="avatarUrl" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Avatar URL (optional)</FormLabel>
-                  <FormControl><Input {...field} placeholder="https://..." /></FormControl>
+                  <FormLabel>Avatar (optional)</FormLabel>
+                  <FormControl>
+                    <ImageUploadField
+                      value={field.value ?? ""}
+                      onChange={field.onChange}
+                      uploadType="profile"
+                      previewClassName="rounded-full"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />

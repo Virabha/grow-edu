@@ -12,6 +12,7 @@ import { menuItems, menus } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { CreateMenuDto, UpdateMenuDto } from './dto/menu.dto';
 import { CreateMenuItemDto, UpdateMenuItemDto } from './dto/menu-item.dto';
+import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 
 type Db = PostgresJsDatabase<typeof schema>;
 
@@ -82,6 +83,7 @@ function detectCycle(
 export class MenusService {
   constructor(
     @Inject(DATABASE_CONNECTION) private readonly db: Db,
+    private readonly revalidation: RevalidationService,
   ) {}
 
   private async findOrCreateMenu(key: string): Promise<string> {
@@ -261,6 +263,8 @@ export class MenusService {
       })
       .returning();
 
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
+
     return {
       id: row.itemId,
       menu: dto.menu,
@@ -350,6 +354,8 @@ export class MenusService {
       .where(eq(menuItems.itemId, itemId))
       .returning();
 
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
+
     return {
       id: row.itemId,
       menu: menuKey ?? dto.menu,
@@ -370,6 +376,7 @@ export class MenusService {
       .limit(1);
     if (!existing) throw new NotFoundException(`Menu item ${itemId} not found`);
     await this.db.delete(menuItems).where(eq(menuItems.itemId, itemId));
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
     return { deleted: true, itemId };
   }
 
@@ -401,6 +408,7 @@ export class MenusService {
       }
     });
 
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
     return { reordered: order.length };
   }
 }

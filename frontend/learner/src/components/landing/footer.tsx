@@ -1,45 +1,63 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import {
-  Facebook,
-  Linkedin,
-  Youtube,
-  Instagram,
-  ArrowUpRight,
-  Mail,
-  Phone,
-  MapPin,
-} from "lucide-react";
+import { ArrowUpRight, Mail, Phone, MapPin } from "lucide-react";
+import { getSiteConfig, menuItems, type SiteMenuItem } from "@/lib/site-config";
+import { getSocialIcon } from "@/lib/lucide-icons";
 import { BRAND } from "@/lib/constants";
 
-const footerLinks = {
-  Learn: [
-    { label: "All batches", href: "/batches" },
-    { label: "Academics", href: "/batches?category=academics" },
-    {
-      label: "Executive programs",
-      href: "/batches?category=executive-and-certificate-program",
-    },
-    { label: "Languages", href: "/batches?category=language" },
-    { label: "Instructors", href: "/instructors" },
-  ],
-  Company: [
-    { label: "Become an instructor", href: "/become-teacher" },
-    { label: "Privacy policy", href: "/privacy-policy" },
-    { label: "Terms of service", href: "/terms" },
-  ],
+const FOOTER_COLUMNS = ["footer-1", "footer-2", "footer-3"] as const;
+
+const COLUMN_HEADINGS: Record<string, string> = {
+  "footer-1": "Learn",
+  "footer-2": "Company",
+  "footer-3": "Support",
 };
 
-const socials = [
-  { icon: Facebook, href: BRAND.social.facebook, label: "Facebook" },
-  { icon: Linkedin, href: BRAND.social.linkedin, label: "LinkedIn" },
-  { icon: Youtube, href: BRAND.social.youtube, label: "YouTube" },
-  { icon: Instagram, href: BRAND.social.instagram, label: "Instagram" },
-];
+function FooterColumn({ heading, items }: { heading: string; items: SiteMenuItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <h4 className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+        {heading}
+      </h4>
+      <ul className="mt-3 space-y-2">
+        {items.map((item) => (
+          <li key={item.id}>
+            <Link
+              href={item.url}
+              target={item.openInNewTab ? "_blank" : undefined}
+              rel={item.openInNewTab ? "noopener noreferrer" : undefined}
+              className="group inline-flex items-center gap-1 text-sm text-background/70 transition-colors hover:text-background"
+            >
+              {item.label}
+              <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
-export function Footer() {
+export async function Footer() {
+  const config = await getSiteConfig();
+  const { general, footer: footerSettings, logo } = config.settings;
+
+  const siteName = general.siteName || BRAND.name;
+  const email = general.contactEmail;
+  const phone = general.contactPhone;
+  const address = general.address;
+
+  const columns = FOOTER_COLUMNS.map((key) => ({
+    key,
+    heading: COLUMN_HEADINGS[key] ?? key,
+    items: menuItems(config, key),
+  })).filter((c) => c.items.length > 0);
+
+  const socials = footerSettings.showSocialLinks
+    ? config.socialLinks.filter((s) => !!s.url)
+    : [];
+
   return (
     <footer className="relative overflow-hidden bg-foreground text-background">
       <div
@@ -55,14 +73,14 @@ export function Footer() {
           <div className="lg:col-span-5">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <Image
-                src="/logo.png"
-                alt="grotutor"
+                src={logo.lightLogo?.startsWith("http") ? logo.lightLogo : "/logo.png"}
+                alt={logo.logoAlt || siteName}
                 width={40}
                 height={40}
                 className="rounded-lg"
               />
               <span className="font-display text-xl font-medium tracking-tight">
-                grotutor
+                {siteName}
               </span>
             </Link>
 
@@ -72,98 +90,82 @@ export function Footer() {
               education in India.
             </p>
 
-            <div className="mt-4 space-y-1.5 text-xs text-background/65 sm:text-sm">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <a
-                  href={`mailto:${BRAND.email}`}
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-background"
-                >
-                  <Mail className="size-3.5 shrink-0 text-primary" />
-                  {BRAND.email}
-                </a>
-                <span
-                  className="hidden text-background/25 sm:inline"
-                  aria-hidden
-                >
-                  ·
-                </span>
-                <a
-                  href={`tel:${BRAND.phone.replace(/[^+\d]/g, "")}`}
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-background"
-                >
-                  <Phone className="size-3.5 shrink-0 text-primary" />
-                  {BRAND.phone}
-                </a>
+            {(email || phone || address) && (
+              <div className="mt-4 space-y-1.5 text-xs text-background/65 sm:text-sm">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {email && (
+                    <a
+                      href={`mailto:${email}`}
+                      className="inline-flex items-center gap-1.5 transition-colors hover:text-background"
+                    >
+                      <Mail className="size-3.5 shrink-0 text-primary" />
+                      {email}
+                    </a>
+                  )}
+                  {email && phone && (
+                    <span className="hidden text-background/25 sm:inline" aria-hidden>
+                      ·
+                    </span>
+                  )}
+                  {phone && (
+                    <a
+                      href={`tel:${phone.replace(/[^+\d]/g, "")}`}
+                      className="inline-flex items-center gap-1.5 transition-colors hover:text-background"
+                    >
+                      <Phone className="size-3.5 shrink-0 text-primary" />
+                      {phone}
+                    </a>
+                  )}
+                </div>
+                {address && (
+                  <p className="flex items-start gap-1.5 leading-relaxed">
+                    <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                    {address}
+                  </p>
+                )}
               </div>
-              <p className="flex items-start gap-1.5 leading-relaxed">
-                <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                {BRAND.address}
-              </p>
-            </div>
+            )}
 
-            <div className="mt-4 flex gap-2">
-              {socials.map((s) => (
-                <a
-                  key={s.label}
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={s.label}
-                  className="flex size-8 items-center justify-center rounded-full border border-white/15 text-background/75 transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground"
-                >
-                  <s.icon className="size-3.5" />
-                </a>
+            {socials.length > 0 && (
+              <div className="mt-4 flex gap-2">
+                {socials.map((s) => {
+                  const Icon = getSocialIcon(s.icon ?? s.platform);
+                  return (
+                    <a
+                      key={s.id}
+                      href={s.url ?? "#"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={s.platform}
+                      className="flex size-8 items-center justify-center rounded-full border border-white/15 text-background/75 transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                    >
+                      <Icon className="size-3.5" />
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {columns.length > 0 && (
+            <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:gap-x-10 lg:col-span-6 lg:col-start-7 lg:grid-cols-3 lg:gap-x-8">
+              {columns.map((c) => (
+                <FooterColumn key={c.key} heading={c.heading} items={c.items} />
               ))}
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:gap-x-10 lg:col-span-4 lg:col-start-8 lg:gap-x-12">
-            <div>
-              <h4 className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-                Learn
-              </h4>
-              <ul className="mt-3 space-y-2">
-                {footerLinks.Learn.map((l) => (
-                  <li key={l.label}>
-                    <Link
-                      href={l.href}
-                      className="group inline-flex items-center gap-1 text-sm text-background/70 transition-colors hover:text-background"
-                    >
-                      {l.label}
-                      <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-                Company
-              </h4>
-              <ul className="mt-3 space-y-2">
-                {footerLinks.Company.map((l) => (
-                  <li key={l.label}>
-                    <Link
-                      href={l.href}
-                      className="group inline-flex items-center gap-1 text-sm text-background/70 transition-colors hover:text-background"
-                    >
-                      {l.label}
-                      <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          )}
         </div>
 
         <div className="mt-5 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-2.5 text-xs text-background/50 sm:flex-row sm:items-center">
           <p>
-            &copy; {new Date().getFullYear()} grotutor. All rights reserved.
+            {footerSettings.copyrightText ||
+              `© ${new Date().getFullYear()} ${siteName}. All rights reserved.`}
           </p>
-          <p className="font-display italic text-background/40">
-            Designed in Hyderabad. Built for India.
-          </p>
+          {footerSettings.footerNote && (
+            <p className="font-display italic text-background/40">
+              {footerSettings.footerNote}
+            </p>
+          )}
         </div>
       </div>
     </footer>

@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { asc, eq, ilike, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DATABASE_CONNECTION } from '../../database/database.module';
+import { RevalidationService, REVALIDATE_TAGS } from '../../site-config/revalidation.service';
 import * as schema from '../../database/schema';
 import { brands } from '../../database/schema';
 import { CreateBrandDto } from './dto/create-brand.dto';
@@ -12,6 +13,7 @@ export class BrandsService {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
+    private readonly revalidation: RevalidationService,
   ) {}
 
   async findAll(filters: { search?: string; page?: number; limit?: number } = {}) {
@@ -77,6 +79,7 @@ export class BrandsService {
     if (!created) {
       throw new Error('Insert returned no row');
     }
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
     return created;
   }
 
@@ -101,12 +104,14 @@ export class BrandsService {
     if (!updated) {
       throw new NotFoundException(`Brand with id "${id}" not found`);
     }
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
     return updated;
   }
 
   async remove(id: string) {
     await this.findOne(id);
     await this.db.delete(brands).where(eq(brands.id, id));
+    this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
     return { id, deleted: true };
   }
 }

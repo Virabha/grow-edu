@@ -100,14 +100,6 @@ export default function AdminProfilePage() {
 
   const image = preview ?? data?.profileImage ?? null;
 
-  if (isLoading) {
-    return (
-      <PageLayout header="Admin profile">
-        <Skeleton className="h-72 w-full max-w-3xl rounded-lg" />
-      </PageLayout>
-    );
-  }
-
   return (
     <PageLayout
       header="Admin profile"
@@ -120,6 +112,9 @@ export default function AdminProfilePage() {
         </TabsList>
 
         <TabsContent value="profile" className="mt-3">
+          {isLoading ? (
+            <Skeleton className="h-72 w-full max-w-3xl rounded-lg" />
+          ) : (
           <div className="grid gap-4 [&>*]:min-w-0 md:grid-cols-[240px_1fr]">
             <Card>
               <CardHeader className="pb-2">
@@ -232,6 +227,7 @@ export default function AdminProfilePage() {
               </CardContent>
             </Card>
           </div>
+          )}
         </TabsContent>
 
         <TabsContent value="security" className="mt-3">

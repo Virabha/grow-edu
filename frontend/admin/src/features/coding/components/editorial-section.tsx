@@ -18,9 +18,15 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
-import { BlockEditor } from "./block-editor";
+import { uploadFile } from "@/lib/api/upload";
+import { RichEditor } from "@/features/courses/components/rich-editor/rich-editor";
+import {
+  EMPTY_RICH_DOCUMENT,
+  isEmptyRichDocument,
+  type RichNode,
+} from "@/lib/rich-document";
 import { useUpsertEditorial } from "../hooks/use-coding";
-import type { ContentBlock, ProblemDetail } from "../types";
+import type { ProblemDetail } from "../types";
 import { FIELD_CLS, LABEL_CLS } from "./form-styles";
 
 const schema = z.object({
@@ -42,9 +48,14 @@ function getDefaults(problem: ProblemDetail): Values {
   };
 }
 
+function initialBody(problem: ProblemDetail): RichNode[] {
+  const rich = problem.editorial?.bodyRich;
+  return rich && rich.length > 0 ? rich : EMPTY_RICH_DOCUMENT;
+}
+
 export function EditorialSection({ problem }: { problem: ProblemDetail }) {
   const upsert = useUpsertEditorial(problem.problemId);
-  const [body, setBody] = useState<ContentBlock[]>(problem.editorial?.body ?? []);
+  const [body, setBody] = useState<RichNode[]>(() => initialBody(problem));
   const [bodyError, setBodyError] = useState<string | null>(null);
 
   const form = useForm<Values>({
@@ -54,20 +65,12 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
 
   useEffect(() => {
     form.reset(getDefaults(problem));
-    setBody(problem.editorial?.body ?? []);
+    setBody(initialBody(problem));
   }, [problem, form]);
 
   async function handleSubmit(values: Values) {
-    const nonEmptyBody = body.filter((b) =>
-      b.type === "TEXT"
-        ? b.text.trim() !== ""
-        : b.type === "CODE"
-          ? b.code.trim() !== ""
-          : true,
-    );
-
-    if (nonEmptyBody.length === 0) {
-      setBodyError("Editorial body must have at least one block with content.");
+    if (isEmptyRichDocument(body)) {
+      setBodyError("Write the editorial before saving it.");
       return;
     }
     setBodyError(null);
@@ -78,8 +81,9 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
         modelSolutionLanguage: values.modelSolutionLanguage.trim(),
         timeComplexity: values.timeComplexity.trim(),
         spaceComplexity: values.spaceComplexity.trim(),
-        body: nonEmptyBody,
+        body,
       });
+      toast.success("Editorial saved");
     } catch (err) {
       toast.error(getApiError(err, "Failed to save editorial").message);
     }
@@ -160,17 +164,21 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
           <div>
             <p className={LABEL_CLS}>Editorial body</p>
             <div className="mt-2">
-              <BlockEditor
+              <RichEditor
                 value={body}
-                onChange={(b) => {
-                  setBody(b);
+                placeholder="Walk through the approach, then the reasoning behind the model solution."
+                disabled={upsert.isLoading}
+                uploadImage={(file) => uploadFile(file, "misc")}
+                onChange={(next) => {
+                  setBody(next);
                   setBodyError(null);
                 }}
-                disabled={upsert.isLoading}
               />
             </div>
             {bodyError !== null && (
-              <p className="mt-2 text-xs text-destructive">{bodyError}</p>
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {bodyError}
+              </p>
             )}
           </div>
           <div className="flex justify-end border-t border-border pt-4">

@@ -28,9 +28,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
-import { BlockEditor } from "./block-editor";
+import { uploadFile } from "@/lib/api/upload";
+import { RichEditor } from "@/features/courses/components/rich-editor/rich-editor";
+import {
+  EMPTY_RICH_DOCUMENT,
+  isEmptyRichDocument,
+  type RichNode,
+} from "@/lib/rich-document";
 import { useCreateProblem } from "../hooks/use-coding";
-import type { ContentBlock, ProblemKind } from "../types";
+import type { ProblemKind } from "../types";
 import { FIELD_CLS, LABEL_CLS } from "./form-styles";
 
 const DIFFICULTY_SENTINEL = "__none__";
@@ -55,25 +61,13 @@ function slugify(s: string): string {
     .replace(/[^a-z0-9-]/g, "");
 }
 
-function filterNonEmptyBlocks(blocks: ContentBlock[]): ContentBlock[] {
-  return blocks.filter((b) =>
-    b.type === "TEXT"
-      ? b.text.trim() !== ""
-      : b.type === "CODE"
-        ? b.code.trim() !== ""
-        : true,
-  );
-}
-
 export function CreateProblemForm() {
   const router = useRouter();
   const create = useCreateProblem();
   const [tab, setTab] = useState("details");
 
-  const [statement, setStatement] = useState<ContentBlock[]>([
-    { type: "TEXT", text: "" },
-  ]);
-  const [constraints, setConstraints] = useState<ContentBlock[]>([]);
+  const [statement, setStatement] = useState<RichNode[]>(EMPTY_RICH_DOCUMENT);
+  const [constraints, setConstraints] = useState<RichNode[]>(EMPTY_RICH_DOCUMENT);
   const [statementError, setStatementError] = useState<string | null>(null);
 
   const form = useForm<Values>({
@@ -95,9 +89,8 @@ export function CreateProblemForm() {
   }, [titleValue, form]);
 
   async function handleSubmit(values: Values) {
-    const nonEmptyStatement = filterNonEmptyBlocks(statement);
-    if (nonEmptyStatement.length === 0) {
-      setStatementError("Statement must have at least one block with content.");
+    if (isEmptyRichDocument(statement)) {
+      setStatementError("Write the problem statement before creating it.");
       setTab("statement");
       return;
     }

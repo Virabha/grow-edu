@@ -13,18 +13,44 @@ import {
 export function contentBlocksToRichDocument(
   blocks: readonly RichLessonBlock[] | readonly ContentBlock[],
 ): RichDocument {
-  if (isAlreadyConverted(blocks)) return [...blocks];
+  if (isAuthoredRichDocument(blocks)) return [...blocks];
 
   const converted = blocks.map(blockToRichElement).filter(isPresent);
   return converted.length > 0 ? converted : [paragraph("")];
 }
 
-function isAlreadyConverted(blocks: readonly unknown[]): blocks is RichDocument {
-  if (blocks.length === 0) return false;
+export function isAuthoredRichDocument(
+  blocks: unknown,
+): blocks is RichDocument {
+  if (!Array.isArray(blocks) || blocks.length === 0) return false;
   if (!isRichDocument(blocks)) return false;
   return !blocks.some(
     (node) => isRichElement(node) && isLegacyType(node.type),
   );
+}
+
+export function richDocumentToSimpleBlocks(
+  nodes: readonly RichNode[],
+): ContentBlock[] {
+  return richDocumentToContentBlocks(nodes)
+    .map(toSimpleBlock)
+    .filter(isPresent);
+}
+
+function toSimpleBlock(block: RichLessonBlock): ContentBlock | null {
+  if (block.type === "TEXT") {
+    return block.text.trim().length > 0 ? block : null;
+  }
+  if (block.type === "TABLE") {
+    const lines = [block.headers, ...block.rows]
+      .filter((row) => row.length > 0)
+      .map((row) => row.join(" | "));
+    return lines.length > 0 ? { type: "TEXT", text: lines.join("\n") } : null;
+  }
+  if (block.type === "QUESTION") return null;
+  if (block.type === "IMAGE" && block.fileId.length === 0) return null;
+  if (block.type === "CODE" && block.code.trim().length === 0) return null;
+  return block;
 }
 
 export function richDocumentToContentBlocks(

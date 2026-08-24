@@ -21,6 +21,7 @@ describe('coding problem content format', () => {
   const clock = new TestClock();
 
   let instructor: TestActor;
+  let learner: TestActor;
 
   beforeAll(async () => {
     database = await createTestDatabase();
@@ -44,6 +45,7 @@ describe('coding problem content format', () => {
     provider.outcomeFor = () => 'OK';
     provider.messageFor = () => '';
     instructor = await createUser(database, 'INSTRUCTOR');
+    learner = await createUser(database, 'LEARNER');
   });
 
   async function authorProblem(slug: string) {
@@ -158,5 +160,157 @@ describe('coding problem content format', () => {
     const second = await readProblem(problemId).expect(200);
 
     expect(second.body.statementRich).toEqual(first.body.statementRich);
+  });
+
+  describe('authoring in the rich editor', () => {
+    const RICH_STATEMENT = [
+      {
+        type: 'h2',
+        children: [{ text: 'Goal' }],
+      },
+      {
+        type: 'p',
+        children: [
+          { text: 'Return the ' },
+          { text: 'sum', bold: true },
+          { text: ' of two integers.' },
+        ],
+      },
+    ];
+
+    function authorRich(slug: string, statement: unknown) {
+      return request(app.getHttpServer())
+        .post('/coding/problems')
+        .set(...authHeader(app, instructor))
+        .send({ title: 'Rich problem', slug, statement });
+    }
+
+    it('accepts a rich document as the statement', async () => {
+      const created = await authorRich('rich-accepted', RICH_STATEMENT).expect(
+        201,
+      );
+
+      const { body } = await readProblem(
+        created.body.problemId as string,
+      ).expect(200);
+
+      expect(body.statementRich).toEqual(RICH_STATEMENT);
+    });
+
+    it('keeps the block form in step so learners still see the statement', async () => {
+      const created = await authorRich('rich-blocks', RICH_STATEMENT).expect(
+        201,
+      );
+
+      const { body } = await readProblem(
+        created.body.problemId as string,
+      ).expect(200);
+
+      expect(body.statement).toEqual([
+        { type: 'TEXT', text: 'Goal' },
+        { type: 'TEXT', text: 'Return the sum of two integers.' },
+      ]);
+    });
+
+    it('rejects a statement that only looks filled in', async () => {
+      const { body } = await authorRich('rich-empty', [
+        { type: 'p', children: [{ text: '   ' }] },
+      ]).expect(400);
+
+      expect(String(body.message)).toContain('statement');
+    });
+
+    it('carries a rich statement through an update', async () => {
+      const created = await authorRich('rich-updated', RICH_STATEMENT).expect(
+        201,
+      );
+      const problemId = created.body.problemId as string;
+
+      const next = [{ type: 'p', children: [{ text: 'Rewritten.' }] }];
+      await request(app.getHttpServer())
+        .put(`/coding/problems/${problemId}`)
+        .set(...authHeader(app, instructor))
+        .send({ statement: next })
+        .expect(200);
+
+      const { body } = await readProblem(problemId).expect(200);
+
+      expect(body.statementRich).toEqual(next);
+      expect(body.statement).toEqual([{ type: 'TEXT', text: 'Rewritten.' }]);
+    });
+
+    it('still accepts the legacy block form', async () => {
+      const problemId = await authorProblem('rich-legacy-still-works');
+
+      const { body } = await readProblem(problemId).expect(200);
+
+      expect(body.statement).toHaveLength(3);
+      expect(body.statementRich[0].type).toBe('p');
+    });
+  });
+
+  describe('reading back an editorial', () => {
+    async function writeEditorial(problemId: string) {
+      await request(app.getHttpServer())
+        .put(`/coding/problems/${problemId}/editorial`)
+        .set(...authHeader(app, instructor))
+        .send({
+          body: [{ type: 'p', children: [{ text: 'Add the two numbers.' }] }],
+          modelSolution: 'return a + b',
+          modelSolutionLanguage: 'python',
+          timeComplexity: 'O(1)',
+          spaceComplexity: 'O(1)',
+        })
+        .expect(200);
+    }
+
+    it('returns the editorial an author just saved', async () => {
+      const problemId = await authorProblem('editorial-round-trip');
+      await writeEditorial(problemId);
+
+      const { body } = await readProblem(problemId).expect(200);
+
+      expect(body.editorial).toMatchObject({
+        modelSolution: 'return a + b',
+        modelSolutionLanguage: 'python',
+        timeComplexity: 'O(1)',
+        spaceComplexity: 'O(1)',
+      });
+    });
+
+    it('returns the editorial body in the rich form the author wrote', async () => {
+      const problemId = await authorProblem('editorial-rich');
+      await writeEditorial(problemId);
+
+      const { body } = await readProblem(problemId).expect(200);
+
+      expect(body.editorial.bodyRich).toEqual([
+        { type: 'p', children: [{ text: 'Add the two numbers.' }] },
+      ]);
+    });
+
+    it('reports no editorial rather than omitting the field', async () => {
+      const problemId = await authorProblem('editorial-absent');
+
+      const { body } = await readProblem(problemId).expect(200);
+
+      expect(body.editorial).toBeNull();
+    });
+
+    it('withholds the editorial from a learner reading the problem', async () => {
+      const problemId = await authorProblem('editorial-withheld');
+      await writeEditorial(problemId);
+      await database.db
+        .update(codingProblems)
+        .set({ status: 'PUBLISHED' })
+        .where(eq(codingProblems.problemId, problemId));
+
+      const { body } = await request(app.getHttpServer())
+        .get(`/coding/problems/${problemId}`)
+        .set(...authHeader(app, learner))
+        .expect(200);
+
+      expect(body.editorial).toBeNull();
+    });
   });
 });

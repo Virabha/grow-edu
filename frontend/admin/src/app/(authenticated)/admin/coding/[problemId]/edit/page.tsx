@@ -129,6 +129,7 @@ export default function EditCodingProblemPage({
                   problem={problem}
                   field="statement"
                   label="Statement"
+                  placeholder="What the learner has to build or work out, with any worked examples."
                   requireNonEmpty
                 />
               </TabsContent>
@@ -138,6 +139,7 @@ export default function EditCodingProblemPage({
                   problem={problem}
                   field="constraints"
                   label="Constraints"
+                  placeholder="Input ranges, time and memory limits, and anything the solution may not use."
                 />
               </TabsContent>
 

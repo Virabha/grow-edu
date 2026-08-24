@@ -21,7 +21,16 @@ import {
 } from "../../database/schema";
 import { EXECUTION_SETTINGS_GROUP } from "../../settings/settings.definitions";
 import { SettingsService } from "../../settings/settings.service";
-import { contentBlocksToRichDocument } from "../../common/rich-document/from-content-blocks";
+import {
+  contentBlocksToRichDocument,
+  isAuthoredRichDocument,
+  richDocumentToSimpleBlocks,
+} from "../../common/rich-document/from-content-blocks";
+import {
+  EMPTY_RICH_DOCUMENT,
+  type RichDocument,
+} from "../../common/rich-document/rich-document";
+import type { ContentBlock } from "../../database/schema";
 import {
   CreateProblemDto,
   UpdateProblemDto,
@@ -44,22 +53,20 @@ export class ProblemService {
 
   async create(dto: CreateProblemDto, createdBy: string, statement: unknown, constraintsText: unknown) {
     const now = this.clock.now();
+    const authoredStatement = this.authored(statement, "statement");
+    const authoredConstraints = this.authored(constraintsText, "constraints", {
+      allowEmpty: true,
+    });
     const [created] = await this.db
       .insert(codingProblems)
       .values({
         kind: dto.kind ?? "ALGORITHMIC",
         title: dto.title,
         slug: dto.slug,
-        statement: parseContent(statement, "statement"),
-        statementRich: contentBlocksToRichDocument(
-          parseContent(statement, "statement"),
-        ),
-        constraintsText: parseContent(constraintsText, "constraints", {
-          allowEmpty: true,
-        }),
-        constraintsRich: contentBlocksToRichDocument(
-          parseContent(constraintsText, "constraints", { allowEmpty: true }),
-        ),
+        statement: authoredStatement.blocks,
+        statementRich: authoredStatement.rich,
+        constraintsText: authoredConstraints.blocks,
+        constraintsRich: authoredConstraints.rich,
         topicId: dto.topicId ?? null,
         difficulty: dto.difficulty ?? 1,
         createdBy,
@@ -78,25 +85,25 @@ export class ProblemService {
   ) {
     const existing = await this.require(problemId);
     const now = this.clock.now();
+    const authoredStatement =
+      statement === undefined ? null : this.authored(statement, "statement");
+    const authoredConstraints =
+      constraintsText === undefined
+        ? null
+        : this.authored(constraintsText, "constraints", { allowEmpty: true });
     const [updated] = await this.db
       .update(codingProblems)
       .set({
         ...(dto.title !== undefined && { title: dto.title }),
         ...(dto.topicId !== undefined && { topicId: dto.topicId }),
         ...(dto.difficulty !== undefined && { difficulty: dto.difficulty }),
-        ...(statement !== undefined && {
-          statement: parseContent(statement, "statement"),
-          statementRich: contentBlocksToRichDocument(
-            parseContent(statement, "statement"),
-          ),
+        ...(authoredStatement && {
+          statement: authoredStatement.blocks,
+          statementRich: authoredStatement.rich,
         }),
-        ...(constraintsText !== undefined && {
-          constraintsText: parseContent(constraintsText, "constraints", {
-            allowEmpty: true,
-          }),
-          constraintsRich: contentBlocksToRichDocument(
-            parseContent(constraintsText, "constraints", { allowEmpty: true }),
-          ),
+        ...(authoredConstraints && {
+          constraintsText: authoredConstraints.blocks,
+          constraintsRich: authoredConstraints.rich,
         }),
         ...this.reopenGate(existing),
         updatedAt: now,
@@ -128,7 +135,7 @@ export class ProblemService {
       throw new NotFoundException("No such problem");
     }
 
-    const [languages, cases, assertions] = await Promise.all([
+    const [languages, cases, assertions, editorial] = await Promise.all([
       this.db
         .select()
         .from(codingProblemLanguages)
@@ -144,6 +151,7 @@ export class ProblemService {
         .from(codingFrontendAssertions)
         .where(eq(codingFrontendAssertions.problemId, problemId))
         .orderBy(asc(codingFrontendAssertions.ordinal)),
+      viewerIsStaff ? this.editorialFor(problemId) : Promise.resolve(null),
     ]);
 
     return {
@@ -184,6 +192,17 @@ export class ProblemService {
             ? a
             : { ordinal: a.ordinal, description: a.description },
         ),
+      editorial: editorial
+        ? {
+            modelSolution: editorial.modelSolution,
+            modelSolutionLanguage: editorial.modelSolutionLanguage,
+            timeComplexity: editorial.timeComplexity,
+            spaceComplexity: editorial.spaceComplexity,
+            body: editorial.body,
+            bodyRich:
+              editorial.bodyRich ?? contentBlocksToRichDocument(editorial.body),
+          }
+        : null,
     };
   }
 
@@ -306,8 +325,10 @@ export class ProblemService {
   ) {
     await this.require(problemId);
     const now = this.clock.now();
-    const parsedBody = parseContent(body, "editorial");
-    const bodyRich = contentBlocksToRichDocument(parsedBody);
+    const { blocks: parsedBody, rich: bodyRich } = this.authored(
+      body,
+      "editorial",
+    );
     const [saved] = await this.db
       .insert(codingEditorials)
       .values({
@@ -484,6 +505,23 @@ export class ProblemService {
       .select()
       .from(codingProblems)
       .where(inArray(codingProblems.problemId, problemIds));
+  }
+
+  private authored(
+    raw: unknown,
+    where: string,
+    { allowEmpty = false } = {},
+  ): { blocks: ContentBlock[]; rich: RichDocument } {
+    if (!isAuthoredRichDocument(raw)) {
+      const blocks = parseContent(raw, where, { allowEmpty });
+      return { blocks, rich: contentBlocksToRichDocument(blocks) };
+    }
+
+    const blocks = richDocumentToSimpleBlocks(raw);
+    if (blocks.length === 0 && !allowEmpty) {
+      throw new BadRequestException(`${where}: content cannot be empty`);
+    }
+    return { blocks, rich: blocks.length === 0 ? EMPTY_RICH_DOCUMENT : [...raw] };
   }
 
   private reopenGate(problem: ProblemRow) {

@@ -5,7 +5,6 @@ import {
   GraduationCap,
   Layers3,
   LayoutDashboard,
-  ShieldCheck,
   User,
 } from "lucide-react";
 
@@ -44,10 +43,5 @@ export const INSTRUCTOR_NAV_ITEMS = [
     label: "Profile",
     href: "/instructor/profile",
     icon: <User className="h-4 w-4" />,
-  },
-  {
-    label: "Sign-in and security",
-    href: "/instructor/profile?tab=security",
-    icon: <ShieldCheck className="h-4 w-4" />,
   },
 ];

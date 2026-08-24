@@ -1,3 +1,5 @@
+import type { RichNode } from "@/lib/rich-document";
+
 export type ProblemKind = "FRONTEND" | "ALGORITHMIC";
 export type ProblemStatus = "DRAFT" | "VALIDATED" | "PUBLISHED";
 export type BlockVisibility = "VISIBLE" | "HIDDEN";
@@ -47,6 +49,7 @@ export interface ProblemEditorial {
   timeComplexity: string | null;
   spaceComplexity: string | null;
   body: ContentBlock[];
+  bodyRich: RichNode[] | null;
 }
 
 export interface ProblemDetail {
@@ -58,7 +61,9 @@ export interface ProblemDetail {
   status: ProblemStatus;
   topicId: string | null;
   statement: ContentBlock[];
+  statementRich: RichNode[] | null;
   constraints: ContentBlock[];
+  constraintsRich: RichNode[] | null;
   languages: ProblemLanguage[];
   cases: ProblemCase[];
   assertions: ProblemAssertion[];
@@ -76,8 +81,8 @@ export interface CreateProblemDto {
   kind?: ProblemKind;
   topicId?: string;
   difficulty?: number;
-  statement: ContentBlock[];
-  constraints: ContentBlock[];
+  statement: RichNode[];
+  constraints: RichNode[];
 }
 
 export type UpdateProblemDto = Partial<CreateProblemDto>;
@@ -110,5 +115,5 @@ export interface UpsertEditorialDto {
   modelSolutionLanguage: string;
   timeComplexity: string;
   spaceComplexity: string;
-  body: ContentBlock[];
+  body: RichNode[];
 }

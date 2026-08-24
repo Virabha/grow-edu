@@ -27,7 +27,7 @@ export interface Page {
   updatedAt: string;
 }
 
-export function normalizePage(page: Page): Page {
+export function normalizePage<T extends Page>(page: T): T {
   return { ...page, blocks: normalizePageBlocks(page.blocks) };
 }
 

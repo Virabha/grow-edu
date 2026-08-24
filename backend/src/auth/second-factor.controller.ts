@@ -102,6 +102,7 @@ export class SecondFactorController {
     return this.secondFactor.disable(user.userId, dto.code);
   }
 
+  @Authenticated()
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({
     summary: "Clear a staff member's second factor so they can set up a new one",

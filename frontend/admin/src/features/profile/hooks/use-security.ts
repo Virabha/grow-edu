@@ -67,6 +67,7 @@ export function useConfirmSetup() {
 }
 
 export function useBeginRotation() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (dto: BeginRotationDto) => {
       const res = await axiosPost<SecondFactorSetup>(
@@ -74,6 +75,9 @@ export function useBeginRotation() {
         dto,
       );
       return res.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: SECOND_FACTOR_KEY });
     },
   });
 }

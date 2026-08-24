@@ -141,12 +141,29 @@ describe('lesson types', () => {
         sessionId: strayId,
       })
       .expect(404);
+  });
 
+  it('accepts a live-session lesson with no session yet but refuses to let the course be submitted', async () => {
     await request(app.getHttpServer())
       .post(`/batches/${batchId}/lessons`)
       .set(...authHeader(app, admin))
       .send({ subjectId, title: 'Live class', type: 'LIVE_SESSION', order: 1 })
-      .expect(400);
+      .expect(201);
+
+    const { body } = await request(app.getHttpServer())
+      .get(`/admin/courses/${batchId}/readiness`)
+      .set(...authHeader(app, admin))
+      .expect(200);
+
+    expect(body.ready).toBe(false);
+    expect(body.submittable).toBe(false);
+    expect(
+      body.missing.some(
+        (entry: { message: string; blocksSubmission: boolean }) =>
+          entry.message.includes('is not linked to a session') &&
+          entry.blocksSubmission,
+      ),
+    ).toBe(true);
   });
 
   it('leaves existing video, text and quiz lessons unaffected', async () => {

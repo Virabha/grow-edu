@@ -13,6 +13,7 @@ export default function InstructorEditBatchPage(props: {
       batchId={batchId}
       backHref="/instructor/batches"
       backLabel="My batches"
+      classesHref={`/instructor/classes?batchId=${batchId}`}
     />
   );
 }

@@ -1,21 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, ExternalLink, Loader2, Radio } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  ExternalLink,
+  Loader2,
+  Radio,
+  RadioTower,
+  RotateCcw,
+  Video,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
+import { getNextLiveSessionSlot } from "@/features/batches/lib/session-schedule";
 import type {
   BatchLiveProvider,
   BatchSession,
@@ -25,8 +29,25 @@ import type { ItemFieldsProps } from "./shared";
 const HOSTED_MEETING: BatchLiveProvider = "JITSI";
 const LIVE_STREAM: BatchLiveProvider = "YOUTUBE_LIVE";
 
+const LIVE_FORMATS = [
+  {
+    value: HOSTED_MEETING,
+    title: "Hosted meeting",
+    description: "Interactive class room with automatic recording requested.",
+    icon: Video,
+  },
+  {
+    value: LIVE_STREAM,
+    title: "Live stream",
+    description: "Broadcast to learners using your stream link.",
+    icon: RadioTower,
+  },
+] as const;
+
 function liveFormatLabel(provider: BatchLiveProvider | null): string {
-  return provider === LIVE_STREAM ? "Live stream" : "Hosted meeting";
+  if (provider === LIVE_STREAM) return "Live stream";
+  if (provider === HOSTED_MEETING) return "Hosted meeting";
+  return "External class link";
 }
 
 export function LiveSessionItemFields({
@@ -39,8 +60,13 @@ export function LiveSessionItemFields({
   const [provider, setProvider] =
     useState<BatchLiveProvider>(HOSTED_MEETING);
   const [joinUrl, setJoinUrl] = useState("");
-  const [startsAt, setStartsAt] = useState<Date | undefined>();
-  const [endsAt, setEndsAt] = useState<Date | undefined>();
+  const [initialSlot] = useState(getNextLiveSessionSlot);
+  const [startsAt, setStartsAt] = useState<Date | undefined>(
+    initialSlot.startsAt,
+  );
+  const [endsAt, setEndsAt] = useState<Date | undefined>(
+    initialSlot.endsAt,
+  );
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -62,6 +88,12 @@ export function LiveSessionItemFields({
   }, [load]);
 
   const isHostedMeeting = provider === HOSTED_MEETING;
+
+  function useNextSlot() {
+    const slot = getNextLiveSessionSlot();
+    setStartsAt(slot.startsAt);
+    setEndsAt(slot.endsAt);
+  }
 
   async function schedule() {
     setBusy(true);
@@ -136,30 +168,45 @@ export function LiveSessionItemFields({
         </p>
       )}
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label className="text-xs font-medium">Live format</Label>
-        <Select
-          value={provider}
-          disabled={!editable}
-          onValueChange={(value) => setProvider(value as BatchLiveProvider)}
-        >
-          <SelectTrigger className="h-9">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={HOSTED_MEETING}>
-              Hosted meeting — private room created for you
-            </SelectItem>
-            <SelectItem value={LIVE_STREAM}>
-              Live stream — broadcast using your stream link
-            </SelectItem>
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          {isHostedMeeting
-            ? "The platform creates the room and requests recording automatically. The attached recording stays with this lesson when the batch becomes a completed course."
-            : "Paste the learner-facing broadcast URL. The stream recording stays organized with this batch once attached."}
-        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {LIVE_FORMATS.map((format) => {
+            const Icon = format.icon;
+            const selected = provider === format.value;
+
+            return (
+              <button
+                key={format.value}
+                type="button"
+                aria-pressed={selected}
+                disabled={!editable}
+                className={cn(
+                  "relative flex min-h-24 items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60",
+                  selected
+                    ? "border-primary bg-primary/[0.06]"
+                    : "border-border bg-background",
+                )}
+                onClick={() => setProvider(format.value)}
+              >
+                <span className="rounded-md bg-muted p-2 text-foreground">
+                  <Icon className="size-4" />
+                </span>
+                <span className="space-y-1">
+                  <span className="block text-sm font-medium">
+                    {format.title}
+                  </span>
+                  <span className="block text-xs leading-4 text-muted-foreground">
+                    {format.description}
+                  </span>
+                </span>
+                {selected && (
+                  <Check className="absolute right-2 top-2 size-4 text-primary" />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {!isHostedMeeting && (
@@ -178,32 +225,52 @@ export function LiveSessionItemFields({
         </div>
       )}
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="starts-at" className="text-xs font-medium">
-            Starts
-          </Label>
-          <DateTimePicker
-            id="starts-at"
-            value={startsAt}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <Label className="text-xs font-medium">Date and time</Label>
+            <p className="text-xs text-muted-foreground">
+              Defaults to the next 15-minute slot for one hour.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             disabled={!editable}
-            placeholder="Start time"
-            className="h-9"
-            onChange={setStartsAt}
-          />
+            onClick={useNextSlot}
+          >
+            <RotateCcw />
+            Use next slot
+          </Button>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="ends-at" className="text-xs font-medium">
-            Ends
-          </Label>
-          <DateTimePicker
-            id="ends-at"
-            value={endsAt}
-            disabled={!editable}
-            placeholder="End time"
-            className="h-9"
-            onChange={setEndsAt}
-          />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="starts-at" className="text-xs font-medium">
+              Starts
+            </Label>
+            <DateTimePicker
+              id="starts-at"
+              value={startsAt}
+              disabled={!editable}
+              placeholder="Start time"
+              className="h-9"
+              onChange={setStartsAt}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ends-at" className="text-xs font-medium">
+              Ends
+            </Label>
+            <DateTimePicker
+              id="ends-at"
+              value={endsAt}
+              disabled={!editable}
+              placeholder="End time"
+              className="h-9"
+              onChange={setEndsAt}
+            />
+          </div>
         </div>
       </div>
 

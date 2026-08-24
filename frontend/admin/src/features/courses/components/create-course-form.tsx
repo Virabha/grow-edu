@@ -19,7 +19,15 @@ import type { BatchDeliveryMode } from "@/features/batches/types";
 import { getApiError } from "@/lib/api/errors";
 import { slugify } from "./autosaved-field";
 
-export function CreateCourseForm() {
+interface CreateCourseFormProps {
+  editorBaseHref?: string;
+  recordedOnly?: boolean;
+}
+
+export function CreateCourseForm({
+  editorBaseHref = "/admin/courses",
+  recordedOnly = false,
+}: CreateCourseFormProps = {}) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [deliveryMode, setDeliveryMode] =
@@ -43,7 +51,7 @@ export function CreateCourseForm() {
         price: 0,
         deliveryMode,
       });
-      router.replace(`/admin/courses/${batch.batchId}/edit`);
+      router.replace(`${editorBaseHref}/${batch.batchId}/edit`);
     } catch (caught) {
       const api = getApiError(caught, "Could not create the course");
       setError(api.message);
@@ -94,26 +102,38 @@ export function CreateCourseForm() {
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="course-delivery" className="text-xs font-medium">
-            Delivery
-          </Label>
-          <Select
-            value={deliveryMode}
-            onValueChange={(value) =>
-              setDeliveryMode(value as BatchDeliveryMode)
-            }
-          >
-            <SelectTrigger id="course-delivery" className="h-9 w-full">
-              <SelectValue placeholder="Recorded, self-paced" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="RECORDED">Recorded, self-paced</SelectItem>
-              <SelectItem value="LIVE">Live cohort</SelectItem>
-              <SelectItem value="HYBRID">Hybrid</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {recordedOnly ? (
+          <div className="rounded-lg border border-border bg-muted/35 px-3 py-2.5">
+            <p className="text-xs font-medium text-foreground">
+              Recorded, self-paced
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Add videos, text, quizzes, coding questions, and assignments in
+              the course editor.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <Label htmlFor="course-delivery" className="text-xs font-medium">
+              Delivery
+            </Label>
+            <Select
+              value={deliveryMode}
+              onValueChange={(value) =>
+                setDeliveryMode(value as BatchDeliveryMode)
+              }
+            >
+              <SelectTrigger id="course-delivery" className="h-9 w-full">
+                <SelectValue placeholder="Recorded, self-paced" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="RECORDED">Recorded, self-paced</SelectItem>
+                <SelectItem value="LIVE">Live cohort</SelectItem>
+                <SelectItem value="HYBRID">Hybrid</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
       </div>
 
       <Button

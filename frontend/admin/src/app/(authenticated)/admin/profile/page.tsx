@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Camera, Loader2, Trash2, User } from "lucide-react";
@@ -28,19 +27,11 @@ interface Profile {
   profileImage?: string | null;
 }
 
-function AdminProfileView() {
+export default function AdminProfilePage() {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
-  const searchParams = useSearchParams();
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [preview, setPreview] = React.useState<string | null>(null);
-  const requestedTab =
-    searchParams.get("tab") === "security" ? "security" : "profile";
-  const [tab, setTab] = React.useState(requestedTab);
-
-  React.useEffect(() => {
-    setTab(requestedTab);
-  }, [requestedTab]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["users", "me"],
@@ -122,7 +113,7 @@ function AdminProfileView() {
       header="Admin profile"
       description="Your own details and sign-in credentials."
     >
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="security">Sign-in and security</TabsTrigger>
@@ -248,19 +239,5 @@ function AdminProfileView() {
         </TabsContent>
       </Tabs>
     </PageLayout>
-  );
-}
-
-export default function AdminProfilePage() {
-  return (
-    <React.Suspense
-      fallback={
-        <PageLayout header="Admin profile">
-          <Skeleton className="h-72 w-full max-w-3xl rounded-lg" />
-        </PageLayout>
-      }
-    >
-      <AdminProfileView />
-    </React.Suspense>
   );
 }

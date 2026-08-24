@@ -83,6 +83,10 @@ export const batchesApi = {
     apiClient
       .patch<BatchSession>(`/batches/${batchId}/sessions/${sessionId}`, dto)
       .then((r) => r.data),
+  cancelSession: (batchId: string, sessionId: string) =>
+    apiClient
+      .post<{ success: boolean }>(`/batches/${batchId}/sessions/${sessionId}/cancel`)
+      .then((r) => r.data),
   deleteSession: (batchId: string, sessionId: string) =>
     apiClient
       .delete<{ success: boolean }>(`/batches/${batchId}/sessions/${sessionId}`)

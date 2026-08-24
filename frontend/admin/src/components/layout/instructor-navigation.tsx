@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   ClipboardList,
   Code2,
   GraduationCap,
@@ -18,6 +19,11 @@ export const INSTRUCTOR_NAV_ITEMS = [
     label: "Batches & content",
     href: "/instructor/batches",
     icon: <Layers3 className="h-4 w-4" />,
+  },
+  {
+    label: "Classes",
+    href: "/instructor/classes",
+    icon: <CalendarClock className="h-4 w-4" />,
   },
   {
     label: "Course library",

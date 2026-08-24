@@ -1,8 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
 import { Controller } from "react-hook-form";
 import {
   Camera,
@@ -56,19 +55,11 @@ function SectionHeader({
   );
 }
 
-function InstructorProfileView() {
+export default function InstructorProfilePage() {
   const { data: profile, isLoading, error, refetch } = useProfile();
   const updateMe = useUpdateMe();
-  const searchParams = useSearchParams();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const requestedTab =
-    searchParams.get("tab") === "security" ? "security" : "profile";
-  const [tab, setTab] = useState(requestedTab);
-
-  useEffect(() => {
-    setTab(requestedTab);
-  }, [requestedTab]);
 
   const form = useProfileForm(profile);
   const {
@@ -128,7 +119,7 @@ function InstructorProfileView() {
       header="Profile Settings"
       description="Manage your public instructor profile and account information."
     >
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="security">Sign-in and security</TabsTrigger>
@@ -491,22 +482,5 @@ function InstructorProfileView() {
         </TabsContent>
       </Tabs>
     </PageLayout>
-  );
-}
-
-export default function InstructorProfilePage() {
-  return (
-    <Suspense
-      fallback={
-        <PageLayout header="Profile Settings">
-          <div className="space-y-4">
-            <Skeleton className="h-48 rounded-2xl" />
-            <Skeleton className="h-64 rounded-2xl" />
-          </div>
-        </PageLayout>
-      }
-    >
-      <InstructorProfileView />
-    </Suspense>
   );
 }

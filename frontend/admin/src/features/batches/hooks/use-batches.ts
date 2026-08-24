@@ -180,6 +180,19 @@ export function useUpdateBatchSession(batchId: string) {
   });
 }
 
+export function useCancelBatchSession(batchId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => batchesApi.cancelSession(batchId, sessionId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.batches.all() });
+      toast.success("Class cancelled");
+    },
+    onError: (err: unknown) =>
+      toast.error(getApiError(err, "Failed to cancel class").message),
+  });
+}
+
 export function useDeleteBatchSession(batchId: string) {
   const qc = useQueryClient();
   return useMutation({

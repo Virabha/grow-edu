@@ -121,6 +121,26 @@ describe('live session provisioning and joining', () => {
     });
   });
 
+  describe('class management', () => {
+    it('lets the assigned instructor cancel their scheduled class', async () => {
+      const { body: session } = await createSession({}, instructor).expect(201);
+
+      const { body: result } = await request(app.getHttpServer())
+        .post(`/batches/${batchId}/sessions/${session.sessionId}/cancel`)
+        .set(...authHeader(app, instructor))
+        .expect(201);
+
+      expect(result.success).toBe(true);
+
+      const { body: cancelled } = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/sessions/${session.sessionId}`)
+        .set(...authHeader(app, instructor))
+        .expect(200);
+
+      expect(cancelled.status).toBe('CANCELLED');
+    });
+  });
+
   describe('join tokens', () => {
     async function sessionId(): Promise<string> {
       const { body } = await createSession().expect(201);

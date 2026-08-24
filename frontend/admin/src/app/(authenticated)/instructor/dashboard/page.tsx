@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   ClipboardList,
   Code2,
+  CalendarPlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -57,7 +58,7 @@ export default function InstructorDashboardPage() {
             <p className="mt-3 max-w-md text-sm leading-relaxed text-background/80">
               {totalStudents > 0
                 ? `${formatCompact(totalStudents)} student${totalStudents === 1 ? "" : "s"} are enrolled in your batches.`
-                : "Create your first batch to start reaching learners."}
+                : "Schedule a class for an assigned batch or create a recorded course."}
             </p>
           </div>
         </motion.section>
@@ -173,16 +174,30 @@ export default function InstructorDashboardPage() {
             </header>
             <div className="space-y-2">
               <Link
-                href="/instructor/batches"
+                href="/instructor/classes"
                 className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-foreground px-4 py-3 text-background transition-all hover:bg-foreground/90"
               >
                 <span className="flex items-center gap-3">
                   <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                    <PlusCircle className="size-4" />
+                    <CalendarPlus className="size-4" />
                   </span>
-                  <span className="text-sm font-medium">Manage batches</span>
+                  <span className="text-sm font-medium">Manage classes</span>
                 </span>
                 <ArrowUpRight className="size-4" />
+              </Link>
+              <Link
+                href="/instructor/batches"
+                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-primary">
+                    <PlusCircle className="size-4" />
+                  </span>
+                  <span className="text-sm font-medium text-foreground">
+                    Batch content
+                  </span>
+                </span>
+                <ArrowUpRight className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />
               </Link>
               <Link
                 href="/admin/coding"

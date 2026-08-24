@@ -184,6 +184,35 @@ describe('batch access', () => {
       .expect(201);
   });
 
+  it('lets an instructor create and manage their own recorded course', async () => {
+    const teacher = await createUser(database, 'INSTRUCTOR');
+
+    const { body: course } = await request(app.getHttpServer())
+      .post('/batches')
+      .set(...authHeader(app, teacher))
+      .send({
+        title: 'Instructor-authored course',
+        slug: `instructor-course-${randomUUID()}`,
+        price: 0,
+        deliveryMode: 'RECORDED',
+      })
+      .expect(201);
+
+    expect(course.status).toBe('DRAFT');
+    expect(course.deliveryMode).toBe('RECORDED');
+
+    await request(app.getHttpServer())
+      .post(`/batches/${course.batchId}/subjects`)
+      .set(...authHeader(app, teacher))
+      .send({ name: 'Getting started' })
+      .expect(201);
+
+    const { body } = await get('/batches', teacher).expect(200);
+    expect(body.data.map((batch: { batchId: string }) => batch.batchId)).toContain(
+      course.batchId,
+    );
+  });
+
   it("refuses an instructor who is not on the batch", async () => {
     const outsider = await createUser(database, 'INSTRUCTOR');
     const other = await createBatch(database, admin.userId);

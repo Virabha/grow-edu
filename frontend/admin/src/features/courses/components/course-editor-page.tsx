@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ExternalLink } from "lucide-react";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +15,7 @@ interface CourseEditorPageProps {
   backHref: string;
   backLabel: string;
   mode?: CourseWizardMode;
+  classesHref?: string;
 }
 
 export function CourseEditorPage({
@@ -22,6 +23,7 @@ export function CourseEditorPage({
   backHref,
   backLabel,
   mode = "author",
+  classesHref,
 }: CourseEditorPageProps) {
   const { data: batch, isLoading } = useBatch(batchId);
 
@@ -56,6 +58,15 @@ export function CourseEditorPage({
       scrollable={false}
       actions={
         <div className="flex items-center gap-2">
+          {classesHref && (
+            <Button asChild size="sm" className="h-9 gap-1.5 sm:h-8">
+              <Link href={classesHref}>
+                <CalendarPlus className="size-3.5 shrink-0" />
+                <span className="hidden sm:inline">Classes</span>
+                <span className="sm:hidden">Class</span>
+              </Link>
+            </Button>
+          )}
           {isPublished && (
             <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-8">
               <Link

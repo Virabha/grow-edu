@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Check, RadioTower, RotateCcw, Video } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -30,7 +32,9 @@ import {
   useUpdateBatchSession,
 } from "../hooks/use-batches";
 import type { BatchSession, BatchSubject } from "../types";
+import { getNextLiveSessionSlot } from "../lib/session-schedule";
 import { getApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
 
 const FIELD_CLS = "h-9 text-sm";
 const LABEL_CLS = "text-xs font-medium";
@@ -117,6 +121,50 @@ const defaults: Values = {
   recordingDurationSeconds: undefined,
 };
 
+type SupportedLiveProvider = "JITSI" | "YOUTUBE_LIVE";
+
+const LIVE_FORMATS: Array<{
+  value: SupportedLiveProvider;
+  title: string;
+  description: string;
+  icon: typeof Video;
+}> = [
+  {
+    value: "JITSI",
+    title: "Hosted meeting",
+    description:
+      "An interactive room is created for you and recording is requested.",
+    icon: Video,
+  },
+  {
+    value: "YOUTUBE_LIVE",
+    title: "Live stream",
+    description: "Students watch using the broadcast link you provide.",
+    icon: RadioTower,
+  },
+];
+
+function newSessionDefaults({
+  defaultType,
+  defaultProvider,
+  liveOnly,
+}: {
+  defaultType?: "LIVE" | "RECORDING";
+  defaultProvider?: SupportedLiveProvider;
+  liveOnly?: boolean;
+}): Values {
+  const type = liveOnly ? "LIVE" : (defaultType ?? "LIVE");
+  const slot = getNextLiveSessionSlot();
+
+  return {
+    ...defaults,
+    type,
+    liveProvider: defaultProvider ?? "JITSI",
+    scheduledStartAt: type === "LIVE" ? slot.startsAt.toISOString() : "",
+    scheduledEndAt: type === "LIVE" ? slot.endsAt.toISOString() : "",
+  };
+}
+
 function parseOptionalDate(value: string | undefined): Date | undefined {
   if (!value) return undefined;
   const d = new Date(value);
@@ -130,18 +178,35 @@ export function SessionFormDialog(props: {
   onOpenChange: (open: boolean) => void;
   session?: BatchSession | null;
   defaultType?: "LIVE" | "RECORDING";
+  defaultProvider?: "JITSI" | "YOUTUBE_LIVE";
+  liveOnly?: boolean;
 }) {
-  const { batchId, subjects, open, onOpenChange, session, defaultType } = props;
+  const {
+    batchId,
+    subjects,
+    open,
+    onOpenChange,
+    session,
+    defaultType,
+    defaultProvider,
+    liveOnly,
+  } = props;
   const isEditing = !!session;
   const create = useCreateBatchSession(batchId);
   const update = useUpdateBatchSession(batchId);
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { ...defaults, type: defaultType ?? "LIVE" },
+    defaultValues: newSessionDefaults({
+      defaultType,
+      defaultProvider,
+      liveOnly,
+    }),
   });
   const type = form.watch("type");
   const provider = form.watch("liveProvider");
+  const isLegacyProvider =
+    !!provider && provider !== "JITSI" && provider !== "YOUTUBE_LIVE";
 
   useEffect(() => {
     if (!open) return;
@@ -161,9 +226,23 @@ export function SessionFormDialog(props: {
         recordingDurationSeconds: session.recordingDurationSeconds ?? undefined,
       });
     } else {
-      form.reset({ ...defaults, type: defaultType ?? "LIVE" });
+      form.reset(
+        newSessionDefaults({ defaultType, defaultProvider, liveOnly }),
+      );
     }
-  }, [open, session, defaultType, form]);
+  }, [open, session, defaultType, defaultProvider, liveOnly, form]);
+
+  function useNextSlot() {
+    const slot = getNextLiveSessionSlot();
+    form.setValue("scheduledStartAt", slot.startsAt.toISOString(), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    form.setValue("scheduledEndAt", slot.endsAt.toISOString(), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }
 
   const isPending = create.isLoading || update.isLoading;
 
@@ -214,40 +293,73 @@ export function SessionFormDialog(props: {
     <FormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={isEditing ? "Edit session" : "Add session"}
+      title={
+        type === "LIVE"
+          ? isEditing
+            ? "Edit live class"
+            : "Schedule a live class"
+          : isEditing
+            ? "Edit recording"
+            : "Add a recording"
+      }
       description={
         type === "LIVE"
           ? "Schedule a live class for enrolled students."
           : "Attach a Bunny Stream recording."
       }
       onSubmit={form.handleSubmit(onSubmit)}
-      submitLabel={isEditing ? "Save" : "Add session"}
+      submitLabel={
+        isEditing
+          ? "Save changes"
+          : type === "LIVE"
+            ? "Schedule class"
+            : "Add recording"
+      }
       submitting={isPending}
     >
       <Form {...form}>
         <div className="space-y-2.5">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={LABEL_CLS}>Type</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className={FIELD_CLS}>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="LIVE">Live class</SelectItem>
-                      <SelectItem value="RECORDING">Recording</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-2",
+              !liveOnly && "sm:grid-cols-2",
+            )}
+          >
+            {!liveOnly && (
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={LABEL_CLS}>Type</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        if (
+                          value === "LIVE" &&
+                          (!form.getValues("scheduledStartAt") ||
+                            !form.getValues("scheduledEndAt"))
+                        ) {
+                          useNextSlot();
+                        }
+                      }}
+                    >
+                      <FormControl>
+                        <SelectTrigger className={FIELD_CLS}>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="LIVE">Live class</SelectItem>
+                        <SelectItem value="RECORDING">Recording</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name="subjectId"
@@ -319,47 +431,68 @@ export function SessionFormDialog(props: {
 
           {type === "LIVE" ? (
             <>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="scheduledStartAt"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className={LABEL_CLS}>Start</FormLabel>
-                      <FormControl>
-                        <DateTimePicker
-                          value={parseOptionalDate(field.value)}
-                          onChange={(date) =>
-                            field.onChange(date ? date.toISOString() : "")
-                          }
-                          placeholder="Start time"
-                          className={FIELD_CLS}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="scheduledEndAt"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className={LABEL_CLS}>End</FormLabel>
-                      <FormControl>
-                        <DateTimePicker
-                          value={parseOptionalDate(field.value)}
-                          onChange={(date) =>
-                            field.onChange(date ? date.toISOString() : "")
-                          }
-                          placeholder="End time"
-                          className={FIELD_CLS}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className={LABEL_CLS}>Date and time</p>
+                    <p className="text-xs text-muted-foreground">
+                      New classes start at the next 15-minute slot and last one
+                      hour.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={useNextSlot}
+                  >
+                    <RotateCcw />
+                    Use next slot
+                  </Button>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="scheduledStartAt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className={LABEL_CLS}>Start</FormLabel>
+                        <FormControl>
+                          <DateTimePicker
+                            value={parseOptionalDate(field.value)}
+                            onChange={(date) =>
+                              field.onChange(date ? date.toISOString() : "")
+                            }
+                            placeholder="Start time"
+                            className={FIELD_CLS}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="scheduledEndAt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className={LABEL_CLS}>End</FormLabel>
+                        <FormControl>
+                          <DateTimePicker
+                            value={parseOptionalDate(field.value)}
+                            onChange={(date) =>
+                              field.onChange(date ? date.toISOString() : "")
+                            }
+                            placeholder="End time"
+                            className={FIELD_CLS}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
 
               <FormField
@@ -368,26 +501,50 @@ export function SessionFormDialog(props: {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className={LABEL_CLS}>Live format</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className={FIELD_CLS}>
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="JITSI">
-                          Hosted meeting — private room created for you
-                        </SelectItem>
-                        <SelectItem value="YOUTUBE_LIVE">
-                          Live stream — use your broadcast link
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      {provider === "JITSI"
-                        ? "The platform creates the meeting room and requests recording automatically."
-                        : "Learners watch through the stream URL you provide."}
-                    </p>
+                    <FormControl>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {LIVE_FORMATS.map((format) => {
+                          const Icon = format.icon;
+                          const selected = field.value === format.value;
+
+                          return (
+                            <button
+                              key={format.value}
+                              type="button"
+                              aria-pressed={selected}
+                              className={cn(
+                                "relative flex min-h-24 items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                                selected
+                                  ? "border-primary bg-primary/[0.06]"
+                                  : "border-border bg-background",
+                              )}
+                              onClick={() => field.onChange(format.value)}
+                            >
+                              <span className="rounded-md bg-muted p-2 text-foreground">
+                                <Icon className="size-4" />
+                              </span>
+                              <span className="space-y-1">
+                                <span className="block text-sm font-medium">
+                                  {format.title}
+                                </span>
+                                <span className="block text-xs leading-4 text-muted-foreground">
+                                  {format.description}
+                                </span>
+                              </span>
+                              {selected && (
+                                <Check className="absolute right-2 top-2 size-4 text-primary" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </FormControl>
+                    {isLegacyProvider && (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        This class keeps its previously configured external
+                        link. Choose a supported format to replace it.
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -399,7 +556,11 @@ export function SessionFormDialog(props: {
                   name="joinUrl"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={LABEL_CLS}>Stream URL</FormLabel>
+                      <FormLabel className={LABEL_CLS}>
+                        {provider === "YOUTUBE_LIVE"
+                          ? "Stream URL"
+                          : "Class URL"}
+                      </FormLabel>
                       <FormControl>
                         <Input
                           {...field}

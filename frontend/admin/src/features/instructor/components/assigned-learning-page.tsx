@@ -2,7 +2,13 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Layers3, Pencil } from "lucide-react";
+import {
+  BookOpen,
+  CalendarClock,
+  Layers3,
+  Pencil,
+  Plus,
+} from "lucide-react";
 import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Badge } from "@/components/ui/badge";
@@ -61,8 +67,18 @@ export function AssignedLearningPage({ view }: { view: AssignedLearningView }) {
       header={batchesView ? "My batches" : "Course library"}
       description={
         batchesView
-          ? "Live and hybrid batches assigned to you. Open one to schedule meetings or streams and add video, text, quizzes, coding questions, and assignments."
+          ? "Live and hybrid batches assigned to you. Schedule classes from the Classes workspace, or open the content editor to add video, text, quizzes, coding questions, and assignments."
           : "Recorded courses and completed batches. Attached class recordings remain organized with the original course content."
+      }
+      actions={
+        batchesView ? undefined : (
+          <Button asChild size="sm" className="h-9 gap-1.5 sm:h-8">
+            <Link href="/instructor/courses/new">
+              <Plus className="size-3.5" />
+              Create course
+            </Link>
+          </Button>
+        )
       }
       filters={
         <PageFilters
@@ -139,7 +155,7 @@ export function AssignedLearningPage({ view }: { view: AssignedLearningView }) {
             : "No recorded or completed courses yet",
           description: batchesView
             ? "An administrator assigns a batch to you. It will appear here with access to its sessions and full curriculum."
-            : "Recorded courses appear here immediately; live batches move here automatically when they are completed.",
+            : "Create a recorded course directly, or complete a live batch to move its recordings and content here.",
           icon: batchesView ? (
             <Layers3 className="size-6" />
           ) : (
@@ -147,12 +163,22 @@ export function AssignedLearningPage({ view }: { view: AssignedLearningView }) {
           ),
         }}
         rowActions={(batch) => (
-          <Button asChild size="sm" variant="outline">
-            <Link href={instructorEditorHref(batch)}>
-              <Pencil className="mr-1.5 size-3.5" />
-              Open
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {batchesView && (
+              <Button asChild size="sm">
+                <Link href={`/instructor/classes?batchId=${batch.batchId}`}>
+                  <CalendarClock className="size-3.5" />
+                  Classes
+                </Link>
+              </Button>
+            )}
+            <Button asChild size="sm" variant="outline">
+              <Link href={instructorEditorHref(batch)}>
+                <Pencil className="size-3.5" />
+                {batchesView ? "Content" : "Open"}
+              </Link>
+            </Button>
+          </div>
         )}
       />
     </PageLayout>

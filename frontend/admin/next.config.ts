@@ -20,14 +20,15 @@ const nextConfig: NextConfig = {
         ],
     },
     async rewrites() {
-        const backendBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
-        // Prefer 127.0.0.1 so Node/undici does not hit IPv6 (::1) quirks on Windows.
-        const proxyBase = backendBase.replace("://localhost", "://127.0.0.1");
-        console.log(`[next.config] /api rewrite → ${proxyBase}/:path*`);
+        // Prefer 127.0.0.1 — Node fetch rejects port 6000, and on Windows
+        // localhost can resolve to ::1 while Nest may only listen on IPv4.
+        const backendBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000")
+            .replace(/\/$/, "")
+            .replace("://localhost", "://127.0.0.1");
         return [
             {
                 source: "/api/:path*",
-                destination: `${proxyBase}/:path*`,
+                destination: `${backendBase}/:path*`,
             },
         ];
     },

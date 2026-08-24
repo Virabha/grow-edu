@@ -3,8 +3,10 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   Award,
+  BarChart3,
   Briefcase,
   HelpCircle,
+  Megaphone,
   Image as ImageIcon,
   MessageCircle,
   Quote,
@@ -55,6 +57,18 @@ const sections = [
     description: "Faculty profiles on the home page",
     href: "/admin/landing/instructors",
     icon: Users,
+  },
+  {
+    label: "Stats strip",
+    description: "Headline numbers under the hero",
+    href: "/admin/landing/stats",
+    icon: BarChart3,
+  },
+  {
+    label: "Workshop CTA",
+    description: "Two-column call to action near the footer",
+    href: "/admin/landing/workshop-cta",
+    icon: Megaphone,
   },
 ];
 

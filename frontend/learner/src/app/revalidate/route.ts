@@ -1,9 +1,20 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { SITE_CONFIG_TAG } from "@/lib/site-config";
-import { TESTIMONIALS_TAG, HOME_SECTIONS_TAG } from "@/lib/public-content";
+import {
+  TESTIMONIALS_TAG,
+  HOME_SECTIONS_TAG,
+  CONTENT_BLOCKS_TAG,
+} from "@/lib/public-content";
+import { BLOG_TAG } from "@/lib/blog";
 
-const KNOWN_TAGS = new Set([SITE_CONFIG_TAG, TESTIMONIALS_TAG, HOME_SECTIONS_TAG]);
+const KNOWN_TAGS = new Set([
+  SITE_CONFIG_TAG,
+  TESTIMONIALS_TAG,
+  HOME_SECTIONS_TAG,
+  CONTENT_BLOCKS_TAG,
+  BLOG_TAG,
+]);
 
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET;

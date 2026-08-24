@@ -213,6 +213,116 @@ describe('batch access', () => {
     );
   });
 
+  it('leaves an instructor-authored course waiting for a review', async () => {
+    const teacher = await createUser(database, 'INSTRUCTOR');
+
+    const { body: course } = await request(app.getHttpServer())
+      .post('/batches')
+      .set(...authHeader(app, teacher))
+      .send({
+        title: 'Needs a reviewer',
+        slug: `needs-review-${randomUUID()}`,
+        price: 0,
+        status: 'ONGOING',
+      })
+      .expect(201);
+
+    expect(course.status).toBe('DRAFT');
+    expect(course.reviewState).toBe('DRAFT');
+    expect(course.publishedAt).toBeNull();
+  });
+
+  it('refuses to let an instructor publish their own course', async () => {
+    const teacher = await createUser(database, 'INSTRUCTOR');
+
+    const { body: course } = await request(app.getHttpServer())
+      .post('/batches')
+      .set(...authHeader(app, teacher))
+      .send({
+        title: 'Self published',
+        slug: `self-published-${randomUUID()}`,
+        price: 0,
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post(`/admin/courses/${course.batchId}/publish`)
+      .set(...authHeader(app, teacher))
+      .expect(403);
+  });
+
+  it('does not attach a certificate to a course an instructor creates', async () => {
+    const teacher = await createUser(database, 'INSTRUCTOR');
+
+    const { body: course } = await request(app.getHttpServer())
+      .post('/batches')
+      .set(...authHeader(app, teacher))
+      .send({
+        title: 'No certificate for you',
+        slug: `no-certificate-${randomUUID()}`,
+        price: 0,
+        awardsCertificate: true,
+      })
+      .expect(201);
+
+    expect(course.awardsCertificate).toBe(false);
+    expect(course.certificateDesignId).toBeNull();
+  });
+
+  it('refuses to let an instructor turn on the certificate afterwards', async () => {
+    const teacher = await createUser(database, 'INSTRUCTOR');
+
+    const { body: course } = await request(app.getHttpServer())
+      .post('/batches')
+      .set(...authHeader(app, teacher))
+      .send({
+        title: 'Certificate later',
+        slug: `certificate-later-${randomUUID()}`,
+        price: 0,
+      })
+      .expect(201);
+
+    const { body } = await request(app.getHttpServer())
+      .patch(`/batches/${course.batchId}`)
+      .set(...authHeader(app, teacher))
+      .send({ awardsCertificate: true })
+      .expect(403);
+
+    expect(body.fields).toContain('awardsCertificate');
+  });
+
+  it('ignores a price an instructor sets on a course they create', async () => {
+    const teacher = await createUser(database, 'INSTRUCTOR');
+
+    const { body: course } = await request(app.getHttpServer())
+      .post('/batches')
+      .set(...authHeader(app, teacher))
+      .send({
+        title: 'Priced by its author',
+        slug: `instructor-priced-${randomUUID()}`,
+        price: 4999,
+      })
+      .expect(201);
+
+    expect(Number(course.price)).toBe(0);
+  });
+
+  it('still lets an administrator create a course on their own terms', async () => {
+    const { body: course } = await request(app.getHttpServer())
+      .post('/batches')
+      .set(...authHeader(app, admin))
+      .send({
+        title: 'Admin priced course',
+        slug: `admin-priced-${randomUUID()}`,
+        price: 4999,
+        awardsCertificate: true,
+      })
+      .expect(201);
+
+    expect(Number(course.price)).toBe(4999);
+    expect(course.awardsCertificate).toBe(true);
+  });
+
   it("refuses an instructor who is not on the batch", async () => {
     const outsider = await createUser(database, 'INSTRUCTOR');
     const other = await createBatch(database, admin.userId);

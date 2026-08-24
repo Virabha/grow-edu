@@ -4,10 +4,12 @@ import { DATABASE_CONNECTION } from '../database/database.module';
 import { CLOCK } from '../common/clock';
 import { JOB_QUEUE } from '../jobs/job-queue';
 import { BlogService } from './blog.service';
+import { RevalidationService } from '../site-config/revalidation.service';
 
 type ChainBuilder = {
   from: (...a: unknown[]) => ChainBuilder;
   leftJoin: (...a: unknown[]) => ChainBuilder;
+  innerJoin: (...a: unknown[]) => ChainBuilder;
   where: (...a: unknown[]) => ChainBuilder;
   orderBy: (...a: unknown[]) => ChainBuilder;
   limit: (...a: unknown[]) => ChainBuilder;
@@ -25,6 +27,7 @@ function makeChain(rows: unknown[]): ChainBuilder {
   const b: ChainBuilder = {
     from: () => b,
     leftJoin: () => b,
+    innerJoin: () => b,
     where: () => b,
     orderBy: () => b,
     limit: () => b,
@@ -57,6 +60,7 @@ async function buildService(db: Record<string, jest.Mock>) {
       { provide: DATABASE_CONNECTION, useValue: db },
       { provide: CLOCK, useValue: fixedClock },
       { provide: JOB_QUEUE, useValue: silentQueue },
+      { provide: RevalidationService, useValue: { trigger: () => undefined } },
     ],
   }).compile();
   return mod.get(BlogService);

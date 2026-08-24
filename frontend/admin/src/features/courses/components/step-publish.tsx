@@ -290,7 +290,11 @@ export function StepPublish({
               This course awards a certificate
             </Label>
             <p className="text-xs text-muted-foreground">
-              It cannot be approved until a template is chosen.
+              {isAdmin
+                ? "It cannot be approved until a template is chosen."
+                : batch.awardsCertificate
+                  ? "An administrator has set this course to award a certificate."
+                  : "An administrator decides whether this course awards a certificate."}
             </p>
           </div>
           <Switch
@@ -302,7 +306,7 @@ export function StepPublish({
           />
         </div>
 
-        {batch.awardsCertificate && (
+        {batch.awardsCertificate && isAdmin && (
           <CourseCertificateCard
             batchId={batch.batchId}
             currentDesignId={batch.certificateDesignId ?? null}

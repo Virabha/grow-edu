@@ -26,6 +26,7 @@ import { validate } from 'class-validator';
 import { Reflector } from '@nestjs/core';
 
 import { DATABASE_CONNECTION } from '../database/database.module';
+import { RevalidationService } from '../site-config/revalidation.service';
 import { BrandsService } from './brands/brands.service';
 import { BrandsController } from './brands/brands.controller';
 import { FilterBrandsDto } from './brands/dto/filter-brands.dto';
@@ -96,6 +97,7 @@ describe('BrandsService › findAll — pagination envelope', () => {
       
         BrandsService,
         { provide: DATABASE_CONNECTION, useValue: dbMock },
+        { provide: RevalidationService, useValue: { trigger: () => undefined } },
       ],
     }).compile();
 

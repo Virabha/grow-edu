@@ -7,6 +7,21 @@ import {
   type RichTextLeaf,
 } from "@/lib/rich-document";
 
+const SAFE_URL_SCHEMES = ["http:", "https:", "mailto:", "tel:"];
+
+function safeUrl(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("/") || trimmed.startsWith("#")) return trimmed;
+  try {
+    const parsed = new URL(trimmed, "https://placeholder.invalid");
+    return SAFE_URL_SCHEMES.includes(parsed.protocol) ? trimmed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 interface RichDocumentViewProps {
   value: RichNode[] | null | undefined;
   className?: string;
@@ -85,7 +100,7 @@ function RenderElement({ element }: { element: RichElement }): ReactNode {
     case "a":
       return (
         <a
-          href={typeof element.url === "string" ? element.url : undefined}
+          href={safeUrl(element.url)}
           target="_blank"
           rel="noopener noreferrer"
           className="text-primary underline underline-offset-2"
@@ -93,15 +108,17 @@ function RenderElement({ element }: { element: RichElement }): ReactNode {
           {children}
         </a>
       );
-    case "img":
-      return typeof element.url === "string" ? (
+    case "img": {
+      const src = safeUrl(element.url);
+      return src ? (
         <img
-          src={element.url}
+          src={src}
           alt=""
           className="my-4 max-w-full rounded-md"
           loading="lazy"
         />
       ) : null;
+    }
     case "code_block":
       return (
         <pre className="my-4 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import { HeroSection } from "@/components/landing/hero-section";
 import { StatsStrip } from "@/components/landing/stats-strip";
@@ -66,7 +67,7 @@ export default async function HomePage() {
     <main className="flex flex-col">
       {order.map((key) => {
         const render = SECTIONS[key];
-        return render ? <div key={key}>{render()}</div> : null;
+        return render ? <Fragment key={key}>{render()}</Fragment> : null;
       })}
     </main>
   );

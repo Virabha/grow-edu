@@ -1,100 +1,80 @@
-"use client";
-
-import { use } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Newspaper } from "lucide-react";
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 
 import { CatalogHero } from "@/components/catalog/catalog-hero";
-import { CatalogEmpty } from "@/components/catalog/catalog-empty";
 import { catalogDarkOutlineClass } from "@/components/catalog/catalog-ui";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { apiClient } from "@/lib/api/client";
+import { RichDocumentView } from "@/components/rich-document-view";
 import { formatDate } from "@/lib/format";
+import { getBlogPost } from "@/lib/blog";
 
-interface Post {
-  title: string;
-  categoryName: string;
-  content: string;
-  coverImage: string;
-  authorName: string;
-  readMinutes: number;
-  publishedAt: string;
+const FALLBACK_COVER = "/images/landing/classroom-2.jpg";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getBlogPost(slug);
+
+  if (!post) return { title: "Article not found — grotutor" };
+
+  const image = post.meta.ogImageUrl ?? post.coverImageUrl ?? undefined;
+
+  return {
+    title: post.meta.title,
+    description: post.meta.description ?? undefined,
+    alternates: post.meta.canonicalUrl ? { canonical: post.meta.canonicalUrl } : undefined,
+    openGraph: {
+      type: "article",
+      title: post.meta.title,
+      description: post.meta.description ?? undefined,
+      publishedTime: post.publishedAt ?? undefined,
+      authors: post.authorName ? [post.authorName] : undefined,
+      images: image ? [image] : undefined,
+    },
+  };
 }
 
-export default function BlogPostPage({
+export default async function BlogPostPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = use(params);
+  const { slug } = await params;
+  const post = await getBlogPost(slug);
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["blog", "post", slug],
-    queryFn: () =>
-      apiClient.get<Post>(`/blog/posts/public/${slug}`).then((r) => r.data),
-  });
+  if (!post) notFound();
 
-  if (isError || (!isLoading && !data)) {
-    return (
-      <main>
-        <CatalogHero
-          eyebrow="Writing"
-          title="Article"
-          subtitle="This piece may have been unpublished."
-        />
-        <section className="py-12 md:py-14">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <CatalogEmpty
-              icon={<Newspaper className="size-5" />}
-              title="We could not find that article"
-              description="It may have been unpublished."
-              action={
-                <Button asChild variant="outline" size="sm" className="h-9 rounded-full">
-                  <Link href="/blog">
-                    <ArrowLeft className="mr-1 size-3.5" />
-                    Back to the blog
-                  </Link>
-                </Button>
-              }
-            />
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  if (isLoading || !data) {
-    return (
-      <main>
-        <div className="h-44 animate-pulse bg-foreground/10 md:h-52" />
-        <section className="py-12 md:py-14">
-          <div className="container mx-auto max-w-3xl space-y-3 px-4 sm:px-6">
-            <Skeleton className="h-8 w-3/4" />
-            <Skeleton className="h-40 w-full" />
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  const cover = data.coverImage || "/images/landing/classroom-2.jpg";
+  const meta = [
+    post.authorName,
+    post.publishedAt ? formatDate(post.publishedAt) : null,
+    `${post.readMinutes} min read`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <main>
+      {post.meta.structuredData && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(post.meta.structuredData),
+          }}
+        />
+      )}
+
       <CatalogHero
-        eyebrow={data.categoryName}
-        title={data.title}
-        subtitle={`${data.authorName} · ${formatDate(data.publishedAt)} · ${data.readMinutes} min read`}
-        image={cover}
+        eyebrow={post.categoryName ?? "Writing"}
+        title={post.title}
+        subtitle={meta}
+        image={post.coverImageUrl || FALLBACK_COVER}
         actions={
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className={catalogDarkOutlineClass}
-          >
+          <Button asChild size="lg" variant="outline" className={catalogDarkOutlineClass}>
             <Link href="/blog">
               <ArrowLeft className="size-4" />
               All articles
@@ -104,15 +84,50 @@ export default function BlogPostPage({
       />
 
       <article className="py-12 md:py-14">
-        <div className="container mx-auto max-w-3xl space-y-4 px-4 sm:px-6 lg:px-8">
-          {data.content.split("\n\n").map((paragraph, index) => (
-            <p
-              key={index}
-              className="text-base leading-relaxed text-foreground/90"
-            >
-              {paragraph}
-            </p>
-          ))}
+        <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+          {post.contentRich && post.contentRich.length > 0 ? (
+            <RichDocumentView value={post.contentRich} />
+          ) : (
+            <div className="space-y-4">
+              {post.content
+                .split("\n\n")
+                .filter(Boolean)
+                .map((paragraph, index) => (
+                  <p key={index} className="text-base leading-relaxed text-foreground/90">
+                    {paragraph}
+                  </p>
+                ))}
+            </div>
+          )}
+
+          {post.categories.length > 0 && (
+            <nav aria-label="Categories" className="mt-10 flex flex-wrap items-center gap-2 border-t pt-6">
+              <span className="text-sm text-muted-foreground">Filed under</span>
+              {post.categories.map((category) => (
+                <Link
+                  key={category.id}
+                  href={`/blog/category/${category.slug}`}
+                  className="rounded-full border border-border px-3 py-1 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
+                >
+                  {category.name}
+                </Link>
+              ))}
+            </nav>
+          )}
+
+          {post.tags && post.tags.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Tags</span>
+              {post.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </article>
     </main>

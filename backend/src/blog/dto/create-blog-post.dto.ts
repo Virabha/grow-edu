@@ -33,10 +33,13 @@ export class CreateBlogPostDto {
   @MaxLength(1000)
   excerpt?: string;
 
-  @ApiProperty({ description: 'Full post content (HTML or Markdown)' })
+  @ApiPropertyOptional({
+    description:
+      'Plain-text body. Derived from contentRich when omitted; kept for search and excerpts.',
+  })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  content!: string;
+  content?: string;
 
   @ApiPropertyOptional({ description: 'Author display name', maxLength: 200 })
   @IsOptional()

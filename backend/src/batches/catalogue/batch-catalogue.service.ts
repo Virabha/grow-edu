@@ -297,11 +297,13 @@ export class BatchCatalogueService {
     };
   }
 
-  async create(dto: CreateBatchDto, createdBy: string) {
+  async create(dto: CreateBatchDto, createdBy: string, creatorRole?: string) {
     assertScheduleOrder(dto.startDate, dto.endDate);
     await this.assertSlugFree(dto.slug);
 
-    const effectiveStatus = dto.status ?? "DRAFT";
+    const setsOwnTerms =
+      this.capabilities.forRole(creatorRole).canEditCommercials;
+    const effectiveStatus = setsOwnTerms ? (dto.status ?? "DRAFT") : "DRAFT";
 
     const created = await this.db.transaction(async (tx) => {
       const [batch] = await tx
@@ -316,12 +318,12 @@ export class BatchCatalogueService {
           language: dto.language ?? "English",
           thumbnail: dto.thumbnail,
           bannerImage: dto.bannerImage,
-          price: (dto.price ?? 0).toString(),
+          price: (setsOwnTerms ? (dto.price ?? 0) : 0).toString(),
           compareAtPrice:
-            dto.compareAtPrice != null
+            setsOwnTerms && dto.compareAtPrice != null
               ? dto.compareAtPrice.toString()
               : undefined,
-          currency: dto.currency ?? "INR",
+          currency: setsOwnTerms ? (dto.currency ?? "INR") : "INR",
           capacity: dto.capacity,
           startDate: dto.startDate != null ? new Date(dto.startDate) : null,
           endDate: dto.endDate != null ? new Date(dto.endDate) : null,
@@ -329,9 +331,11 @@ export class BatchCatalogueService {
           selfHostedMeetings: dto.selfHostedMeetings ?? false,
           courseFamilyId: dto.courseFamilyId ?? null,
           categoryId: dto.categoryId,
-          visibility: dto.visibility ?? "PUBLIC",
-          certificateDesignId: dto.certificateDesignId,
-          awardsCertificate: dto.awardsCertificate ?? false,
+          visibility: setsOwnTerms ? (dto.visibility ?? "PUBLIC") : "PUBLIC",
+          certificateDesignId: setsOwnTerms ? dto.certificateDesignId : null,
+          awardsCertificate: setsOwnTerms
+            ? (dto.awardsCertificate ?? false)
+            : false,
           level: dto.level,
           levelId: dto.levelId,
           promoVideoId: dto.promoVideoId,
@@ -350,7 +354,16 @@ export class BatchCatalogueService {
         })
         .returning();
 
-      const dtoInstructors = dto.instructors ?? [];
+      if (!setsOwnTerms) {
+        await tx.insert(batchInstructors).values({
+          batchId: batch.batchId,
+          instructorId: createdBy,
+          role: "LEAD",
+          assignedBy: createdBy,
+        });
+      }
+
+      const dtoInstructors = setsOwnTerms ? (dto.instructors ?? []) : [];
 
       if (dtoInstructors.length > 0) {
         await tx.insert(batchInstructors).values(

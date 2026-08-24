@@ -76,6 +76,7 @@ import { CareersModule } from "./careers/careers.module";
 import { EnterpriseModule } from "./enterprise/enterprise.module";
 import { MaintenanceModule } from "./maintenance/maintenance.module";
 import { SiteConfigModule } from "./site-config/site-config.module";
+import { ContentBlocksModule } from "./content-blocks/content-blocks.module";
 import { ProblemSetsModule } from "./problem-sets/problem-sets.module";
 
 @Module({
@@ -146,6 +147,7 @@ import { ProblemSetsModule } from "./problem-sets/problem-sets.module";
     EnterpriseModule,
     MaintenanceModule,
     SiteConfigModule,
+    ContentBlocksModule,
     ProblemSetsModule,
     SiteBuilderModule,
     AdminRbacModule,

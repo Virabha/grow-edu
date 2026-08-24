@@ -239,6 +239,26 @@ export const blogPosts = pgTable(
   }),
 );
 
+export const contentBlocks = pgTable(
+  "content_blocks",
+  {
+    organizationId: organizationId(),
+    blockId: text("block_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    key: text("key").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    keyKey: uniqueIndex("content_blocks_key_key").on(
+      table.organizationId,
+      table.key,
+    ),
+  }),
+);
+
 export const blogPostCategories = pgTable(
   "blog_post_categories",
   {

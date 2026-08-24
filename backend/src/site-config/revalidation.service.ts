@@ -5,6 +5,7 @@ export const REVALIDATE_TAGS = {
   testimonials: 'cms-testimonials',
   homeSections: 'cms-home-sections',
   blog: 'cms-blog',
+  contentBlocks: 'cms-content-blocks',
 } as const;
 
 export type RevalidateTag = (typeof REVALIDATE_TAGS)[keyof typeof REVALIDATE_TAGS];

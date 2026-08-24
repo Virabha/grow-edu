@@ -1,13 +1,17 @@
-import { INestApplication } from '@nestjs/common';
-import * as request from 'supertest';
-import { eq } from 'drizzle-orm';
+import { INestApplication } from "@nestjs/common";
+import * as request from "supertest";
+import { eq } from "drizzle-orm";
 
-import { BUNNY_CLIENT, BunnyClient } from '../src/video-encoding/bunny-client';
-import { createTestApp, authHeader, TestActor } from './support/test-app';
-import { createTestDatabase, truncateAll, TestDatabase } from './support/test-database';
-import { TestClock } from './support/test-clock';
-import { createUser, createBatch, enrol } from './support/factories';
-import { batchSessions } from '../src/database/schema';
+import { BUNNY_CLIENT, BunnyClient } from "../src/video-encoding/bunny-client";
+import { createTestApp, authHeader, TestActor } from "./support/test-app";
+import {
+  createTestDatabase,
+  truncateAll,
+  TestDatabase,
+} from "./support/test-database";
+import { TestClock } from "./support/test-clock";
+import { createUser, createBatch, enrol } from "./support/factories";
+import { batchSessions } from "../src/database/schema";
 
 let guidCounter = 0;
 function nextGuid(): string {
@@ -17,13 +21,18 @@ function nextGuid(): string {
 
 function makeFakeBunny(): jest.Mocked<BunnyClient> {
   return {
-    createVideo: jest.fn().mockImplementation(async () => ({ guid: nextGuid() })),
-    getVideoStatus: jest.fn().mockResolvedValue({ status: 4, encodeProgress: 100, length: 0 }),
+    createVideo: jest
+      .fn()
+      .mockImplementation(async () => ({ guid: nextGuid() })),
+    uploadVideoFromUrl: jest.fn().mockResolvedValue({ bytesUploaded: 0 }),
+    getVideoStatus: jest
+      .fn()
+      .mockResolvedValue({ status: 4, encodeProgress: 100, length: 0 }),
     deleteVideo: jest.fn().mockResolvedValue(undefined),
   };
 }
 
-describe('session recording upload', () => {
+describe("session recording upload", () => {
   let database: TestDatabase;
   let app: INestApplication;
   const clock = new TestClock();
@@ -51,10 +60,12 @@ describe('session recording upload', () => {
     await truncateAll(database);
     guidCounter = 0;
     fakeBunny.createVideo.mockClear();
-    fakeBunny.createVideo.mockImplementation(async () => ({ guid: nextGuid() }));
+    fakeBunny.createVideo.mockImplementation(async () => ({
+      guid: nextGuid(),
+    }));
 
-    admin = await createUser(database, 'PLATFORM_ADMIN');
-    student = await createUser(database, 'LEARNER');
+    admin = await createUser(database, "PLATFORM_ADMIN");
+    student = await createUser(database, "LEARNER");
     batchId = await createBatch(database, admin.userId);
     await enrol(database, batchId, student.userId);
   });
@@ -64,24 +75,24 @@ describe('session recording upload', () => {
       .post(`/batches/${batchId}/sessions`)
       .set(...authHeader(app, admin))
       .send({
-        title: 'Physics lecture 1',
-        type: 'LIVE',
-        liveProvider: 'ZOOM',
-        joinUrl: 'https://zoom.example/phys',
-        scheduledStartAt: '2026-09-01T09:00:00.000Z',
-        scheduledEndAt: '2026-09-01T10:00:00.000Z',
+        title: "Physics lecture 1",
+        type: "LIVE",
+        liveProvider: "ZOOM",
+        joinUrl: "https://zoom.example/phys",
+        scheduledStartAt: "2026-09-01T09:00:00.000Z",
+        scheduledEndAt: "2026-09-01T10:00:00.000Z",
       })
       .expect(201);
     return (body as { sessionId: string }).sessionId;
   }
 
-  it('returns videoId and TUS auth when admin initiates a recording upload', async () => {
+  it("returns videoId and TUS auth when admin initiates a recording upload", async () => {
     const sessionId = await createSession();
 
     const res = await request(app.getHttpServer())
       .post(`/batches/${batchId}/sessions/${sessionId}/recording-upload`)
       .set(...authHeader(app, admin))
-      .send({ title: 'Class 1 recording' })
+      .send({ title: "Class 1 recording" })
       .expect(201);
 
     const body = res.body as {
@@ -96,14 +107,16 @@ describe('session recording upload', () => {
     };
 
     expect(body.videoId).toBeTruthy();
-    expect(body.tusUploadUrl).toBe('https://video.bunnycdn.com/tusupload');
+    expect(body.tusUploadUrl).toBe("https://video.bunnycdn.com/tusupload");
     expect(body.tusAuth.VideoId).toBe(body.videoId);
     expect(body.tusAuth.AuthorizationSignature).toMatch(/^[0-9a-f]{64}$/);
-    expect(body.tusAuth.AuthorizationExpire).toBeGreaterThan(Math.floor(Date.now() / 1000));
+    expect(body.tusAuth.AuthorizationExpire).toBeGreaterThan(
+      Math.floor(Date.now() / 1000),
+    );
     expect(fakeBunny.createVideo).toHaveBeenCalledTimes(1);
   });
 
-  it('immediately persists the recording video ID and sets status to ENDED', async () => {
+  it("immediately persists the recording video ID and sets status to ENDED", async () => {
     const sessionId = await createSession();
 
     const res = await request(app.getHttpServer())
@@ -115,15 +128,18 @@ describe('session recording upload', () => {
     const { videoId } = res.body as { videoId: string };
 
     const [row] = await database.db
-      .select({ recordingVideoId: batchSessions.recordingVideoId, status: batchSessions.status })
+      .select({
+        recordingVideoId: batchSessions.recordingVideoId,
+        status: batchSessions.status,
+      })
       .from(batchSessions)
       .where(eq(batchSessions.sessionId, sessionId));
 
     expect(row.recordingVideoId).toBe(videoId);
-    expect(row.status).toBe('ENDED');
+    expect(row.status).toBe("ENDED");
   });
 
-  it('uses the session title when no title is supplied', async () => {
+  it("uses the session title when no title is supplied", async () => {
     const sessionId = await createSession();
 
     await request(app.getHttpServer())
@@ -134,11 +150,11 @@ describe('session recording upload', () => {
 
     expect(fakeBunny.createVideo).toHaveBeenCalledWith(
       expect.any(String),
-      'Physics lecture 1',
+      "Physics lecture 1",
     );
   });
 
-  it('enrolled student can retrieve a playback URL after recording is attached', async () => {
+  it("enrolled student can retrieve a playback URL after recording is attached", async () => {
     const sessionId = await createSession();
 
     await request(app.getHttpServer())
@@ -157,7 +173,7 @@ describe('session recording upload', () => {
     expect(session.playbackUrl).toMatch(/iframe\.mediadelivery\.net/);
   });
 
-  it('rejects an unauthenticated request with 401', async () => {
+  it("rejects an unauthenticated request with 401", async () => {
     const sessionId = await createSession();
     await request(app.getHttpServer())
       .post(`/batches/${batchId}/sessions/${sessionId}/recording-upload`)
@@ -165,7 +181,7 @@ describe('session recording upload', () => {
       .expect(401);
   });
 
-  it('rejects a learner (READ-only) with 403 or 404', async () => {
+  it("rejects a learner (READ-only) with 403 or 404", async () => {
     const sessionId = await createSession();
     const res = await request(app.getHttpServer())
       .post(`/batches/${batchId}/sessions/${sessionId}/recording-upload`)
@@ -174,7 +190,7 @@ describe('session recording upload', () => {
     expect([403, 404]).toContain(res.status);
   });
 
-  it('returns 404 for a session that does not exist', async () => {
+  it("returns 404 for a session that does not exist", async () => {
     await request(app.getHttpServer())
       .post(`/batches/${batchId}/sessions/no-such-session/recording-upload`)
       .set(...authHeader(app, admin))

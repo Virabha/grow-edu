@@ -11,7 +11,7 @@ interface JitsiExternalApiOptions {
   parentNode: HTMLElement;
   width: string;
   height: string;
-  jwt: string;
+  jwt?: string;
   configOverwrite?: Record<string, unknown>;
 }
 
@@ -45,6 +45,20 @@ function validatedHttpUrl(value: string, label: string): string {
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") {
     throw new Error(`${label} must use HTTP or HTTPS`);
+  }
+  return url.toString();
+}
+
+function validatedExternalMeetingUrl(value: string): string {
+  const url = new URL(value);
+  if (
+    url.protocol !== "https:" ||
+    url.username !== "" ||
+    url.password !== ""
+  ) {
+    throw new Error(
+      "Only secure HTTPS meeting links without embedded credentials can be opened",
+    );
   }
   return url.toString();
 }
@@ -124,8 +138,6 @@ export function LiveClassRoom({
 
     let disposed = false;
     let meetingApi: JitsiExternalApiInstance | null = null;
-    setPhase("CONNECTING");
-    setError(null);
 
     async function connect() {
       try {
@@ -133,16 +145,12 @@ export function LiveClassRoom({
         if (disposed) return;
 
         if (!join.jitsi) {
-          const streamUrl = validatedHttpUrl(join.joinUrl, "The stream link");
+          const streamUrl = validatedExternalMeetingUrl(join.joinUrl);
           setPhase("REDIRECTING");
           recordAttendance();
           window.location.replace(streamUrl);
           return;
         }
-        if (!join.token) {
-          throw new Error("The secure meeting credential is missing");
-        }
-
         const JitsiMeetExternalAPI = await loadJitsiExternalApi(
           validatedHttpUrl(join.jitsi.externalApiUrl, "The classroom provider"),
         );
@@ -153,7 +161,7 @@ export function LiveClassRoom({
           parentNode,
           width: "100%",
           height: "100%",
-          jwt: join.token,
+          ...(join.token ? { jwt: join.token } : {}),
           configOverwrite: {
             disableDeepLinking: true,
             prejoinPageEnabled: true,
@@ -219,12 +227,12 @@ export function LiveClassRoom({
               </span>
               <h1 className="text-xl font-semibold">
                 {phase === "REDIRECTING"
-                  ? "Opening the live stream"
+                  ? "Opening your class"
                   : "Preparing your classroom"}
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-white/55">
                 {phase === "REDIRECTING"
-                  ? "You are being sent to the instructor's streaming provider."
+                  ? "You are being sent to the external class provider."
                   : "Verifying your access and connecting you securely..."}
               </p>
             </div>
@@ -248,7 +256,14 @@ export function LiveClassRoom({
                 >
                   Go back
                 </Button>
-                <Button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setPhase("CONNECTING");
+                    setAttempt((value) => value + 1);
+                  }}
+                >
                   Try again
                 </Button>
               </div>

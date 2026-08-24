@@ -167,6 +167,15 @@ describe('page builder', () => {
     expect(res.body.data).toHaveLength(2);
   });
 
+  it('accepts optional sort/order query params on list (compatibility)', async () => {
+    await createPage(admin, { title: 'Sorted Page' });
+    await request(app.getHttpServer())
+      .get('/pages')
+      .query({ page: 1, limit: 50, sort: 'createdAt', order: 'desc' })
+      .set(...authHeader(app, admin))
+      .expect(200);
+  });
+
   it('students cannot list or manage pages', async () => {
     await request(app.getHttpServer())
       .get('/pages')

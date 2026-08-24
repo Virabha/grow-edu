@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { Page, PageBlock, SectionTemplate } from '../types';
+import { normalizePageBlocks } from '../types';
 
 function HeroWireframe() {
   return (
@@ -183,7 +184,7 @@ export function PagePreviewDialog({
 }: PagePreviewDialogProps) {
   const templateMap = new Map(templates.map((t) => [t.id, t]));
 
-  const visibleBlocks = [...page.blocks]
+  const visibleBlocks = normalizePageBlocks(page.blocks)
     .sort((a, b) => a.displayOrder - b.displayOrder)
     .filter((b) => b.visible);
 

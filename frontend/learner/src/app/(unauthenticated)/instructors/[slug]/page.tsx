@@ -130,41 +130,41 @@ export default function InstructorDetailPage() {
           </div>
         }
         aside={
-          <div className="relative overflow-hidden rounded-xl border border-white/12 bg-background/8 p-4 backdrop-blur-md">
-            <div className="flex items-center gap-4">
+          <div className="relative overflow-hidden rounded-xl border border-white/12 bg-background/8 p-3.5 backdrop-blur-md">
+            <div className="flex items-center gap-3">
               {instructor.avatarUrl ? (
-                <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:size-24">
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
                   <Image
                     src={instructor.avatarUrl}
                     alt={instructor.name}
                     fill
                     className="object-cover"
-                    sizes="96px"
+                    sizes="64px"
                     unoptimized={instructor.avatarUrl.startsWith("http")}
                   />
                 </div>
               ) : (
-                <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-background/15 sm:size-24">
-                  <span className="font-display text-2xl font-medium text-background/80">
+                <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-background/15">
+                  <span className="font-display text-xl font-medium text-background/80">
                     {getInitials(instructor.name)}
                   </span>
                 </div>
               )}
               <div className="min-w-0">
-                <p className="font-display text-xs italic tracking-wide text-background/65">
+                <p className="font-display text-[11px] italic tracking-wide text-background/65">
                   {specialty}
                 </p>
-                <div className="mt-2 flex flex-col gap-1.5 text-xs text-background/75">
+                <div className="mt-1.5 flex flex-col gap-1 text-[11px] text-background/75">
                   {instructor.experience ? (
                     <span className="flex items-center gap-1.5">
-                      <Briefcase className="size-3.5 shrink-0" />
-                      {instructor.experience}
+                      <Briefcase className="size-3 shrink-0" />
+                      <span className="truncate">{instructor.experience}</span>
                     </span>
                   ) : null}
                   {instructor.education ? (
                     <span className="flex items-center gap-1.5">
-                      <GraduationCap className="size-3.5 shrink-0" />
-                      {instructor.education}
+                      <GraduationCap className="size-3 shrink-0" />
+                      <span className="truncate">{instructor.education}</span>
                     </span>
                   ) : null}
                 </div>
@@ -173,6 +173,50 @@ export default function InstructorDetailPage() {
           </div>
         }
       />
+
+      <section className="border-b border-border bg-muted/20 lg:hidden">
+        <div className={catalogContainerClass}>
+          <div className="flex items-center gap-3 py-4">
+            {instructor.avatarUrl ? (
+              <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
+                <Image
+                  src={instructor.avatarUrl}
+                  alt={instructor.name}
+                  fill
+                  className="object-cover"
+                  sizes="56px"
+                  unoptimized={instructor.avatarUrl.startsWith("http")}
+                />
+              </div>
+            ) : (
+              <div className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-foreground/10">
+                <span className="font-display text-lg font-medium text-foreground/70">
+                  {getInitials(instructor.name)}
+                </span>
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                {specialty}
+              </p>
+              <div className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
+                {instructor.experience ? (
+                  <span className="flex items-center gap-1.5">
+                    <Briefcase className="size-3 shrink-0" />
+                    {instructor.experience}
+                  </span>
+                ) : null}
+                {instructor.education ? (
+                  <span className="flex items-center gap-1.5">
+                    <GraduationCap className="size-3 shrink-0" />
+                    {instructor.education}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {(instructor.bio ||
         (instructor.expertise && instructor.expertise.length > 0)) && (
@@ -234,7 +278,7 @@ export default function InstructorDetailPage() {
                 <span className="inline-block h-px w-8 bg-border" />
                 Taught here
               </div>
-              <h2 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight sm:text-4xl">
+              <h2 className="font-display mt-3 text-2xl font-medium leading-[1.05] tracking-tight sm:text-3xl">
                 Batches by {instructor.name}
               </h2>
               <p className="mt-1.5 text-sm text-muted-foreground">
@@ -266,9 +310,9 @@ export default function InstructorDetailPage() {
         </section>
       ) : null}
 
-      <section className={catalogSectionClass}>
+      <section className={cn(catalogSectionClass, "pb-10 md:pb-12")}>
         <div className={catalogContainerClass}>
-          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-foreground p-6 text-background sm:p-8">
+          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-foreground p-5 text-background sm:p-6">
             <Image
               src="/images/landing/study-1.jpg"
               alt=""
@@ -282,7 +326,7 @@ export default function InstructorDetailPage() {
                 <p className="font-display text-xs italic tracking-wide text-background/70">
                   Ready to learn
                 </p>
-                <h2 className="font-display mt-2 text-2xl font-medium leading-tight sm:text-3xl">
+                <h2 className="font-display mt-2 text-xl font-medium leading-tight sm:text-2xl">
                   Browse batches on <em className="text-primary">grotutor</em>
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-background/78">

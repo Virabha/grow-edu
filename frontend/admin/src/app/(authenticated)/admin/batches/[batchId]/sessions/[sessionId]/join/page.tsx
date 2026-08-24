@@ -47,11 +47,6 @@ export default function JoinSessionPage({ params }: JoinSessionPageProps) {
         if (!response.moderator || !response.token) {
           throw new Error("Host access could not be verified for this class");
         }
-        if (!response.autoRecord) {
-          throw new Error(
-            "Automatic recording is not enabled for this classroom",
-          );
-        }
         setJoin(response);
         return;
       }

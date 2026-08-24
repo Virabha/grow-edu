@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Check,
   ExternalLink,
+  Link2,
   Loader2,
   Radio,
   RadioTower,
@@ -21,7 +22,10 @@ import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 import { getNextLiveSessionSlot } from "@/features/batches/lib/session-schedule";
-import { staffSessionJoinHref } from "@/features/batches/lib/session-join";
+import {
+  isValidHttpsMeetingUrl,
+  staffSessionJoinHref,
+} from "@/features/batches/lib/session-join";
 import type {
   BatchLiveProvider,
   BatchSession,
@@ -30,6 +34,7 @@ import type { ItemFieldsProps } from "./shared";
 
 const HOSTED_MEETING: BatchLiveProvider = "JITSI";
 const LIVE_STREAM: BatchLiveProvider = "YOUTUBE_LIVE";
+const EXTERNAL_MEETING: BatchLiveProvider = "CUSTOM_URL";
 
 const LIVE_FORMATS = [
   {
@@ -44,10 +49,18 @@ const LIVE_FORMATS = [
     description: "Broadcast to learners using your stream link.",
     icon: RadioTower,
   },
+  {
+    value: EXTERNAL_MEETING,
+    title: "External meeting link",
+    description:
+      "Use a secure meeting link. Recording stays with that provider and is not attached automatically.",
+    icon: Link2,
+  },
 ] as const;
 
 function liveFormatLabel(provider: BatchLiveProvider | null): string {
   if (provider === LIVE_STREAM) return "Live stream";
+  if (provider === EXTERNAL_MEETING) return "External meeting";
   return "Groedu classroom";
 }
 
@@ -89,6 +102,11 @@ export function LiveSessionItemFields({
   }, [load]);
 
   const isHostedMeeting = provider === HOSTED_MEETING;
+  const needsJoinUrl = !isHostedMeeting;
+  const invalidJoinUrl =
+    needsJoinUrl &&
+    joinUrl.trim() !== "" &&
+    !isValidHttpsMeetingUrl(joinUrl.trim());
   const invalidWindow = !!startsAt && !!endsAt && endsAt <= startsAt;
 
   function useNextSlot() {
@@ -154,6 +172,8 @@ export function LiveSessionItemFields({
                 ? "Recording starts when the host joins and attaches here after class."
                 : session.liveProvider === LIVE_STREAM
                   ? "Attach the stream recording here after the class ends."
+                  : session.liveProvider === EXTERNAL_MEETING
+                    ? "Recording is managed by the external meeting service and is not attached automatically."
                   : "Attach a recording here if the hosted recorder is unavailable."}
           </p>
         </div>
@@ -174,7 +194,7 @@ export function LiveSessionItemFields({
 
       <div className="space-y-2">
         <Label className="text-xs font-medium">Live format</Label>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-3">
           {LIVE_FORMATS.map((format) => {
             const Icon = format.icon;
             const selected = provider === format.value;
@@ -216,7 +236,7 @@ export function LiveSessionItemFields({
       {!isHostedMeeting && (
         <div className="space-y-1.5">
           <Label htmlFor="join-url" className="text-xs font-medium">
-            Join link
+            {provider === LIVE_STREAM ? "Stream URL" : "Meeting URL"}
           </Label>
           <Input
             id="join-url"
@@ -226,6 +246,17 @@ export function LiveSessionItemFields({
             placeholder="https://…"
             onChange={(e) => setJoinUrl(e.target.value)}
           />
+          {provider === EXTERNAL_MEETING && (
+            <p className="text-xs leading-4 text-muted-foreground">
+              Recording is managed by that meeting service and is not attached
+              to Groedu automatically.
+            </p>
+          )}
+          {invalidJoinUrl && (
+            <p role="alert" className="text-xs text-destructive">
+              Enter a valid HTTPS URL.
+            </p>
+          )}
         </div>
       )}
 
@@ -287,7 +318,8 @@ export function LiveSessionItemFields({
         className="h-9"
         disabled={
           !editable || busy || !startsAt || !endsAt || invalidWindow ||
-          (!isHostedMeeting && joinUrl.trim() === "")
+          (!isHostedMeeting && joinUrl.trim() === "") ||
+          invalidJoinUrl
         }
         onClick={schedule}
       >

@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import type { PageBlock, SectionTemplate } from '../types';
+import { normalizePageBlocks } from '../types';
 
 interface BlocksEditorProps {
   blocks: PageBlock[];
@@ -27,7 +28,9 @@ export function BlocksEditor({
 }: BlocksEditorProps) {
   const [filter, setFilter] = React.useState('');
 
-  const sorted = [...blocks].sort((a, b) => a.displayOrder - b.displayOrder);
+  const sorted = [...normalizePageBlocks(blocks)].sort(
+    (a, b) => a.displayOrder - b.displayOrder,
+  );
 
   const filteredTemplates = templates.filter(
     (t) =>

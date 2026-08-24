@@ -13,7 +13,7 @@ export const catalogGridClass =
 
 /** Portrait faculty cards stay 2-up on phones so 4/5 media is not a full-screen slab. */
 export const catalogInstructorGridClass =
-  "grid grid-cols-2 gap-4 lg:grid-cols-3";
+  "grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-4";
 
 export const catalogCardClass =
   "group relative flex h-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card outline-none transition-all duration-300 hover:-translate-y-1 hover:border-primary/45 hover:shadow-[0_22px_48px_-20px_rgba(28,25,23,0.3)] focus-visible:ring-2 focus-visible:ring-primary/50";

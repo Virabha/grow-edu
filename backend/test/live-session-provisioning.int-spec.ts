@@ -144,6 +144,16 @@ describe("live session provisioning and joining", () => {
       expect(body.joinUrl).toBe("https://example.test/my-room");
     });
 
+    it.each([
+      "http://example.test/my-room",
+      "https://user:password@example.test/my-room",
+    ])("rejects an unsafe external meeting link: %s", async (joinUrl) => {
+      await createSession({
+        liveProvider: "CUSTOM_URL",
+        joinUrl,
+      }).expect(400);
+    });
+
     it("always enables recording preservation for an internal hosted class", async () => {
       const { body } = await createSession({ autoRecord: false }).expect(201);
 
@@ -162,6 +172,27 @@ describe("live session provisioning and joining", () => {
   });
 
   describe("class management", () => {
+    it("validates an updated meeting link while still allowing it to be cleared", async () => {
+      const { body: session } = await createSession({
+        liveProvider: "CUSTOM_URL",
+        joinUrl: "https://example.test/original-room",
+      }).expect(201);
+
+      await request(app.getHttpServer())
+        .patch(`/batches/${batchId}/sessions/${session.sessionId}`)
+        .set(...authHeader(app, admin))
+        .send({ joinUrl: "https://user:password@example.test/unsafe-room" })
+        .expect(400);
+
+      const { body: cleared } = await request(app.getHttpServer())
+        .patch(`/batches/${batchId}/sessions/${session.sessionId}`)
+        .set(...authHeader(app, admin))
+        .send({ joinUrl: "" })
+        .expect(200);
+
+      expect(cleared.joinUrl).toBe("");
+    });
+
     it("lets the assigned instructor cancel their scheduled class", async () => {
       const { body: session } = await createSession({}, instructor).expect(201);
 

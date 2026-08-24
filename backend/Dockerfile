@@ -1,14 +1,26 @@
-FROM node:20-alpine AS base
+FROM node:22-alpine AS base
+
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+
+# Node's bundled Corepack version can lag behind pnpm's signing keys. Pinning
+# Corepack here makes the packageManager entry in package.json authoritative.
+RUN npm install --global corepack@0.34.0 && corepack enable
 
 FROM base AS build
 WORKDIR /app
-COPY package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci --ignore-scripts --legacy-peer-deps; else npm install --ignore-scripts --legacy-peer-deps; fi
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY tsconfig.json nest-cli.json ./
 COPY drizzle.config.ts ./
 COPY src ./src
 COPY drizzle ./drizzle
-RUN npm run build
+RUN pnpm run build
+
+FROM base AS production-dependencies
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
 FROM base AS production
 WORKDIR /app
@@ -18,8 +30,8 @@ ENV PORT=4000
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nestjs -u 1001
 
-COPY package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci --omit=dev --ignore-scripts --legacy-peer-deps; else npm install --omit=dev --ignore-scripts --legacy-peer-deps; fi
+COPY --from=production-dependencies --chown=nestjs:nodejs /app/node_modules ./node_modules
+COPY --chown=nestjs:nodejs package.json ./
 
 COPY --from=build --chown=nestjs:nodejs /app/dist ./dist
 COPY --from=build --chown=nestjs:nodejs /app/drizzle ./drizzle

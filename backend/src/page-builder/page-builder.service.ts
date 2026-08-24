@@ -56,6 +56,10 @@ function validateStructuredData(data: Record<string, unknown>): void {
   }
 }
 
+function normalizeBlocks(raw: unknown): PageBlock[] {
+  return Array.isArray(raw) ? raw : [];
+}
+
 function parseAndValidateBlocks(raw: unknown): PageBlock[] {
   if (!Array.isArray(raw)) {
     throw new BadRequestException('blocks must be an array');
@@ -84,6 +88,11 @@ function parseAndValidateBlocks(raw: unknown): PageBlock[] {
 }
 
 type Db = PostgresJsDatabase<typeof schema>;
+type LandingPageRow = typeof landingPages.$inferSelect;
+
+function withNormalizedBlocks(row: LandingPageRow): LandingPageRow {
+  return { ...row, blocks: normalizeBlocks(row.blocks) };
+}
 
 @Injectable()
 export class PageBuilderService {
@@ -105,10 +114,13 @@ export class PageBuilderService {
     ]);
     const total = totalResult[0]?.count ?? 0;
     return {
-      data: rows.map((r) => ({
-        ...r,
-        sections: (r.blocks ?? []).length,
-      })),
+      data: rows.map((r) => {
+        const normalized = withNormalizedBlocks(r);
+        return {
+          ...normalized,
+          sections: normalized.blocks.length,
+        };
+      }),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }
@@ -120,7 +132,7 @@ export class PageBuilderService {
       .where(eq(landingPages.id, id))
       .limit(1);
     if (!row) throw new NotFoundException(`Page ${id} not found`);
-    return row;
+    return withNormalizedBlocks(row);
   }
 
   async getPublicPageBySlug(slug: string) {
@@ -130,7 +142,7 @@ export class PageBuilderService {
       .where(and(eq(landingPages.slug, slug), eq(landingPages.status, 'PUBLISHED')))
       .limit(1);
     if (!row) throw new NotFoundException(`Page "${slug}" not found`);
-    return row;
+    return withNormalizedBlocks(row);
   }
 
   async createPage(dto: CreatePageDto, rawBlocks: unknown[]) {
@@ -160,7 +172,7 @@ export class PageBuilderService {
         structuredData: dto.structuredData ?? null,
       })
       .returning();
-    return row;
+    return withNormalizedBlocks(row);
   }
 
   async updatePage(id: string, dto: UpdatePageDto, rawBlocks: unknown[] | undefined) {
@@ -197,7 +209,7 @@ export class PageBuilderService {
       })
       .where(eq(landingPages.id, id))
       .returning();
-    return row;
+    return withNormalizedBlocks(row);
   }
 
   async publishPage(id: string) {
@@ -209,7 +221,7 @@ export class PageBuilderService {
       .set({ status: 'PUBLISHED', publishedAt: now, updatedAt: now })
       .where(eq(landingPages.id, id))
       .returning();
-    return row;
+    return withNormalizedBlocks(row);
   }
 
   async unpublishPage(id: string) {
@@ -221,7 +233,7 @@ export class PageBuilderService {
       .set({ status: 'DRAFT', publishedAt: null, updatedAt: now })
       .where(eq(landingPages.id, id))
       .returning();
-    return row;
+    return withNormalizedBlocks(row);
   }
 
   async deletePage(id: string) {

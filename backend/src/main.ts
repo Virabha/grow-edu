@@ -7,6 +7,7 @@ import { json, urlencoded } from "express";
 import { AppModule } from "./app.module";
 import { AppConfigService } from "./config";
 import { AggregateErrorExceptionFilter } from "./filters/aggregate-error.exception-filter";
+import { captureRawBody } from "./common/http/raw-body";
 
 const logger = new Logger("Bootstrap");
 
@@ -37,7 +38,7 @@ async function bootstrap() {
     }),
   );
   app.enableCors({ origin: configService.corsOrigins, credentials: true });
-  app.use(json({ limit: "2mb" }));
+  app.use(json({ limit: "2mb", verify: captureRawBody }));
   app.use(urlencoded({ extended: true, limit: "2mb" }));
 
   app.useGlobalPipes(

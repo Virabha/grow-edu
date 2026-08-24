@@ -23,7 +23,7 @@ import { Roles, UserRole } from '../auth/decorators/roles.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { PaginationDto } from '../common/dto/pagination.dto';
+import { ListPagesDto } from './dto/list-pages.dto';
 
 @ApiTags('page-sections')
 @Controller('page-sections')
@@ -64,7 +64,7 @@ export class PageBuilderController {
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List all pages (admin, paginated)' })
-  listPages(@Query() query: PaginationDto) {
+  listPages(@Query() query: ListPagesDto) {
     return this.service.listPages(query.page ?? 1, query.limit ?? 20);
   }
 

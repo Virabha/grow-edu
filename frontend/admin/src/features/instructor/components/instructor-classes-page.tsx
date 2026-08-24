@@ -11,6 +11,7 @@ import {
   ExternalLink,
   History,
   Layers3,
+  Link2,
   Pencil,
   Radio,
   SquarePen,
@@ -64,7 +65,7 @@ type SessionGroups = {
   cancelled: BatchSession[];
 };
 
-type ClassProvider = "JITSI" | "YOUTUBE_LIVE";
+type ClassProvider = "JITSI" | "YOUTUBE_LIVE" | "CUSTOM_URL";
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("en-IN", {
   weekday: "short",
@@ -140,9 +141,9 @@ function groupSessions(sessions: BatchSession[], now: Date): SessionGroups {
 }
 
 function liveFormatLabel(session: BatchSession): string {
-  return session.liveProvider === "YOUTUBE_LIVE"
-    ? "Live stream"
-    : "Groedu classroom";
+  if (session.liveProvider === "YOUTUBE_LIVE") return "Live stream";
+  if (session.liveProvider === "CUSTOM_URL") return "External meeting";
+  return "Groedu classroom";
 }
 
 function sessionDateLabel(session: BatchSession): string {
@@ -194,6 +195,7 @@ function SessionCard({
   const subject = session.subjectId ? subjects.get(session.subjectId) : null;
   const active = session.status === "SCHEDULED" || session.status === "LIVE";
   const stream = session.liveProvider === "YOUTUBE_LIVE";
+  const externalMeeting = session.liveProvider === "CUSTOM_URL";
 
   return (
     <Card
@@ -217,7 +219,7 @@ function SessionCard({
                 session.status === "LIVE" && "text-primary ring-primary/25",
               )}
             >
-              {stream ? <Cast /> : <Video />}
+              {stream ? <Cast /> : externalMeeting ? <Link2 /> : <Video />}
             </div>
             <div className="min-w-0">
               <p className="text-xs font-medium text-muted-foreground">
@@ -455,7 +457,11 @@ export function InstructorClassesPage({
   function edit(session: BatchSession) {
     setEditingSession(session);
     setDialogProvider(
-      session.liveProvider === "YOUTUBE_LIVE" ? "YOUTUBE_LIVE" : "JITSI",
+      session.liveProvider === "YOUTUBE_LIVE"
+        ? "YOUTUBE_LIVE"
+        : session.liveProvider === "CUSTOM_URL"
+          ? "CUSTOM_URL"
+          : "JITSI",
     );
     setDialogOpen(true);
   }
@@ -481,7 +487,7 @@ export function InstructorClassesPage({
           <EmptyState
             icon={<CalendarClock className="size-8" />}
             title="No live batches assigned"
-            description="When an administrator assigns you a live or hybrid batch, you can schedule Groedu classrooms and live streams here."
+            description="When an administrator assigns you a live or hybrid batch, you can schedule Groedu classrooms, live streams, and external meeting links here."
           />
         </Card>
       </PageLayout>
@@ -511,7 +517,8 @@ export function InstructorClassesPage({
               Class schedule
             </CardTitle>
             <CardDescription>
-              Pick a batch, then choose a Groedu classroom or a live stream.
+              Pick a batch, then choose a Groedu classroom, live stream, or
+              external meeting link.
             </CardDescription>
           </div>
           <div className="w-full sm:max-w-sm">
@@ -532,7 +539,7 @@ export function InstructorClassesPage({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-3">
             <button
               type="button"
               disabled={schedulingDisabled}
@@ -566,6 +573,24 @@ export function InstructorClassesPage({
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
                   Add the broadcast link learners will watch.
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={schedulingDisabled}
+              onClick={() => schedule("CUSTOM_URL")}
+              className="group flex min-h-20 items-center gap-3 rounded-xl border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.035] disabled:pointer-events-none disabled:opacity-50"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 transition-transform group-hover:scale-105 dark:text-sky-400">
+                <Link2 className="size-5" />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold">
+                  Add external meeting link
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  Use a secure link; recording stays with that provider.
                 </span>
               </span>
             </button>

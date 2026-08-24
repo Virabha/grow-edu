@@ -36,7 +36,10 @@ import { CompletionCriteriaController } from "./certificates/completion-criteria
 import { CompletionCriteriaService } from "./certificates/completion-criteria.service";
 import { BatchEngagementController } from "./engagement/batch-engagement.controller";
 import { BatchEngagementService } from "./engagement/batch-engagement.service";
-import { DoubtAnswerController, AiDoubtReportController } from "./engagement/doubt-answer.controller";
+import {
+  DoubtAnswerController,
+  AiDoubtReportController,
+} from "./engagement/doubt-answer.controller";
 import { DoubtAnswerService } from "./engagement/doubt-answer.service";
 import { DoubtGroundingService } from "./engagement/doubt-grounding.service";
 import { DoubtInboxController } from "./engagement/doubt-inbox.controller";
@@ -70,12 +73,12 @@ import { RecurrenceService } from "./scheduling/recurrence.service";
 import { VideoEncodingModule } from "../video-encoding/video-encoding.module";
 import { BatchSchedulingController } from "./scheduling/batch-scheduling.controller";
 import { BatchSchedulingService } from "./scheduling/batch-scheduling.service";
-import {
-  RECORDING_PROVIDER,
-} from "./scheduling/recording-provider";
+import { RECORDING_PROVIDER } from "./scheduling/recording-provider";
 import { RecordingService } from "./scheduling/recording.service";
 import { ReminderService } from "./scheduling/reminder.service";
 import { TimetableService } from "./scheduling/timetable.service";
+import { JaasRecordingWebhookController } from "./scheduling/jaas-recording-webhook.controller";
+import { JaasRecordingIngestService } from "./scheduling/jaas-recording-ingest.service";
 
 @Module({
   imports: [
@@ -110,6 +113,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     ZoomConnectionController,
     CourseRatingController,
     CorporateReportController,
+    JaasRecordingWebhookController,
   ],
   providers: [
     CourseReviewService,
@@ -157,6 +161,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     CloneBatchService,
     CorporateReportService,
     ExportJobService,
+    JaasRecordingIngestService,
   ],
   exports: [
     BatchAccessService,

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, RadioTower, RotateCcw, Video } from "lucide-react";
+import { Check, Link2, RadioTower, RotateCcw, Video } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -33,6 +33,7 @@ import {
 } from "../hooks/use-batches";
 import type { BatchSession, BatchSubject } from "../types";
 import { getNextLiveSessionSlot } from "../lib/session-schedule";
+import { isValidHttpsMeetingUrl } from "../lib/session-join";
 import { getApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +49,7 @@ const schema = z
     liveProvider: z
       .enum(["GOOGLE_MEET", "ZOOM", "JITSI", "YOUTUBE_LIVE", "CUSTOM_URL"])
       .optional(),
-    joinUrl: z.string().url().optional().or(z.literal("")),
+    joinUrl: z.string().optional(),
     meetingId: z.string().optional(),
     meetingPasscode: z.string().optional(),
     scheduledStartAt: z.string().optional(),
@@ -93,6 +94,17 @@ const schema = z
           path: ["joinUrl"],
           message: "Required for this provider",
         });
+      } else if (
+        v.liveProvider &&
+        v.liveProvider !== "JITSI" &&
+        v.joinUrl &&
+        !isValidHttpsMeetingUrl(v.joinUrl.trim())
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["joinUrl"],
+          message: "Enter a valid HTTPS URL",
+        });
       }
     }
     if (v.type === "RECORDING" && !v.recordingVideoId?.trim()) {
@@ -121,7 +133,7 @@ const defaults: Values = {
   recordingDurationSeconds: undefined,
 };
 
-type SupportedLiveProvider = "JITSI" | "YOUTUBE_LIVE";
+type SupportedLiveProvider = "JITSI" | "YOUTUBE_LIVE" | "CUSTOM_URL";
 
 const LIVE_FORMATS: Array<{
   value: SupportedLiveProvider;
@@ -141,6 +153,13 @@ const LIVE_FORMATS: Array<{
     title: "Live stream",
     description: "Students watch using the broadcast link you provide.",
     icon: RadioTower,
+  },
+  {
+    value: "CUSTOM_URL",
+    title: "External meeting link",
+    description:
+      "Use a secure meeting link. Recording stays with that provider and is not attached automatically.",
+    icon: Link2,
   },
 ];
 
@@ -178,7 +197,7 @@ export function SessionFormDialog(props: {
   onOpenChange: (open: boolean) => void;
   session?: BatchSession | null;
   defaultType?: "LIVE" | "RECORDING";
-  defaultProvider?: "JITSI" | "YOUTUBE_LIVE";
+  defaultProvider?: SupportedLiveProvider;
   liveOnly?: boolean;
 }) {
   const {
@@ -206,7 +225,7 @@ export function SessionFormDialog(props: {
   const type = form.watch("type");
   const provider = form.watch("liveProvider");
   const isLegacyProvider =
-    !!provider && provider !== "JITSI" && provider !== "YOUTUBE_LIVE";
+    !!provider && !LIVE_FORMATS.some((format) => format.value === provider);
 
   useEffect(() => {
     if (!open) return;
@@ -502,7 +521,7 @@ export function SessionFormDialog(props: {
                   <FormItem>
                     <FormLabel className={LABEL_CLS}>Live format</FormLabel>
                     <FormControl>
-                      <div className="grid gap-2 sm:grid-cols-2">
+                      <div className="grid gap-2 sm:grid-cols-3">
                         {LIVE_FORMATS.map((format) => {
                           const Icon = format.icon;
                           const selected = field.value === format.value;
@@ -543,7 +562,7 @@ export function SessionFormDialog(props: {
                     {isLegacyProvider && (
                       <p className="text-xs text-amber-700 dark:text-amber-400">
                         This older class format cannot be edited. Cancel it and
-                        schedule a Groedu classroom or live stream instead.
+                        schedule a supported live format instead.
                       </p>
                     )}
                     {isEditing && !isLegacyProvider && (
@@ -566,15 +585,25 @@ export function SessionFormDialog(props: {
                       <FormLabel className={LABEL_CLS}>
                         {provider === "YOUTUBE_LIVE"
                           ? "Stream URL"
-                          : "Class URL"}
+                          : "Meeting URL"}
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           className={FIELD_CLS}
-                          placeholder="https://youtube.com/live/…"
+                          placeholder={
+                            provider === "YOUTUBE_LIVE"
+                              ? "https://youtube.com/live/…"
+                              : "https://meet.example.com/room"
+                          }
                         />
                       </FormControl>
+                      {provider === "CUSTOM_URL" && (
+                        <p className="text-xs leading-4 text-muted-foreground">
+                          Recording is managed by that meeting service and is
+                          not attached to Groedu automatically.
+                        </p>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}

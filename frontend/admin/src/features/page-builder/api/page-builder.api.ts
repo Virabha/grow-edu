@@ -7,27 +7,35 @@ import type {
   CreatePageDto,
   UpdatePageDto,
 } from '../types';
+import { normalizePage } from '../types';
+
+function normalizePaginatedPages(result: PaginatedPages): PaginatedPages {
+  return {
+    ...result,
+    data: result.data.map((page) => normalizePage(page)),
+  };
+}
 
 export const pageBuilderApi = {
   listPages: (page = 1, limit = 50) =>
     apiClient
       .get<PaginatedPages>('/pages', { params: { page, limit } })
-      .then((r) => r.data),
+      .then((r) => normalizePaginatedPages(r.data)),
 
   getPage: (id: string) =>
-    apiClient.get<Page>(`/pages/${id}`).then((r) => r.data),
+    apiClient.get<Page>(`/pages/${id}`).then((r) => normalizePage(r.data)),
 
   createPage: (dto: CreatePageDto) =>
-    apiClient.post<Page>('/pages', dto).then((r) => r.data),
+    apiClient.post<Page>('/pages', dto).then((r) => normalizePage(r.data)),
 
   updatePage: (id: string, dto: UpdatePageDto) =>
-    apiClient.patch<Page>(`/pages/${id}`, dto).then((r) => r.data),
+    apiClient.patch<Page>(`/pages/${id}`, dto).then((r) => normalizePage(r.data)),
 
   publishPage: (id: string) =>
-    apiClient.post<Page>(`/pages/${id}/publish`).then((r) => r.data),
+    apiClient.post<Page>(`/pages/${id}/publish`).then((r) => normalizePage(r.data)),
 
   unpublishPage: (id: string) =>
-    apiClient.post<Page>(`/pages/${id}/unpublish`).then((r) => r.data),
+    apiClient.post<Page>(`/pages/${id}/unpublish`).then((r) => normalizePage(r.data)),
 
   deletePage: (id: string) =>
     apiClient

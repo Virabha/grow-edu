@@ -50,6 +50,12 @@ export const configSchema = z
     JITSI_API_KEY_ID: z.string().min(1).optional(),
     JITSI_PRIVATE_KEY: z.string().min(1).optional(),
     JITSI_APP_SECRET: z.string().min(1).optional(),
+    JITSI_JAAS_WEBHOOK_SECRET: z.string().min(1).optional(),
+    JITSI_JAAS_RECORDING_MAX_BYTES: z
+      .string()
+      .transform(Number)
+      .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
+      .default("5368709120"),
     BUNNY_STORAGE_ZONE_NAME: z.string().min(1).optional(),
     BUNNY_STORAGE_API_KEY: z.string().min(1).optional(),
     BUNNY_STORAGE_REGION: z.string().optional(),

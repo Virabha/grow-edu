@@ -7,6 +7,10 @@ export interface PageBlock {
   config: Record<string, unknown>;
 }
 
+export function normalizePageBlocks(blocks: unknown): PageBlock[] {
+  return Array.isArray(blocks) ? blocks : [];
+}
+
 export interface Page {
   id: string;
   slug: string;
@@ -21,6 +25,10 @@ export interface Page {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export function normalizePage(page: Page): Page {
+  return { ...page, blocks: normalizePageBlocks(page.blocks) };
 }
 
 export interface PageListItem extends Page {

@@ -83,6 +83,16 @@ export class AppConfigService {
     return this.configService.get("JITSI_APP_SECRET", { infer: true });
   }
 
+  get jitsiJaasWebhookSecret(): string | undefined {
+    return this.configService.get("JITSI_JAAS_WEBHOOK_SECRET", { infer: true });
+  }
+
+  get jitsiJaasRecordingMaxBytes(): number {
+    return this.configService.get("JITSI_JAAS_RECORDING_MAX_BYTES", {
+      infer: true,
+    });
+  }
+
   get bunnyStorageZoneName(): string | undefined {
     return this.configService.get("BUNNY_STORAGE_ZONE_NAME", { infer: true });
   }

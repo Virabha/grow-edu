@@ -51,6 +51,34 @@ pnpm db:seed
 
 See `SEED_README.md` for details and demo credentials.
 
+### Hosted live classes
+
+The internal hosted-meeting flow uses 8x8 Jitsi as a Service (JaaS). Configure
+these backend environment variables before scheduling a hosted class:
+
+```text
+JITSI_DOMAIN=https://8x8.vc
+JITSI_APP_ID=vpaas-magic-cookie-...
+JITSI_API_KEY_ID=vpaas-magic-cookie-.../...
+JITSI_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----
+JITSI_JAAS_WEBHOOK_SECRET=...
+BUNNY_STREAM_LIBRARY_ID=...
+BUNNY_STREAM_API_KEY=...
+# Optional; defaults to 5 GiB.
+JITSI_JAAS_RECORDING_MAX_BYTES=5368709120
+```
+
+Upload the public half of the RSA key to the JaaS console. Configure the JaaS
+webhook target as `https://<backend-origin>/webhooks/jaas`, subscribe it to
+`RECORDING_UPLOADED`, and copy that endpoint's revealed signing secret into
+`JITSI_JAAS_WEBHOOK_SECRET`. Staff join tokens can start recording; learner
+tokens cannot. The webhook copies the temporary JaaS MP4 into Bunny Stream.
+
+For a self-hosted Jitsi deployment, set `JITSI_DOMAIN`, `JITSI_APP_ID`, and
+`JITSI_APP_SECRET`. The backend uses HS256 and an unprefixed room alias in that
+mode. Automatic recording remains off unless a separate Jibri integration is
+implemented.
+
 ## Frontend (Next.js) — `prime-fx-frontend/`
 
 ```bash

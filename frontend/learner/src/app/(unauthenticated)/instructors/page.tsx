@@ -176,9 +176,9 @@ export default function InstructorsPage() {
         </div>
       </section>
 
-      <section className="pb-12 md:pb-14">
+      <section className="pb-10 md:pb-12">
         <div className={catalogContainerClass}>
-          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-foreground p-6 text-background sm:p-8">
+          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-foreground p-5 text-background sm:p-6">
             <Image
               src="/images/landing/study-1.jpg"
               alt=""
@@ -193,7 +193,7 @@ export default function InstructorsPage() {
                   <span className="inline-block h-px w-6 bg-background/30" />
                   A note for educators
                 </p>
-                <h2 className="font-display mt-3 text-2xl font-medium leading-tight sm:text-3xl">
+                <h2 className="font-display mt-3 text-xl font-medium leading-tight sm:text-2xl">
                   Want to teach on <em className="text-primary">grotutor?</em>
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-background/78">

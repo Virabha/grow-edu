@@ -65,7 +65,10 @@ export class JitsiMeetingProvider implements MeetingProvider {
     return this.isJaas();
   }
 
-  async tokenFor(room: string, identity: JitsiIdentity): Promise<string> {
+  async tokenFor(
+    room: string,
+    identity: JitsiIdentity,
+  ): Promise<string | null> {
     this.assertConfigured();
 
     const issuedAt = Math.floor(this.clock.now().getTime() / 1000);
@@ -102,11 +105,16 @@ export class JitsiMeetingProvider implements MeetingProvider {
       );
     }
 
+    // docker-jitsi-meet's stock JWT authentication promotes authenticated
+    // users to room owners. Learners therefore join through its guest domain,
+    // while staff receive the authenticated moderator token below.
+    if (!identity.moderator) return null;
+
     return signHs256(
       {
         iss: appId,
-        aud: "jitsi",
-        sub: this.tenant(),
+        aud: appId,
+        sub: this.baseUrl().hostname,
         room,
         iat: issuedAt,
         exp: issuedAt + TOKEN_LIFETIME_SECONDS,
@@ -135,7 +143,7 @@ export class JitsiMeetingProvider implements MeetingProvider {
 
     return {
       domain: base.host,
-      roomName: `${tenant}/${room}`,
+      roomName: this.isJaas() ? `${tenant}/${room}` : room,
       externalApiUrl: externalApiUrl.toString(),
     };
   }
@@ -154,6 +162,16 @@ export class JitsiMeetingProvider implements MeetingProvider {
       if (!keyId || !privateKey) {
         throw this.configurationError(
           "JITSI_API_KEY_ID and JITSI_PRIVATE_KEY are required for 8x8 hosted meetings.",
+        );
+      }
+      if (!this.config.jitsiJaasWebhookSecret) {
+        throw this.configurationError(
+          "JITSI_JAAS_WEBHOOK_SECRET is required so hosted class recordings can be preserved.",
+        );
+      }
+      if (!this.config.bunnyStreamLibraryId || !this.config.bunnyStreamApiKey) {
+        throw this.configurationError(
+          "BUNNY_STREAM_LIBRARY_ID and BUNNY_STREAM_API_KEY are required to preserve hosted class recordings.",
         );
       }
       if (!appId.startsWith("vpaas-magic-cookie-")) {
@@ -192,7 +210,7 @@ export class JitsiMeetingProvider implements MeetingProvider {
 
   private joinUrlFor(room: string): string {
     const base = this.baseUrl();
-    base.pathname = `${this.tenant()}/${room}`;
+    base.pathname = this.isJaas() ? `${this.tenant()}/${room}` : room;
     return base.toString();
   }
 

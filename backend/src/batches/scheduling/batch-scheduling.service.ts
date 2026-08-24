@@ -283,6 +283,7 @@ export class BatchSchedulingService {
 
   async update(batchId: string, sessionId: string, dto: UpdateBatchSessionDto) {
     await this.requireSession(batchId, sessionId);
+    this.assertSecureJoinUrl(dto.joinUrl);
 
     const [updated] = await this.db
       .update(batchSessions)
@@ -569,6 +570,7 @@ export class BatchSchedulingService {
       if (!dto.liveProvider) {
         throw new BadRequestException("LIVE sessions require liveProvider");
       }
+      this.assertSecureJoinUrl(dto.joinUrl);
       if (dto.liveProvider === "JITSI") {
         this.jitsi.assertConfigured();
       }
@@ -585,6 +587,25 @@ export class BatchSchedulingService {
     if (dto.type === "RECORDING" && !dto.recordingVideoId) {
       throw new BadRequestException(
         "RECORDING sessions require recordingVideoId (Bunny Stream ID)",
+      );
+    }
+  }
+
+  private assertSecureJoinUrl(joinUrl: string | null | undefined): void {
+    if (joinUrl == null || joinUrl.trim() === "") return;
+
+    try {
+      const parsed = new URL(joinUrl);
+      if (
+        parsed.protocol !== "https:" ||
+        parsed.username !== "" ||
+        parsed.password !== ""
+      ) {
+        throw new Error("not a safe HTTPS URL");
+      }
+    } catch {
+      throw new BadRequestException(
+        "Meeting and stream links must be HTTPS URLs without embedded credentials",
       );
     }
   }

@@ -84,7 +84,9 @@ export const batches = pgTable(
     categoryId: text("category_id"),
     status: batchStatusEnum("status").notNull().default("DRAFT"),
     visibility: batchVisibilityEnum("visibility").notNull().default("PUBLIC"),
-    reviewState: batchReviewStateEnum("review_state").notNull().default("DRAFT"),
+    reviewState: batchReviewStateEnum("review_state")
+      .notNull()
+      .default("DRAFT"),
     isActive: boolean("is_active").notNull().default(true),
     submittedBy: text("submitted_by"),
     submittedAt: timestamp("submitted_at"),
@@ -106,12 +108,12 @@ export const batches = pgTable(
     slugIdx: index("batches_slug_idx").on(table.slug),
     slugPerOrg: unique("batches_organization_slug_unique").on(
       table.organizationId,
-      table.slug
+      table.slug,
     ),
     statusIdx: index("batches_status_idx").on(table.status),
     startDateIdx: index("batches_start_date_idx").on(table.startDate),
     deliveryModeIdx: index("batches_delivery_mode_idx").on(table.deliveryMode),
-  })
+  }),
 );
 
 export const batchReviewers = pgTable(
@@ -131,9 +133,9 @@ export const batchReviewers = pgTable(
     reviewerIdx: index("batch_reviewers_reviewer_idx").on(table.reviewerId),
     uniquePair: unique("batch_reviewers_batch_reviewer_unique").on(
       table.batchId,
-      table.reviewerId
+      table.reviewerId,
     ),
-  })
+  }),
 );
 
 export const batchReviewEvents = pgTable(
@@ -152,7 +154,7 @@ export const batchReviewEvents = pgTable(
   (table) => ({
     batchIdx: index("batch_review_events_batch_idx").on(table.batchId),
     createdIdx: index("batch_review_events_created_idx").on(table.createdAt),
-  })
+  }),
 );
 
 export const batchReviewComments = pgTable(
@@ -175,7 +177,7 @@ export const batchReviewComments = pgTable(
     batchIdx: index("batch_review_comments_batch_idx").on(table.batchId),
     subjectIdx: index("batch_review_comments_subject_idx").on(table.subjectId),
     lessonIdx: index("batch_review_comments_lesson_idx").on(table.lessonId),
-  })
+  }),
 );
 
 export const batchInstructors = pgTable(
@@ -194,13 +196,12 @@ export const batchInstructors = pgTable(
   (table) => ({
     batchIdx: index("batch_instructors_batch_idx").on(table.batchId),
     instructorIdx: index("batch_instructors_instructor_idx").on(
-      table.instructorId
+      table.instructorId,
     ),
-    uniqueBatchInstructor: unique("batch_instructors_batch_instructor_unique").on(
-      table.batchId,
-      table.instructorId
-    ),
-  })
+    uniqueBatchInstructor: unique(
+      "batch_instructors_batch_instructor_unique",
+    ).on(table.batchId, table.instructorId),
+  }),
 );
 
 export const batchSubjects = pgTable(
@@ -220,7 +221,7 @@ export const batchSubjects = pgTable(
   },
   (table) => ({
     batchIdx: index("batch_subjects_batch_idx").on(table.batchId),
-  })
+  }),
 );
 
 export const lessons = pgTable(
@@ -264,12 +265,15 @@ export const lessons = pgTable(
   (table) => ({
     subjectIdx: index("lessons_subject_idx").on(table.subjectId),
     problemIdx: index("lessons_problem_idx").on(table.problemId),
-    pendingIdx: index("lessons_pending_idx").on(table.status, table.submittedAt),
+    pendingIdx: index("lessons_pending_idx").on(
+      table.status,
+      table.submittedAt,
+    ),
     subjectOrderIdx: index("lessons_subject_order_idx").on(
       table.subjectId,
-      table.order
+      table.order,
     ),
-  })
+  }),
 );
 
 export const subjectLessons = pgTable(
@@ -290,14 +294,14 @@ export const subjectLessons = pgTable(
   (table) => ({
     lessonPerSubject: unique("subject_lessons_subject_lesson_unique").on(
       table.subjectId,
-      table.lessonId
+      table.lessonId,
     ),
     subjectOrderIdx: index("subject_lessons_subject_order_idx").on(
       table.subjectId,
-      table.order
+      table.order,
     ),
     lessonIdx: index("subject_lessons_lesson_idx").on(table.lessonId),
-  })
+  }),
 );
 
 export const lessonProgress = pgTable(
@@ -324,13 +328,13 @@ export const lessonProgress = pgTable(
   (table) => ({
     userLessonUnique: unique("lesson_progress_user_lesson_unique").on(
       table.userId,
-      table.lessonId
+      table.lessonId,
     ),
     userBatchIdx: index("lesson_progress_user_batch_idx").on(
       table.userId,
-      table.batchId
+      table.batchId,
     ),
-  })
+  }),
 );
 
 export const batchEnrollments = pgTable(
@@ -343,7 +347,9 @@ export const batchEnrollments = pgTable(
     batchId: text("batch_id").notNull(),
     userId: text("user_id").notNull(),
     status: batchEnrollmentStatusEnum("status").notNull().default("ACTIVE"),
-    source: batchEnrollmentSourceEnum("source").notNull().default("ADMIN_GRANT"),
+    source: batchEnrollmentSourceEnum("source")
+      .notNull()
+      .default("ADMIN_GRANT"),
     accessStartsAt: timestamp("access_starts_at").notNull().defaultNow(),
     accessEndsAt: timestamp("access_ends_at"),
     grantedBy: text("granted_by"),
@@ -356,9 +362,9 @@ export const batchEnrollments = pgTable(
     userIdx: index("batch_enrollments_user_idx").on(table.userId),
     uniqueBatchUser: unique("batch_enrollments_batch_user_unique").on(
       table.batchId,
-      table.userId
+      table.userId,
     ),
-  })
+  }),
 );
 
 export const batchWaitlist = pgTable(
@@ -379,15 +385,15 @@ export const batchWaitlist = pgTable(
   (table) => ({
     onePlacePerBatch: unique("batch_waitlist_batch_user_unique").on(
       table.batchId,
-      table.userId
+      table.userId,
     ),
     queueIdx: index("batch_waitlist_queue_idx").on(
       table.batchId,
       table.status,
-      table.joinedAt
+      table.joinedAt,
     ),
     userIdx: index("batch_waitlist_user_idx").on(table.userId),
-  })
+  }),
 );
 
 export const batchSessions = pgTable(
@@ -428,15 +434,43 @@ export const batchSessions = pgTable(
     batchIdx: index("batch_sessions_batch_idx").on(table.batchId),
     subjectIdx: index("batch_sessions_subject_idx").on(table.subjectId),
     scheduledStartIdx: index("batch_sessions_scheduled_start_idx").on(
-      table.scheduledStartAt
+      table.scheduledStartAt,
     ),
     typeIdx: index("batch_sessions_type_idx").on(table.type),
     seriesIdx: index("batch_sessions_series_idx").on(table.seriesId),
-    uniqueSeriesOccurrence: unique("batch_sessions_series_occurrence_unique").on(
-      table.seriesId,
-      table.occurrenceIndex
+    uniqueSeriesOccurrence: unique(
+      "batch_sessions_series_occurrence_unique",
+    ).on(table.seriesId, table.occurrenceIndex),
+  }),
+);
+
+export type JaasRecordingImportStatus = "PROCESSING" | "FAILED" | "COMPLETED";
+
+/** Durable retry state for the short-lived links delivered by JaaS webhooks. */
+export const jaasRecordingImports = pgTable(
+  "jaas_recording_imports",
+  {
+    organizationId: organizationId(),
+    idempotencyKey: text("idempotency_key").primaryKey(),
+    batchSessionId: text("batch_session_id").notNull(),
+    fqn: text("fqn").notNull(),
+    bunnyVideoId: text("bunny_video_id"),
+    status: text("status")
+      .$type<JaasRecordingImportStatus>()
+      .notNull()
+      .default("PROCESSING"),
+    leaseToken: text("lease_token"),
+    leaseExpiresAt: timestamp("lease_expires_at"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    uniqueSession: unique("jaas_recording_imports_session_unique").on(
+      table.batchSessionId,
     ),
-  })
+  }),
 );
 
 export const batchRecurrenceSeries = pgTable(
@@ -465,7 +499,7 @@ export const batchRecurrenceSeries = pgTable(
   },
   (table) => ({
     batchIdx: index("batch_recurrence_series_batch_idx").on(table.batchId),
-  })
+  }),
 );
 
 export const batchAnnouncements = pgTable(
@@ -486,8 +520,10 @@ export const batchAnnouncements = pgTable(
   },
   (table) => ({
     batchIdx: index("batch_announcements_batch_idx").on(table.batchId),
-    createdAtIdx: index("batch_announcements_created_at_idx").on(table.createdAt),
-  })
+    createdAtIdx: index("batch_announcements_created_at_idx").on(
+      table.createdAt,
+    ),
+  }),
 );
 
 // ─── Batch resources (DPP / Notes / Reference) ──────────────────────────────
@@ -524,7 +560,7 @@ export const batchResources = pgTable(
     attachedIdx: index("batch_resources_attached_idx").on(
       table.attachedToLessonId,
     ),
-  })
+  }),
 );
 
 // ─── Doubts ─────────────────────────────────────────────────────────────────
@@ -538,7 +574,9 @@ export const batchDoubts = pgTable(
       .$defaultFn(() => crypto.randomUUID()),
     batchId: text("batch_id").notNull(),
     subjectId: text("subject_id"),
-    anchorType: batchDoubtAnchorTypeEnum("anchor_type").notNull().default("BATCH"),
+    anchorType: batchDoubtAnchorTypeEnum("anchor_type")
+      .notNull()
+      .default("BATCH"),
     anchorId: text("anchor_id"),
     askedBy: text("asked_by").notNull(),
     assignedTo: text("assigned_to"),
@@ -572,8 +610,11 @@ export const batchDoubts = pgTable(
       table.batchId,
       table.promotedAt,
     ),
-    anchorIdx: index("batch_doubts_anchor_idx").on(table.anchorType, table.anchorId),
-  })
+    anchorIdx: index("batch_doubts_anchor_idx").on(
+      table.anchorType,
+      table.anchorId,
+    ),
+  }),
 );
 
 export const batchDoubtReplies = pgTable(
@@ -594,7 +635,7 @@ export const batchDoubtReplies = pgTable(
   },
   (table) => ({
     doubtIdx: index("batch_doubt_replies_doubt_idx").on(table.doubtId),
-  })
+  }),
 );
 
 // ─── Attendance ─────────────────────────────────────────────────────────────
@@ -622,9 +663,9 @@ export const batchAttendance = pgTable(
     userIdx: index("batch_attendance_user_idx").on(table.userId),
     uniqueSessionUser: unique("batch_attendance_session_user_unique").on(
       table.sessionId,
-      table.userId
+      table.userId,
     ),
-  })
+  }),
 );
 
 // ─── Quizzes ────────────────────────────────────────────────────────────────
@@ -665,7 +706,7 @@ export const batchQuizzes = pgTable(
   (table) => ({
     batchIdx: index("batch_quizzes_batch_idx").on(table.batchId),
     subjectIdx: index("batch_quizzes_subject_idx").on(table.subjectId),
-  })
+  }),
 );
 
 export interface QuizShortAnswerKey {
@@ -701,7 +742,9 @@ export const batchQuizQuestions = pgTable(
       .$type<Array<{ id: string; text: string }>>()
       .default([]),
     correctAnswer: jsonb("correct_answer").$type<QuizCorrectAnswer>().notNull(),
-    allowPartialCredit: boolean("allow_partial_credit").notNull().default(false),
+    allowPartialCredit: boolean("allow_partial_credit")
+      .notNull()
+      .default(false),
     marks: decimal("marks", { precision: 6, scale: 2 }).notNull().default("1"),
     explanation: text("explanation"),
     promptRich: jsonb("prompt_rich").$type<RichDocument>(),
@@ -712,7 +755,7 @@ export const batchQuizQuestions = pgTable(
   },
   (table) => ({
     quizIdx: index("batch_quiz_questions_quiz_idx").on(table.quizId),
-  })
+  }),
 );
 
 export const batchQuizAttempts = pgTable(
@@ -749,14 +792,14 @@ export const batchQuizAttempts = pgTable(
     userIdx: index("batch_quiz_attempts_user_idx").on(table.userId),
     quizUserIdx: index("batch_quiz_attempts_quiz_user_idx").on(
       table.quizId,
-      table.userId
+      table.userId,
     ),
     attemptNoUnique: unique("batch_quiz_attempts_quiz_user_attempt_unique").on(
       table.quizId,
       table.userId,
-      table.attemptNo
+      table.attemptNo,
     ),
-  })
+  }),
 );
 
 // ─── Batch certificates ─────────────────────────────────────────────────────
@@ -787,13 +830,13 @@ export const batchCertificates = pgTable(
       table.verificationCode,
     ),
     certificateNumberPerOrg: unique(
-      "batch_certificates_organization_number_unique"
+      "batch_certificates_organization_number_unique",
     ).on(table.organizationId, table.certificateNumber),
     uniqueBatchUser: unique("batch_certificates_batch_user_unique").on(
       table.batchId,
-      table.userId
+      table.userId,
     ),
-  })
+  }),
 );
 
 export const courseRatings = pgTable(

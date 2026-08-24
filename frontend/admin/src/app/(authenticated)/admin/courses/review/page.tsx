@@ -9,7 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  ReviewScopeTabs,
+  type ReviewScope,
+} from "@/features/course-review/components/review-scope-tabs";
 import { useReviewQueue } from "@/features/course-review/hooks/use-course-review";
 
 function waitingFor(submittedAt: string | null): string {
@@ -24,7 +27,7 @@ function waitingFor(submittedAt: string | null): string {
 }
 
 export default function CourseReviewQueuePage() {
-  const [scope, setScope] = useState<"all" | "mine">("all");
+  const [scope, setScope] = useState<ReviewScope>("all");
   const { data, isLoading } = useReviewQueue(scope === "mine");
 
   const items = data ?? [];
@@ -33,18 +36,7 @@ export default function CourseReviewQueuePage() {
     <PageLayout
       header="Review queue"
       description="Courses waiting for sign-off."
-      actions={
-        <Tabs value={scope} onValueChange={(v) => setScope(v as typeof scope)}>
-          <TabsList className="h-8">
-            <TabsTrigger value="all" className="text-xs">
-              Everything
-            </TabsTrigger>
-            <TabsTrigger value="mine" className="text-xs">
-              Assigned to me
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      }
+      actions={<ReviewScopeTabs value={scope} onChange={setScope} />}
     >
       {isLoading ? (
         <div className="space-y-3">

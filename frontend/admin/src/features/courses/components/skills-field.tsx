@@ -7,21 +7,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 interface SkillsFieldProps {
-  value: string[];
+  value?: string[] | null;
   disabled?: boolean;
   onChange: (next: string[]) => void;
 }
 
 export function SkillsField({ value, disabled, onChange }: SkillsFieldProps) {
   const [draft, setDraft] = useState("");
+  const skills = value ?? [];
 
   function add() {
     const skill = draft.trim();
     if (skill.length === 0) return;
-    const exists = value.some(
+    const exists = skills.some(
       (existing) => existing.toLowerCase() === skill.toLowerCase(),
     );
-    if (!exists) onChange([...value, skill]);
+    if (!exists) onChange([...skills, skill]);
     setDraft("");
   }
 
@@ -32,9 +33,9 @@ export function SkillsField({ value, disabled, onChange }: SkillsFieldProps) {
         Used by skill-based search and recommendations. Press Enter to add.
       </p>
 
-      {value.length > 0 && (
+      {skills.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          {value.map((skill) => (
+          {skills.map((skill) => (
             <Badge key={skill} variant="secondary" className="gap-1 pr-1">
               {skill}
               {!disabled && (
@@ -42,7 +43,7 @@ export function SkillsField({ value, disabled, onChange }: SkillsFieldProps) {
                   type="button"
                   aria-label={`Remove ${skill}`}
                   onClick={() =>
-                    onChange(value.filter((existing) => existing !== skill))
+                    onChange(skills.filter((existing) => existing !== skill))
                   }
                   className="rounded-sm p-0.5 hover:bg-muted"
                 >

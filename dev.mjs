@@ -18,7 +18,8 @@ import { platform } from "node:os";
 const WIN = platform() === "win32";
 
 const SERVICES = [
-  { name: "api    ", port: 6000, dir: "backend", script: "start:dev", colour: "\x1b[36m" },
+  // Port 4000 — do NOT use 6000 (Node fetch / browsers block it as unsafe).
+  { name: "api    ", port: 4000, dir: "backend", script: "start:dev", colour: "\x1b[36m" },
   { name: "admin  ", port: 6001, dir: "frontend/admin", script: "dev", colour: "\x1b[35m" },
   { name: "learner", port: 6002, dir: "frontend/learner", script: "dev", colour: "\x1b[32m" },
 ];
@@ -120,14 +121,14 @@ async function announceWhenReady() {
 
 if (process.argv.includes("--stop")) {
   const n = freePorts();
-  console.log(n ? `stopped ${n} process tree(s) on 6000/6001/6002` : "nothing was running");
+  console.log(n ? `stopped ${n} process tree(s) on 4000/6001/6002` : "nothing was running");
   process.exit(0);
 }
 
 const stale = freePorts();
 if (stale) console.log(`${DIM}freed ${stale} stale process tree(s) first${RESET}`);
 
-console.log(`${BOLD}starting groEdu${RESET} ${DIM}— api :6000 · admin :6001 · learner :6002${RESET}\n`);
+console.log(`${BOLD}starting groEdu${RESET} ${DIM}— api :4000 · admin :6001 · learner :6002${RESET}\n`);
 
 const children = [];
 

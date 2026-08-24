@@ -9,7 +9,7 @@ import bcrypt from "bcrypt";
 import postgres from "postgres";
 import { chromium } from "playwright";
 
-const API = process.env.API ?? "http://127.0.0.1:6000";
+const API = process.env.API ?? "http://127.0.0.1:4000";
 const ADMIN_URL = process.env.ADMIN_URL ?? "http://127.0.0.1:6001";
 const LEARNER_URL = process.env.LEARNER_URL ?? "http://127.0.0.1:6002";
 

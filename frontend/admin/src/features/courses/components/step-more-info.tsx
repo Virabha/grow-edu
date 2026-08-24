@@ -130,7 +130,7 @@ export function StepMoreInfo({
         />
 
         <SkillsField
-          value={batch.skills}
+          value={batch.skills ?? []}
           disabled={!editable}
           onChange={(next) => commitNow({ skills: next })}
         />

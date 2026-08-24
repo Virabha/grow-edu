@@ -21,10 +21,13 @@ const nextConfig: NextConfig = {
     },
     async rewrites() {
         const backendBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
+        // Prefer 127.0.0.1 so Node/undici does not hit IPv6 (::1) quirks on Windows.
+        const proxyBase = backendBase.replace("://localhost", "://127.0.0.1");
+        console.log(`[next.config] /api rewrite → ${proxyBase}/:path*`);
         return [
             {
                 source: "/api/:path*",
-                destination: `${backendBase}/:path*`,
+                destination: `${proxyBase}/:path*`,
             },
         ];
     },

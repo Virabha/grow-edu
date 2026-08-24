@@ -88,6 +88,8 @@ export default function AdminServicesPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Services"
       description="Manage services shown on the learner site."
       actions={

@@ -25,7 +25,7 @@ import {
 import type { BatchAnnouncement } from "../types";
 import { getApiError } from "@/lib/api/errors";
 
-const FIELD_CLS = "h-8 text-xs";
+const FIELD_CLS = "h-9 text-sm";
 const LABEL_CLS = "text-xs font-medium";
 
 const schema = z.object({

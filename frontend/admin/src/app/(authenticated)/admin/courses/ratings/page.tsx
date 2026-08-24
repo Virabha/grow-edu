@@ -21,17 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Textarea } from "@/components/ui/textarea";
-import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 import {
   useCourseRatings,
   useHideRating,
@@ -175,6 +166,8 @@ export default function CourseRatingsPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Reviews and ratings"
       description="Moderate learner reviews."
       filters={
@@ -239,116 +232,117 @@ export default function CourseRatingsPage() {
         </div>
       )}
 
-      {isLoading ? (
-        <DataTableSkeleton columnCount={5} rowCount={6} />
-      ) : !data || data.items.length === 0 ? (
-        <EmptyState
-          title="No reviews match this view"
-          description="Change the filters to see more reviews."
-          icon={<MessageSquare className="h-12 w-12" />}
-        />
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b-border/70">
-                  <TableHead>Course</TableHead>
-                  <TableHead>Author</TableHead>
-                  <TableHead>Rating</TableHead>
-                  <TableHead>Review</TableHead>
-                  <TableHead className="hidden lg:table-cell">Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map((item) => (
-                  <TableRow
-                    key={item.ratingId}
-                    className="border-b-border/60 align-top transition-colors hover:bg-muted/40"
-                  >
-                    <TableCell className="max-w-[160px]">
-                      <span className="line-clamp-2 text-sm font-medium">
-                        {item.batchTitle ?? item.batchId}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {item.author?.name ?? "Deleted user"}
-                    </TableCell>
-                    <TableCell>
-                      <StarRow value={item.rating} />
-                    </TableCell>
-                    <TableCell className="max-w-[300px]">
-                      {item.title && (
-                        <p className="text-sm font-medium">{item.title}</p>
-                      )}
-                      {item.body && (
-                        <p className="line-clamp-3 text-xs text-muted-foreground">
-                          {item.body}
-                        </p>
-                      )}
-                      {item.instructorReply && (
-                        <p className="mt-1 line-clamp-2 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
-                          <span className="font-medium text-foreground">
-                            Instructor reply:{" "}
-                          </span>
-                          {item.instructorReply}
-                        </p>
-                      )}
-                      {item.status === "HIDDEN" && item.hiddenReason && (
-                        <p className="mt-1 line-clamp-2 rounded-md border border-destructive/20 bg-destructive/5 px-2 py-1 text-xs text-destructive">
-                          <span className="font-medium">Hidden: </span>
-                          {item.hiddenReason}
-                        </p>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
-                      {formatDate(item.createdAt)}
-                    </TableCell>
-                    <TableCell>
-                      {item.status === "PUBLISHED" ? (
-                        <Badge
-                          variant="outline"
-                          className="border-primary/40 bg-primary/15 text-foreground"
-                        >
-                          Published
-                        </Badge>
-                      ) : (
-                        <Badge variant="destructive">Hidden</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        {item.status === "PUBLISHED" ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs"
-                            onClick={() => setHiding(item)}
-                          >
-                            Hide
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs"
-                            disabled={publish.isLoading}
-                            onClick={() => publish.mutate(item.ratingId)}
-                          >
-                            Publish
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+      <DataTable
+        data={data?.items ?? []}
+        columns={[
+          {
+            key: "course",
+            header: "Course",
+            className: "max-w-[160px]",
+            cell: (item) => (
+              <span className="line-clamp-2 text-sm font-medium">
+                {item.batchTitle ?? item.batchId}
+              </span>
+            ),
+          },
+          {
+            key: "author",
+            header: "Author",
+            className: "text-sm",
+            cell: (item) => item.author?.name ?? "Deleted user",
+          },
+          {
+            key: "rating",
+            header: "Rating",
+            cell: (item) => <StarRow value={item.rating} />,
+          },
+          {
+            key: "review",
+            header: "Review",
+            className: "max-w-[300px]",
+            cell: (item) => (
+              <>
+                {item.title && (
+                  <p className="text-sm font-medium">{item.title}</p>
+                )}
+                {item.body && (
+                  <p className="line-clamp-3 text-xs text-muted-foreground">
+                    {item.body}
+                  </p>
+                )}
+                {item.instructorReply && (
+                  <p className="mt-1 line-clamp-2 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground">
+                      Instructor reply:{" "}
+                    </span>
+                    {item.instructorReply}
+                  </p>
+                )}
+                {item.status === "HIDDEN" && item.hiddenReason && (
+                  <p className="mt-1 line-clamp-2 rounded-md border border-destructive/20 bg-destructive/5 px-2 py-1 text-xs text-destructive">
+                    <span className="font-medium">Hidden: </span>
+                    {item.hiddenReason}
+                  </p>
+                )}
+              </>
+            ),
+          },
+          {
+            key: "date",
+            header: "Date",
+            hideBelow: "lg",
+            className: "text-xs text-muted-foreground",
+            cell: (item) => formatDate(item.createdAt),
+          },
+          {
+            key: "status",
+            header: "Status",
+            cell: (item) =>
+              item.status === "PUBLISHED" ? (
+                <Badge
+                  variant="outline"
+                  className="border-primary/40 bg-primary/15 text-foreground"
+                >
+                  Published
+                </Badge>
+              ) : (
+                <Badge variant="destructive">Hidden</Badge>
+              ),
+          },
+        ]}
+        rowKey={(item) => item.ratingId}
+        rowClassName={() => "align-top"}
+        isLoading={isLoading}
+        empty={{
+          title: "No reviews match this view",
+          description: "Change the filters to see more reviews.",
+          icon: <MessageSquare className="h-12 w-12" />,
+        }}
+        rowActions={(item) => (
+          <div className="flex justify-end gap-1">
+            {item.status === "PUBLISHED" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => setHiding(item)}
+              >
+                Hide
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                disabled={publish.isLoading}
+                onClick={() => publish.mutate(item.ratingId)}
+              >
+                Publish
+              </Button>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      />
 
       <HideDialog
         open={hiding !== null}

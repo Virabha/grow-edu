@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpen,
   Eye,
@@ -45,11 +45,15 @@ import {
 } from "@/components/ui/select";
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PaginationBar } from "@/components/ui/pagination";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { cn } from "@/lib/utils";
+import { useDebounce } from "@/hooks/use-debounce";
 import { useBatches } from "@/features/batches/hooks/use-batches";
 import type {
   Batch,
   BatchDeliveryMode,
+  BatchOrderBy,
   BatchStatus,
   CourseReviewState,
 } from "@/features/batches/types";
@@ -84,8 +88,6 @@ function formatDate(iso: string | null): string {
   });
 }
 
-type OrderBy = "newest" | "oldest" | "title_asc" | "title_desc";
-
 const DELIVERY_LABEL: Record<BatchDeliveryMode, string> = {
   RECORDED: "Recorded",
   LIVE: "Live cohort",
@@ -99,39 +101,26 @@ type PendingAction =
   | { kind: "activate"; course: Batch }
   | { kind: "withdraw"; course: Batch };
 
+const PAGE_LIMIT = 20;
+
 export default function AdminCoursesPage() {
   const { user } = useAuthStore();
   const isAdmin = user?.role === "PLATFORM_ADMIN";
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 400);
   const [status, setStatus] = useState<BatchStatus | "ALL">("ALL");
-  const [reviewState, setReviewState] = useState<CourseReviewState | "ALL">(
-    "ALL",
-  );
+  const [reviewState, setReviewState] = useState<CourseReviewState | "ALL">("ALL");
   const [delivery, setDelivery] = useState<BatchDeliveryMode | "ALL">("ALL");
-  const [orderBy, setOrderBy] = useState<OrderBy>("newest");
+  const [orderBy, setOrderBy] = useState<BatchOrderBy>("newest");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [page, setPage] = useState(1);
   const [submitting, setSubmitting] = useState<Batch | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
 
-  const { data, isLoading } = useBatches({
-    search: search || undefined,
-    status: status === "ALL" ? undefined : status,
-    reviewState: reviewState === "ALL" ? undefined : reviewState,
-    limit: 100,
-  });
-  const { data: queue } = useReviewQueue(false);
-
-  const publish = usePublishCourse();
-  const unpublish = useUnpublishCourse();
-  const setActive = useSetCourseActive();
-  const withdraw = useWithdrawReview();
-
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get(
-      "delivery",
-    );
+    const requested = new URLSearchParams(window.location.search).get("delivery");
     if (
       requested === "LIVE" ||
       requested === "HYBRID" ||
@@ -141,32 +130,29 @@ export default function AdminCoursesPage() {
     }
   }, []);
 
-  const items = useMemo(() => {
-    let rows = data?.data ?? [];
+  const { data, isLoading, isFetching } = useBatches({
+    search: debouncedSearch || undefined,
+    status: status === "ALL" ? undefined : status,
+    reviewState: reviewState === "ALL" ? undefined : reviewState,
+    deliveryMode: delivery === "ALL" ? undefined : delivery,
+    createdFrom: dateFrom || undefined,
+    createdTo: dateTo || undefined,
+    orderBy,
+    page,
+    limit: PAGE_LIMIT,
+  });
 
-    if (delivery !== "ALL") {
-      rows = rows.filter((course) => course.deliveryMode === delivery);
-    }
-    if (dateFrom) {
-      rows = rows.filter((course) => course.createdAt.slice(0, 10) >= dateFrom);
-    }
-    if (dateTo) {
-      rows = rows.filter((course) => course.createdAt.slice(0, 10) <= dateTo);
-    }
+  const { data: queue } = useReviewQueue(false);
 
-    return [...rows].sort((a, b) => {
-      if (orderBy === "oldest") {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      }
-      if (orderBy === "title_asc") {
-        return a.title.localeCompare(b.title);
-      }
-      if (orderBy === "title_desc") {
-        return b.title.localeCompare(a.title);
-      }
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-  }, [data, delivery, dateFrom, dateTo, orderBy]);
+  const publish = usePublishCourse();
+  const unpublish = useUnpublishCourse();
+  const setActive = useSetCourseActive();
+  const withdraw = useWithdrawReview();
+
+  const items = data?.data ?? [];
+  const totalPages = data?.pagination?.totalPages ?? 1;
+  const currentPage = data?.pagination?.page ?? 1;
+  const totalItems = data?.pagination?.total ?? 0;
 
   const awaitingReview = queue?.length ?? 0;
   const activeFilterCount = [
@@ -177,6 +163,10 @@ export default function AdminCoursesPage() {
     Boolean(dateFrom),
     Boolean(dateTo),
   ].filter(Boolean).length;
+
+  function resetPage() {
+    setPage(1);
+  }
 
   function runPending() {
     if (!pending) return;
@@ -226,8 +216,21 @@ export default function AdminCoursesPage() {
     },
   };
 
+  const paginationBar = (
+    <PaginationBar
+      currentPage={currentPage}
+      totalPages={totalPages}
+      onPageChange={setPage}
+      totalItems={totalItems}
+      itemLabel="courses"
+      disabled={isFetching}
+    />
+  );
+
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Courses"
       description="Review state and catalogue status."
       actions={
@@ -254,13 +257,13 @@ export default function AdminCoursesPage() {
       filters={
         <PageFilters
           search={search}
-          onSearchChange={setSearch}
+          onSearchChange={(v) => { setSearch(v); resetPage(); }}
           searchPlaceholder="Search courses…"
           activeCount={activeFilterCount}
         >
           <Select
             value={status}
-            onValueChange={(v) => setStatus(v as BatchStatus | "ALL")}
+            onValueChange={(v) => { setStatus(v as BatchStatus | "ALL"); resetPage(); }}
           >
             <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="Status" />
@@ -276,7 +279,7 @@ export default function AdminCoursesPage() {
           </Select>
           <Select
             value={reviewState}
-            onValueChange={(v) => setReviewState(v as CourseReviewState | "ALL")}
+            onValueChange={(v) => { setReviewState(v as CourseReviewState | "ALL"); resetPage(); }}
           >
             <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="Review" />
@@ -293,7 +296,7 @@ export default function AdminCoursesPage() {
           </Select>
           <Select
             value={delivery}
-            onValueChange={(v) => setDelivery(v as BatchDeliveryMode | "ALL")}
+            onValueChange={(v) => { setDelivery(v as BatchDeliveryMode | "ALL"); resetPage(); }}
           >
             <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="Delivery" />
@@ -307,7 +310,7 @@ export default function AdminCoursesPage() {
           </Select>
           <Select
             value={orderBy}
-            onValueChange={(v) => setOrderBy(v as OrderBy)}
+            onValueChange={(v) => { setOrderBy(v as BatchOrderBy); resetPage(); }}
           >
             <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="Order by" />
@@ -321,13 +324,13 @@ export default function AdminCoursesPage() {
           </Select>
           <DatePicker
             value={parseDateOnly(dateFrom)}
-            onChange={(date) => setDateFrom(date ? formatDateOnly(date) : "")}
+            onChange={(date) => { setDateFrom(date ? formatDateOnly(date) : ""); resetPage(); }}
             placeholder="Created from"
             className="h-8 text-xs"
           />
           <DatePicker
             value={parseDateOnly(dateTo)}
-            onChange={(date) => setDateTo(date ? formatDateOnly(date) : "")}
+            onChange={(date) => { setDateTo(date ? formatDateOnly(date) : ""); resetPage(); }}
             placeholder="Created to"
             className="h-8 text-xs"
           />
@@ -343,7 +346,7 @@ export default function AdminCoursesPage() {
           icon={<BookOpen className="h-12 w-12" />}
         />
       ) : (
-        <>
+        <div className="flex min-h-0 flex-1 flex-col">
           <div className="space-y-3 md:hidden">
             {items.map((course) => {
               const published = !!course.publishedAt;
@@ -405,88 +408,95 @@ export default function AdminCoursesPage() {
                 </article>
               );
             })}
+            {paginationBar}
           </div>
 
-          <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
-            <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b-border/70">
-                  <TableHead>Course</TableHead>
-                  <TableHead>Review</TableHead>
-                  <TableHead>Availability</TableHead>
-                  <TableHead className="hidden md:table-cell">Schedule</TableHead>
-                  <TableHead className="hidden lg:table-cell">Published</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((course) => {
-                  const published = !!course.publishedAt;
-                  return (
-                    <TableRow
-                      key={course.batchId}
-                      className="border-b-border/60 transition-colors hover:bg-muted/40"
-                    >
-                      <TableCell>
-                        <Link
-                          href={`/admin/courses/${course.batchId}/edit`}
-                          className="font-medium hover:underline"
-                        >
-                          {course.title}
-                        </Link>
-                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <span>{DELIVERY_LABEL[course.deliveryMode]}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="truncate">
-                            {course.targetExam ?? course.language}
+          <div
+            className={cn(
+              "hidden min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card md:flex",
+              isFetching && "pointer-events-none opacity-50",
+            )}
+          >
+            <Table
+              containerClassName="min-h-0 flex-1 overflow-auto overflow-x-auto"
+            >
+              <TableHeader className="sticky top-0 z-10 bg-card [&_tr]:border-b [&_tr]:border-border/70">
+                <TableRow>
+                    <TableHead>Course</TableHead>
+                    <TableHead>Review</TableHead>
+                    <TableHead>Availability</TableHead>
+                    <TableHead className="hidden md:table-cell">Schedule</TableHead>
+                    <TableHead className="hidden lg:table-cell">Published</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {items.map((course) => {
+                    const published = !!course.publishedAt;
+                    return (
+                      <TableRow
+                        key={course.batchId}
+                        className="border-b-border/60 transition-colors hover:bg-muted/40"
+                      >
+                        <TableCell>
+                          <Link
+                            href={`/admin/courses/${course.batchId}/edit`}
+                            className="font-medium hover:underline"
+                          >
+                            {course.title}
+                          </Link>
+                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span>{DELIVERY_LABEL[course.deliveryMode]}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate">
+                              {course.targetExam ?? course.language}
+                            </span>
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          <ReviewStateBadge state={course.reviewState} />
+                          {course.reviewState === "CHANGES_REQUESTED" &&
+                            course.reviewNotes && (
+                              <p className="mt-1 max-w-[240px] truncate text-xs text-muted-foreground">
+                                {course.reviewNotes}
+                              </p>
+                            )}
+                        </TableCell>
+                        <TableCell>
+                          <LiveStateBadge
+                            publishedAt={course.publishedAt}
+                            isActive={course.isActive}
+                          />
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell">
+                          <span
+                            className={`inline-block size-2 rounded-full ${STATUS_TONE[course.status]} mr-1.5 align-middle`}
+                            aria-hidden="true"
+                          />
+                          <span className="text-xs capitalize">
+                            {course.status.toLowerCase()}
                           </span>
-                        </p>
-                      </TableCell>
-                      <TableCell>
-                        <ReviewStateBadge state={course.reviewState} />
-                        {course.reviewState === "CHANGES_REQUESTED" &&
-                          course.reviewNotes && (
-                            <p className="mt-1 max-w-[240px] truncate text-xs text-muted-foreground">
-                              {course.reviewNotes}
-                            </p>
-                          )}
-                      </TableCell>
-                      <TableCell>
-                        <LiveStateBadge
-                          publishedAt={course.publishedAt}
-                          isActive={course.isActive}
-                        />
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        <span
-                          className={`inline-block size-2 rounded-full ${STATUS_TONE[course.status]} mr-1.5 align-middle`}
-                          aria-hidden="true"
-                        />
-                        <span className="text-xs capitalize">
-                          {course.status.toLowerCase()}
-                        </span>
-                      </TableCell>
-                      <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
-                        {formatDate(course.publishedAt)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <CourseActionsMenu
-                          course={course}
-                          isAdmin={isAdmin}
-                          published={published}
-                          onSubmit={() => setSubmitting(course)}
-                          onPending={setPending}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
+                        </TableCell>
+                        <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
+                          {formatDate(course.publishedAt)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <CourseActionsMenu
+                            course={course}
+                            isAdmin={isAdmin}
+                            published={published}
+                            onSubmit={() => setSubmitting(course)}
+                            onPending={setPending}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
             </Table>
+            {paginationBar}
           </div>
         </div>
-        </>
       )}
 
       <SubmitForReviewDialog

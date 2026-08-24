@@ -5,14 +5,6 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import {
   Form,
   FormControl,
   FormField,
@@ -29,7 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+import { FormSheet } from "@/components/ui/form-sheet";
+import { DateTimePicker } from "@/components/ui/date-picker";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
 import {
@@ -39,9 +32,8 @@ import {
 import type { BatchSession, BatchSubject } from "../types";
 import { getApiError } from "@/lib/api/errors";
 
-const FIELD_CLS = "h-8 text-xs";
+const FIELD_CLS = "h-9 text-sm";
 const LABEL_CLS = "text-xs font-medium";
-const FORM_ID = "session-form";
 
 const schema = z
   .object({
@@ -125,14 +117,10 @@ const defaults: Values = {
   recordingDurationSeconds: undefined,
 };
 
-function toDatetimeLocal(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours(),
-  )}:${pad(d.getMinutes())}`;
+function parseOptionalDate(value: string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
 export function SessionFormDialog(props: {
@@ -167,8 +155,8 @@ export function SessionFormDialog(props: {
         joinUrl: session.joinUrl ?? "",
         meetingId: session.meetingId ?? "",
         meetingPasscode: session.meetingPasscode ?? "",
-        scheduledStartAt: toDatetimeLocal(session.scheduledStartAt),
-        scheduledEndAt: toDatetimeLocal(session.scheduledEndAt),
+        scheduledStartAt: session.scheduledStartAt ?? "",
+        scheduledEndAt: session.scheduledEndAt ?? "",
         recordingVideoId: session.recordingVideoId ?? "",
         recordingDurationSeconds: session.recordingDurationSeconds ?? undefined,
       });
@@ -222,66 +210,151 @@ export function SessionFormDialog(props: {
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-lg flex flex-col gap-0 p-0">
-        <SheetHeader className="px-6 py-4 border-b shrink-0">
-          <SheetTitle>{isEditing ? "Edit session" : "Add session"}</SheetTitle>
-        </SheetHeader>
-        <Form {...form}>
-          <SheetBody className="px-6 py-4">
-            <form
-              id={FORM_ID}
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="space-y-2.5"
-            >
-              <div className="grid grid-cols-2 gap-3">
+    <FormSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit session" : "Add session"}
+      description={
+        type === "LIVE"
+          ? "Schedule a live class for enrolled students."
+          : "Attach a Bunny Stream recording."
+      }
+      onSubmit={form.handleSubmit(onSubmit)}
+      submitLabel={isEditing ? "Save" : "Add session"}
+      submitting={isPending}
+    >
+      <Form {...form}>
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={LABEL_CLS}>Type</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className={FIELD_CLS}>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="LIVE">Live class</SelectItem>
+                      <SelectItem value="RECORDING">Recording</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="subjectId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={LABEL_CLS}>Subject</FormLabel>
+                  <Select
+                    value={field.value || "_none"}
+                    onValueChange={(v) =>
+                      field.onChange(v === "_none" ? "" : v)
+                    }
+                  >
+                    <FormControl>
+                      <SelectTrigger className={FIELD_CLS}>
+                        <SelectValue placeholder="—" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="_none">— None —</SelectItem>
+                      {subjects.map((s) => (
+                        <SelectItem key={s.subjectId} value={s.subjectId}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={LABEL_CLS}>Title</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    className={FIELD_CLS}
+                    placeholder="Kinematics — Chapter 1"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={LABEL_CLS}>Description</FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    rows={2}
+                    className="min-h-[56px] text-xs"
+                    placeholder="Optional notes"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {type === "LIVE" ? (
+            <>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <FormField
                   control={form.control}
-                  name="type"
+                  name="scheduledStartAt"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={LABEL_CLS}>Type</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger className={FIELD_CLS}>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="LIVE">Live class</SelectItem>
-                          <SelectItem value="RECORDING">Recording</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <FormLabel className={LABEL_CLS}>Start</FormLabel>
+                      <FormControl>
+                        <DateTimePicker
+                          value={parseOptionalDate(field.value)}
+                          onChange={(date) =>
+                            field.onChange(date ? date.toISOString() : "")
+                          }
+                          placeholder="Start time"
+                          className={FIELD_CLS}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <FormField
                   control={form.control}
-                  name="subjectId"
+                  name="scheduledEndAt"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={LABEL_CLS}>Subject</FormLabel>
-                      <Select
-                        value={field.value || "_none"}
-                        onValueChange={(v) =>
-                          field.onChange(v === "_none" ? "" : v)
-                        }
-                      >
-                        <FormControl>
-                          <SelectTrigger className={FIELD_CLS}>
-                            <SelectValue placeholder="—" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="_none">— None —</SelectItem>
-                          {subjects.map((s) => (
-                            <SelectItem key={s.subjectId} value={s.subjectId}>
-                              {s.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormLabel className={LABEL_CLS}>End</FormLabel>
+                      <FormControl>
+                        <DateTimePicker
+                          value={parseOptionalDate(field.value)}
+                          onChange={(date) =>
+                            field.onChange(date ? date.toISOString() : "")
+                          }
+                          placeholder="End time"
+                          className={FIELD_CLS}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -290,17 +363,24 @@ export function SessionFormDialog(props: {
 
               <FormField
                 control={form.control}
-                name="title"
+                name="liveProvider"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className={LABEL_CLS}>Title</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        className={FIELD_CLS}
-                        placeholder="Kinematics — Chapter 1"
-                      />
-                    </FormControl>
+                    <FormLabel className={LABEL_CLS}>Provider</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger className={FIELD_CLS}>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="GOOGLE_MEET">Google Meet</SelectItem>
+                        <SelectItem value="ZOOM">Zoom</SelectItem>
+                        <SelectItem value="JITSI">Jitsi</SelectItem>
+                        <SelectItem value="YOUTUBE_LIVE">YouTube Live</SelectItem>
+                        <SelectItem value="CUSTOM_URL">Custom URL</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -308,16 +388,22 @@ export function SessionFormDialog(props: {
 
               <FormField
                 control={form.control}
-                name="description"
+                name="joinUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className={LABEL_CLS}>Description</FormLabel>
+                    <FormLabel className={LABEL_CLS}>
+                      Join URL
+                      {provider === "GOOGLE_MEET" && (
+                        <span className="ml-1 font-normal text-muted-foreground">
+                          (optional — auto-generated if blank)
+                        </span>
+                      )}
+                    </FormLabel>
                     <FormControl>
-                      <Textarea
+                      <Input
                         {...field}
-                        rows={2}
-                        className="min-h-[56px] text-xs"
-                        placeholder="Optional notes"
+                        className={FIELD_CLS}
+                        placeholder="https://meet.google.com/abc-defg-hij"
                       />
                     </FormControl>
                     <FormMessage />
@@ -325,185 +411,80 @@ export function SessionFormDialog(props: {
                 )}
               />
 
-              {type === "LIVE" ? (
-                <>
-                  <div className="grid grid-cols-2 gap-3">
-                    <FormField
-                      control={form.control}
-                      name="scheduledStartAt"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className={LABEL_CLS}>Start</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="datetime-local"
-                              {...field}
-                              className={FIELD_CLS}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="scheduledEndAt"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className={LABEL_CLS}>End</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="datetime-local"
-                              {...field}
-                              className={FIELD_CLS}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <FormField
-                    control={form.control}
-                    name="liveProvider"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={LABEL_CLS}>Provider</FormLabel>
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <FormControl>
-                            <SelectTrigger className={FIELD_CLS}>
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="GOOGLE_MEET">Google Meet</SelectItem>
-                            <SelectItem value="ZOOM">Zoom</SelectItem>
-                            <SelectItem value="JITSI">Jitsi</SelectItem>
-                            <SelectItem value="YOUTUBE_LIVE">YouTube Live</SelectItem>
-                            <SelectItem value="CUSTOM_URL">Custom URL</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="joinUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={LABEL_CLS}>
-                          Join URL
-                          {provider === "GOOGLE_MEET" && (
-                            <span className="ml-1 font-normal text-muted-foreground">
-                              (optional — auto-generated if blank)
-                            </span>
-                          )}
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            className={FIELD_CLS}
-                            placeholder="https://meet.google.com/abc-defg-hij"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <FormField
-                      control={form.control}
-                      name="meetingId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className={LABEL_CLS}>Meeting ID</FormLabel>
-                          <FormControl>
-                            <Input {...field} className={FIELD_CLS} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="meetingPasscode"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className={LABEL_CLS}>Passcode</FormLabel>
-                          <FormControl>
-                            <Input {...field} className={FIELD_CLS} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </>
-              ) : (
-                <div className="grid grid-cols-3 gap-3">
-                  <FormField
-                    control={form.control}
-                    name="recordingVideoId"
-                    render={({ field }) => (
-                      <FormItem className="col-span-2">
-                        <FormLabel className={LABEL_CLS}>
-                          Bunny Stream video ID
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            className={FIELD_CLS}
-                            placeholder="e.g. f3a1e7e0-1234-…"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="recordingDurationSeconds"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={LABEL_CLS}>Duration (s)</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={0}
-                            {...field}
-                            value={field.value ?? ""}
-                            className={FIELD_CLS}
-                            placeholder="3600"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              )}
-
-            </form>
-          </SheetBody>
-          <SheetFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" form={FORM_ID} size="sm" disabled={isPending}>
-              {isEditing ? "Save" : "Add session"}
-            </Button>
-          </SheetFooter>
-        </Form>
-      </SheetContent>
-    </Sheet>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="meetingId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={LABEL_CLS}>Meeting ID</FormLabel>
+                      <FormControl>
+                        <Input {...field} className={FIELD_CLS} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="meetingPasscode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={LABEL_CLS}>Passcode</FormLabel>
+                      <FormControl>
+                        <Input {...field} className={FIELD_CLS} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <FormField
+                control={form.control}
+                name="recordingVideoId"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel className={LABEL_CLS}>
+                      Bunny Stream video ID
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        className={FIELD_CLS}
+                        placeholder="e.g. f3a1e7e0-1234-…"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="recordingDurationSeconds"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={LABEL_CLS}>Duration (s)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={0}
+                        {...field}
+                        value={field.value ?? ""}
+                        className={FIELD_CLS}
+                        placeholder="3600"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+        </div>
+      </Form>
+    </FormSheet>
   );
 }

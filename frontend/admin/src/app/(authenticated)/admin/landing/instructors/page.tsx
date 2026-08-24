@@ -31,6 +31,8 @@ export default function AdminInstructorsPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Instructors"
       description="Instructors are managed via user profiles; this list is read-only from CMS."
     >

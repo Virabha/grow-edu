@@ -315,6 +315,8 @@ export function ResourcePage({
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header={title}
       description={description}
       actions={
@@ -387,6 +389,8 @@ export function ResourcePage({
               ? {
                   page: pagination.page,
                   totalPages: pagination.totalPages,
+                  totalItems: pagination.total,
+                  itemLabel: `${noun}s`,
                   onPageChange: setPage,
                 }
               : undefined

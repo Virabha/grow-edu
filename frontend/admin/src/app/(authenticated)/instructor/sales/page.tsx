@@ -5,16 +5,8 @@ import { IndianRupee, TrendingUp, Users, Wallet } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DataTable } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { TrendBars } from "@/components/admin/trend-bars";
 import { apiClient } from "@/lib/api/client";
 import { useResourceList } from "@/lib/hooks/use-resource";
@@ -92,54 +84,56 @@ export default function InstructorSalesPage() {
                 <CardTitle className="text-sm">Sales by course</CardTitle>
               </CardHeader>
               <CardContent>
-                {sales.isLoading ? (
-                  <div className="space-y-2">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Skeleton key={i} className="h-10 w-full rounded-md" />
-                    ))}
-                  </div>
-                ) : rows.length === 0 ? (
-                  <EmptyState
-                    title="No sales yet"
-                    description="Sales appear here once a learner buys one of your courses."
-                    className="py-8"
-                  />
-                ) : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Course</TableHead>
-                          <TableHead className="text-right">Units</TableHead>
-                          <TableHead className="text-right">Gross</TableHead>
-                          <TableHead className="text-right">Commission</TableHead>
-                          <TableHead className="text-right">You earn</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {rows.map((row) => (
-                          <TableRow key={String(row.id)}>
-                            <TableCell className="font-medium">
-                              {String(row.courseTitle ?? "")}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {Number(row.unitsSold ?? 0)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {formatMoney(Number(row.grossRevenue ?? 0))}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums text-muted-foreground">
-                              {Number(row.commissionRate ?? 0)}%
-                            </TableCell>
-                            <TableCell className="text-right font-medium tabular-nums">
-                              {formatMoney(Number(row.netEarnings ?? 0))}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
+                <DataTable
+                  fillHeight={false}
+                  data={rows}
+                  columns={[
+                    {
+                      key: "course",
+                      header: "Course",
+                      className: "font-medium",
+                      cell: (row) => String(row.courseTitle ?? ""),
+                    },
+                    {
+                      key: "units",
+                      header: "Units",
+                      align: "right",
+                      className: "tabular-nums",
+                      cell: (row) => Number(row.unitsSold ?? 0),
+                    },
+                    {
+                      key: "gross",
+                      header: "Gross",
+                      align: "right",
+                      className: "tabular-nums",
+                      cell: (row) =>
+                        formatMoney(Number(row.grossRevenue ?? 0)),
+                    },
+                    {
+                      key: "commission",
+                      header: "Commission",
+                      align: "right",
+                      className: "tabular-nums text-muted-foreground",
+                      cell: (row) =>
+                        `${Number(row.commissionRate ?? 0)}%`,
+                    },
+                    {
+                      key: "you-earn",
+                      header: "You earn",
+                      align: "right",
+                      className: "font-medium tabular-nums",
+                      cell: (row) =>
+                        formatMoney(Number(row.netEarnings ?? 0)),
+                    },
+                  ]}
+                  rowKey={(row) => String(row.id)}
+                  isLoading={sales.isLoading}
+                  empty={{
+                    title: "No sales yet",
+                    description:
+                      "Sales appear here once a learner buys one of your courses.",
+                  }}
+                />
               </CardContent>
             </Card>
 

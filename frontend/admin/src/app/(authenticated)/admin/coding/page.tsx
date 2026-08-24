@@ -6,14 +6,7 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,8 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Code2, MoreHorizontal, Pencil, Plus } from "lucide-react";
 import { useProblems } from "@/features/coding/hooks/use-coding";
 import type { ProblemKind, ProblemStatus } from "@/features/coding/types";
@@ -80,6 +71,8 @@ export default function CodingProblemsPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Coding problems"
       description="Frontend and algorithmic problems for assignments and practice."
       actions={
@@ -126,92 +119,84 @@ export default function CodingProblemsPage() {
         </PageFilters>
       }
     >
-      {isLoading ? (
-        <DataTableSkeleton columnCount={5} rowCount={5} />
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          title="No coding problems yet"
-          description="Create your first problem to start building your coding library."
-          icon={<Code2 className="h-12 w-12" />}
-        />
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b-border/70">
-                  <TableHead className="font-display text-xs">Title</TableHead>
-                  <TableHead className="hidden font-display text-xs sm:table-cell">
-                    Kind
-                  </TableHead>
-                  <TableHead className="hidden font-display text-xs md:table-cell">
-                    Difficulty
-                  </TableHead>
-                  <TableHead className="font-display text-xs">Status</TableHead>
-                  <TableHead className="text-right font-display text-xs">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((p) => (
-                  <TableRow
-                    key={p.problemId}
-                    className="border-b-border/60 transition-colors hover:bg-muted/40"
-                  >
-                    <TableCell>
-                      <Link
-                        href={`/admin/coding/${p.problemId}/edit`}
-                        className="font-medium hover:underline"
-                      >
-                        {p.title}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">{p.slug}</p>
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                        <Code2 className="size-3" />
-                        {p.kind === "FRONTEND" ? "Frontend" : "Algorithmic"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      {p.difficulty !== null ? (
-                        <span
-                          className={`text-sm font-semibold ${difficultyColor(p.difficulty)}`}
-                        >
-                          {DIFFICULTY_LABEL[p.difficulty] ?? String(p.difficulty)}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={STATUS_TONE[p.status]}>{p.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                            <Link href={`/admin/coding/${p.problemId}/edit`}>
-                              <Pencil className="h-4 w-4 mr-2" />
-                              Edit
-                            </Link>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
-      )}
+      <DataTable
+        data={filtered}
+        columns={[
+          {
+            key: "title",
+            header: "Title",
+            cell: (p) => (
+              <>
+                <Link
+                  href={`/admin/coding/${p.problemId}/edit`}
+                  className="font-medium hover:underline"
+                >
+                  {p.title}
+                </Link>
+                <p className="text-xs text-muted-foreground">{p.slug}</p>
+              </>
+            ),
+          },
+          {
+            key: "kind",
+            header: "Kind",
+            hideBelow: "sm",
+            cell: (p) => (
+              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                <Code2 className="size-3" />
+                {p.kind === "FRONTEND" ? "Frontend" : "Algorithmic"}
+              </span>
+            ),
+          },
+          {
+            key: "difficulty",
+            header: "Difficulty",
+            hideBelow: "md",
+            cell: (p) =>
+              p.difficulty !== null ? (
+                <span
+                  className={`text-sm font-semibold ${difficultyColor(p.difficulty)}`}
+                >
+                  {DIFFICULTY_LABEL[p.difficulty] ?? String(p.difficulty)}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              ),
+          },
+          {
+            key: "status",
+            header: "Status",
+            cell: (p) => (
+              <Badge className={STATUS_TONE[p.status]}>{p.status}</Badge>
+            ),
+          },
+        ]}
+        rowKey={(p) => p.problemId}
+        isLoading={isLoading}
+        empty={{
+          title: "No coding problems yet",
+          description:
+            "Create your first problem to start building your coding library.",
+          icon: <Code2 className="h-12 w-12" />,
+        }}
+        rowActions={(p) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href={`/admin/coding/${p.problemId}/edit`}>
+                  <Pencil className="h-4 w-4 mr-2" />
+                  Edit
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      />
     </PageLayout>
   );
 }

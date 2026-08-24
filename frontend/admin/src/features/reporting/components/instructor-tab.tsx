@@ -4,17 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { useInstructorComparison } from "../hooks/use-reporting";
-import type { InstructorFilters } from "../types";
+import type { InstructorFilters, InstructorStat } from "../types";
 
 function pct(val: number | null): string {
   if (val === null) return "—";
@@ -85,73 +77,57 @@ export function InstructorTab() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        {isLoading ? (
-          <div className="p-5 space-y-2">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        ) : isError ? (
-          <div className="p-5 text-sm text-destructive">
-            Failed to load instructor data. Refresh to retry.
-          </div>
-        ) : !instructors || instructors.length === 0 ? (
-          <div className="px-5 py-10 text-center">
-            <p className="text-sm text-muted-foreground">
-              No instructors found for the selected date range.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b-border/70">
-                  <TableHead className="font-display text-xs">
-                    Instructor
-                  </TableHead>
-                  <TableHead className="font-display text-xs text-right">
-                    Batches
-                  </TableHead>
-                  <TableHead className="font-display text-xs text-right">
-                    Attendance
-                  </TableHead>
-                  <TableHead className="font-display text-xs text-right">
-                    Completion
-                  </TableHead>
-                  <TableHead className="font-display text-xs text-right">
-                    Avg response
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {instructors.map((instructor) => (
-                  <TableRow
-                    key={instructor.instructorId}
-                    className="border-b-border/60"
-                  >
-                    <TableCell className="font-medium text-foreground">
-                      {instructor.name ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">
-                      {instructor.batchCount}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">
-                      {pct(instructor.attendanceRate)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">
-                      {pct(instructor.completionRate)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">
-                      {seconds(instructor.avgDoubtResponseSeconds)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </div>
+      {isError ? (
+        <div className="rounded-2xl border border-border bg-card p-5 text-sm text-destructive">
+          Failed to load instructor data. Refresh to retry.
+        </div>
+      ) : (
+        <DataTable<InstructorStat>
+          fillHeight={false}
+          data={instructors ?? []}
+          columns={[
+            {
+              key: "instructor",
+              header: "Instructor",
+              className: "font-medium text-foreground",
+              cell: (row) => row.name ?? "—",
+            },
+            {
+              key: "batches",
+              header: "Batches",
+              align: "right",
+              className: "tabular-nums text-sm",
+              cell: (row) => row.batchCount,
+            },
+            {
+              key: "attendance",
+              header: "Attendance",
+              align: "right",
+              className: "tabular-nums text-sm",
+              cell: (row) => pct(row.attendanceRate),
+            },
+            {
+              key: "completion",
+              header: "Completion",
+              align: "right",
+              className: "tabular-nums text-sm",
+              cell: (row) => pct(row.completionRate),
+            },
+            {
+              key: "avg-response",
+              header: "Avg response",
+              align: "right",
+              className: "tabular-nums text-sm",
+              cell: (row) => seconds(row.avgDoubtResponseSeconds),
+            },
+          ]}
+          rowKey={(row) => row.instructorId}
+          isLoading={isLoading}
+          empty={{
+            title: "No instructors found for the selected date range.",
+          }}
+        />
+      )}
     </div>
   );
 }

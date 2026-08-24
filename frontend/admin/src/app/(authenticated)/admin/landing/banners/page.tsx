@@ -69,6 +69,8 @@ export default function AdminBannersPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Banners"
       description="Manage hero banners and promos on the learner site."
       actions={<BackButton href="/admin/landing" label="Back to Landing" />}

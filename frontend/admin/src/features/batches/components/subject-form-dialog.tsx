@@ -5,13 +5,6 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Form,
   FormControl,
   FormField,
@@ -20,7 +13,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { FormSheet } from "@/components/ui/form-sheet";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
@@ -31,22 +24,22 @@ import {
 import type { BatchSubject } from "../types";
 import { getApiError } from "@/lib/api/errors";
 
-const FIELD_CLS = "h-8 text-xs";
+const FIELD_CLS = "h-9 text-sm";
 const LABEL_CLS = "text-xs font-medium";
 
 const DEFAULT_COLOR = "#2563eb";
 
 const PRESET_COLORS = [
-  "#2563eb", // blue
-  "#7c3aed", // violet
-  "#db2777", // pink
-  "#dc2626", // red
-  "#ea580c", // orange
-  "#ca8a04", // amber
-  "#16a34a", // green
-  "#0891b2", // cyan
-  "#475569", // slate
-  "#1e293b", // dark
+  "#2563eb",
+  "#7c3aed",
+  "#db2777",
+  "#dc2626",
+  "#ea580c",
+  "#ca8a04",
+  "#16a34a",
+  "#0891b2",
+  "#475569",
+  "#1e293b",
 ];
 
 const schema = z.object({
@@ -72,8 +65,8 @@ function ColorPickerField({
 }) {
   const current = value || DEFAULT_COLOR;
   return (
-    <div className="flex items-center gap-2">
-      <label className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-input shadow-sm">
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input shadow-sm">
         <span
           className="block h-full w-full rounded-[5px]"
           style={{ background: current }}
@@ -88,7 +81,7 @@ function ColorPickerField({
       <span className="font-mono text-xs uppercase text-muted-foreground tabular-nums">
         {current}
       </span>
-      <div className="ml-auto flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1 sm:ml-auto">
         {PRESET_COLORS.map((c) => {
           const isActive = current.toLowerCase() === c.toLowerCase();
           return (
@@ -169,76 +162,67 @@ export function SubjectFormDialog(props: {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit subject" : "New subject"}</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2.5">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={LABEL_CLS}>Name</FormLabel>
-                  <FormControl>
-                    <Input {...field} className={FIELD_CLS} placeholder="Physics" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={LABEL_CLS}>Color</FormLabel>
-                  <FormControl>
-                    <ColorPickerField
-                      value={field.value || ""}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="displayOrder"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={LABEL_CLS}>Order</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={0}
-                      {...field}
-                      className={cn(FIELD_CLS, "w-24")}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={isPending}>
-                {isEditing ? "Save" : "Add"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <FormSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit subject" : "New subject"}
+      description="Group sessions by topic."
+      onSubmit={form.handleSubmit(onSubmit)}
+      submitLabel={isEditing ? "Save" : "Add"}
+      submitting={isPending}
+      size="sm"
+    >
+      <Form {...form}>
+        <div className="space-y-2.5">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={LABEL_CLS}>Name</FormLabel>
+                <FormControl>
+                  <Input {...field} className={FIELD_CLS} placeholder="Physics" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="color"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={LABEL_CLS}>Color</FormLabel>
+                <FormControl>
+                  <ColorPickerField
+                    value={field.value || ""}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="displayOrder"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={LABEL_CLS}>Order</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={0}
+                    {...field}
+                    className={cn(FIELD_CLS, "w-24")}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </Form>
+    </FormSheet>
   );
 }

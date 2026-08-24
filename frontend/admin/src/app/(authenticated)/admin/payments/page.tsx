@@ -12,21 +12,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { EmptyState } from "@/components/ui/empty-state";
-import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   usePayments,
   usePaymentById,
 } from "@/features/payments/hooks/use-payments";
+import type { Payment } from "@/features/payments/api/payments.api";
 import { PaymentStatusBadge } from "@/features/payments/components/payment-status-badge";
 import { PaymentDetailSheet } from "@/features/payments/components/payment-detail-sheet";
 
@@ -45,6 +37,50 @@ const GATEWAY_OPTIONS = [
   { value: "MANUAL_QR", label: "Manual QR" },
   { value: "RAZORPAY", label: "Razorpay" },
   { value: "FREE", label: "Free" },
+];
+
+const PAYMENT_COLUMNS: DataTableColumn<Payment>[] = [
+  {
+    key: "payment",
+    header: "Payment",
+    cell: (payment) => (
+      <div className="max-w-[180px] py-3">
+        <p className="truncate font-mono text-xs text-foreground">
+          {payment.paymentId.slice(0, 8)}…
+        </p>
+        {payment.transactionId && (
+          <p className="truncate font-mono text-[10px] text-muted-foreground">
+            txn · {payment.transactionId}
+          </p>
+        )}
+      </div>
+    ),
+  },
+  {
+    key: "amount",
+    header: "Amount",
+    cell: (payment) => `₹${parseFloat(String(payment.amount)).toFixed(2)}`,
+    className: "whitespace-nowrap font-display text-base font-medium",
+  },
+  {
+    key: "gateway",
+    header: "Gateway",
+    hideBelow: "sm",
+    cell: (payment) => payment.gateway,
+    className: "text-xs text-muted-foreground",
+  },
+  {
+    key: "status",
+    header: "Status",
+    cell: (payment) => <PaymentStatusBadge status={payment.status} />,
+  },
+  {
+    key: "created",
+    header: "Created",
+    hideBelow: "md",
+    cell: (payment) => new Date(payment.createdAt).toLocaleDateString(),
+    className: "text-xs text-muted-foreground",
+  },
 ];
 
 export default function PaymentManagementPage() {
@@ -104,6 +140,8 @@ export default function PaymentManagementPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Payments"
       description="Track platform revenue, transactions, and verification queue."
       actions={
@@ -157,117 +195,30 @@ export default function PaymentManagementPage() {
         </PageFilters>
       }
     >
-      {isLoading ? (
-        <DataTableSkeleton columnCount={6} rowCount={10} />
-      ) : payments.length === 0 ? (
-        <EmptyState
-          title="No payments yet"
-          description="Transactions appear here once learners purchase courses."
-          icon={<CreditCard className="h-12 w-12" />}
-        />
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className={isFetching ? "opacity-50" : ""}>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-b-border/70">
-                    <TableHead className="font-display text-xs">
-                      Payment
-                    </TableHead>
-                    <TableHead className="font-display text-xs">
-                      Amount
-                    </TableHead>
-                    <TableHead className="hidden font-display text-xs sm:table-cell">
-                      Gateway
-                    </TableHead>
-                    <TableHead className="font-display text-xs">
-                      Status
-                    </TableHead>
-                    <TableHead className="hidden font-display text-xs md:table-cell">
-                      Created
-                    </TableHead>
-                    <TableHead className="text-right font-display text-xs">
-                      Action
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {payments.map((payment) => (
-                    <TableRow
-                      key={payment.paymentId}
-                      className="cursor-pointer border-b-border/60 transition-colors hover:bg-muted/40"
-                      onClick={() => openDetail(payment.paymentId)}
-                    >
-                      <TableCell className="max-w-[180px] py-3">
-                        <p className="truncate font-mono text-xs text-foreground">
-                          {payment.paymentId.slice(0, 8)}…
-                        </p>
-                        {payment.transactionId && (
-                          <p className="truncate font-mono text-[10px] text-muted-foreground">
-                            txn · {payment.transactionId}
-                          </p>
-                        )}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap font-display text-base font-medium">
-                        ₹{parseFloat(String(payment.amount)).toFixed(2)}
-                      </TableCell>
-                      <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
-                        {payment.gateway}
-                      </TableCell>
-                      <TableCell>
-                        <PaymentStatusBadge status={payment.status} />
-                      </TableCell>
-                      <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
-                        {new Date(payment.createdAt).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openDetail(payment.paymentId)}
-                        >
-                          View
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-
-          {totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-border px-4 py-3">
-              <p className="text-xs text-muted-foreground">
-                Page <span className="text-foreground">{pagination?.page}</span> of{" "}
-                <span className="text-foreground">{totalPages}</span> ·{" "}
-                {pagination?.total ?? 0} total
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={pagination?.page === 1}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setPage((p) => Math.min(totalPages, p + 1))
-                  }
-                  disabled={pagination?.page === totalPages}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      )}
+      <DataTable
+        data={payments}
+        columns={PAYMENT_COLUMNS}
+        rowKey={(payment) => payment.paymentId}
+        isLoading={isLoading}
+        empty={{
+          title: "No payments yet",
+          description: "Transactions appear here once learners purchase courses.",
+          icon: <CreditCard className="h-12 w-12" />,
+        }}
+        onRowClick={(payment) => openDetail(payment.paymentId)}
+        rowActions={(payment) => (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => openDetail(payment.paymentId)}
+          >
+            View
+          </Button>
+        )}
+        actionsHeader="Action"
+        pagination={{ page, totalPages, onPageChange: setPage }}
+        className={isFetching ? "opacity-50" : undefined}
+      />
 
       <PaymentDetailSheet
         open={sheetOpen}

@@ -93,6 +93,8 @@ export default function AdminTestimonialsPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Testimonials"
       description="Manage student testimonials shown on the landing page."
       actions={

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
-import { Pagination } from "@/components/ui/pagination";
+import { PaginationBar } from "@/components/ui/pagination";
 
 export type SortDirection = "asc" | "desc";
 
@@ -47,6 +47,9 @@ export interface DataTablePagination {
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  totalItems?: number;
+  itemLabel?: string;
+  disabled?: boolean;
 }
 
 interface DataTableProps<T> {
@@ -64,6 +67,8 @@ interface DataTableProps<T> {
   caption?: string;
   rowClassName?: (row: T) => string | undefined;
   className?: string;
+  /** When true, table fills available height and only the body scrolls. */
+  fillHeight?: boolean;
 }
 
 const HIDE_BELOW: Record<
@@ -104,6 +109,7 @@ export function DataTable<T>({
   caption,
   rowClassName,
   className,
+  fillHeight = true,
 }: DataTableProps<T>) {
   if (isLoading) {
     return <DataTableSkeleton columnCount={columns.length} showToolbar={false} />;
@@ -122,111 +128,130 @@ export function DataTable<T>({
   }
 
   const hasActions = rowActions !== undefined;
+  const showPagination =
+    pagination &&
+    (pagination.totalPages > 1 || pagination.totalItems !== undefined);
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <div className="overflow-hidden rounded-lg border border-border">
-        <div className="overflow-x-auto">
-          <Table>
-            {caption && <caption className="sr-only">{caption}</caption>}
-            <TableHeader>
-              <TableRow>
-                {columns.map((column) => {
-                  const isSorted = sort?.key === column.key;
-                  const sortable = column.sortable && onSortChange !== undefined;
+    <div
+      className={cn(
+        fillHeight && "flex min-h-0 flex-1 flex-col",
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          "flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card",
+          fillHeight && "min-h-0 flex-1 max-h-[calc(100dvh-10rem)]",
+        )}
+      >
+        <Table
+          containerClassName={cn(
+            "min-h-0 flex-1 overflow-auto overflow-x-auto",
+            fillHeight && "max-h-full",
+          )}
+        >
+          {caption && <caption className="sr-only">{caption}</caption>}
+          <TableHeader className="sticky top-0 z-10 bg-card [&_tr]:border-b [&_tr]:border-border/70">
+            <TableRow>
+              {columns.map((column) => {
+                const isSorted = sort?.key === column.key;
+                const sortable = column.sortable && onSortChange !== undefined;
 
-                  return (
-                    <TableHead
-                      key={column.key}
-                      style={column.width ? { width: column.width } : undefined}
-                      aria-sort={
-                        isSorted
-                          ? sort.direction === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : sortable
-                            ? "none"
-                            : undefined
-                      }
-                      className={cn(
-                        columnClasses(column),
-                        column.headerClassName,
-                      )}
-                    >
-                      {sortable ? (
-                        <button
-                          type="button"
-                          onClick={() => onSortChange(column.key)}
-                          className="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {column.header}
-                          {isSorted ? (
-                            sort.direction === "asc" ? (
-                              <ArrowUp className="size-3" />
-                            ) : (
-                              <ArrowDown className="size-3" />
-                            )
+                return (
+                  <TableHead
+                    key={column.key}
+                    style={column.width ? { width: column.width } : undefined}
+                    aria-sort={
+                      isSorted
+                        ? sort.direction === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : sortable
+                          ? "none"
+                          : undefined
+                    }
+                    className={cn(
+                      columnClasses(column),
+                      column.headerClassName,
+                    )}
+                  >
+                    {sortable ? (
+                      <button
+                        type="button"
+                        onClick={() => onSortChange(column.key)}
+                        className="inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {column.header}
+                        {isSorted ? (
+                          sort.direction === "asc" ? (
+                            <ArrowUp className="size-3" />
                           ) : (
-                            <ChevronsUpDown className="size-3 opacity-40" />
-                          )}
-                        </button>
-                      ) : (
-                        column.header
-                      )}
-                    </TableHead>
-                  );
-                })}
-                {hasActions && (
-                  <TableHead className="w-[1%] whitespace-nowrap text-right">
-                    {actionsHeader}
+                            <ArrowDown className="size-3" />
+                          )
+                        ) : (
+                          <ChevronsUpDown className="size-3 opacity-40" />
+                        )}
+                      </button>
+                    ) : (
+                      column.header
+                    )}
                   </TableHead>
+                );
+              })}
+              {hasActions && (
+                <TableHead className="w-[1%] whitespace-nowrap bg-card text-right">
+                  {actionsHeader}
+                </TableHead>
+              )}
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {data.map((row, index) => (
+              <TableRow
+                key={rowKey(row, index)}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={cn(
+                  "border-b-border/60 transition-colors hover:bg-muted/40",
+                  onRowClick && "cursor-pointer",
+                  rowClassName?.(row),
+                )}
+              >
+                {columns.map((column) => (
+                  <TableCell
+                    key={column.key}
+                    className={cn(columnClasses(column), column.className)}
+                  >
+                    {column.cell(row)}
+                  </TableCell>
+                ))}
+                {hasActions && (
+                  <TableCell
+                    className="whitespace-nowrap text-right"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      {rowActions(row)}
+                    </div>
+                  </TableCell>
                 )}
               </TableRow>
-            </TableHeader>
+            ))}
+          </TableBody>
+        </Table>
 
-            <TableBody>
-              {data.map((row, index) => (
-                <TableRow
-                  key={rowKey(row, index)}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={cn(
-                    "transition-colors",
-                    onRowClick && "cursor-pointer",
-                    rowClassName?.(row),
-                  )}
-                >
-                  {columns.map((column) => (
-                    <TableCell
-                      key={column.key}
-                      className={cn(columnClasses(column), column.className)}
-                    >
-                      {column.cell(row)}
-                    </TableCell>
-                  ))}
-                  {hasActions && (
-                    <TableCell
-                      className="whitespace-nowrap text-right"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        {rowActions(row)}
-                      </div>
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        {showPagination && pagination && (
+          <PaginationBar
+            currentPage={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={pagination.onPageChange}
+            totalItems={pagination.totalItems}
+            itemLabel={pagination.itemLabel}
+            disabled={pagination.disabled}
+          />
+        )}
       </div>
-
-      {pagination && pagination.totalPages > 1 && (
-        <Pagination
-          currentPage={pagination.page}
-          totalPages={pagination.totalPages}
-          onPageChange={pagination.onPageChange}
-        />
-      )}
     </div>
   );
 }

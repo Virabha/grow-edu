@@ -6,18 +6,8 @@ import { toast } from "sonner";
 import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   useCompanies,
@@ -48,15 +38,46 @@ export default function CompanyManagementPage() {
     try {
       await deleteCompany.mutateAsync(deletingCompany.companyId);
     } catch {
-      // toast handled in hook
     }
   }, [deletingCompany, deleteCompany]);
 
   const companies = data?.data ?? [];
   const totalPages = data?.pagination?.totalPages ?? 1;
 
+  const columns: DataTableColumn<Company>[] = [
+    {
+      key: "name",
+      header: "Name",
+      cell: (company) => company.name,
+      className: "font-display font-medium text-foreground",
+    },
+    {
+      key: "email",
+      header: "Email",
+      hideBelow: "sm",
+      cell: (company) => company.email || "—",
+      className: "max-w-[260px] truncate text-sm text-muted-foreground",
+    },
+    {
+      key: "phone",
+      header: "Phone",
+      hideBelow: "md",
+      cell: (company) => company.phone || "—",
+      className: "text-sm text-muted-foreground",
+    },
+    {
+      key: "created",
+      header: "Created",
+      hideBelow: "lg",
+      cell: (company) => new Date(company.createdAt).toLocaleDateString(),
+      className: "text-xs text-muted-foreground",
+    },
+  ];
+
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Companies"
       description="Corporate accounts and their enrolment licences."
       actions={
@@ -77,118 +98,45 @@ export default function CompanyManagementPage() {
         />
       }
     >
-      {isLoading ? (
-        <DataTableSkeleton columnCount={5} rowCount={8} />
-      ) : companies.length === 0 ? (
-        <EmptyState
-          title="No companies yet"
-          description="Corporate accounts appear here once created."
-          icon={<Building2 className="h-12 w-12" />}
-        />
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div
-            className={cn(
-              "overflow-x-auto",
-              isFetching && "pointer-events-none opacity-50",
-            )}
-          >
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b-border/70">
-                  <TableHead className="font-display text-xs">Name</TableHead>
-                  <TableHead className="hidden font-display text-xs sm:table-cell">
-                    Email
-                  </TableHead>
-                  <TableHead className="hidden font-display text-xs md:table-cell">
-                    Phone
-                  </TableHead>
-                  <TableHead className="hidden font-display text-xs lg:table-cell">
-                    Created
-                  </TableHead>
-                  <TableHead className="text-right font-display text-xs">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {companies.map((company) => (
-                  <TableRow
-                    key={company.companyId}
-                    className="border-b-border/60 transition-colors hover:bg-muted/40"
-                  >
-                    <TableCell className="font-display font-medium text-foreground">
-                      {company.name}
-                    </TableCell>
-                    <TableCell className="hidden max-w-[260px] truncate text-sm text-muted-foreground sm:table-cell">
-                      {company.email || "—"}
-                    </TableCell>
-                    <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
-                      {company.phone || "—"}
-                    </TableCell>
-                    <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
-                      {new Date(company.createdAt).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setEditingCompany(company);
-                            setIsEditOpen(true);
-                          }}
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-muted-foreground hover:text-destructive"
-                          disabled={deleteCompany.isPending}
-                          onClick={() => {
-                            setDeletingCompany(company);
-                            setConfirmOpen(true);
-                          }}
-                        >
-                          {deleteCompany.isPending ? "Deleting…" : "Delete"}
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          {totalPages > 1 && data?.pagination ? (
-            <div className="flex items-center justify-between border-t border-border px-4 py-3">
-              <p className="text-xs text-muted-foreground">
-                Page <span className="text-foreground">{data.pagination.page}</span> of{" "}
-                <span className="text-foreground">{totalPages}</span> ·{" "}
-                {data.pagination.total} total
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1 || isFetching}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages || isFetching}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      )}
+      <DataTable
+        data={companies}
+        columns={columns}
+        rowKey={(company) => company.companyId}
+        isLoading={isLoading}
+        empty={{
+          title: "No companies yet",
+          description: "Corporate accounts appear here once created.",
+          icon: <Building2 className="h-12 w-12" />,
+        }}
+        rowActions={(company) => (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setEditingCompany(company);
+                setIsEditOpen(true);
+              }}
+            >
+              Edit
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-destructive"
+              disabled={deleteCompany.isLoading}
+              onClick={() => {
+                setDeletingCompany(company);
+                setConfirmOpen(true);
+              }}
+            >
+              {deleteCompany.isLoading ? "Deleting…" : "Delete"}
+            </Button>
+          </>
+        )}
+        pagination={{ page, totalPages, onPageChange: setPage }}
+        className={isFetching ? "pointer-events-none opacity-50" : undefined}
+      />
 
       <EditCompanyDialog
         open={isEditOpen}

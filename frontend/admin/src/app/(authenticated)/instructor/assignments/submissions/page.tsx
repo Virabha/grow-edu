@@ -7,18 +7,14 @@ import { ArrowLeft } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DataTable } from "@/components/ui/data-table";
 import { FormSheet } from "@/components/ui/form-sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
 import { StatusPill } from "@/components/admin/status-pill";
 import {
   useResourceList, useUpdateResource, type ResourceRow,
@@ -72,6 +68,8 @@ export default function AssignmentSubmissionsPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Assignment submissions"
       description="What learners have handed in, and what still needs marking."
       actions={
@@ -103,71 +101,75 @@ export default function AssignmentSubmissionsPage() {
         </div>
       }
     >
-      {isLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-md" />
-          ))}
-        </div>
-      ) : rows.length === 0 ? (
-        <EmptyState
-          title="Nothing submitted"
-          description="Submissions appear here as learners hand work in."
-        />
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Learner</TableHead>
-                <TableHead>Assignment</TableHead>
-                <TableHead>Submitted</TableHead>
-                <TableHead className="text-right">Attempt</TableHead>
-                <TableHead className="text-right">Marks</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={String(row.id)}>
-                  <TableCell>
-                    <p className="font-medium">{String(row.learnerName ?? "")}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {String(row.learnerEmail ?? "")}
-                    </p>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {String(row.assignmentTitle ?? "")}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {formatDateTime(String(row.submittedAt ?? ""))}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {Number(row.attempt ?? 1)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {row.marks === null || row.marks === undefined ? "—" : String(row.marks)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusPill value={String(row.status ?? "")} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      size="sm"
-                      variant={row.status === "SUBMITTED" ? "default" : "outline"}
-                      className="h-8 text-xs"
-                      onClick={() => openGrading(row)}
-                    >
-                      {row.status === "SUBMITTED" ? "Grade" : "Review"}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <DataTable
+        data={rows}
+        columns={[
+          {
+            key: "learner",
+            header: "Learner",
+            cell: (row) => (
+              <>
+                <p className="font-medium">{String(row.learnerName ?? "")}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {String(row.learnerEmail ?? "")}
+                </p>
+              </>
+            ),
+          },
+          {
+            key: "assignment",
+            header: "Assignment",
+            className: "text-muted-foreground",
+            cell: (row) => String(row.assignmentTitle ?? ""),
+          },
+          {
+            key: "submitted",
+            header: "Submitted",
+            className: "whitespace-nowrap text-muted-foreground",
+            cell: (row) => formatDateTime(String(row.submittedAt ?? "")),
+          },
+          {
+            key: "attempt",
+            header: "Attempt",
+            align: "right",
+            className: "tabular-nums",
+            cell: (row) => Number(row.attempt ?? 1),
+          },
+          {
+            key: "marks",
+            header: "Marks",
+            align: "right",
+            className: "tabular-nums",
+            cell: (row) =>
+              row.marks === null || row.marks === undefined
+                ? "—"
+                : String(row.marks),
+          },
+          {
+            key: "status",
+            header: "Status",
+            cell: (row) => (
+              <StatusPill value={String(row.status ?? "")} />
+            ),
+          },
+        ]}
+        rowKey={(row) => String(row.id)}
+        isLoading={isLoading}
+        empty={{
+          title: "Nothing submitted",
+          description: "Submissions appear here as learners hand work in.",
+        }}
+        rowActions={(row) => (
+          <Button
+            size="sm"
+            variant={row.status === "SUBMITTED" ? "default" : "outline"}
+            className="h-8 text-xs"
+            onClick={() => openGrading(row)}
+          >
+            {row.status === "SUBMITTED" ? "Grade" : "Review"}
+          </Button>
+        )}
+      />
 
       <FormSheet
         open={!!grading}

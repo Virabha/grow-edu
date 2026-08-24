@@ -81,6 +81,8 @@ export default function AdminWhyChooseUsPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Why Choose Us"
       description="Manage trust points shown on the landing page."
       actions={

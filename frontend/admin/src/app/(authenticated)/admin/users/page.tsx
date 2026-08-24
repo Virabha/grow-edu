@@ -17,7 +17,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useUsers } from "@/features/users/hooks/use-users";
-import type { User, UserWithDates } from "@/features/users/types";
+import type { User } from "@/features/users/types";
 import { EditUserDialog } from "@/features/users/components/edit-user-dialog";
 
 const ROLE_STYLES: Record<string, string> = {
@@ -49,7 +49,7 @@ function RoleBadge({ role }: { role: string }) {
   );
 }
 
-const USER_COLUMNS: DataTableColumn<UserWithDates>[] = [
+const USER_COLUMNS: DataTableColumn<User>[] = [
   {
     key: "name",
     header: "Name",
@@ -114,6 +114,8 @@ export default function AdminUserManagementPage() {
 
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Users"
       description="Every account on the platform, by role."
       actions={
@@ -188,7 +190,14 @@ export default function AdminUserManagementPage() {
           </Button>
         )}
         actionsHeader="Action"
-        pagination={{ page, totalPages, onPageChange: setPage }}
+        pagination={{
+          page,
+          totalPages,
+          totalItems: data?.pagination?.total,
+          itemLabel: "users",
+          onPageChange: setPage,
+          disabled: isFetching,
+        }}
         className={isFetching ? "pointer-events-none opacity-50" : undefined}
       />
 

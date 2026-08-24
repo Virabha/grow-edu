@@ -191,15 +191,21 @@ export interface EnrollmentsResponse {
   pagination: Pagination;
 }
 
+export type BatchOrderBy = "newest" | "oldest" | "title_asc" | "title_desc";
+
 export interface BatchFilters {
   search?: string;
   status?: BatchStatus;
   targetExam?: string;
   categoryId?: string;
+  deliveryMode?: BatchDeliveryMode;
   reviewState?: CourseReviewState;
   isActive?: boolean;
   page?: number;
   limit?: number;
+  createdFrom?: string;
+  createdTo?: string;
+  orderBy?: BatchOrderBy;
 }
 
 export interface CreateBatchDto {

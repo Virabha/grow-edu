@@ -3,6 +3,7 @@
 import { PageLayout } from "@/components/layout/page-layout";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumn } from "@/components/ui/data-table";
+import { BackButton } from "@/components/ui/back-button";
 import { Users } from "lucide-react";
 import { useInstructors } from "@/features/cms/hooks/use-cms";
 import type { Instructor } from "@/features/cms/types";
@@ -17,7 +18,7 @@ const columns: DataTableColumn<Instructor>[] = [
   {
     key: "expertise",
     header: "Expertise",
-    cell: (i) => i.expertise?.join(", ") || "-",
+    cell: (i) => i.expertise?.join(", ") || "—",
   },
   {
     key: "displayOrder",
@@ -34,16 +35,24 @@ export default function AdminInstructorsPage() {
       scrollable={false}
       className="flex min-h-0 flex-1 flex-col"
       header="Instructors"
-      description="Instructors are managed via user profiles; this list is read-only from CMS."
+      description="Faculty profiles shown on the home page. Managed via user profiles — read-only here."
+      actions={
+        <BackButton
+          href="/admin/landing"
+          label="Landing"
+          className="h-9 gap-1.5"
+        />
+      }
     >
       <DataTable
         data={instructors}
         columns={columns}
         rowKey={(i) => i.profileId}
         isLoading={isLoading}
+        fillHeight
         empty={{
           title: "No instructors",
-          description: "Add instructor profiles in the backend to show them here.",
+          description: "Add instructor profiles to show them here.",
           icon: <Users className="h-12 w-12" />,
         }}
       />

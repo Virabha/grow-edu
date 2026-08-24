@@ -1,14 +1,25 @@
 "use client";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { VisibilityBadge, VisibilitySummary } from "@/features/cms/components/visibility-summary";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  VisibilityBadge,
+  VisibilitySummary,
+} from "@/features/cms/components/visibility-summary";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Plus, MoreHorizontal, Pencil, Trash2, Award } from "lucide-react";
 import { useState, useCallback } from "react";
-import { useWhyChooseUsAdmin, useDeleteWhyChooseUs } from "@/features/cms/hooks/use-cms";
+import {
+  useWhyChooseUsAdmin,
+  useDeleteWhyChooseUs,
+} from "@/features/cms/hooks/use-cms";
 import { WhyChooseFormDialog } from "@/features/cms/components/why-choose-form-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import type { WhyChooseUs } from "@/features/cms/types";
@@ -31,7 +42,7 @@ const columns: DataTableColumn<WhyChooseUs>[] = [
     header: "Description",
     hideBelow: "md",
     className: "max-w-[250px] truncate text-muted-foreground",
-    cell: (item) => item.description || "-",
+    cell: (item) => item.description || "—",
   },
   {
     key: "displayOrder",
@@ -52,7 +63,8 @@ export default function AdminWhyChooseUsPage() {
   const [editing, setEditing] = useState<WhyChooseUs | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deletingItem, setDeletingItem] = useState<WhyChooseUs | null>(null);
-  const { data: items = [], isLoading, isError, error, refetch } = useWhyChooseUsAdmin();
+  const { data: items = [], isLoading, isError, error, refetch } =
+    useWhyChooseUsAdmin();
   const deleteItem = useDeleteWhyChooseUs();
 
   const handleEdit = useCallback((item: WhyChooseUs) => {
@@ -77,14 +89,19 @@ export default function AdminWhyChooseUsPage() {
   return (
     <PageLayout
       scrollable={false}
-      className="flex min-h-0 flex-1 flex-col"
-      header="Why Choose Us"
-      description="Manage trust points shown on the landing page."
+      className="flex min-h-0 flex-1 flex-col gap-2.5"
+      header="Why choose us"
+      description="Trust points on the landing page."
       actions={
         <div className="flex items-center gap-2">
-          <BackButton href="/admin/landing" />
-          <Button onClick={handleCreate}>
-            <Plus className="h-4 w-4 mr-2" /> Add Item
+          <BackButton
+            href="/admin/landing"
+            label="Landing"
+            className="h-9 gap-1.5"
+          />
+          <Button size="sm" className="h-9 gap-1.5" onClick={handleCreate}>
+            <Plus className="size-3.5" />
+            New item
           </Button>
         </div>
       }
@@ -94,6 +111,7 @@ export default function AdminWhyChooseUsPage() {
         visible={items.filter((i) => i.isActive).length}
         noun="trust points"
         isLoading={isLoading}
+        className="shrink-0"
       />
       <DataTable
         data={items}
@@ -103,39 +121,49 @@ export default function AdminWhyChooseUsPage() {
         isError={isError}
         error={error}
         onRetry={() => void refetch()}
+        fillHeight
         empty={{
-          title: "No items found",
+          title: "No items yet",
           description: "Add your first trust point.",
           icon: <Award className="h-12 w-12" />,
         }}
         rowActions={(item) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <MoreHorizontal className="h-4 w-4" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                aria-label={`Actions for ${item.title}`}
+              >
+                <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => handleEdit(item)}>
-                <Pencil className="h-4 w-4 mr-2" /> Edit
+                <Pencil className="mr-2 size-3.5" /> Edit
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="text-destructive"
                 onClick={() => handleDelete(item)}
               >
-                <Trash2 className="h-4 w-4 mr-2" /> Delete
+                <Trash2 className="mr-2 size-3.5" /> Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
       />
 
-      <WhyChooseFormDialog open={formOpen} onOpenChange={setFormOpen} item={editing} />
+      <WhyChooseFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        item={editing}
+      />
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Delete Item"
-        description={`Delete "${deletingItem?.title}"? This cannot be undone.`}
+        title="Delete item?"
+        description={`"${deletingItem?.title}" will be removed. This cannot be undone.`}
         onConfirm={onConfirmDelete}
         confirmText="Delete"
         variant="destructive"

@@ -161,14 +161,14 @@ export default function PageBuilderPage() {
       header="Page builder"
       description="Build custom pages by stacking sections from the template library."
       actions={
-        <Button size="sm" onClick={() => setCreating(true)}>
-          <Plus className="mr-1.5 h-4 w-4" />
+        <Button size="sm" className="h-9 gap-1.5" onClick={() => setCreating(true)}>
+          <Plus className="size-3.5" />
           New page
         </Button>
       }
     >
       <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-[300px_1fr]">
-        <Card>
+        <Card className="rounded-2xl border-border bg-card">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Pages</CardTitle>
           </CardHeader>
@@ -235,7 +235,7 @@ export default function PageBuilderPage() {
         </Card>
 
         {selectedId !== null && pageDetail !== null ? (
-          <Card>
+          <Card className="min-w-0 rounded-2xl border-border bg-card">
             <CardHeader className="pb-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -249,9 +249,10 @@ export default function PageBuilderPage() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="h-9 gap-1.5"
                     onClick={() => setPreviewOpen(true)}
                   >
-                    <Eye className="mr-1.5 h-3.5 w-3.5" />
+                    <Eye className="size-3.5" />
                     Preview
                   </Button>
                   {pageDetail.status === "PUBLISHED" && (
@@ -259,9 +260,10 @@ export default function PageBuilderPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
+                      className="h-9 gap-1.5"
                       onClick={openLivePage}
                     >
-                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                      <ExternalLink className="size-3.5" />
                       View live
                     </Button>
                   )}
@@ -269,10 +271,11 @@ export default function PageBuilderPage() {
                     <Button
                       type="button"
                       size="sm"
+                      className="h-9 gap-1.5"
                       onClick={handlePublish}
                       disabled={isSaving}
                     >
-                      <Globe className="mr-1.5 h-3.5 w-3.5" />
+                      <Globe className="size-3.5" />
                       {publishPage.isLoading ? "Publishing…" : "Publish"}
                     </Button>
                   ) : (
@@ -280,10 +283,11 @@ export default function PageBuilderPage() {
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="h-9 gap-1.5"
                       onClick={handleUnpublish}
                       disabled={isSaving}
                     >
-                      <EyeOff className="mr-1.5 h-3.5 w-3.5" />
+                      <EyeOff className="size-3.5" />
                       {unpublishPage.isLoading ? "Unpublishing…" : "Unpublish"}
                     </Button>
                   )}
@@ -291,12 +295,12 @@ export default function PageBuilderPage() {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    className="size-9 text-destructive hover:text-destructive"
                     onClick={() => setDeleteConfirm(true)}
                     disabled={isSaving}
                     aria-label="Delete page"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="size-4" />
                   </Button>
                 </div>
               </div>
@@ -328,7 +332,7 @@ export default function PageBuilderPage() {
             </CardContent>
           </Card>
         ) : selectedId !== null && detail.isLoading ? (
-          <Card>
+          <Card className="rounded-2xl border-border bg-card">
             <CardContent className="pt-6">
               <div className="space-y-3">
                 {Array.from({ length: 3 }).map((_, i) => (
@@ -338,7 +342,7 @@ export default function PageBuilderPage() {
             </CardContent>
           </Card>
         ) : (
-          <Card>
+          <Card className="rounded-2xl border-border bg-card">
             <CardContent className="flex h-60 items-center justify-center">
               <EmptyState
                 title="No page selected"
@@ -365,6 +369,7 @@ export default function PageBuilderPage() {
             <Label htmlFor="page-title">Title</Label>
             <Input
               id="page-title"
+              className="h-9"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Corporate training"
@@ -374,6 +379,7 @@ export default function PageBuilderPage() {
             <Label htmlFor="page-slug">Slug</Label>
             <Input
               id="page-slug"
+              className="h-9"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="corporate-training"

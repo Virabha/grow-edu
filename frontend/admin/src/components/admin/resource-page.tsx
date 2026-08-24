@@ -64,6 +64,13 @@ export interface ResourcePageProps {
   pageSize?: number;
 }
 
+/** "category" -> "categories", "box" -> "boxes", "brand" -> "brands". */
+function pluralise(noun: string): string {
+  if (/[^aeiou]y$/i.test(noun)) return noun.slice(0, -1) + "ies";
+  if (/(s|x|z|ch|sh)$/i.test(noun)) return noun + "es";
+  return noun + "s";
+}
+
 export function ResourcePage({
   path,
   idKey,
@@ -82,6 +89,7 @@ export function ResourcePage({
   canDelete = true,
   pageSize = 10,
 }: ResourcePageProps) {
+  const plural = pluralise(noun);
   const [search, setSearch] = React.useState("");
   const [debounced, setDebounced] = React.useState("");
   const [filterValues, setFilterValues] = React.useState<Record<string, string>>(
@@ -100,11 +108,20 @@ export function ResourcePage({
     return () => window.clearTimeout(timer);
   }, [search]);
 
+  // "all" is the UI's sentinel for "no filter". Sending it as a real query
+  // param fails DTO validation (forbidNonWhitelisted) and 400s the whole list,
+  // so drop unset filters rather than serialising them.
+  const activeFilters = Object.fromEntries(
+    Object.entries(filterValues).filter(
+      ([, value]) => value !== "all" && value !== "" && value !== undefined,
+    ),
+  );
+
   const query = {
     page,
     limit: pageSize,
     search: debounced || undefined,
-    ...filterValues,
+    ...activeFilters,
   };
 
   const { data, isLoading, isError, error, refetch } = useResourceList(path, query);
@@ -302,7 +319,7 @@ export function ResourcePage({
     : undefined;
 
   const emptyConfig = {
-    title: filtersActive ? `No ${noun}s match those filters` : `No ${noun}s yet`,
+    title: filtersActive ? `No ${plural} match those filters` : `No ${plural} yet`,
     description: filtersActive
       ? "Try a different search term or clear the filters."
       : `Create your first ${noun} to get started.`,
@@ -372,7 +389,7 @@ export function ResourcePage({
     >
       {isError ? (
         <EmptyState
-          title={`We could not load ${noun}s`}
+          title={`We could not load ${plural}`}
           description={getApiError(error, "Please try again.").message}
           action={{ label: "Try again", onClick: () => void refetch() }}
         />
@@ -384,13 +401,14 @@ export function ResourcePage({
           isLoading={isLoading}
           empty={emptyConfig}
           rowActions={tableRowActions}
+          fillHeight
           pagination={
             pagination
               ? {
                   page: pagination.page,
                   totalPages: pagination.totalPages,
                   totalItems: pagination.total,
-                  itemLabel: `${noun}s`,
+                  itemLabel: plural,
                   onPageChange: setPage,
                 }
               : undefined

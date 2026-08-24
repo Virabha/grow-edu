@@ -26,11 +26,13 @@ export function VisibilitySummary({
   visible,
   noun,
   isLoading,
+  className,
 }: {
   total: number;
   visible: number;
   noun: string;
   isLoading?: boolean;
+  className?: string;
 }) {
   if (isLoading || total === 0) return null;
 
@@ -40,10 +42,11 @@ export function VisibilitySummary({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+        "flex items-center gap-2 rounded-2xl border px-3 py-2 text-sm",
         hidden === 0
           ? "border-border bg-muted/40 text-muted-foreground"
           : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+        className,
       )}
     >
       {hidden > 0 && <AlertTriangle className="h-4 w-4 shrink-0" />}

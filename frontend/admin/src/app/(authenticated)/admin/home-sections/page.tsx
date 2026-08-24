@@ -94,10 +94,10 @@ export default function HomeSectionsPage() {
           {sections.map((section, index) => (
             <li
               key={String(section.id)}
-              className="flex items-center gap-3 rounded-lg border border-border bg-card p-3"
+              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3"
             >
               <GripVertical
-                className="h-4 w-4 shrink-0 text-muted-foreground/50"
+                className="size-4 shrink-0 text-muted-foreground/50"
                 aria-hidden="true"
               />
               <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">
@@ -115,22 +115,22 @@ export default function HomeSectionsPage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="size-9"
                   disabled={index === 0 || reorder.isLoading}
                   onClick={() => move(index, -1)}
                   aria-label={`Move ${String(section.name)} up`}
                 >
-                  <ArrowUp className="h-3.5 w-3.5" />
+                  <ArrowUp className="size-3.5" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="size-9"
                   disabled={index === sections.length - 1 || reorder.isLoading}
                   onClick={() => move(index, 1)}
                   aria-label={`Move ${String(section.name)} down`}
                 >
-                  <ArrowDown className="h-3.5 w-3.5" />
+                  <ArrowDown className="size-3.5" />
                 </Button>
                 <Switch
                   checked={section.isVisible === true}

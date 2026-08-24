@@ -43,7 +43,7 @@ export default function ThemesPage() {
               <div
                 key={String(theme.id)}
                 className={cn(
-                  "overflow-hidden rounded-lg border bg-card transition-colors",
+                  "overflow-hidden rounded-2xl border bg-card transition-colors",
                   active ? "border-primary ring-1 ring-primary" : "border-border",
                 )}
               >
@@ -60,7 +60,7 @@ export default function ThemesPage() {
                     <h3 className="text-sm font-medium">{String(theme.name)}</h3>
                     {active && (
                       <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
-                        <Check className="h-3 w-3" />
+                        <Check className="size-3" />
                         Live
                       </span>
                     )}
@@ -71,7 +71,7 @@ export default function ThemesPage() {
                   <Button
                     size="sm"
                     variant={active ? "outline" : "default"}
-                    className="w-full"
+                    className="h-9 w-full"
                     disabled={active || activate.isLoading}
                     onClick={() =>
                       activate.mutate(

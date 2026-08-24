@@ -80,6 +80,7 @@ export function MetadataForm({ page, saving, onSave }: MetadataFormProps) {
         <Label htmlFor="meta-title">Meta title</Label>
         <Input
           id="meta-title"
+          className="h-9"
           {...register('metaTitle')}
           placeholder="SEO page title"
         />
@@ -105,6 +106,7 @@ export function MetadataForm({ page, saving, onSave }: MetadataFormProps) {
         <Label htmlFor="canonical-url">Canonical URL</Label>
         <Input
           id="canonical-url"
+          className="h-9"
           {...register('canonicalUrl')}
           placeholder="https://example.com/page"
         />
@@ -117,6 +119,7 @@ export function MetadataForm({ page, saving, onSave }: MetadataFormProps) {
         <Label htmlFor="og-image">Open Graph image URL</Label>
         <Input
           id="og-image"
+          className="h-9"
           {...register('ogImageUrl')}
           placeholder="https://example.com/og.png"
         />
@@ -142,7 +145,7 @@ export function MetadataForm({ page, saving, onSave }: MetadataFormProps) {
         </p>
       </div>
 
-      <Button type="submit" size="sm" disabled={saving}>
+      <Button type="submit" size="sm" className="h-9" disabled={saving}>
         {saving ? 'Saving…' : 'Save metadata'}
       </Button>
     </form>

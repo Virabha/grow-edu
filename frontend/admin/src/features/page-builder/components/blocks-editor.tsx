@@ -103,12 +103,12 @@ export function BlocksEditor({
             <li
               key={`${block.kind}-${index}`}
               className={cn(
-                'flex items-center gap-2 rounded-md border px-3 py-2',
+                'flex min-w-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2',
                 !block.visible && 'opacity-50',
               )}
             >
-              <Layers className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <span className="flex-1 text-sm font-medium">
+              <Layers className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {block.kind.charAt(0) + block.kind.slice(1).toLowerCase()}
               </span>
               <Switch
@@ -121,51 +121,51 @@ export function BlocksEditor({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="size-9"
                 onClick={() => moveUp(index)}
                 disabled={index === 0 || saving}
                 aria-label="Move up"
               >
-                <ChevronUp className="h-3.5 w-3.5" />
+                <ChevronUp className="size-3.5" />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="size-9"
                 onClick={() => moveDown(index)}
                 disabled={index === sorted.length - 1 || saving}
                 aria-label="Move down"
               >
-                <ChevronDown className="h-3.5 w-3.5" />
+                <ChevronDown className="size-3.5" />
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-destructive hover:text-destructive"
+                className="size-9 text-destructive hover:text-destructive"
                 onClick={() => removeBlock(index)}
                 disabled={saving}
                 aria-label="Remove section"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="size-3.5" />
               </Button>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="border-t pt-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="border-t border-border pt-4">
+        <h3 className="mb-2 text-sm font-medium text-foreground">
           Section library
         </h3>
         <div className="relative mb-3 max-w-[220px]">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filter sections…"
-            className="h-8 pl-8 text-sm"
+            className="h-9 pl-8 text-sm"
             aria-label="Filter sections"
           />
         </div>
@@ -184,7 +184,7 @@ export function BlocksEditor({
         ) : (
           groups.map((group) => (
             <div key={group} className="mb-3">
-              <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <h4 className="mb-1.5 text-xs font-medium text-muted-foreground">
                 {group}
               </h4>
               <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
@@ -193,7 +193,7 @@ export function BlocksEditor({
                   .map((template) => (
                     <div
                       key={template.id}
-                      className="flex items-center justify-between gap-2 rounded-md border p-2"
+                      className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-border bg-card p-2"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{template.name}</p>
@@ -205,12 +205,12 @@ export function BlocksEditor({
                         type="button"
                         variant="outline"
                         size="icon"
-                        className="h-7 w-7 shrink-0"
+                        className="size-9 shrink-0"
                         onClick={() => addBlock(template)}
                         disabled={saving}
                         aria-label={`Add ${template.name}`}
                       >
-                        <Plus className="h-3 w-3" />
+                        <Plus className="size-3.5" />
                       </Button>
                     </div>
                   ))}

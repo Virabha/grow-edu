@@ -7,6 +7,7 @@ import { FormSheet } from "@/components/ui/form-sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { DateTimePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -226,11 +227,18 @@ export function BlogPostSheet({
           {draft.status === "SCHEDULED" && (
             <div className="space-y-1.5">
               <Label htmlFor="post-scheduled">Publish at</Label>
-              <Input
+              <DateTimePicker
                 id="post-scheduled"
-                type="datetime-local"
-                value={draft.scheduledAt}
-                onChange={(e) => setDraft({ ...draft, scheduledAt: e.target.value })}
+                value={
+                  draft.scheduledAt ? new Date(draft.scheduledAt) : undefined
+                }
+                onChange={(date) =>
+                  setDraft({
+                    ...draft,
+                    scheduledAt: date ? date.toISOString() : "",
+                  })
+                }
+                placeholder="Pick date and time"
               />
             </div>
           )}

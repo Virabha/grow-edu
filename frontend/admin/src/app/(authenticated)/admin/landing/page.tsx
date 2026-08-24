@@ -90,7 +90,7 @@ export default function AdminLandingPage() {
                 <s.icon className="size-5" />
               </span>
               <div className="min-w-0">
-                <p className="font-display text-base font-medium text-foreground">
+                <p className="text-base font-medium text-foreground">
                   {s.label}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">

@@ -4,13 +4,18 @@ import { useEffect } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { FormSheet } from "@/components/ui/form-sheet";
 import { IconPicker } from "./icon-picker";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
@@ -78,6 +83,7 @@ export function WhyChooseFormDialog({
   }, [open, form]);
 
   const isPending = create.isLoading || update.isLoading;
+
   const onSubmit = async (values: Values) => {
     try {
       const payload = {
@@ -107,133 +113,141 @@ export function WhyChooseFormDialog({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-lg flex flex-col gap-0 p-0">
-        <SheetHeader className="px-6 py-4 border-b shrink-0">
-          <SheetTitle>{isEditing ? "Edit Why Choose Us" : "Add Why Choose Us"}</SheetTitle>
-        </SheetHeader>
-        <ScrollArea className="flex-1 px-6 py-4">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
-              <FormField
-                control={form.control}
-                name="iconName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Icon</FormLabel>
-                    <FormControl>
-                      <IconPicker value={field.value} onChange={field.onChange} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Title" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Description (optional)</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} rows={3} placeholder="Description" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="iconColor"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Icon Color (optional)</FormLabel>
-                    <FormControl>
-                      <div className="flex gap-2 items-center">
-                        <Input
-                          type="color"
-                          className="w-10 h-10 p-1 cursor-pointer"
-                          value={field.value || "#3b82f6"}
-                          onChange={field.onChange}
-                        />
-                        <Input {...field} placeholder="#3b82f6" className="flex-1" />
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="iconBg"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Icon Background (optional)</FormLabel>
-                    <FormControl>
-                      <div className="flex gap-2 items-center">
-                        <Input
-                          type="color"
-                          className="w-10 h-10 p-1 cursor-pointer"
-                          value={field.value || "#3b82f615"}
-                          onChange={field.onChange}
-                        />
-                        <Input {...field} placeholder="#3b82f615" className="flex-1" />
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="displayOrder"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Display Order</FormLabel>
-                    <FormControl>
-                      <Input type="number" min={0} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="isActive"
-                render={({ field }) => (
-                  <FormItem className="flex items-center gap-2">
-                    <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                    <FormLabel className="!mt-0">Active</FormLabel>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? "Saving…" : isEditing ? "Update" : "Create"}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </ScrollArea>
-      </SheetContent>
-    </Sheet>
+    <FormSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit trust point" : "New trust point"}
+      description={
+        isEditing
+          ? "Update this Why Choose Us item."
+          : "Add a trust point for the landing page."
+      }
+      onSubmit={form.handleSubmit(onSubmit)}
+      submitLabel={isEditing ? "Save changes" : "Create item"}
+      submitting={isPending}
+    >
+      <Form {...form}>
+        <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="iconName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Icon</FormLabel>
+                <FormControl>
+                  <IconPicker value={field.value} onChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Title</FormLabel>
+                <FormControl>
+                  <Input {...field} className="h-9" placeholder="Title" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description (optional)</FormLabel>
+                <FormControl>
+                  <Textarea {...field} rows={3} placeholder="Description" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="iconColor"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Icon color (optional)</FormLabel>
+                <FormControl>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="color"
+                      className="size-9 cursor-pointer p-1"
+                      value={field.value || "#3b82f6"}
+                      onChange={field.onChange}
+                    />
+                    <Input
+                      {...field}
+                      placeholder="#3b82f6"
+                      className="h-9 flex-1"
+                    />
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="iconBg"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Icon background (optional)</FormLabel>
+                <FormControl>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="color"
+                      className="size-9 cursor-pointer p-1"
+                      value={field.value || "#3b82f6"}
+                      onChange={field.onChange}
+                    />
+                    <Input
+                      {...field}
+                      placeholder="#3b82f615"
+                      className="h-9 flex-1"
+                    />
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="displayOrder"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Display order</FormLabel>
+                <FormControl>
+                  <Input type="number" min={0} className="h-9" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+                <FormLabel className="!mt-0">Visible</FormLabel>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </Form>
+    </FormSheet>
   );
 }

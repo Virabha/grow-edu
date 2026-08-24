@@ -5,13 +5,6 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
   Form,
   FormControl,
   FormField,
@@ -21,7 +14,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -34,6 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { FileUpload } from "@/components/ui/file-upload";
 import { SecureImage } from "@/components/ui/secure-image";
+import { FormSheet } from "@/components/ui/form-sheet";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
 import { useCreateBanner, useUpdateBanner } from "../hooks/use-cms";
@@ -166,225 +159,134 @@ export function BannerFormDialog(props: {
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-lg flex flex-col gap-0 p-0">
-        <SheetHeader className="px-6 py-4 border-b shrink-0">
-          <SheetTitle>
-            {isEditing ? "Edit Banner" : "Add Banner"}
-          </SheetTitle>
-        </SheetHeader>
-        <ScrollArea className="flex-1 px-6 py-4">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2.5">
-            <FormField
-              control={form.control}
-              name="isActive"
-              render={({ field }) => (
-                <FormItem className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
-                  <div className="space-y-0.5">
-                    <FormLabel className="!mt-0">Visible on the public site</FormLabel>
-                    <p className="text-xs text-muted-foreground">
-                      {field.value
-                        ? "Visitors can see this banner."
-                        : "Hidden — this banner will not appear on the learner site."}
-                    </p>
-                  </div>
-                  <FormControl>
-                    <Switch checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <Tabs defaultValue="content" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="content">Content</TabsTrigger>
-                <TabsTrigger value="style">Style</TabsTrigger>
-                <TabsTrigger value="actions">Actions</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="content" className="space-y-2.5 mt-2.5">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Title *</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Banner headline" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="subtitle"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Subtitle</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Secondary text" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Banner description"
-                          rows={3}
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="imageUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Banner Image *</FormLabel>
-                      <div className="space-y-2">
-                        {(imagePreview || field.value) && (
-                          <div className="relative w-full aspect-[21/9] rounded-lg overflow-hidden border bg-muted">
-                            {imagePreview?.startsWith("http") || imagePreview?.startsWith("blob:") ? (
-                              <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                            ) : (
-                              <SecureImage src={field.value || imagePreview || ""} alt="Preview" className="w-full h-full object-cover" />
-                            )}
-                          </div>
-                        )}
-                        <FileUpload
-                          onUploadComplete={(key, url) => {
-                            field.onChange(key);
-                            setImagePreview(url);
-                          }}
-                          folder="banners"
-                          label="Upload Image"
-                          className="w-full"
-                        />
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField
-                    control={form.control}
-                    name="badgeText"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Badge Text</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. New" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="badgeColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Badge Color</FormLabel>
-                        <FormControl>
-                          <div className="flex gap-2 items-center">
-                            <Input
-                              type="color"
-                              className="w-10 h-10 p-1 cursor-pointer"
-                              value={field.value || "#3b82f6"}
-                              onChange={field.onChange}
-                            />
-                            <Input
-                              placeholder="#3b82f6"
-                              {...field}
-                              className="flex-1"
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+    <FormSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit banner" : "New banner"}
+      description={
+        isEditing
+          ? "Update this hero banner."
+          : "Add a banner for the learner homepage."
+      }
+      onSubmit={form.handleSubmit(onSubmit)}
+      submitLabel={isEditing ? "Save changes" : "Create banner"}
+      submitting={create.isLoading || update.isLoading}
+      size="lg"
+    >
+      <Form {...form}>
+        <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+                <div className="space-y-0.5">
+                  <FormLabel className="!mt-0">Visible on the public site</FormLabel>
+                  <p className="text-xs text-muted-foreground">
+                    {field.value
+                      ? "Visitors can see this banner."
+                      : "Hidden — this banner will not appear on the learner site."}
+                  </p>
                 </div>
-              </TabsContent>
+                <FormControl>
+                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-              <TabsContent value="style" className="space-y-2.5 mt-2.5">
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField
-                    control={form.control}
-                    name="textColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Text Color</FormLabel>
-                        <FormControl>
-                          <div className="flex gap-2 items-center">
-                            <Input
-                              type="color"
-                              className="w-10 h-10 p-1 cursor-pointer"
-                              value={field.value || "#ffffff"}
-                              onChange={field.onChange}
-                            />
-                            <Input {...field} className="flex-1" />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="textAlign"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Text Alignment</FormLabel>
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="left">Left</SelectItem>
-                            <SelectItem value="center">Center</SelectItem>
-                            <SelectItem value="right">Right</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+          <Tabs defaultValue="content" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="content">Content</TabsTrigger>
+              <TabsTrigger value="style">Style</TabsTrigger>
+              <TabsTrigger value="actions">Actions</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="content" className="mt-3 space-y-4">
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Title *</FormLabel>
+                    <FormControl>
+                      <Input className="h-9" placeholder="Banner headline" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="subtitle"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Subtitle</FormLabel>
+                    <FormControl>
+                      <Input className="h-9" placeholder="Secondary text" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Banner description"
+                        rows={3}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="imageUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Banner image *</FormLabel>
+                    <div className="space-y-2">
+                      {(imagePreview || field.value) && (
+                        <div className="relative aspect-[21/9] w-full overflow-hidden rounded-lg border border-border bg-muted">
+                          {imagePreview?.startsWith("http") || imagePreview?.startsWith("blob:") ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={imagePreview} alt="Preview" className="h-full w-full object-cover" />
+                          ) : (
+                            <SecureImage src={field.value || imagePreview || ""} alt="Preview" className="h-full w-full object-cover" />
+                          )}
+                        </div>
+                      )}
+                      <FileUpload
+                        onUploadComplete={(key, url) => {
+                          field.onChange(key);
+                          setImagePreview(url);
+                        }}
+                        folder="banners"
+                        label="Upload Image"
+                        className="w-full"
+                      />
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="grid grid-cols-2 gap-3">
                 <FormField
                   control={form.control}
-                  name="overlayOpacity"
+                  name="badgeText"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>
-                        Overlay Opacity: {field.value}%
-                      </FormLabel>
+                      <FormLabel>Badge text</FormLabel>
                       <FormControl>
-                        <Slider
-                          min={0}
-                          max={100}
-                          step={5}
-                          value={[field.value]}
-                          onValueChange={([v]) => field.onChange(v)}
-                        />
+                        <Input className="h-9" placeholder="e.g. New" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -392,13 +294,149 @@ export function BannerFormDialog(props: {
                 />
                 <FormField
                   control={form.control}
-                  name="overlayColor"
+                  name="badgeColor"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Overlay Color</FormLabel>
+                      <FormLabel>Badge color</FormLabel>
+                      <FormControl>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="color"
+                            className="size-9 cursor-pointer p-1"
+                            value={field.value || "#3b82f6"}
+                            onChange={field.onChange}
+                          />
+                          <Input
+                            placeholder="#3b82f6"
+                            {...field}
+                            className="h-9 flex-1"
+                          />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="style" className="mt-3 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="textColor"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Text color</FormLabel>
+                      <FormControl>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="color"
+                            className="size-9 cursor-pointer p-1"
+                            value={field.value || "#ffffff"}
+                            onChange={field.onChange}
+                          />
+                          <Input {...field} className="h-9 flex-1" />
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="textAlign"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Text alignment</FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="left">Left</SelectItem>
+                          <SelectItem value="center">Center</SelectItem>
+                          <SelectItem value="right">Right</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="overlayOpacity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Overlay opacity: {field.value}%
+                    </FormLabel>
+                    <FormControl>
+                      <Slider
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={[field.value]}
+                        onValueChange={([v]) => field.onChange(v)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="overlayColor"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Overlay color</FormLabel>
+                    <FormControl>
+                      <Input
+                        className="h-9"
+                        placeholder="rgba(0,0,0,0.4)"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="displayOrder"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Display order</FormLabel>
+                    <FormControl>
+                      <Input type="number" min={0} className="h-9" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </TabsContent>
+
+            <TabsContent value="actions" className="mt-3 space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Primary call-to-action
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="ctaText"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Button text</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="rgba(0,0,0,0.4)"
+                          className="h-9"
+                          placeholder="Explore Courses"
                           {...field}
                         />
                       </FormControl>
@@ -406,37 +444,62 @@ export function BannerFormDialog(props: {
                     </FormItem>
                   )}
                 />
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField
-                    control={form.control}
-                    name="displayOrder"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Display Order</FormLabel>
-                        <FormControl>
-                          <Input type="number" min={0} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </TabsContent>
+                <FormField
+                  control={form.control}
+                  name="ctaLink"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Button link</FormLabel>
+                      <FormControl>
+                        <Input className="h-9" placeholder="/courses" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <FormField
+                control={form.control}
+                name="ctaStyle"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Button style</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="h-9">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="primary">Primary</SelectItem>
+                        <SelectItem value="secondary">Secondary</SelectItem>
+                        <SelectItem value="outline">Outline</SelectItem>
+                        <SelectItem value="ghost">Ghost</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-              <TabsContent value="actions" className="space-y-2.5 mt-2.5">
+              <div className="space-y-4 border-t border-border pt-4">
                 <p className="text-sm text-muted-foreground">
-                  Primary Call-to-Action
+                  Secondary call-to-action (optional)
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <FormField
                     control={form.control}
-                    name="ctaText"
+                    name="secondaryCtaText"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Button Text</FormLabel>
+                        <FormLabel>Button text</FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="Explore Courses"
+                            className="h-9"
+                            placeholder="Learn More"
                             {...field}
                           />
                         </FormControl>
@@ -446,106 +509,27 @@ export function BannerFormDialog(props: {
                   />
                   <FormField
                     control={form.control}
-                    name="ctaLink"
+                    name="secondaryCtaLink"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Button Link</FormLabel>
+                        <FormLabel>Button link</FormLabel>
                         <FormControl>
-                          <Input placeholder="/courses" {...field} />
+                          <Input
+                            className="h-9"
+                            placeholder="/about-us"
+                            {...field}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                 </div>
-                <FormField
-                  control={form.control}
-                  name="ctaStyle"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Button Style</FormLabel>
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="primary">Primary</SelectItem>
-                          <SelectItem value="secondary">Secondary</SelectItem>
-                          <SelectItem value="outline">Outline</SelectItem>
-                          <SelectItem value="ghost">Ghost</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <div className="border-t pt-2">
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Secondary Call-to-Action (optional)
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <FormField
-                      control={form.control}
-                      name="secondaryCtaText"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Button Text</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Learn More"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="secondaryCtaLink"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Button Link</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="/about-us"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div>
-              </TabsContent>
-            </Tabs>
-
-            <div className="flex justify-end gap-2 pt-2 border-t">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={create.isLoading || update.isLoading}
-              >
-                {isEditing ? "Update" : "Create"}
-              </Button>
-            </div>
-          </form>
-        </Form>
-        </ScrollArea>
-      </SheetContent>
-    </Sheet>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </Form>
+    </FormSheet>
   );
 }

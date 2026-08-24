@@ -10,7 +10,7 @@ export default function BlogCategoriesPage() {
       title="Blog categories"
       description="Group posts so readers can browse by topic."
       noun="category"
-      searchPlaceholder="Search categorys…"
+      searchPlaceholder="Search categories…"
       columns={[
         { key: "name", header: "Name" },
         { key: "slug", header: "Slug" },

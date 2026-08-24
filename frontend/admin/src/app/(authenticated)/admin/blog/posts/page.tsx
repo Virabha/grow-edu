@@ -52,7 +52,10 @@ export default function BlogPostsPage() {
   const [pendingDelete, setPendingDelete] = React.useState<PostRow | null>(null);
   const [loadingPost, setLoadingPost] = React.useState(false);
 
-  const { data, isLoading } = useResourceList<PostRow>("blog/posts", { limit: 50 });
+  const { data, isLoading, isError, error, refetch } = useResourceList<PostRow>(
+    "blog/posts",
+    { limit: 50 },
+  );
   const create = useCreateResource("blog/posts");
   const update = useUpdateResource("blog/posts");
   const remove = useDeleteResource("blog/posts");
@@ -118,7 +121,7 @@ export default function BlogPostsPage() {
         coverImageUrl: post.coverImageUrl ?? "",
         authorName: post.authorName ?? "",
         status: post.status,
-        scheduledAt: post.scheduledAt ? post.scheduledAt.slice(0, 16) : "",
+        scheduledAt: post.scheduledAt ?? "",
         categoryIds: post.categoryIds ?? [],
         tagsText: (post.tags ?? []).join(", "),
         metaTitle: post.metaTitle ?? "",
@@ -179,8 +182,12 @@ export default function BlogPostsPage() {
       header="Blog posts"
       description="Write and publish articles for the public site."
       actions={
-        <Button onClick={() => setDraft({ ...EMPTY_DRAFT })}>
-          <Plus className="mr-2 h-4 w-4" /> New post
+        <Button
+          size="sm"
+          className="h-9 gap-1.5"
+          onClick={() => setDraft({ ...EMPTY_DRAFT })}
+        >
+          <Plus className="size-3.5" /> New post
         </Button>
       }
     >
@@ -189,6 +196,10 @@ export default function BlogPostsPage() {
         columns={columns}
         rowKey={(p) => p.id}
         isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => void refetch()}
+        fillHeight
         empty={{
           title: "No posts yet",
           description: "Write your first article for the public blog.",
@@ -197,18 +208,23 @@ export default function BlogPostsPage() {
         rowActions={(p) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <MoreHorizontal className="h-4 w-4" />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                aria-label={`Actions for ${p.title}`}
+              >
+                <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => void openExisting(p)}>
-                <Pencil className="mr-2 h-4 w-4" /> Edit
+                <Pencil className="mr-2 size-3.5" /> Edit
               </DropdownMenuItem>
               {p.status === "PUBLISHED" && (
                 <DropdownMenuItem asChild>
                   <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="mr-2 h-4 w-4" /> View on site
+                    <ExternalLink className="mr-2 size-3.5" /> View on site
                   </a>
                 </DropdownMenuItem>
               )}
@@ -217,7 +233,7 @@ export default function BlogPostsPage() {
                 className="text-destructive"
                 onClick={() => setPendingDelete(p)}
               >
-                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                <Trash2 className="mr-2 size-3.5" /> Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -130,20 +130,20 @@ export default function MenuBuilderPage() {
           {MENUS.map((menu) => {
             const list = itemsFor(menu.key);
             return (
-              <Card key={menu.key}>
-                <CardHeader className="flex flex-row items-start justify-between pb-2">
-                  <div>
+              <Card key={menu.key} className="rounded-2xl border-border bg-card">
+                <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
+                  <div className="min-w-0">
                     <CardTitle className="text-sm">{menu.label}</CardTitle>
                     <p className="text-xs text-muted-foreground">{menu.hint}</p>
                   </div>
                   <Button
-                    size="sm"
+                    size="icon"
                     variant="outline"
-                    className="h-8 shrink-0 text-xs"
+                    className="size-9 shrink-0"
                     onClick={() => setDraft({ ...EMPTY, menu: menu.key })}
+                    aria-label={`Add item to ${menu.label}`}
                   >
-                    <Plus className="mr-1 h-3.5 w-3.5" />
-                    Add
+                    <Plus className="size-3.5" />
                   </Button>
                 </CardHeader>
                 <CardContent>
@@ -182,27 +182,27 @@ export default function MenuBuilderPage() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7"
+                              className="size-9"
                               disabled={index === 0 || reorder.isLoading}
                               onClick={() => move(menu.key, index, -1)}
                               aria-label={`Move ${String(item.label)} up`}
                             >
-                              <ArrowUp className="h-3 w-3" />
+                              <ArrowUp className="size-3.5" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7"
+                              className="size-9"
                               disabled={index === list.length - 1 || reorder.isLoading}
                               onClick={() => move(menu.key, index, 1)}
                               aria-label={`Move ${String(item.label)} down`}
                             >
-                              <ArrowDown className="h-3 w-3" />
+                              <ArrowDown className="size-3.5" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7"
+                              className="size-9"
                               onClick={() =>
                                 setDraft({
                                   menu: String(item.menu),
@@ -215,16 +215,16 @@ export default function MenuBuilderPage() {
                               }
                               aria-label={`Edit ${String(item.label)}`}
                             >
-                              <Pencil className="h-3 w-3" />
+                              <Pencil className="size-3.5" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7 text-destructive hover:text-destructive"
+                              className="size-9 text-destructive hover:text-destructive"
                               onClick={() => setPendingDelete(item)}
                               aria-label={`Delete ${String(item.label)}`}
                             >
-                              <Trash2 className="h-3 w-3" />
+                              <Trash2 className="size-3.5" />
                             </Button>
                           </div>
                         </li>
@@ -256,6 +256,7 @@ export default function MenuBuilderPage() {
               <Label htmlFor="menu-label">Label</Label>
               <Input
                 id="menu-label"
+                className="h-9"
                 value={draft.label}
                 onChange={(e) => setDraft({ ...draft, label: e.target.value })}
                 placeholder="Courses"
@@ -265,6 +266,7 @@ export default function MenuBuilderPage() {
               <Label htmlFor="menu-url">URL</Label>
               <Input
                 id="menu-url"
+                className="h-9"
                 value={draft.url}
                 onChange={(e) => setDraft({ ...draft, url: e.target.value })}
                 placeholder="/courses or https://…"

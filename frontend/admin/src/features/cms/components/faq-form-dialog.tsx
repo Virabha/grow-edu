@@ -4,13 +4,18 @@ import { useEffect } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { FormSheet } from "@/components/ui/form-sheet";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
 import { useCreateFaq, useUpdateFaq } from "../hooks/use-cms";
@@ -26,6 +31,13 @@ const schema = z.object({
 
 type Values = z.infer<typeof schema>;
 
+const defaults: Values = {
+  question: "",
+  answer: "",
+  displayOrder: 0,
+  isActive: true,
+};
+
 export function FaqFormDialog({
   open,
   onOpenChange,
@@ -40,7 +52,7 @@ export function FaqFormDialog({
   const update = useUpdateFaq();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { question: "", answer: "", displayOrder: 0, isActive: true },
+    defaultValues: defaults,
   });
 
   useEffect(() => {
@@ -52,15 +64,16 @@ export function FaqFormDialog({
         isActive: faq.isActive,
       });
     } else {
-      form.reset({ question: "", answer: "", displayOrder: 0, isActive: true });
+      form.reset(defaults);
     }
   }, [faq, form]);
 
   useEffect(() => {
-    if (!open) form.reset({ question: "", answer: "", displayOrder: 0, isActive: true });
+    if (!open) form.reset(defaults);
   }, [open, form]);
 
   const isPending = create.isLoading || update.isLoading;
+
   const onSubmit = async (values: Values) => {
     try {
       const payload = {
@@ -87,78 +100,78 @@ export function FaqFormDialog({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-lg flex flex-col gap-0 p-0">
-        <SheetHeader className="px-6 py-4 border-b shrink-0">
-          <SheetTitle>{isEditing ? "Edit FAQ" : "Add FAQ"}</SheetTitle>
-        </SheetHeader>
-        <ScrollArea className="flex-1 px-6 py-4">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2.5">
-              <FormField
-                control={form.control}
-                name="question"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Question</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder="Question" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="answer"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Answer</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} rows={4} placeholder="Answer" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="displayOrder"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Display Order</FormLabel>
-                    <FormControl>
-                      <Input type="number" min={0} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="isActive"
-                render={({ field }) => (
-                  <FormItem className="flex items-center gap-2">
-                    <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                    <FormLabel className="!mt-0">Active</FormLabel>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? "Saving…" : isEditing ? "Update" : "Create"}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </ScrollArea>
-      </SheetContent>
-    </Sheet>
+    <FormSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit FAQ" : "New FAQ"}
+      description={
+        isEditing
+          ? "Update this question and answer."
+          : "Add a question shown on the learner site."
+      }
+      onSubmit={form.handleSubmit(onSubmit)}
+      submitLabel={isEditing ? "Save changes" : "Create FAQ"}
+      submitting={isPending}
+    >
+      <Form {...form}>
+        <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="question"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Question</FormLabel>
+                <FormControl>
+                  <Input {...field} className="h-9" placeholder="Question" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="answer"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Answer</FormLabel>
+                <FormControl>
+                  <Textarea {...field} rows={4} placeholder="Answer" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="displayOrder"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Display order</FormLabel>
+                <FormControl>
+                  <Input type="number" min={0} className="h-9" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+                <FormLabel className="!mt-0">Visible</FormLabel>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </Form>
+    </FormSheet>
   );
 }

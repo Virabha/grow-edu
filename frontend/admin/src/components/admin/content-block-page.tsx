@@ -27,12 +27,16 @@ interface BlockResponse {
 
 export function ContentBlockPage({ blockKey }: { blockKey: string }) {
   const queryClient = useQueryClient();
-  const [values, setValues] = React.useState<Record<string, BlockValue> | null>(null);
+  const [values, setValues] = React.useState<Record<string, BlockValue> | null>(
+    null,
+  );
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["content-blocks", blockKey],
     queryFn: () =>
-      apiClient.get<BlockResponse>(`/content-blocks/${blockKey}`).then((r) => r.data),
+      apiClient
+        .get<BlockResponse>(`/content-blocks/${blockKey}`)
+        .then((r) => r.data),
   });
 
   const save = useMutation({
@@ -65,9 +69,15 @@ export function ContentBlockPage({ blockKey }: { blockKey: string }) {
     <PageLayout
       header={data?.meta.title ?? "Content block"}
       description={data?.meta.description ?? ""}
-      actions={<BackButton href="/admin/landing" label="Back to Landing" />}
+      actions={
+        <BackButton
+          href="/admin/landing"
+          label="Landing"
+          className="h-9 gap-1.5"
+        />
+      }
     >
-      <Card>
+      <Card className="rounded-2xl border-border bg-card">
         <CardContent className="space-y-5 pt-5">
           {isLoading || !data ? (
             <div className="space-y-4">
@@ -88,15 +98,22 @@ export function ContentBlockPage({ blockKey }: { blockKey: string }) {
                 />
               ))}
 
-              <div className="flex items-center gap-2 border-t pt-4">
+              <div className="flex items-center gap-2 border-t border-border pt-4">
                 <Button
+                  size="sm"
+                  className="h-9"
                   onClick={() => save.mutate(current)}
                   disabled={!dirty || save.isLoading}
                 >
                   {save.isLoading ? "Saving…" : "Save changes"}
                 </Button>
                 {dirty && (
-                  <Button variant="ghost" onClick={() => setValues(null)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-9"
+                    onClick={() => setValues(null)}
+                  >
                     Discard
                   </Button>
                 )}

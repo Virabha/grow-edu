@@ -4,15 +4,20 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { FileUpload } from "@/components/ui/file-upload";
 import { SecureImage } from "@/components/ui/secure-image";
+import { FormSheet } from "@/components/ui/form-sheet";
 import { IconPicker } from "./icon-picker";
 import { FormBuilder } from "./form-builder";
 import { toast } from "sonner";
@@ -21,6 +26,7 @@ import { useCreateService, useUpdateService } from "../hooks/use-cms";
 import { X } from "lucide-react";
 import type { Service, FormSchema } from "../types";
 import { getApiError } from "@/lib/api/errors";
+import { Button } from "@/components/ui/button";
 
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -149,143 +155,221 @@ export function ServiceFormDialog(props: {
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-lg flex flex-col gap-0 p-0">
-        <SheetHeader className="px-6 py-4 border-b shrink-0">
-          <SheetTitle>{isEditing ? "Edit Service" : "Add Service"}</SheetTitle>
-        </SheetHeader>
-        <ScrollArea className="flex-1 px-6 py-4">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSubmitForm)} className="space-y-3">
-              <FormField control={form.control} name="title" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Title</FormLabel>
-                  <FormControl><Input {...field} placeholder="Service title" /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="slug" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Slug</FormLabel>
-                  <FormControl><Input {...field} placeholder="service-slug" /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="description" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description (optional)</FormLabel>
-                  <FormControl><Textarea {...field} rows={3} placeholder="Description" /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="imageUrl" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cover Image (optional)</FormLabel>
-                  <div className="space-y-2">
-                    {(imagePreview || field.value) && (
-                      <div className="relative w-full aspect-video rounded-lg overflow-hidden border bg-muted">
-                        {imagePreview?.startsWith("http") || imagePreview?.startsWith("blob:") ? (
-                          <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                        ) : (
-                          <SecureImage src={field.value || imagePreview || ""} alt="Preview" className="w-full h-full object-cover" />
-                        )}
-                      </div>
-                    )}
-                    <FileUpload
-                      onUploadComplete={(key, url) => {
-                        field.onChange(key);
-                        setImagePreview(url);
-                      }}
-                      folder="services"
-                      label="Upload Cover Image"
-                      className="w-full"
-                    />
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              <FormField control={form.control} name="screenshots" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Screenshots (upload multiple)</FormLabel>
-                  <div className="space-y-2">
-                    {screenshotPreviews.length > 0 && (
-                      <div className="grid grid-cols-2 gap-2">
-                        {screenshotPreviews.map((preview, idx) => (
-                          <div key={idx} className="relative aspect-video rounded-lg overflow-hidden border bg-muted group">
-                            {preview.startsWith("http") || preview.startsWith("blob:") ? (
-                              <img src={preview} alt={`Screenshot ${idx + 1}`} className="w-full h-full object-cover" />
-                            ) : (
-                              <SecureImage src={field.value[idx] || preview} alt={`Screenshot ${idx + 1}`} className="w-full h-full object-cover" />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveScreenshot(idx)}
-                              className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-destructive text-white opacity-0 transition-opacity group-hover:opacity-100"
-                              aria-label={`Remove screenshot ${idx + 1}`}
-                            >
-                              <X className="size-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <FileUpload
-                      onUploadComplete={(key, url) => {
-                        const currentScreenshots = form.getValues("screenshots");
-                        form.setValue("screenshots", [...currentScreenshots, key]);
-                        setScreenshotPreviews((prev) => [...prev, url]);
-                      }}
-                      folder="services/screenshots"
-                      label="Add Screenshot"
-                      className="w-full"
-                    />
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              <FormField control={form.control} name="iconName" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Icon (optional)</FormLabel>
-                  <FormControl><IconPicker value={field.value || "BookOpen"} onChange={field.onChange} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              <div>
-                <label className="text-sm font-medium leading-none">Application Form Builder</label>
-                <div className="mt-1.5">
-                  <FormBuilder value={formSchema} onChange={setFormSchema} />
+    <FormSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit service" : "New service"}
+      description={
+        isEditing
+          ? "Update this service offering."
+          : "Add a service shown on the learner site."
+      }
+      onSubmit={form.handleSubmit(handleSubmitForm)}
+      submitLabel={isEditing ? "Save changes" : "Create service"}
+      submitting={isPending}
+      size="lg"
+    >
+      <Form {...form}>
+        <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Title</FormLabel>
+                <FormControl>
+                  <Input {...field} className="h-9" placeholder="Service title" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="slug"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Slug</FormLabel>
+                <FormControl>
+                  <Input {...field} className="h-9" placeholder="service-slug" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description (optional)</FormLabel>
+                <FormControl>
+                  <Textarea {...field} rows={3} placeholder="Description" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="imageUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Cover image (optional)</FormLabel>
+                <div className="space-y-2">
+                  {(imagePreview || field.value) && (
+                    <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-muted">
+                      {imagePreview?.startsWith("http") ||
+                      imagePreview?.startsWith("blob:") ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={imagePreview}
+                          alt="Preview"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <SecureImage
+                          src={field.value || imagePreview || ""}
+                          alt="Preview"
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </div>
+                  )}
+                  <FileUpload
+                    onUploadComplete={(key, url) => {
+                      field.onChange(key);
+                      setImagePreview(url);
+                    }}
+                    folder="services"
+                    label="Upload Cover Image"
+                    className="w-full"
+                  />
                 </div>
-              </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-              <div className="grid grid-cols-2 gap-3">
-                <FormField control={form.control} name="displayOrder" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Display Order</FormLabel>
-                    <FormControl><Input type="number" min={0} {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="isActive" render={({ field }) => (
-                  <FormItem className="flex items-center gap-2 pt-6">
-                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                    <FormLabel className="!mt-0">Active</FormLabel>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? "Saving…" : isEditing ? "Update" : "Create"}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </ScrollArea>
-      </SheetContent>
-    </Sheet>
+          <FormField
+            control={form.control}
+            name="screenshots"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Screenshots</FormLabel>
+                <div className="space-y-2">
+                  {screenshotPreviews.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {screenshotPreviews.map((preview, idx) => (
+                        <div
+                          key={idx}
+                          className="group relative aspect-video overflow-hidden rounded-lg border border-border bg-muted"
+                        >
+                          {preview.startsWith("http") ||
+                          preview.startsWith("blob:") ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={preview}
+                              alt={`Screenshot ${idx + 1}`}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <SecureImage
+                              src={field.value[idx] || preview}
+                              alt={`Screenshot ${idx + 1}`}
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            className="absolute right-1 top-1 size-7 opacity-0 transition-opacity group-hover:opacity-100"
+                            onClick={() => handleRemoveScreenshot(idx)}
+                            aria-label={`Remove screenshot ${idx + 1}`}
+                          >
+                            <X className="size-3.5" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <FileUpload
+                    onUploadComplete={(key, url) => {
+                      const currentScreenshots = form.getValues("screenshots");
+                      form.setValue("screenshots", [
+                        ...currentScreenshots,
+                        key,
+                      ]);
+                      setScreenshotPreviews((prev) => [...prev, url]);
+                    }}
+                    folder="services/screenshots"
+                    label="Add Screenshot"
+                    className="w-full"
+                  />
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="iconName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Icon (optional)</FormLabel>
+                <FormControl>
+                  <IconPicker
+                    value={field.value || "BookOpen"}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div>
+            <p className="text-sm font-medium leading-none">
+              Application form builder
+            </p>
+            <div className="mt-1.5">
+              <FormBuilder value={formSchema} onChange={setFormSchema} />
+            </div>
+          </div>
+
+          <FormField
+            control={form.control}
+            name="displayOrder"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Display order</FormLabel>
+                <FormControl>
+                  <Input type="number" min={0} className="h-9" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+                <FormLabel className="!mt-0">Visible</FormLabel>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </Form>
+    </FormSheet>
   );
 }

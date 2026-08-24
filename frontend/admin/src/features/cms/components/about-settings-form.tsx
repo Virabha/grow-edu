@@ -248,7 +248,7 @@ export function AboutSettingsForm() {
                   <FormItem>
                     <FormLabel>Title</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="About Us page title" />
+                      <Input {...field} className="h-9" placeholder="About Us page title" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -267,8 +267,8 @@ export function AboutSettingsForm() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" disabled={upsert.isLoading}>
-                {upsert.isLoading ? "Saving..." : "Save Hero"}
+              <Button type="submit" size="sm" className="h-9" disabled={upsert.isLoading}>
+                {upsert.isLoading ? "Saving…" : "Save hero"}
               </Button>
             </form>
           </Form>
@@ -363,8 +363,8 @@ export function AboutSettingsForm() {
                 />
               </div>
 
-              <Button type="submit" disabled={upsert.isLoading}>
-                {upsert.isLoading ? "Saving..." : "Save Vision & Mission"}
+              <Button type="submit" size="sm" className="h-9" disabled={upsert.isLoading}>
+                {upsert.isLoading ? "Saving…" : "Save vision & mission"}
               </Button>
             </form>
           </Form>
@@ -378,21 +378,23 @@ export function AboutSettingsForm() {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold">Other Employees</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">Other employees</p>
                     <p className="text-xs text-muted-foreground">
                       Add roles like CTO, CFO, Academic Director.
                     </p>
                   </div>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
+                    size="icon"
+                    className="size-9 shrink-0"
                     onClick={() =>
                       employeesFieldArray.append({ designation: "", name: "" })
                     }
+                    aria-label="Add employee"
                   >
-                    <Plus className="mr-2 size-4" />
-                    Add Employee
+                    <Plus className="size-3.5" />
                   </Button>
                 </div>
 
@@ -400,7 +402,7 @@ export function AboutSettingsForm() {
                   {employeesFieldArray.fields.map((field, idx) => (
                     <div
                       key={field.id}
-                      className="rounded-lg border bg-card p-3 space-y-3"
+                      className="space-y-3 rounded-2xl border border-border bg-card p-3"
                     >
                       <div className="grid gap-3 md:grid-cols-2">
                         <FormField
@@ -410,7 +412,7 @@ export function AboutSettingsForm() {
                             <FormItem>
                               <FormLabel>Designation</FormLabel>
                               <FormControl>
-                                <Input {...field} placeholder="CTO" />
+                                <Input {...field} className="h-9" placeholder="CTO" />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -423,7 +425,7 @@ export function AboutSettingsForm() {
                             <FormItem>
                               <FormLabel>Name</FormLabel>
                               <FormControl>
-                                <Input {...field} placeholder="Aditya" />
+                                <Input {...field} className="h-9" placeholder="Aditya" />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -435,29 +437,34 @@ export function AboutSettingsForm() {
                         <Button
                           type="button"
                           variant="outline"
-                          size="sm"
+                          size="icon"
+                          className="size-9"
                           disabled={idx === 0}
                           onClick={() => employeesFieldArray.move(idx, idx - 1)}
+                          aria-label="Move up"
                         >
-                          <ArrowUp className="size-4" />
+                          <ArrowUp className="size-3.5" />
                         </Button>
                         <Button
                           type="button"
                           variant="outline"
-                          size="sm"
+                          size="icon"
+                          className="size-9"
                           disabled={idx === employeesFieldArray.fields.length - 1}
                           onClick={() => employeesFieldArray.move(idx, idx + 1)}
+                          aria-label="Move down"
                         >
-                          <ArrowDown className="size-4" />
+                          <ArrowDown className="size-3.5" />
                         </Button>
                         <Button
                           type="button"
-                          variant="destructive"
-                          size="sm"
+                          variant="ghost"
+                          size="icon"
+                          className="size-9 text-destructive hover:text-destructive"
                           onClick={() => employeesFieldArray.remove(idx)}
+                          aria-label="Delete employee"
                         >
-                          <Trash2 className="mr-2 size-4" />
-                          Delete
+                          <Trash2 className="size-3.5" />
                         </Button>
                       </div>
                     </div>
@@ -472,15 +479,17 @@ export function AboutSettingsForm() {
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold">Important Directors</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">Important directors</p>
                     <p className="text-xs text-muted-foreground">
-                      Name, Designation, one paragraph, and photo.
+                      Name, designation, one paragraph, and photo.
                     </p>
                   </div>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
+                    size="icon"
+                    className="size-9 shrink-0"
                     onClick={() =>
                       importantDirectorsFieldArray.append({
                         name: "",
@@ -489,9 +498,9 @@ export function AboutSettingsForm() {
                         photoUrl: "",
                       })
                     }
+                    aria-label="Add director"
                   >
-                    <Plus className="mr-2 size-4" />
-                    Add Director
+                    <Plus className="size-3.5" />
                   </Button>
                 </div>
 
@@ -503,7 +512,7 @@ export function AboutSettingsForm() {
                     return (
                       <div
                         key={field.id}
-                        className="rounded-lg border bg-card p-3 space-y-3"
+                        className="space-y-3 rounded-2xl border border-border bg-card p-3"
                       >
                         <div className="grid gap-3 md:grid-cols-2">
                           <FormField
@@ -513,7 +522,7 @@ export function AboutSettingsForm() {
                               <FormItem>
                                 <FormLabel>Name</FormLabel>
                                 <FormControl>
-                                  <Input {...field} placeholder="Rehman" />
+                                  <Input {...field} className="h-9" placeholder="Rehman" />
                                 </FormControl>
                                 <FormMessage />
                               </FormItem>
@@ -528,6 +537,7 @@ export function AboutSettingsForm() {
                                 <FormControl>
                                   <Input
                                     {...field}
+                                    className="h-9"
                                     placeholder="Academic Director"
                                   />
                                 </FormControl>
@@ -561,6 +571,7 @@ export function AboutSettingsForm() {
                                 <div className="flex flex-col gap-3">
                                   <Input
                                     {...field}
+                                    className="h-9"
                                     placeholder="Photo URL (or upload below)"
                                   />
                                   <FileUpload
@@ -579,7 +590,7 @@ export function AboutSettingsForm() {
                                     <img
                                       src={photoUrl}
                                       alt="Director photo preview"
-                                      className="h-24 w-24 rounded-lg object-cover border"
+                                      className="h-24 w-24 rounded-lg border border-border object-cover"
                                     />
                                   ) : null}
                                 </div>
@@ -593,37 +604,42 @@ export function AboutSettingsForm() {
                           <Button
                             type="button"
                             variant="outline"
-                            size="sm"
+                            size="icon"
+                            className="size-9"
                             disabled={idx === 0}
                             onClick={() =>
                               importantDirectorsFieldArray.move(idx, idx - 1)
                             }
+                            aria-label="Move up"
                           >
-                            <ArrowUp className="size-4" />
+                            <ArrowUp className="size-3.5" />
                           </Button>
                           <Button
                             type="button"
                             variant="outline"
-                            size="sm"
+                            size="icon"
+                            className="size-9"
                             disabled={
                               idx === importantDirectorsFieldArray.fields.length - 1
                             }
                             onClick={() =>
                               importantDirectorsFieldArray.move(idx, idx + 1)
                             }
+                            aria-label="Move down"
                           >
-                            <ArrowDown className="size-4" />
+                            <ArrowDown className="size-3.5" />
                           </Button>
                           <Button
                             type="button"
-                            variant="destructive"
-                            size="sm"
+                            variant="ghost"
+                            size="icon"
+                            className="size-9 text-destructive hover:text-destructive"
                             onClick={() =>
                               importantDirectorsFieldArray.remove(idx)
                             }
+                            aria-label="Delete director"
                           >
-                            <Trash2 className="mr-2 size-4" />
-                            Delete
+                            <Trash2 className="size-3.5" />
                           </Button>
                         </div>
                       </div>
@@ -637,8 +653,8 @@ export function AboutSettingsForm() {
                 </div>
               </div>
 
-              <Button type="submit" disabled={upsert.isLoading}>
-                {upsert.isLoading ? "Saving..." : "Save Leadership"}
+              <Button type="submit" size="sm" className="h-9" disabled={upsert.isLoading}>
+                {upsert.isLoading ? "Saving…" : "Save leadership"}
               </Button>
             </form>
           </Form>

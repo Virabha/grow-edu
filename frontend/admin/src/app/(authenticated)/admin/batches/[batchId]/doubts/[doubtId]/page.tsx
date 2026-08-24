@@ -304,7 +304,7 @@ export default function AdminDoubtDetailPage(props: {
             size="sm"
             className="h-8 gap-1.5 text-xs"
             onClick={postReply}
-            disabled={reply.isPending || !replyBody.trim()}
+            disabled={reply.isLoading || !replyBody.trim()}
           >
             <Send className="size-3" />
             Post reply

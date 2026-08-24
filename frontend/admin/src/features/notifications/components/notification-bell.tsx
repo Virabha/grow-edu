@@ -62,7 +62,7 @@ export function NotificationBell() {
               size="sm"
               className="h-7 gap-1 text-xs"
               onClick={() => markAllRead.mutate()}
-              disabled={markAllRead.isPending}
+              disabled={markAllRead.isLoading}
             >
               <Check className="size-3" />
               Mark all read

@@ -206,7 +206,7 @@ export default function SignupPage() {
                   placeholder="Your full name"
                   className="flex h-12 w-full rounded-lg border border-input bg-card px-4 py-3 text-sm outline-none placeholder:text-muted-foreground/55 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50"
                   {...register("fullName")}
-                  disabled={registerUser.isPending}
+                  disabled={registerUser.isLoading}
                 />
                 {errors.fullName && (
                   <p className="mt-1.5 text-xs text-destructive" role="alert">
@@ -229,7 +229,7 @@ export default function SignupPage() {
                   placeholder="you@somewhere.com"
                   className="flex h-12 w-full rounded-lg border border-input bg-card px-4 py-3 text-sm outline-none placeholder:text-muted-foreground/55 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50"
                   {...register("email")}
-                  disabled={registerUser.isPending}
+                  disabled={registerUser.isLoading}
                 />
                 {errors.email && (
                   <p className="mt-1.5 text-xs text-destructive" role="alert">
@@ -251,7 +251,7 @@ export default function SignupPage() {
                   placeholder="Min. 8 characters"
                   className="h-12 rounded-lg border border-input bg-card px-4 py-3 text-sm"
                   {...register("password")}
-                  disabled={registerUser.isPending}
+                  disabled={registerUser.isLoading}
                 />
                 {errors.password ? (
                   <p className="mt-1.5 text-xs text-destructive" role="alert">
@@ -267,10 +267,10 @@ export default function SignupPage() {
 
               <Button
                 type="submit"
-                disabled={registerUser.isPending}
+                disabled={registerUser.isLoading}
                 className="group h-12 w-full gap-2 rounded-full bg-foreground font-medium text-background shadow-lg shadow-foreground/15 transition-all hover:bg-foreground/90"
               >
-                {registerUser.isPending ? (
+                {registerUser.isLoading ? (
                   <>
                     <Loader2 className="size-4 animate-spin" /> Creating
                     account…

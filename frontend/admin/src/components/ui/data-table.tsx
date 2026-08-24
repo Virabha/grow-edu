@@ -142,13 +142,14 @@ export function DataTable<T>({
       <div
         className={cn(
           "flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card",
-          fillHeight && "min-h-0 flex-1 max-h-[calc(100dvh-10rem)]",
+          fillHeight && "min-h-0 flex-1",
         )}
       >
         <Table
+          scrollArea
           containerClassName={cn(
-            "min-h-0 flex-1 overflow-auto overflow-x-auto",
-            fillHeight && "max-h-full",
+            "min-h-0",
+            fillHeight && "min-h-0 flex-1 basis-0",
           )}
         >
           {caption && <caption className="sr-only">{caption}</caption>}

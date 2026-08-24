@@ -72,7 +72,7 @@ export default function ThemesPage() {
                     size="sm"
                     variant={active ? "outline" : "default"}
                     className="w-full"
-                    disabled={active || activate.isPending}
+                    disabled={active || activate.isLoading}
                     onClick={() =>
                       activate.mutate(
                         { id: String(theme.id) },

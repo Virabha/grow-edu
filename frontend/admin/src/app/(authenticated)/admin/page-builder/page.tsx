@@ -152,9 +152,9 @@ export default function PageBuilderPage() {
   }
 
   const isSaving =
-    updatePage.isPending ||
-    publishPage.isPending ||
-    unpublishPage.isPending;
+    updatePage.isLoading ||
+    publishPage.isLoading ||
+    unpublishPage.isLoading;
 
   return (
     <PageLayout
@@ -273,7 +273,7 @@ export default function PageBuilderPage() {
                       disabled={isSaving}
                     >
                       <Globe className="mr-1.5 h-3.5 w-3.5" />
-                      {publishPage.isPending ? "Publishing…" : "Publish"}
+                      {publishPage.isLoading ? "Publishing…" : "Publish"}
                     </Button>
                   ) : (
                     <Button
@@ -284,7 +284,7 @@ export default function PageBuilderPage() {
                       disabled={isSaving}
                     >
                       <EyeOff className="mr-1.5 h-3.5 w-3.5" />
-                      {unpublishPage.isPending ? "Unpublishing…" : "Unpublish"}
+                      {unpublishPage.isLoading ? "Unpublishing…" : "Unpublish"}
                     </Button>
                   )}
                   <Button
@@ -312,7 +312,7 @@ export default function PageBuilderPage() {
                     blocks={pageDetail.blocks}
                     templates={palette.data ?? []}
                     templatesLoading={palette.isLoading}
-                    saving={updatePage.isPending}
+                    saving={updatePage.isLoading}
                     onBlocksChange={handleBlocksChange}
                   />
                 </TabsContent>
@@ -320,7 +320,7 @@ export default function PageBuilderPage() {
                   <MetadataForm
                     key={pageDetail.id}
                     page={pageDetail}
-                    saving={updatePage.isPending}
+                    saving={updatePage.isLoading}
                     onSave={handleMetadataSave}
                   />
                 </TabsContent>
@@ -357,7 +357,7 @@ export default function PageBuilderPage() {
         description="Create the page first, then stack sections onto it."
         onSubmit={submitCreate}
         submitLabel="Create page"
-        submitting={createPage.isPending}
+        submitting={createPage.isLoading}
         size="sm"
       >
         <div className="space-y-4">

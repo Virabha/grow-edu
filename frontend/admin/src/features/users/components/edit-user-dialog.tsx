@@ -168,17 +168,17 @@ export function EditUserDialog({
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            disabled={updateUser.isPending}
+            disabled={updateUser.isLoading}
           >
             Cancel
           </Button>
           <Button
             type="submit"
             form={FORM_ID}
-            disabled={updateUser.isPending}
+            disabled={updateUser.isLoading}
             className="gap-1.5"
           >
-            {updateUser.isPending && <Loader2 className="size-3.5 animate-spin" />}
+            {updateUser.isLoading && <Loader2 className="size-3.5 animate-spin" />}
             Save changes
           </Button>
         </SheetFooter>

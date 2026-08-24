@@ -125,7 +125,7 @@ function ZoomSection({
     }
   };
 
-  const isWorking = isSubmitting || upsert.isPending || clear.isPending;
+  const isWorking = isSubmitting || upsert.isLoading || clear.isLoading;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
@@ -203,7 +203,7 @@ function ZoomSection({
               disabled={!isDirty || isWorking}
               className="gap-1.5"
             >
-              {(isSubmitting || upsert.isPending) && (
+              {(isSubmitting || upsert.isLoading) && (
                 <Loader2 className="size-3.5 animate-spin" />
               )}
               Update
@@ -217,10 +217,10 @@ function ZoomSection({
                 onClick={handleClear}
                 className="gap-1.5 text-destructive hover:text-destructive"
               >
-                {clear.isPending && (
+                {clear.isLoading && (
                   <Loader2 className="size-3.5 animate-spin" />
                 )}
-                {!clear.isPending && <Trash2 className="size-3.5" />}
+                {!clear.isLoading && <Trash2 className="size-3.5" />}
                 Clear
               </Button>
             )}
@@ -324,7 +324,7 @@ function JitsiSection({
     }
   };
 
-  const isWorking = isSubmitting || upsert.isPending || clear.isPending;
+  const isWorking = isSubmitting || upsert.isLoading || clear.isLoading;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
@@ -397,7 +397,7 @@ function JitsiSection({
               disabled={!isDirty || isWorking}
               className="gap-1.5"
             >
-              {(isSubmitting || upsert.isPending) && (
+              {(isSubmitting || upsert.isLoading) && (
                 <Loader2 className="size-3.5 animate-spin" />
               )}
               Update
@@ -411,10 +411,10 @@ function JitsiSection({
                 onClick={handleClear}
                 className="gap-1.5 text-destructive hover:text-destructive"
               >
-                {clear.isPending && (
+                {clear.isLoading && (
                   <Loader2 className="size-3.5 animate-spin" />
                 )}
-                {!clear.isPending && <Trash2 className="size-3.5" />}
+                {!clear.isLoading && <Trash2 className="size-3.5" />}
                 Clear
               </Button>
             )}

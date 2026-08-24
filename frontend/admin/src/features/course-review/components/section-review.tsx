@@ -141,7 +141,7 @@ function CommentComposer({
         <Button
           size="sm"
           className="h-7 text-xs"
-          disabled={!body.trim() || add.isPending}
+          disabled={!body.trim() || add.isLoading}
           onClick={() =>
             add.mutate(
               { batchId, payload: { body: body.trim(), subjectId, lessonId } },

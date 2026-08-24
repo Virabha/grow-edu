@@ -115,7 +115,7 @@ export function ServiceFormDialog(props: {
     setScreenshotPreviews((prev) => prev.filter((_, i) => i !== index));
   }
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
 
   async function handleSubmitForm(values: Values) {
     try {

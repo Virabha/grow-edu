@@ -125,7 +125,7 @@ export function QuizFormDialog(props: {
     }
   }, [open, quiz, form]);
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
 
   async function onSubmit(values: Values) {
     try {

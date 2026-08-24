@@ -122,7 +122,7 @@ export function PaymentDetailSheet({
   }, [open]);
 
   const canReview = payment?.status === "PROOF_UPLOADED";
-  const isSubmitting = approve.isPending || reject.isPending;
+  const isSubmitting = approve.isLoading || reject.isLoading;
 
   const onConfirm = async () => {
     if (!payment || !action) return;

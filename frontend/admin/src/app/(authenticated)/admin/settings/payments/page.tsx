@@ -414,10 +414,10 @@ export default function PaymentSettingsPage() {
           <div className="flex justify-end lg:col-span-2">
             <Button
               type="submit"
-              disabled={!isDirty || isSubmitting || update.isPending}
+              disabled={!isDirty || isSubmitting || update.isLoading}
               className="gap-1.5"
             >
-              {(isSubmitting || update.isPending) && (
+              {(isSubmitting || update.isLoading) && (
                 <Loader2 className="size-3.5 animate-spin" />
               )}
               Save changes

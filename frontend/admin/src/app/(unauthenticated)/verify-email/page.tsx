@@ -40,7 +40,7 @@ function EmailVerificationContent() {
         </Card>
       </div>);
     }
-    if (verifyEmail.isPending) {
+    if (verifyEmail.isLoading) {
         return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1 text-center">

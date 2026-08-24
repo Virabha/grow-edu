@@ -1,20 +1,50 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   containerClassName?: string;
+  /** Use Radix ScrollArea instead of native overflow for the table container. */
+  scrollArea?: boolean;
+  scrollAreaScrollbars?: "vertical" | "horizontal" | "both";
 }
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, containerClassName, ...props }, ref) => (
-    <div className={cn("relative w-full overflow-auto", containerClassName)}>
+  (
+    {
+      className,
+      containerClassName,
+      scrollArea = false,
+      scrollAreaScrollbars = "both",
+      ...props
+    },
+    ref,
+  ) => {
+    const table = (
       <table
         ref={ref}
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
-  ),
+    );
+
+    if (scrollArea) {
+      return (
+        <ScrollArea
+          scrollbars={scrollAreaScrollbars}
+          className={cn("relative w-full", containerClassName)}
+        >
+          {table}
+        </ScrollArea>
+      );
+    }
+
+    return (
+      <div className={cn("relative w-full overflow-auto", containerClassName)}>
+        {table}
+      </div>
+    );
+  },
 );
 Table.displayName = "Table";
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(({ className, ...props }, ref) => (<thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props}/>));

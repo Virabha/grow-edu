@@ -149,17 +149,17 @@ export function EditCompanyDialog({
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            disabled={updateCompany.isPending}
+            disabled={updateCompany.isLoading}
           >
             Cancel
           </Button>
           <Button
             type="submit"
             form={FORM_ID}
-            disabled={updateCompany.isPending}
+            disabled={updateCompany.isLoading}
             className="gap-1.5"
           >
-            {updateCompany.isPending && (
+            {updateCompany.isLoading && (
               <Loader2 className="size-3.5 animate-spin" />
             )}
             Save changes

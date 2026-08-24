@@ -119,7 +119,7 @@ export default function ManualEnrollmentPage() {
 
               <Button
                 className="w-full"
-                disabled={!ready || enrol.isPending}
+                disabled={!ready || enrol.isLoading}
                 onClick={() =>
                   learnerId &&
                   batchId &&
@@ -127,7 +127,7 @@ export default function ManualEnrollmentPage() {
                 }
               >
                 <UserPlus className="mr-1.5 h-4 w-4" />
-                {enrol.isPending ? "Enrolling…" : "Enrol now"}
+                {enrol.isLoading ? "Enrolling…" : "Enrol now"}
               </Button>
             </CardContent>
           </Card>

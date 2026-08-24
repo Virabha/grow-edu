@@ -270,7 +270,7 @@ export default function LoginPage() {
                       placeholder="admin@grotutor.com"
                       className={inputClass}
                       {...credentialsForm.register("email")}
-                      disabled={login.isPending}
+                      disabled={login.isLoading}
                     />
                     {credentialsForm.formState.errors.email && (
                       <p className={errorClass} role="alert">
@@ -300,7 +300,7 @@ export default function LoginPage() {
                       placeholder="Your password"
                       className={inputClass}
                       {...credentialsForm.register("password")}
-                      disabled={login.isPending}
+                      disabled={login.isLoading}
                     />
                     {credentialsForm.formState.errors.password && (
                       <p className={errorClass} role="alert">
@@ -311,10 +311,10 @@ export default function LoginPage() {
 
                   <Button
                     type="submit"
-                    disabled={login.isPending}
+                    disabled={login.isLoading}
                     className="group h-12 w-full gap-2 rounded-full bg-foreground font-medium text-background shadow-lg shadow-foreground/15 transition-all hover:bg-foreground/90"
                   >
-                    {login.isPending ? (
+                    {login.isLoading ? (
                       <>
                         <Loader2 className="size-4 animate-spin" /> Signing in…
                       </>
@@ -375,7 +375,7 @@ export default function LoginPage() {
                       placeholder="000000"
                       className={inputClass}
                       {...codeForm.register("code")}
-                      disabled={completeSecondFactor.isPending}
+                      disabled={completeSecondFactor.isLoading}
                     />
                     {codeForm.formState.errors.code && (
                       <p className={errorClass} role="alert">
@@ -386,10 +386,10 @@ export default function LoginPage() {
 
                   <Button
                     type="submit"
-                    disabled={completeSecondFactor.isPending}
+                    disabled={completeSecondFactor.isLoading}
                     className="group h-12 w-full gap-2 rounded-full bg-foreground font-medium text-background shadow-lg shadow-foreground/15 transition-all hover:bg-foreground/90"
                   >
-                    {completeSecondFactor.isPending ? (
+                    {completeSecondFactor.isLoading ? (
                       <>
                         <Loader2 className="size-4 animate-spin" /> Verifying…
                       </>
@@ -555,7 +555,7 @@ export default function LoginPage() {
                       placeholder="000000"
                       className={inputClass}
                       {...codeForm.register("code")}
-                      disabled={confirmSecondFactor.isPending}
+                      disabled={confirmSecondFactor.isLoading}
                     />
                     {codeForm.formState.errors.code && (
                       <p className={errorClass} role="alert">
@@ -566,10 +566,10 @@ export default function LoginPage() {
 
                   <Button
                     type="submit"
-                    disabled={confirmSecondFactor.isPending}
+                    disabled={confirmSecondFactor.isLoading}
                     className="group h-12 w-full gap-2 rounded-full bg-foreground font-medium text-background shadow-lg shadow-foreground/15 transition-all hover:bg-foreground/90"
                   >
-                    {confirmSecondFactor.isPending ? (
+                    {confirmSecondFactor.isLoading ? (
                       <>
                         <Loader2 className="size-4 animate-spin" /> Confirming…
                       </>

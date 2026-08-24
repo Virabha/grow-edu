@@ -123,7 +123,7 @@ export function EnrollStudentsDialog(props: {
       description="Search existing learners or invite by email."
       onSubmit={handleSubmit}
       submitLabel={`Enroll${selected.length > 0 ? ` (${selected.length})` : ""}`}
-      submitting={addEnrollments.isPending}
+      submitting={addEnrollments.isLoading}
       submitDisabled={selected.length === 0}
       size="sm"
     >

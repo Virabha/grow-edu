@@ -60,7 +60,7 @@ export function FaqFormDialog({
     if (!open) form.reset({ question: "", answer: "", displayOrder: 0, isActive: true });
   }, [open, form]);
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
   const onSubmit = async (values: Values) => {
     try {
       const payload = {

@@ -22,14 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker, formatDateOnly, parseDateOnly } from "@/components/ui/date-picker";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -43,11 +35,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@/components/ui/data-table";
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PaginationBar } from "@/components/ui/pagination";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useBatches } from "@/features/batches/hooks/use-batches";
 import type {
@@ -93,6 +88,78 @@ const DELIVERY_LABEL: Record<BatchDeliveryMode, string> = {
   LIVE: "Live cohort",
   HYBRID: "Hybrid",
 };
+
+const COURSE_COLUMNS: DataTableColumn<Batch>[] = [
+  {
+    key: "course",
+    header: "Course",
+    cell: (course) => (
+      <>
+        <Link
+          href={`/admin/courses/${course.batchId}/edit`}
+          className="font-medium hover:underline"
+        >
+          {course.title}
+        </Link>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span>{DELIVERY_LABEL[course.deliveryMode]}</span>
+          <span aria-hidden="true">·</span>
+          <span className="truncate">
+            {course.targetExam ?? course.language}
+          </span>
+        </p>
+      </>
+    ),
+  },
+  {
+    key: "review",
+    header: "Review",
+    cell: (course) => (
+      <>
+        <ReviewStateBadge state={course.reviewState} />
+        {course.reviewState === "CHANGES_REQUESTED" && course.reviewNotes && (
+          <p className="mt-1 max-w-[240px] truncate text-xs text-muted-foreground">
+            {course.reviewNotes}
+          </p>
+        )}
+      </>
+    ),
+  },
+  {
+    key: "availability",
+    header: "Availability",
+    cell: (course) => (
+      <LiveStateBadge
+        publishedAt={course.publishedAt}
+        isActive={course.isActive}
+      />
+    ),
+  },
+  {
+    key: "schedule",
+    header: "Schedule",
+    hideBelow: "md",
+    cell: (course) => (
+      <>
+        <span
+          className={`mr-1.5 inline-block size-2 rounded-full ${STATUS_TONE[course.status]} align-middle`}
+          aria-hidden="true"
+        />
+        <span className="text-xs capitalize">{course.status.toLowerCase()}</span>
+      </>
+    ),
+  },
+  {
+    key: "published",
+    header: "Published",
+    hideBelow: "lg",
+    cell: (course) => (
+      <span className="text-xs text-muted-foreground">
+        {formatDate(course.publishedAt)}
+      </span>
+    ),
+  },
+];
 
 type PendingAction =
   | { kind: "publish"; course: Batch }
@@ -216,16 +283,14 @@ export default function AdminCoursesPage() {
     },
   };
 
-  const paginationBar = (
-    <PaginationBar
-      currentPage={currentPage}
-      totalPages={totalPages}
-      onPageChange={setPage}
-      totalItems={totalItems}
-      itemLabel="courses"
-      disabled={isFetching}
-    />
-  );
+  const paginationProps = {
+    currentPage,
+    totalPages,
+    onPageChange: setPage,
+    totalItems,
+    itemLabel: "courses" as const,
+    disabled: isFetching,
+  };
 
   return (
     <PageLayout
@@ -337,167 +402,117 @@ export default function AdminCoursesPage() {
         </PageFilters>
       }
     >
+      {/* Mobile card list */}
       {isLoading ? (
-        <DataTableSkeleton columnCount={6} rowCount={6} />
+        <div className="md:hidden">
+          <DataTableSkeleton columnCount={6} rowCount={6} />
+        </div>
       ) : items.length === 0 ? (
         <EmptyState
+          className="md:hidden"
           title="No courses match this view"
           description="Change the filters, or create a course to get started."
           icon={<BookOpen className="h-12 w-12" />}
         />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="space-y-3 md:hidden">
-            {items.map((course) => {
-              const published = !!course.publishedAt;
-              return (
-                <article
-                  key={course.batchId}
-                  className="overflow-hidden rounded-2xl border border-border bg-card p-4"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={`/admin/courses/${course.batchId}/edit`}
-                        className="line-clamp-2 font-medium hover:underline"
-                      >
-                        {course.title}
-                      </Link>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-                        <span>{DELIVERY_LABEL[course.deliveryMode]}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="truncate">
-                          {course.targetExam ?? course.language}
-                        </span>
-                      </p>
-                    </div>
-                    <CourseActionsMenu
-                      course={course}
-                      isAdmin={isAdmin}
-                      published={published}
-                      onSubmit={() => setSubmitting(course)}
-                      onPending={setPending}
-                    />
+        <div className="space-y-3 md:hidden">
+          {items.map((course) => {
+            const published = !!course.publishedAt;
+            return (
+              <article
+                key={course.batchId}
+                className="overflow-hidden rounded-2xl border border-border bg-card p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/admin/courses/${course.batchId}/edit`}
+                      className="line-clamp-2 font-medium hover:underline"
+                    >
+                      {course.title}
+                    </Link>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                      <span>{DELIVERY_LABEL[course.deliveryMode]}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">
+                        {course.targetExam ?? course.language}
+                      </span>
+                    </p>
                   </div>
+                  <CourseActionsMenu
+                    course={course}
+                    isAdmin={isAdmin}
+                    published={published}
+                    onSubmit={() => setSubmitting(course)}
+                    onPending={setPending}
+                  />
+                </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <ReviewStateBadge state={course.reviewState} />
-                    <LiveStateBadge
-                      publishedAt={course.publishedAt}
-                      isActive={course.isActive}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <ReviewStateBadge state={course.reviewState} />
+                  <LiveStateBadge
+                    publishedAt={course.publishedAt}
+                    isActive={course.isActive}
+                  />
+                  <span className="inline-flex items-center text-xs capitalize text-muted-foreground">
+                    <span
+                      className={`mr-1.5 inline-block size-2 rounded-full ${STATUS_TONE[course.status]}`}
+                      aria-hidden="true"
                     />
-                    <span className="inline-flex items-center text-xs capitalize text-muted-foreground">
-                      <span
-                        className={`mr-1.5 inline-block size-2 rounded-full ${STATUS_TONE[course.status]}`}
-                        aria-hidden="true"
-                      />
-                      {course.status.toLowerCase()}
-                    </span>
-                  </div>
+                    {course.status.toLowerCase()}
+                  </span>
+                </div>
 
-                  {course.reviewState === "CHANGES_REQUESTED" &&
-                    course.reviewNotes && (
-                      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
-                        {course.reviewNotes}
-                      </p>
-                    )}
+                {course.reviewState === "CHANGES_REQUESTED" &&
+                  course.reviewNotes && (
+                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                      {course.reviewNotes}
+                    </p>
+                  )}
 
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Published {formatDate(course.publishedAt)}
-                  </p>
-                </article>
-              );
-            })}
-            {paginationBar}
-          </div>
-
-          <div
-            className={cn(
-              "hidden min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card md:flex",
-              isFetching && "pointer-events-none opacity-50",
-            )}
-          >
-            <Table
-              containerClassName="min-h-0 flex-1 overflow-auto overflow-x-auto"
-            >
-              <TableHeader className="sticky top-0 z-10 bg-card [&_tr]:border-b [&_tr]:border-border/70">
-                <TableRow>
-                    <TableHead>Course</TableHead>
-                    <TableHead>Review</TableHead>
-                    <TableHead>Availability</TableHead>
-                    <TableHead className="hidden md:table-cell">Schedule</TableHead>
-                    <TableHead className="hidden lg:table-cell">Published</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((course) => {
-                    const published = !!course.publishedAt;
-                    return (
-                      <TableRow
-                        key={course.batchId}
-                        className="border-b-border/60 transition-colors hover:bg-muted/40"
-                      >
-                        <TableCell>
-                          <Link
-                            href={`/admin/courses/${course.batchId}/edit`}
-                            className="font-medium hover:underline"
-                          >
-                            {course.title}
-                          </Link>
-                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <span>{DELIVERY_LABEL[course.deliveryMode]}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="truncate">
-                              {course.targetExam ?? course.language}
-                            </span>
-                          </p>
-                        </TableCell>
-                        <TableCell>
-                          <ReviewStateBadge state={course.reviewState} />
-                          {course.reviewState === "CHANGES_REQUESTED" &&
-                            course.reviewNotes && (
-                              <p className="mt-1 max-w-[240px] truncate text-xs text-muted-foreground">
-                                {course.reviewNotes}
-                              </p>
-                            )}
-                        </TableCell>
-                        <TableCell>
-                          <LiveStateBadge
-                            publishedAt={course.publishedAt}
-                            isActive={course.isActive}
-                          />
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">
-                          <span
-                            className={`inline-block size-2 rounded-full ${STATUS_TONE[course.status]} mr-1.5 align-middle`}
-                            aria-hidden="true"
-                          />
-                          <span className="text-xs capitalize">
-                            {course.status.toLowerCase()}
-                          </span>
-                        </TableCell>
-                        <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
-                          {formatDate(course.publishedAt)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <CourseActionsMenu
-                            course={course}
-                            isAdmin={isAdmin}
-                            published={published}
-                            onSubmit={() => setSubmitting(course)}
-                            onPending={setPending}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-            </Table>
-            {paginationBar}
-          </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Published {formatDate(course.publishedAt)}
+                </p>
+              </article>
+            );
+          })}
+          <PaginationBar {...paginationProps} />
         </div>
       )}
+
+      {/* Desktop table */}
+      <div className="hidden min-h-0 flex-1 flex-col md:flex">
+        <DataTable
+          data={items}
+          columns={COURSE_COLUMNS}
+          rowKey={(course) => course.batchId}
+          isLoading={isLoading && !isFetching}
+          empty={{
+            title: "No courses match this view",
+            description: "Change the filters, or create a course to get started.",
+            icon: <BookOpen className="h-12 w-12" />,
+          }}
+          rowActions={(course) => (
+            <CourseActionsMenu
+              course={course}
+              isAdmin={isAdmin}
+              published={!!course.publishedAt}
+              onSubmit={() => setSubmitting(course)}
+              onPending={setPending}
+            />
+          )}
+          pagination={{
+            page: currentPage,
+            totalPages,
+            totalItems,
+            itemLabel: "courses",
+            onPageChange: setPage,
+            disabled: isFetching,
+          }}
+          fillHeight
+          className={isFetching ? "pointer-events-none opacity-50" : undefined}
+        />
+      </div>
 
       <SubmitForReviewDialog
         course={submitting}

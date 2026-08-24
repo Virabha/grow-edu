@@ -119,7 +119,7 @@ export function CourseCertificateCard({
         <Button
           size="sm"
           className="w-full"
-          disabled={!dirty || assign.isPending}
+          disabled={!dirty || assign.isLoading}
           onClick={() =>
             assign.mutate({
               batchId,
@@ -127,7 +127,7 @@ export function CourseCertificateCard({
             })
           }
         >
-          {assign.isPending ? "Saving…" : "Attach this certificate"}
+          {assign.isLoading ? "Saving…" : "Attach this certificate"}
         </Button>
       </CardContent>
     </Card>

@@ -108,16 +108,16 @@ function ResetPasswordForm() {
               </div>)}
             <div className="space-y-1.5">
               <Label htmlFor="newPassword">New Password</Label>
-              <Input id="newPassword" type="password" placeholder="••••••••" {...register("newPassword")} disabled={resetPassword.isPending}/>
+              <Input id="newPassword" type="password" placeholder="••••••••" {...register("newPassword")} disabled={resetPassword.isLoading}/>
               {errors.newPassword && (<p className="text-xs text-destructive">{errors.newPassword.message}</p>)}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input id="confirmPassword" type="password" placeholder="••••••••" {...register("confirmPassword")} disabled={resetPassword.isPending}/>
+              <Input id="confirmPassword" type="password" placeholder="••••••••" {...register("confirmPassword")} disabled={resetPassword.isLoading}/>
               {errors.confirmPassword && (<p className="text-xs text-destructive">{errors.confirmPassword.message}</p>)}
             </div>
-            <Button type="submit" className="w-full" disabled={resetPassword.isPending}>
-              {resetPassword.isPending ? "Resetting..." : "Reset Password"}
+            <Button type="submit" className="w-full" disabled={resetPassword.isLoading}>
+              {resetPassword.isLoading ? "Resetting..." : "Reset Password"}
             </Button>
             <div className="text-center text-sm">
               <Link href="/login" className="text-primary hover:underline">

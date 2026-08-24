@@ -175,7 +175,7 @@ export default function CertificateTemplateEditorPage({
           <Button
             variant="ghost"
             size="sm"
-            disabled={!dirty || save.isPending}
+            disabled={!dirty || save.isLoading}
             onClick={() => {
               setName(template.name);
               setDraft(template.design);
@@ -186,7 +186,7 @@ export default function CertificateTemplateEditorPage({
           </Button>
           <Button
             size="sm"
-            disabled={!dirty || save.isPending || !name.trim()}
+            disabled={!dirty || save.isLoading || !name.trim()}
             onClick={() =>
               save.mutate({
                 designId,
@@ -194,7 +194,7 @@ export default function CertificateTemplateEditorPage({
               })
             }
           >
-            {save.isPending ? "Saving…" : "Save template"}
+            {save.isLoading ? "Saving…" : "Save template"}
           </Button>
         </div>
       }

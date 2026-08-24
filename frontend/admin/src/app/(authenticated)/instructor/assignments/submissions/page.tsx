@@ -182,7 +182,7 @@ export default function AssignmentSubmissionsPage() {
         }
         onSubmit={submitGrade}
         submitLabel="Save grade"
-        submitting={update.isPending}
+        submitting={update.isLoading}
         size="sm"
       >
         <div className="space-y-4">

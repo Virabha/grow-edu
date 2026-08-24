@@ -141,8 +141,8 @@ export function SubmitForReviewDialog({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={onSubmit} disabled={submit.isPending}>
-            {submit.isPending ? "Sending…" : "Send for review"}
+          <Button onClick={onSubmit} disabled={submit.isLoading}>
+            {submit.isLoading ? "Sending…" : "Send for review"}
           </Button>
         </DialogFooter>
       </DialogContent>

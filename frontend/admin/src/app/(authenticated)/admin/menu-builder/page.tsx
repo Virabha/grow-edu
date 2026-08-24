@@ -65,7 +65,7 @@ export default function MenuBuilderPage() {
   });
 
   const items = data?.data ?? [];
-  const saving = create.isPending || update.isPending;
+  const saving = create.isLoading || update.isLoading;
 
   function itemsFor(menu: string) {
     return items
@@ -183,7 +183,7 @@ export default function MenuBuilderPage() {
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7"
-                              disabled={index === 0 || reorder.isPending}
+                              disabled={index === 0 || reorder.isLoading}
                               onClick={() => move(menu.key, index, -1)}
                               aria-label={`Move ${String(item.label)} up`}
                             >
@@ -193,7 +193,7 @@ export default function MenuBuilderPage() {
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7"
-                              disabled={index === list.length - 1 || reorder.isPending}
+                              disabled={index === list.length - 1 || reorder.isLoading}
                               onClick={() => move(menu.key, index, 1)}
                               aria-label={`Move ${String(item.label)} down`}
                             >

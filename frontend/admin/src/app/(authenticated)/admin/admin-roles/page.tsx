@@ -56,7 +56,7 @@ export default function AdminRolesPage() {
   });
 
   const rows = roles.data?.data ?? [];
-  const saving = create.isPending || update.isPending;
+  const saving = create.isLoading || update.isLoading;
 
   function toggle(permission: string) {
     if (!draft) return;

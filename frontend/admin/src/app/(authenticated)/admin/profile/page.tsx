@@ -148,11 +148,11 @@ export default function AdminProfilePage() {
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    disabled={upload.isPending}
+                    disabled={upload.isLoading}
                     aria-label="Change profile photo"
                     className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100"
                   >
-                    {upload.isPending ? (
+                    {upload.isLoading ? (
                       <Loader2 className="h-6 w-6 animate-spin text-white" />
                     ) : (
                       <Camera className="h-6 w-6 text-white" />
@@ -214,8 +214,8 @@ export default function AdminProfilePage() {
                       Signed in as {user?.role?.replace(/_/g, " ").toLowerCase() ?? "admin"}.
                     </p>
                   </div>
-                  <Button type="submit" disabled={!form || save.isPending}>
-                    {save.isPending ? "Saving…" : "Save changes"}
+                  <Button type="submit" disabled={!form || save.isLoading}>
+                    {save.isLoading ? "Saving…" : "Save changes"}
                   </Button>
                 </form>
               </CardContent>

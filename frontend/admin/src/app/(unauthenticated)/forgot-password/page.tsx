@@ -81,11 +81,11 @@ export default function ForgotPasswordPage() {
               </div>)}
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="you@example.com" {...register("email")} disabled={forgotPassword.isPending}/>
+              <Input id="email" type="email" placeholder="you@example.com" {...register("email")} disabled={forgotPassword.isLoading}/>
               {errors.email && (<p className="text-xs text-destructive">{errors.email.message}</p>)}
             </div>
-            <Button type="submit" className="w-full" disabled={forgotPassword.isPending}>
-              {forgotPassword.isPending ? "Sending..." : "Send Reset Link"}
+            <Button type="submit" className="w-full" disabled={forgotPassword.isLoading}>
+              {forgotPassword.isLoading ? "Sending..." : "Send Reset Link"}
             </Button>
             <div className="text-center text-sm">
               <Link href="/login" className="text-primary hover:underline">

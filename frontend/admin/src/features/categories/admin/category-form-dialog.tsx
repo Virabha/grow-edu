@@ -106,7 +106,7 @@ export function CategoryFormDialog(props: {
     }
   }, [open, form]);
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
 
   const onSubmit = async (values: Values) => {
     try {

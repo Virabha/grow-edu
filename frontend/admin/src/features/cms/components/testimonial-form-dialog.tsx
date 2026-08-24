@@ -79,7 +79,7 @@ export function TestimonialFormDialog(props: {
     if (!open) form.reset(defaults);
   }, [open, form]);
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
   const onSubmit = async (values: Values) => {
     try {
       const payload = {

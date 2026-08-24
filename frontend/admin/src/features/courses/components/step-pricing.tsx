@@ -58,7 +58,7 @@ export function StepPricing({
   });
 
   const isFree = form.watch("isFree");
-  const isPending = updateBatch.isPending;
+  const isPending = updateBatch.isLoading;
 
   const onSubmit = useCallback(
     async (values: Values) => {

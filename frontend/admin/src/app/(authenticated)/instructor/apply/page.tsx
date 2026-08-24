@@ -219,9 +219,9 @@ export default function InstructorApplyPage() {
                 )}
               </div>
 
-              <Button type="submit" disabled={apply.isPending}>
+              <Button type="submit" disabled={apply.isLoading}>
                 <Send className="mr-1.5 h-4 w-4" />
-                {apply.isPending ? "Submitting…" : "Submit application"}
+                {apply.isLoading ? "Submitting…" : "Submit application"}
               </Button>
             </form>
           </CardContent>

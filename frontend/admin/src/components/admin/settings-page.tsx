@@ -99,7 +99,7 @@ export function SettingsPage({
           <Button
             variant="ghost"
             size="sm"
-            disabled={!dirty || save.isPending}
+            disabled={!dirty || save.isLoading}
             onClick={() => setValues(null)}
           >
             <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
@@ -107,10 +107,10 @@ export function SettingsPage({
           </Button>
           <Button
             size="sm"
-            disabled={!dirty || save.isPending}
+            disabled={!dirty || save.isLoading}
             onClick={() => save.mutate(current)}
           >
-            {save.isPending ? "Saving…" : "Save changes"}
+            {save.isLoading ? "Saving…" : "Save changes"}
           </Button>
         </div>
       }

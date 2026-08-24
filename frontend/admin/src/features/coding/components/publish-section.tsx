@@ -61,10 +61,10 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
           ) : (
             <Button
               className="h-9"
-              disabled={!canPublishFrontend || publish.isPending}
+              disabled={!canPublishFrontend || publish.isLoading}
               onClick={() => publish.mutate()}
             >
-              {publish.isPending ? "Publishing…" : "Publish problem"}
+              {publish.isLoading ? "Publishing…" : "Publish problem"}
             </Button>
           )}
           {!canPublishFrontend && !isAlreadyPublished && (
@@ -104,10 +104,10 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
             <>
               <Button
                 className="h-9"
-                disabled={!canPublishAlgorithmic || publish.isPending}
+                disabled={!canPublishAlgorithmic || publish.isLoading}
                 onClick={() => publish.mutate()}
               >
-                {publish.isPending ? "Publishing…" : "Publish problem"}
+                {publish.isLoading ? "Publishing…" : "Publish problem"}
               </Button>
               {!canPublishAlgorithmic && (
                 <p className="text-xs text-muted-foreground">

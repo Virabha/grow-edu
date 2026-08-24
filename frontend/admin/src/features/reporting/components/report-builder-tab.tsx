@@ -26,14 +26,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { getApiError } from "@/lib/api/errors";
 import {
   useReportPalette,
@@ -182,6 +176,11 @@ export function ReportBuilderTab() {
   };
 
   const columns = [...selectedDimensions, ...selectedMeasures];
+  const columnDefs: DataTableColumn<ReportRow>[] = columns.map((col) => ({
+    key: col,
+    header: <span className="font-mono text-xs">{col}</span>,
+    cell: (row) => cellDisplay(row[col]),
+  }));
   const hasSelection =
     selectedDimensions.length > 0 || selectedMeasures.length > 0;
 
@@ -326,10 +325,10 @@ export function ReportBuilderTab() {
           <Button
             size="sm"
             onClick={handleRun}
-            disabled={runReport.isPending || !hasSelection}
+            disabled={runReport.isLoading || !hasSelection}
             className="gap-1.5"
           >
-            {runReport.isPending ? (
+            {runReport.isLoading ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
               <Play className="size-3.5" />
@@ -340,7 +339,7 @@ export function ReportBuilderTab() {
             size="sm"
             variant="outline"
             onClick={() => setSaveOpen(true)}
-            disabled={saveReport.isPending || !hasSelection}
+            disabled={saveReport.isLoading || !hasSelection}
             className="gap-1.5"
           >
             <Save className="size-3.5" />
@@ -350,52 +349,31 @@ export function ReportBuilderTab() {
       </div>
 
       {results !== null && (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
-          {results.length === 0 ? (
-            <div className="px-5 py-10 text-center">
-              <p className="text-sm text-muted-foreground">
-                No rows matched your filters.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-b-border/70">
-                    {columns.map((col) => (
-                      <TableHead key={col} className="font-mono text-xs">
-                        {col}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {results.map((row, rowIdx) => (
-                    <TableRow key={rowIdx} className="border-b-border/60">
-                      {columns.map((col) => (
-                        <TableCell key={col} className="text-sm">
-                          {cellDisplay(row[col])}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-          <div className="border-t border-border px-5 py-2">
-            <p className="text-xs text-muted-foreground">
-              {results.length} row{results.length === 1 ? "" : "s"}
-            </p>
-          </div>
-        </div>
+        <DataTable
+          data={results}
+          columns={columnDefs}
+          rowKey={(_, i) => String(i)}
+          isLoading={false}
+          empty={{
+            title: "No rows matched",
+            description: "No rows matched your filters.",
+          }}
+          fillHeight={false}
+          pagination={{
+            page: 1,
+            totalPages: 1,
+            onPageChange: () => {},
+            totalItems: results.length,
+            itemLabel: results.length === 1 ? "row" : "rows",
+          }}
+        />
       )}
 
       <SaveDialog
         open={saveOpen}
         onOpenChange={setSaveOpen}
         onSave={handleSave}
-        isSaving={saveReport.isPending}
+        isSaving={saveReport.isLoading}
       />
     </div>
   );

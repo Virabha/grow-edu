@@ -66,7 +66,7 @@ export function AnnouncementFormDialog(props: {
     }
   }, [open, announcement, form]);
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
 
   async function onSubmit(values: Values) {
     try {

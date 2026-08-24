@@ -61,14 +61,14 @@ export function BlocksSection({
           setBlocks(b);
           setError(null);
         }}
-        disabled={update.isPending}
+        disabled={update.isLoading}
       />
       {error !== null && (
         <p className="text-xs text-destructive">{error}</p>
       )}
       <div className="flex justify-end border-t border-border pt-4">
-        <Button className="h-9" onClick={handleSave} disabled={update.isPending}>
-          {update.isPending ? "Saving…" : `Save ${label.toLowerCase()}`}
+        <Button className="h-9" onClick={handleSave} disabled={update.isLoading}>
+          {update.isLoading ? "Saving…" : `Save ${label.toLowerCase()}`}
         </Button>
       </div>
     </div>

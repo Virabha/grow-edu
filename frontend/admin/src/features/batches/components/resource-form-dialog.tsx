@@ -93,7 +93,7 @@ export function ResourceFormDialog(props: {
     }
   }, [open, resource, defaultType, form]);
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
 
   async function onSubmit(values: Values) {
     try {

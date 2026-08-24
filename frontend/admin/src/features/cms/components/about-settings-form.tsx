@@ -267,8 +267,8 @@ export function AboutSettingsForm() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" disabled={upsert.isPending}>
-                {upsert.isPending ? "Saving..." : "Save Hero"}
+              <Button type="submit" disabled={upsert.isLoading}>
+                {upsert.isLoading ? "Saving..." : "Save Hero"}
               </Button>
             </form>
           </Form>
@@ -363,8 +363,8 @@ export function AboutSettingsForm() {
                 />
               </div>
 
-              <Button type="submit" disabled={upsert.isPending}>
-                {upsert.isPending ? "Saving..." : "Save Vision & Mission"}
+              <Button type="submit" disabled={upsert.isLoading}>
+                {upsert.isLoading ? "Saving..." : "Save Vision & Mission"}
               </Button>
             </form>
           </Form>
@@ -637,8 +637,8 @@ export function AboutSettingsForm() {
                 </div>
               </div>
 
-              <Button type="submit" disabled={upsert.isPending}>
-                {upsert.isPending ? "Saving..." : "Save Leadership"}
+              <Button type="submit" disabled={upsert.isLoading}>
+                {upsert.isLoading ? "Saving..." : "Save Leadership"}
               </Button>
             </form>
           </Form>

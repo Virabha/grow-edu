@@ -116,7 +116,7 @@ export default function HomeSectionsPage() {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  disabled={index === 0 || reorder.isPending}
+                  disabled={index === 0 || reorder.isLoading}
                   onClick={() => move(index, -1)}
                   aria-label={`Move ${String(section.name)} up`}
                 >
@@ -126,7 +126,7 @@ export default function HomeSectionsPage() {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  disabled={index === sections.length - 1 || reorder.isPending}
+                  disabled={index === sections.length - 1 || reorder.isLoading}
                   onClick={() => move(index, 1)}
                   aria-label={`Move ${String(section.name)} down`}
                 >

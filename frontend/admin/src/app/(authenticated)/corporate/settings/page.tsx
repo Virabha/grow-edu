@@ -74,8 +74,8 @@ export default function CorporateSettingsPage() {
             <FormField label="Address" description="Company headquarters address">
               <Input id="address" {...register("address")} placeholder="Company address"/>
             </FormField>
-            <Button type="submit" disabled={updateCompany.isPending}>
-              {updateCompany.isPending ? "Saving..." : "Save Changes"}
+            <Button type="submit" disabled={updateCompany.isLoading}>
+              {updateCompany.isLoading ? "Saving..." : "Save Changes"}
             </Button>
           </form>
         </CardContent>

@@ -532,7 +532,7 @@ export function BannerFormDialog(props: {
               </Button>
               <Button
                 type="submit"
-                disabled={create.isPending || update.isPending}
+                disabled={create.isLoading || update.isLoading}
               >
                 {isEditing ? "Update" : "Create"}
               </Button>

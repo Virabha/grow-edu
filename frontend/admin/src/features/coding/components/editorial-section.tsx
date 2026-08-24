@@ -166,7 +166,7 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
                   setBody(b);
                   setBodyError(null);
                 }}
-                disabled={upsert.isPending}
+                disabled={upsert.isLoading}
               />
             </div>
             {bodyError !== null && (
@@ -174,8 +174,8 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
             )}
           </div>
           <div className="flex justify-end border-t border-border pt-4">
-            <Button type="submit" className="h-9" disabled={upsert.isPending}>
-              {upsert.isPending ? "Saving…" : "Save editorial"}
+            <Button type="submit" className="h-9" disabled={upsert.isLoading}>
+              {upsert.isLoading ? "Saving…" : "Save editorial"}
             </Button>
           </div>
         </form>

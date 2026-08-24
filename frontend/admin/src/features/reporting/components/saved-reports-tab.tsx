@@ -39,14 +39,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { getApiError } from "@/lib/api/errors";
 import { reportingApi } from "../api/reporting.api";
 import {
@@ -90,45 +84,32 @@ function ResultsDialog({ open, onOpenChange, report, rows }: ResultsDialogProps)
     ...(report.definition.dimensions ?? []),
     ...(report.definition.measures ?? []),
   ];
+  const columnDefs: DataTableColumn<ReportRow>[] = columns.map((col) => ({
+    key: col,
+    header: <span className="font-mono text-xs">{col}</span>,
+    cell: (row) => cellDisplay(row[col]),
+  }));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>{report.title}</DialogTitle>
         </DialogHeader>
-        {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            No rows matched.
-          </p>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b-border/70">
-                  {columns.map((col) => (
-                    <TableHead key={col} className="font-mono text-xs">
-                      {col}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row, i) => (
-                  <TableRow key={i} className="border-b-border/60">
-                    {columns.map((col) => (
-                      <TableCell key={col} className="text-sm">
-                        {cellDisplay(row[col])}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {rows.length} row{rows.length === 1 ? "" : "s"}
-        </p>
+        <DataTable
+          data={rows}
+          columns={columnDefs}
+          rowKey={(_, i) => String(i)}
+          isLoading={false}
+          empty={{ title: "No rows matched" }}
+          fillHeight={false}
+          pagination={{
+            page: 1,
+            totalPages: 1,
+            onPageChange: () => {},
+            totalItems: rows.length,
+            itemLabel: rows.length === 1 ? "row" : "rows",
+          }}
+        />
         <DialogFooter>
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             Close
@@ -208,17 +189,17 @@ function ScheduleDialog({ open, onOpenChange, reportId }: ScheduleDialogProps) {
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            disabled={scheduleReport.isPending}
+            disabled={scheduleReport.isLoading}
           >
             Cancel
           </Button>
           <Button
             type="submit"
             form="schedule-report-form"
-            disabled={scheduleReport.isPending}
+            disabled={scheduleReport.isLoading}
             className="gap-1.5"
           >
-            {scheduleReport.isPending && (
+            {scheduleReport.isLoading && (
               <Loader2 className="size-3.5 animate-spin" />
             )}
             Save schedule
@@ -288,17 +269,17 @@ function ShareDialog({ open, onOpenChange, reportId }: ShareDialogProps) {
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            disabled={shareReport.isPending}
+            disabled={shareReport.isLoading}
           >
             Cancel
           </Button>
           <Button
             type="submit"
             form="share-report-form"
-            disabled={shareReport.isPending}
+            disabled={shareReport.isLoading}
             className="gap-1.5"
           >
-            {shareReport.isPending && (
+            {shareReport.isLoading && (
               <Loader2 className="size-3.5 animate-spin" />
             )}
             Share
@@ -404,10 +385,10 @@ export function SavedReportsTab() {
                   size="sm"
                   variant="outline"
                   onClick={() => handleRun(report)}
-                  disabled={runSavedReport.isPending}
+                  disabled={runSavedReport.isLoading}
                   className="gap-1.5"
                 >
-                  {runSavedReport.isPending ? (
+                  {runSavedReport.isLoading ? (
                     <Loader2 className="size-3.5 animate-spin" />
                   ) : (
                     <Play className="size-3.5" />
@@ -452,7 +433,7 @@ export function SavedReportsTab() {
                       size="sm"
                       variant="outline"
                       onClick={() => handleDelete(report.reportId)}
-                      disabled={deleteReport.isPending}
+                      disabled={deleteReport.isLoading}
                       className="gap-1.5 text-destructive hover:border-destructive/40 hover:bg-destructive/5"
                     >
                       <Trash2 className="size-3.5" />

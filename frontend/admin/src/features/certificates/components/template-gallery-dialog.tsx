@@ -188,15 +188,15 @@ export function TemplateGalleryDialog({
             <Button
               variant="outline"
               onClick={startBlank}
-              disabled={create.isPending}
+              disabled={create.isLoading}
             >
               Start blank
             </Button>
             <Button
               onClick={useThis}
-              disabled={!chosen || !name.trim() || create.isPending}
+              disabled={!chosen || !name.trim() || create.isLoading}
             >
-              {create.isPending && (
+              {create.isLoading && (
                 <Loader2 className="mr-1.5 size-3.5 animate-spin" />
               )}
               Use this template

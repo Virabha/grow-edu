@@ -135,7 +135,7 @@ export function SubjectFormDialog(props: {
     }
   }, [open, subject, form]);
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
 
   async function onSubmit(values: Values) {
     try {

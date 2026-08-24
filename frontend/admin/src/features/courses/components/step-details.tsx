@@ -110,7 +110,7 @@ export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
     }
   }, [batch, form]);
 
-  const isPending = createBatch.isPending || updateBatch.isPending;
+  const isPending = createBatch.isLoading || updateBatch.isLoading;
 
   const onSubmit = useCallback(
     async (values: Values) => {

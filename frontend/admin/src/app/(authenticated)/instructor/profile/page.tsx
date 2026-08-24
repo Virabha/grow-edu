@@ -68,7 +68,7 @@ export default function InstructorProfilePage() {
   } = form;
 
   const displayImage = imagePreview ?? profile?.profileImage ?? null;
-  const isSaving = isSubmitting || updateMe.isPending;
+  const isSaving = isSubmitting || updateMe.isLoading;
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -190,7 +190,7 @@ export default function InstructorProfilePage() {
                 size="sm"
                 className="gap-1.5 text-destructive hover:text-destructive text-xs h-7"
                 onClick={handleImageRemove}
-                disabled={uploading || updateMe.isPending}
+                disabled={uploading || updateMe.isLoading}
               >
                 <Trash2 className="size-3" />
                 Remove

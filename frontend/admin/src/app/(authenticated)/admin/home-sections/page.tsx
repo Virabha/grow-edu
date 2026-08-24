@@ -28,7 +28,7 @@ export default function HomeSectionsPage() {
 
   const reorder = useMutation({
     mutationFn: (order: string[]) =>
-      apiClient.post("/home-sections/reorder", { order }).then((r) => r.data),
+      apiClient.put("/home-sections/reorder", { order }).then((r) => r.data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["home-sections"] });
       toast.success("Order saved");

@@ -131,6 +131,26 @@ export class AppConfigService {
     });
   }
 
+  get jibriXmppUser(): string {
+    return this.configService.get("JIBRI_XMPP_USER", { infer: true });
+  }
+
+  get jibriXmppPassword(): string | undefined {
+    return this.configService.get("JIBRI_XMPP_PASSWORD", { infer: true });
+  }
+
+  get jibriRecorderUser(): string {
+    return this.configService.get("JIBRI_RECORDER_USER", { infer: true });
+  }
+
+  get jibriRecorderPassword(): string | undefined {
+    return this.configService.get("JIBRI_RECORDER_PASSWORD", { infer: true });
+  }
+
+  get jibriBreweryMuc(): string {
+    return this.configService.get("JIBRI_BREWERY_MUC", { infer: true });
+  }
+
   get hetznerApiToken(): string | undefined {
     return this.configService.get("HETZNER_API_TOKEN", { infer: true });
   }

@@ -364,11 +364,27 @@ export class JibriWorkerService implements OnModuleInit {
     const now = this.clock.now();
     let destroyed = 0;
 
+    const finished = await this.db
+      .select()
+      .from(jibriWorkers)
+      .where(
+        and(
+          isNull(jibriWorkers.destroyedAt),
+          inArray(jibriWorkers.status, ["COMPLETED", "FAILED"]),
+        ),
+      );
+
+    for (const worker of finished) {
+      await this.destroy(worker, `RUN_${worker.status}`);
+      destroyed += 1;
+    }
+
     const expired = await this.db
       .select()
       .from(jibriWorkers)
       .where(
         and(
+          isNull(jibriWorkers.destroyedAt),
           inArray(jibriWorkers.status, [...ACTIVE_WORKER_STATUSES]),
           lte(jibriWorkers.reapAt, now),
         ),
@@ -384,6 +400,7 @@ export class JibriWorkerService implements OnModuleInit {
       .from(jibriWorkers)
       .where(
         and(
+          isNull(jibriWorkers.destroyedAt),
           inArray(jibriWorkers.status, ["BOOTING", "READY"]),
           isNull(jibriWorkers.firstParticipantAt),
           lte(jibriWorkers.idleDeadlineAt, now),
@@ -424,7 +441,10 @@ export class JibriWorkerService implements OnModuleInit {
     await this.db
       .update(jibriWorkers)
       .set({
-        status: worker.status === "COMPLETED" ? "COMPLETED" : "DESTROYED",
+        status:
+          worker.status === "COMPLETED" || worker.status === "FAILED"
+            ? worker.status
+            : "DESTROYED",
         destroyedAt: this.clock.now(),
         updatedAt: this.clock.now(),
       })

@@ -33,22 +33,13 @@ import { UpdateServiceDto } from './dto/update-service.dto';
 import { UpsertSiteSettingDto } from './dto/upsert-site-setting.dto';
 import { CreateServiceApplicationDto } from './dto/create-service-application.dto';
 import { UpdateApplicationStatusDto } from './dto/update-application-status.dto';
-import { CacheService } from '../cache/cache.service';
 import { StorageService } from '../storage/storage.service';
-
-const CACHE_TTL_BANNERS = 300;
-const CACHE_TTL_FAQS = 300;
-const CACHE_TTL_WHY = 300;
-const CACHE_TTL_TESTIMONIALS = 300;
-const CACHE_TTL_SERVICES = 300;
-const CACHE_TTL_SETTINGS = 300;
 
 @Injectable()
 export class CmsService {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
-    private readonly cache: CacheService,
     private readonly storageService: StorageService,
   ) {}
 
@@ -74,16 +65,12 @@ export class CmsService {
   }
 
   async getBanners() {
-    const cached = await this.cache.get<(typeof banners.$inferSelect)[]>('cms:banners:public');
-    if (cached) return cached;
     const rows = await this.db
       .select()
       .from(banners)
       .where(eq(banners.isActive, true))
       .orderBy(asc(banners.displayOrder), asc(banners.createdAt));
-    const resolved = this.resolveBannerUrls(rows);
-    await this.cache.set('cms:banners:public', resolved, CACHE_TTL_BANNERS);
-    return resolved;
+    return this.resolveBannerUrls(rows);
   }
 
   async getAllBannersAdmin() {
@@ -103,8 +90,6 @@ export class CmsService {
     if (!row) throw new NotFoundException(`Banner ${id} not found`);
     return { ...row, imageUrl: this.resolveUrl(row.imageUrl) ?? row.imageUrl };
   }
-
-  private async invalidateBanners() { await this.cache.delByPrefix('cms:banners'); }
 
   async createBanner(dto: CreateBannerDto) {
     const [row] = await this.db
@@ -129,7 +114,6 @@ export class CmsService {
         isActive: dto.isActive ?? true,
       })
       .returning();
-    await this.invalidateBanners();
     return row;
   }
 
@@ -153,7 +137,6 @@ export class CmsService {
       .set(updates)
       .where(eq(banners.bannerId, id))
       .returning();
-    await this.invalidateBanners();
     return row;
   }
 
@@ -163,7 +146,6 @@ export class CmsService {
       .update(banners)
       .set({ isActive: true, updatedAt: new Date() })
       .where(eq(banners.bannerId, id));
-    await this.invalidateBanners();
     return { bannerId: id, isActive: true, message: 'Banner activated' };
   }
 
@@ -173,32 +155,24 @@ export class CmsService {
       .update(banners)
       .set({ isActive: false, updatedAt: new Date() })
       .where(eq(banners.bannerId, id));
-    await this.invalidateBanners();
     return { bannerId: id, isActive: false, message: 'Banner deactivated' };
   }
 
   async deleteBanner(id: string) {
     await this.getBannerById(id);
     await this.db.delete(banners).where(eq(banners.bannerId, id));
-    await this.invalidateBanners();
     return { deleted: true, bannerId: id };
   }
 
   // ==================== FAQS ====================
 
   async getFaqs() {
-    const cached = await this.cache.get<(typeof faqs.$inferSelect)[]>('cms:faqs:public');
-    if (cached) return cached;
-    const rows = await this.db
+    return this.db
       .select()
       .from(faqs)
       .where(eq(faqs.isActive, true))
       .orderBy(asc(faqs.displayOrder), asc(faqs.createdAt));
-    await this.cache.set('cms:faqs:public', rows, CACHE_TTL_FAQS);
-    return rows;
   }
-
-  private async invalidateFaqs() { await this.cache.delByPrefix('cms:faqs'); }
 
   async getAllFaqsAdmin() {
     return this.db
@@ -227,7 +201,6 @@ export class CmsService {
         isActive: dto.isActive ?? true,
       })
       .returning();
-    await this.invalidateFaqs();
     return row;
   }
 
@@ -244,31 +217,23 @@ export class CmsService {
       })
       .where(eq(faqs.faqId, id))
       .returning();
-    await this.invalidateFaqs();
     return row;
   }
 
   async deleteFaq(id: string) {
     await this.getFaqById(id);
     await this.db.delete(faqs).where(eq(faqs.faqId, id));
-    await this.invalidateFaqs();
     return { deleted: true, faqId: id };
   }
 
   // ==================== WHY CHOOSE US ====================
 
-  private async invalidateWhy() { await this.cache.delByPrefix('cms:why'); }
-
   async getWhyChooseUs() {
-    const cached = await this.cache.get<(typeof whyChooseUs.$inferSelect)[]>('cms:why:public');
-    if (cached) return cached;
-    const rows = await this.db
+    return this.db
       .select()
       .from(whyChooseUs)
       .where(eq(whyChooseUs.isActive, true))
       .orderBy(asc(whyChooseUs.displayOrder), asc(whyChooseUs.createdAt));
-    await this.cache.set('cms:why:public', rows, CACHE_TTL_WHY);
-    return rows;
   }
 
   async getAllWhyChooseUsAdmin() {
@@ -301,7 +266,6 @@ export class CmsService {
         isActive: dto.isActive ?? true,
       })
       .returning();
-    await this.invalidateWhy();
     return row;
   }
 
@@ -321,31 +285,23 @@ export class CmsService {
       })
       .where(eq(whyChooseUs.id, id))
       .returning();
-    await this.invalidateWhy();
     return row;
   }
 
   async deleteWhyChooseUs(id: string) {
     await this.getWhyChooseUsById(id);
     await this.db.delete(whyChooseUs).where(eq(whyChooseUs.id, id));
-    await this.invalidateWhy();
     return { deleted: true, id };
   }
 
   // ==================== TESTIMONIALS ====================
 
-  private async invalidateTestimonials() { await this.cache.delByPrefix('cms:testimonials'); }
-
   async getTestimonials() {
-    const cached = await this.cache.get<(typeof testimonials.$inferSelect)[]>('cms:testimonials:public');
-    if (cached) return cached;
-    const rows = await this.db
+    return this.db
       .select()
       .from(testimonials)
       .where(eq(testimonials.isActive, true))
       .orderBy(asc(testimonials.displayOrder), asc(testimonials.createdAt));
-    await this.cache.set('cms:testimonials:public', rows, CACHE_TTL_TESTIMONIALS);
-    return rows;
   }
 
   async getAllTestimonialsAdmin() {
@@ -380,7 +336,6 @@ export class CmsService {
         isActive: dto.isActive ?? true,
       })
       .returning();
-    await this.invalidateTestimonials();
     return row;
   }
 
@@ -402,20 +357,16 @@ export class CmsService {
       })
       .where(eq(testimonials.testimonialId, id))
       .returning();
-    await this.invalidateTestimonials();
     return row;
   }
 
   async deleteTestimonial(id: string) {
     await this.getTestimonialById(id);
     await this.db.delete(testimonials).where(eq(testimonials.testimonialId, id));
-    await this.invalidateTestimonials();
     return { deleted: true, testimonialId: id };
   }
 
   // ==================== SERVICES ====================
-
-  private async invalidateServices() { await this.cache.delByPrefix('cms:services'); }
 
   private resolveServiceUrls<T extends { imageUrl: string | null; screenshots: string[] | null }>(rows: T[]): T[] {
     return rows.map((r) => ({
@@ -426,16 +377,12 @@ export class CmsService {
   }
 
   async getServices() {
-    const cached = await this.cache.get<(typeof services.$inferSelect)[]>('cms:services:public');
-    if (cached) return cached;
     const rows = await this.db
       .select()
       .from(services)
       .where(eq(services.isActive, true))
       .orderBy(asc(services.displayOrder), asc(services.createdAt));
-    const resolved = this.resolveServiceUrls(rows);
-    await this.cache.set('cms:services:public', resolved, CACHE_TTL_SERVICES);
-    return resolved;
+    return this.resolveServiceUrls(rows);
   }
 
   async getAllServicesAdmin() {
@@ -496,7 +443,6 @@ export class CmsService {
         isActive: dto.isActive ?? true,
       })
       .returning();
-    await this.invalidateServices();
     return row;
   }
 
@@ -528,14 +474,12 @@ export class CmsService {
       })
       .where(eq(services.serviceId, id))
       .returning();
-    await this.invalidateServices();
     return row;
   }
 
   async deleteService(id: string) {
     await this.getServiceById(id);
     await this.db.delete(services).where(eq(services.serviceId, id));
-    await this.invalidateServices();
     return { deleted: true, serviceId: id };
   }
 
@@ -726,15 +670,9 @@ export class CmsService {
     return row.value;
   }
 
-  private async invalidateSettings() { await this.cache.delByPrefix('cms:settings'); }
-
   async getAllSiteSettings() {
-    const cached = await this.cache.get<Record<string, unknown>>('cms:settings:all');
-    if (cached) return cached;
     const rows = await this.db.select().from(siteSettings);
-    const result = rows.reduce((acc, r) => ({ ...acc, [r.key]: r.value }), {} as Record<string, unknown>);
-    await this.cache.set('cms:settings:all', result, CACHE_TTL_SETTINGS);
-    return result;
+    return rows.reduce((acc, r) => ({ ...acc, [r.key]: r.value }), {} as Record<string, unknown>);
   }
 
   async getAllSiteSettingsAdmin() {
@@ -757,7 +695,6 @@ export class CmsService {
         },
       })
       .returning();
-    await this.invalidateSettings();
     return row;
   }
 
@@ -767,7 +704,6 @@ export class CmsService {
       .where(eq(siteSettings.key, key))
       .returning({ settingId: siteSettings.settingId });
     if (result.length === 0) throw new NotFoundException(`Site setting ${key} not found`);
-    await this.invalidateSettings();
     return { deleted: true, key };
   }
 

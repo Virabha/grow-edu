@@ -6,37 +6,11 @@ import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFaqs } from "@/lib/hooks/use-cms";
 
-const fallbackFaqs = [
-  {
-    faqId: "f1",
-    question: "How do live cohorts work?",
-    answer:
-      "Cohorts run on a fixed calendar with weekly live sessions, doubt clinics, and graded assignments. You join a small batch — typically 30–60 learners — and progress together. Recordings are available for life.",
-  },
-  {
-    faqId: "f2",
-    question: "Can I learn at my own pace instead?",
-    answer:
-      "Yes. Most programmes offer a self-paced track with the same content, assessments, and certificate — minus the live calendar. You can switch tracks within the first two weeks.",
-  },
-  {
-    faqId: "f3",
-    question: "Are the certificates recognised?",
-    answer:
-      "Our certificates are issued after rigorous, graded assessments — not just course completion. Recruiters can verify any certificate via a unique URL. They carry weight because they signal real, measured ability.",
-  },
-  {
-    faqId: "f4",
-    question: "What if I'm not satisfied?",
-    answer:
-      "Every paid course has a 7-day money-back guarantee — no questions, no friction. After that, you keep lifetime access to whatever you've enrolled in.",
-  },
-];
-
 export function FaqSection() {
-  const { data: cmsFaqs = [], isLoading } = useFaqs();
-  const faqs = cmsFaqs.length > 0 ? cmsFaqs : fallbackFaqs;
+  const { data: faqs = [], isLoading } = useFaqs();
   const [open, setOpen] = useState<number | null>(0);
+
+  if (!isLoading && faqs.length === 0) return null;
 
   if (isLoading) {
     return (

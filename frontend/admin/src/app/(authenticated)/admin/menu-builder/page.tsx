@@ -60,7 +60,7 @@ export default function MenuBuilderPage() {
 
   const reorder = useMutation({
     mutationFn: (order: string[]) =>
-      apiClient.post("/menu-items/reorder", { order }).then((r) => r.data),
+      apiClient.put("/menu-items/reorder", { order }).then((r) => r.data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu-items"] }),
   });
 

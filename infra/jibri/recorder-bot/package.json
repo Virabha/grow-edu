@@ -1,0 +1,16 @@
+{
+  "name": "groedu-recorder-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Headless moderator that joins a Groedu live class and starts the Jibri recording",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "puppeteer": "^23.0.0"
+  }
+}

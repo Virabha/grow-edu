@@ -29,6 +29,12 @@ export interface JibriBootstrapGrant {
   domain: string;
   boshUrl: string;
   moderatorToken: string;
+  xmppServer: string;
+  jibriXmppUser: string;
+  jibriXmppPassword: string;
+  jibriRecorderUser: string;
+  jibriRecorderPassword: string;
+  jibriBreweryMuc: string;
   bunnyLibraryId: string;
   bunnyVideoId: string;
   bunnyUploadUrl: string;
@@ -143,6 +149,18 @@ export class JibriBootstrapService {
       domain: client.domain,
       boshUrl: `https://${client.domain}/http-bind`,
       moderatorToken,
+      xmppServer: client.domain,
+      jibriXmppUser: this.config.jibriXmppUser,
+      jibriXmppPassword: this.requireSecret(
+        this.config.jibriXmppPassword,
+        "JIBRI_XMPP_PASSWORD",
+      ),
+      jibriRecorderUser: this.config.jibriRecorderUser,
+      jibriRecorderPassword: this.requireSecret(
+        this.config.jibriRecorderPassword,
+        "JIBRI_RECORDER_PASSWORD",
+      ),
+      jibriBreweryMuc: this.config.jibriBreweryMuc,
       bunnyLibraryId: libraryId,
       bunnyVideoId: video.guid,
       bunnyUploadUrl: `https://video.bunnycdn.com/library/${encodeURIComponent(libraryId)}/videos/${encodeURIComponent(video.guid)}`,
@@ -263,6 +281,13 @@ export class JibriBootstrapService {
       );
     }
     return libraryId;
+  }
+
+  private requireSecret(value: string | undefined, name: string): string {
+    if (!value) {
+      throw new ServiceUnavailableException(`${name} is not configured`);
+    }
+    return value;
   }
 
   private requireBunnyKey(): string {

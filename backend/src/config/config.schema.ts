@@ -89,6 +89,12 @@ export const configSchema = z
       .pipe(z.number().int().min(5).max(360))
       .default("60"),
 
+    JIBRI_XMPP_USER: z.string().min(1).default("jibri"),
+    JIBRI_XMPP_PASSWORD: z.string().min(1).optional(),
+    JIBRI_RECORDER_USER: z.string().min(1).default("recorder"),
+    JIBRI_RECORDER_PASSWORD: z.string().min(1).optional(),
+    JIBRI_BREWERY_MUC: z.string().min(1).default("jibribrewery"),
+
     HETZNER_API_TOKEN: z.string().min(1).optional(),
     HETZNER_SNAPSHOT_ID: z.string().min(1).optional(),
     HETZNER_SERVER_TYPE: z.string().min(1).default("cpx31"),
@@ -150,6 +156,8 @@ export const configSchema = z
         ["HETZNER_API_TOKEN", data.HETZNER_API_TOKEN],
         ["HETZNER_SNAPSHOT_ID", data.HETZNER_SNAPSHOT_ID],
         ["JIBRI_BOOTSTRAP_SECRET", data.JIBRI_BOOTSTRAP_SECRET],
+        ["JIBRI_XMPP_PASSWORD", data.JIBRI_XMPP_PASSWORD],
+        ["JIBRI_RECORDER_PASSWORD", data.JIBRI_RECORDER_PASSWORD],
         ["BUNNY_STREAM_LIBRARY_ID", data.BUNNY_STREAM_LIBRARY_ID],
         ["BUNNY_STREAM_API_KEY", data.BUNNY_STREAM_API_KEY],
       ] as const;

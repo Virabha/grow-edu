@@ -371,6 +371,24 @@ export interface LeaderboardEntry {
   rank: number;
 }
 
+export interface RecordingConsentStatus {
+  required: boolean;
+  acknowledged: boolean;
+  acknowledgedAt: string | null;
+}
+
+export interface ArchivedRecording {
+  sessionId: string;
+  batchId: string;
+  batchTitle: string;
+  batchSlug: string;
+  title: string;
+  scheduledStartAt: string | null;
+  recordingDurationSeconds: number | null;
+  recordingThumbnail: string | null;
+  isCurrentBatch: boolean;
+}
+
 export const batchesApi = {
   list: (params?: BatchesListParams) =>
     apiClient
@@ -392,6 +410,24 @@ export const batchesApi = {
   joinSession: (batchId: string, sessionId: string) =>
     apiClient
       .get<BatchSessionJoin>(`/batches/${batchId}/sessions/${sessionId}/join`)
+      .then((r) => r.data),
+  recordingConsent: (batchId: string) =>
+    apiClient
+      .get<RecordingConsentStatus>(`/batches/${batchId}/recording-consent`)
+      .then((r) => r.data),
+  acceptRecordingConsent: (batchId: string) =>
+    apiClient
+      .post<RecordingConsentStatus>(`/batches/${batchId}/recording-consent`)
+      .then((r) => r.data),
+  listRecordingArchive: (batchId: string) =>
+    apiClient
+      .get<ArchivedRecording[]>(`/batches/${batchId}/recordings/archive`)
+      .then((r) => r.data),
+  archivedPlayback: (sessionId: string) =>
+    apiClient
+      .get<{ playbackUrl: string; title: string }>(
+        `/batches/recordings/${sessionId}/playback`,
+      )
       .then((r) => r.data),
   recordAttendance: (batchId: string, sessionId: string, durationSeconds?: number) =>
     apiClient

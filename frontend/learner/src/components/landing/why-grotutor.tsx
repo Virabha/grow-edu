@@ -3,70 +3,22 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  Award,
-  Users,
-  Clock,
-  Sparkles,
-  Target,
-  ShieldCheck,
-  ArrowUpRight,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useWhyChooseUs } from "@/lib/hooks/use-cms";
 import { getLucideIcon } from "@/lib/lucide-icons";
-
-const fallbackFeatures = [
-  {
-    Icon: Users,
-    title: "Mentors who&apos;ve done it",
-    description:
-      "Learn from instructors with real product, research, and classroom track records — not just credentials.",
-  },
-  {
-    Icon: Target,
-    title: "Outcome-first curriculum",
-    description:
-      "Every course is built around concrete skills, projects, and assessments — designed for what employers hire for.",
-  },
-  {
-    Icon: Clock,
-    title: "Learn on your time",
-    description:
-      "Lifetime access to recordings, live cohort doubt sessions, and adaptive practice that fits around your day.",
-  },
-  {
-    Icon: Award,
-    title: "Recognised certificates",
-    description:
-      "Earn certificates that signal verified mastery — graded against rigorous, hands-on assessments.",
-  },
-  {
-    Icon: ShieldCheck,
-    title: "Quality you can trust",
-    description:
-      "Every course is reviewed end-to-end before publishing. No filler, no fluff — just signal.",
-  },
-  {
-    Icon: Sparkles,
-    title: "Personalised paths",
-    description:
-      "Smart recommendations and progress nudges keep you on track from first lesson to certificate.",
-  },
-];
 
 export function WhyGrotutor() {
   const { data: cmsFeatures = [] } = useWhyChooseUs();
 
-  const features =
-    cmsFeatures.length > 0
-      ? cmsFeatures.map((f) => ({
-          Icon: getLucideIcon(f.iconName),
-          title: f.title,
-          description: f.description ?? "",
-        }))
-      : fallbackFeatures;
+  const features = cmsFeatures.map((f) => ({
+    Icon: getLucideIcon(f.iconName),
+    title: f.title,
+    description: f.description ?? "",
+  }));
 
   const [headline, ...rest] = features;
+
+  if (!headline) return null;
 
   return (
     <section

@@ -1,0 +1,26 @@
+services:
+  jibri:
+    image: jitsi/jibri:stable
+    restart: unless-stopped
+    shm_size: '2gb'
+    volumes:
+      - ${CONFIG}:/config:Z
+      - /opt/groedu/recordings:/config/recordings:Z
+    environment:
+      - XMPP_SERVER
+      - XMPP_DOMAIN
+      - XMPP_AUTH_DOMAIN
+      - XMPP_INTERNAL_MUC_DOMAIN
+      - XMPP_RECORDER_DOMAIN
+      - PUBLIC_URL
+      - JIBRI_XMPP_USER
+      - JIBRI_XMPP_PASSWORD
+      - JIBRI_RECORDER_USER
+      - JIBRI_RECORDER_PASSWORD
+      - JIBRI_BREWERY_MUC
+      - JIBRI_RECORDING_DIR
+      - JIBRI_FINALIZE_RECORDING_SCRIPT_PATH
+      - JIBRI_STRIP_DOMAIN_JID
+      - ENABLE_RECORDING
+      - DISPLAY
+      - TZ

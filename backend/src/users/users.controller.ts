@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { FilterUsersDto } from './dto/filter-users.dto';
 import { SuspendUserDto } from './dto/suspend-user.dto';
@@ -96,7 +97,7 @@ export class UsersController {
   @Post('me/password')
   async changePassword(
     @CurrentUser() user: { userId: string },
-    @Body() dto: { currentPassword: string; newPassword: string },
+    @Body() dto: ChangePasswordDto,
   ) {
     return this.usersService.changePassword(user.userId, dto.currentPassword, dto.newPassword);
   }

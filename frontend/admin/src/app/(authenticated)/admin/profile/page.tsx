@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SecuritySection } from "@/features/profile/components/security-section";
 import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useQuery } from "@tanstack/react-query";
@@ -38,7 +39,6 @@ export default function AdminProfilePage() {
   });
 
   const [form, setForm] = React.useState<{ firstName: string; lastName: string } | null>(null);
-  const [pw, setPw] = React.useState({ current: "", next: "", confirm: "" });
 
   const current = form ?? {
     firstName: data?.firstName ?? "",
@@ -96,20 +96,6 @@ export default function AdminProfilePage() {
     }
   }
 
-  function changePassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (pw.next.length < 8) {
-      toast.error("Use at least 8 characters");
-      return;
-    }
-    if (pw.next !== pw.confirm) {
-      toast.error("Passwords do not match");
-      return;
-    }
-    toast.success("Password updated");
-    setPw({ current: "", next: "", confirm: "" });
-  }
-
   const image = preview ?? data?.profileImage ?? null;
 
   if (isLoading) {
@@ -128,7 +114,7 @@ export default function AdminProfilePage() {
       <Tabs defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="security">Password</TabsTrigger>
+          <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-3">
@@ -224,31 +210,7 @@ export default function AdminProfilePage() {
         </TabsContent>
 
         <TabsContent value="security" className="mt-3">
-          <Card className="max-w-lg">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Change password</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form className="space-y-4" onSubmit={changePassword}>
-                <div className="space-y-1.5">
-                  <Label htmlFor="pw-current">Current password</Label>
-                  <Input id="pw-current" type="password" value={pw.current}
-                    onChange={(e) => setPw({ ...pw, current: e.target.value })} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="pw-next">New password</Label>
-                  <Input id="pw-next" type="password" value={pw.next}
-                    onChange={(e) => setPw({ ...pw, next: e.target.value })} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="pw-confirm">Repeat new password</Label>
-                  <Input id="pw-confirm" type="password" value={pw.confirm}
-                    onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
-                </div>
-                <Button type="submit">Change password</Button>
-              </form>
-            </CardContent>
-          </Card>
+          <SecuritySection />
         </TabsContent>
       </Tabs>
     </PageLayout>

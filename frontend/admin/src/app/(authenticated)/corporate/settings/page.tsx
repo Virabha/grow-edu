@@ -1,6 +1,7 @@
 "use client";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, } from "@/components/ui/card";
+import { SecuritySection } from "@/features/profile/components/security-section";
 import { useCompany } from "@/features/companies/hooks/use-companies";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -80,5 +81,10 @@ export default function CorporateSettingsPage() {
           </form>
         </CardContent>
       </Card>
+
+      <div className="mt-4">
+        <h2 className="mb-3 text-sm font-medium text-foreground">Your sign-in and security</h2>
+        <SecuritySection />
+      </div>
     </PageLayout>);
 }

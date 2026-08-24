@@ -11,7 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Inject } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
-import { userDevices, users } from '../database/schema';
+import { pushSubscriptions, userDevices, users } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../database/schema';
@@ -306,6 +306,7 @@ export class AuthService {
           isNull(userDevices.revokedAt),
         ),
       );
+    await this.dropPushSubscriptions([deviceId]);
     this.deviceRevocation.forget(deviceId);
     return { success: true };
   }
@@ -357,11 +358,20 @@ export class AuthService {
         ),
       );
 
+    await this.dropPushSubscriptions(wanted);
+
     for (const device of owned) {
       this.deviceRevocation.forget(device.deviceId);
     }
 
     return this.payloadFor(claims.sub);
+  }
+
+  private async dropPushSubscriptions(deviceIds: string[]): Promise<void> {
+    if (deviceIds.length === 0) return;
+    await this.db
+      .delete(pushSubscriptions)
+      .where(inArray(pushSubscriptions.deviceId, deviceIds));
   }
 
   private liveDeviceConditions(userId: string, now: Date) {

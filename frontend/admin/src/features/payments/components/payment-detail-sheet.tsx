@@ -13,6 +13,7 @@ import {
   Sheet,
   SheetBody,
   SheetContent,
+  SheetDescription,
   SheetFooter,
   SheetHeader,
   SheetTitle,
@@ -21,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +36,12 @@ import { useApprovePayment, useRejectPayment } from "../hooks/use-payments";
 import { getApiError } from "@/lib/api/errors";
 
 type Action = "approve" | "reject" | null;
+
+const LABEL_CLS = "text-xs font-medium text-muted-foreground";
+
+function formatAmount(value: string | number) {
+  return `₹${parseFloat(String(value)).toFixed(2)}`;
+}
 
 function Row({
   label,
@@ -50,31 +58,31 @@ function Row({
   const display = String(value);
   return (
     <div className="space-y-1">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        {label}
-      </p>
-      <div className="flex items-center justify-between gap-3">
+      <p className={LABEL_CLS}>{label}</p>
+      <div className="flex items-start justify-between gap-3">
         <p
           className={
             mono
-              ? "break-all font-mono text-sm text-foreground"
-              : "text-sm text-foreground"
+              ? "min-w-0 break-all font-mono text-sm text-foreground"
+              : "min-w-0 text-sm text-foreground"
           }
         >
           {display}
         </p>
         {copyable && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon"
+            className="size-9 shrink-0"
             onClick={() => {
               navigator.clipboard.writeText(display);
               toast.success(`${label} copied`);
             }}
-            className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
             aria-label={`Copy ${label}`}
           >
             <CopyIcon className="size-3.5" />
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -91,7 +99,7 @@ function Section({
   return (
     <section className="space-y-3">
       <h3 className="text-sm font-medium text-foreground">{title}</h3>
-      <div className="space-y-4">{children}</div>
+      <div className="space-y-3">{children}</div>
     </section>
   );
 }
@@ -121,8 +129,11 @@ export function PaymentDetailSheet({
     }
   }, [open]);
 
-  const canReview = payment?.status === "PROOF_UPLOADED";
+  const canReview =
+    payment?.status === "PROOF_UPLOADED" || payment?.status === "PENDING";
   const isSubmitting = approve.isLoading || reject.isLoading;
+  const approveLabel =
+    payment?.status === "PENDING" ? "Mark paid" : "Approve";
 
   const onConfirm = async () => {
     if (!payment || !action) return;
@@ -136,7 +147,11 @@ export function PaymentDetailSheet({
           paymentId: payment.paymentId,
           notes: notes.trim() || undefined,
         });
-        toast.success("Payment approved.");
+        toast.success(
+          payment.status === "PENDING"
+            ? "Payment marked as paid."
+            : "Payment approved.",
+        );
       } else {
         await reject.mutateAsync({
           paymentId: payment.paymentId,
@@ -152,20 +167,43 @@ export function PaymentDetailSheet({
     }
   };
 
+  const headerDescription = payment
+    ? [
+        payment.gateway,
+        payment.batch?.title,
+        payment.user?.email,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : undefined;
+
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent className="sm:max-w-xl">
-          <SheetHeader className="py-2">
+        <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+          <SheetHeader className="border-b border-border px-3 py-3 sm:px-5 sm:py-3.5">
             <SheetTitle>
               {payment
-                ? `₹${parseFloat(String(payment.amount)).toFixed(2)}`
-                : "Loading…"}
+                ? formatAmount(payment.amount)
+                : isLoading
+                  ? "Loading…"
+                  : "Payment"}
             </SheetTitle>
-            {payment && <PaymentStatusBadge status={payment.status} />}
+            {payment && (
+              <>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <PaymentStatusBadge status={payment.status} />
+                </div>
+                {headerDescription && (
+                  <SheetDescription className="text-pretty text-xs text-muted-foreground sm:text-sm">
+                    {headerDescription}
+                  </SheetDescription>
+                )}
+              </>
+            )}
           </SheetHeader>
 
-          <SheetBody className="scrollbar-hide">
+          <SheetBody className="space-y-5">
             {isLoading ? (
               <div className="space-y-3">
                 <Skeleton className="h-5 w-3/4" />
@@ -174,7 +212,41 @@ export function PaymentDetailSheet({
                 <Skeleton className="h-32 w-full" />
               </div>
             ) : payment ? (
-              <div className="space-y-7">
+              <>
+                {(payment.originalAmount != null ||
+                  (payment.discountAmount != null &&
+                    parseFloat(String(payment.discountAmount)) > 0) ||
+                  payment.coupon) && (
+                  <>
+                    <div className="rounded-xl border border-border bg-muted/30 p-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <Row label="Final" value={formatAmount(payment.amount)} />
+                        {payment.originalAmount != null && (
+                          <Row
+                            label="Original"
+                            value={formatAmount(payment.originalAmount)}
+                          />
+                        )}
+                        {payment.discountAmount != null &&
+                          parseFloat(String(payment.discountAmount)) > 0 && (
+                            <Row
+                              label="Discount"
+                              value={`−${formatAmount(payment.discountAmount)}`}
+                            />
+                          )}
+                        {payment.coupon && (
+                          <Row
+                            label="Coupon"
+                            value={payment.coupon.couponCode}
+                            mono
+                          />
+                        )}
+                      </div>
+                    </div>
+                    <Separator />
+                  </>
+                )}
+
                 <Section title="Identifiers">
                   <Row
                     label="Payment ID"
@@ -195,102 +267,79 @@ export function PaymentDetailSheet({
                   )}
                 </Section>
 
-                <Section title="Amount">
-                  <div className="grid grid-cols-2 gap-4">
-                    <Row
-                      label="Final"
-                      value={`₹${parseFloat(String(payment.amount)).toFixed(2)}`}
-                    />
-                    {payment.originalAmount != null && (
-                      <Row
-                        label="Original"
-                        value={`₹${parseFloat(String(payment.originalAmount)).toFixed(2)}`}
-                      />
-                    )}
-                    {payment.discountAmount != null &&
-                      parseFloat(String(payment.discountAmount)) > 0 && (
-                        <Row
-                          label="Discount"
-                          value={`−₹${parseFloat(String(payment.discountAmount)).toFixed(2)}`}
-                        />
-                      )}
-                    {payment.coupon && (
-                      <Row
-                        label="Coupon"
-                        value={payment.coupon.couponCode}
-                        mono
-                      />
-                    )}
-                  </div>
-                </Section>
+                <Separator />
 
                 {(payment.payerName || payment.user) && (
-                  <Section title="Payer">
-                    {payment.payerName && (
-                      <Row
-                        label="Payer name (declared)"
-                        value={payment.payerName}
-                      />
-                    )}
-                    {payment.user && (
-                      <>
-                        <Row
-                          label="Account holder"
-                          value={
-                            [payment.user.firstName, payment.user.lastName]
-                              .filter(Boolean)
-                              .join(" ") || "—"
-                          }
-                        />
-                        <Row
-                          label="Email"
-                          value={payment.user.email}
-                          copyable
-                        />
-                      </>
-                    )}
-                  </Section>
+                  <>
+                    <Section title="Payer">
+                      {payment.payerName && (
+                        <Row label="Declared name" value={payment.payerName} />
+                      )}
+                      {payment.user && (
+                        <>
+                          <Row
+                            label="Account holder"
+                            value={
+                              [payment.user.firstName, payment.user.lastName]
+                                .filter(Boolean)
+                                .join(" ") || "—"
+                            }
+                          />
+                          <Row
+                            label="Email"
+                            value={payment.user.email}
+                            copyable
+                          />
+                        </>
+                      )}
+                    </Section>
+                    <Separator />
+                  </>
                 )}
 
                 {(payment.batch || payment.itemType) && (
-                  <Section title="Item">
-                    {payment.batch && (
-                      <Row label="Batch" value={payment.batch.title} />
-                    )}
-                    {payment.itemType && (
-                      <Row label="Type" value={payment.itemType} />
-                    )}
-                  </Section>
+                  <>
+                    <Section title="Item">
+                      {payment.batch && (
+                        <Row label="Batch" value={payment.batch.title} />
+                      )}
+                      {payment.itemType && (
+                        <Row label="Type" value={payment.itemType} />
+                      )}
+                    </Section>
+                    <Separator />
+                  </>
                 )}
 
                 {payment.paymentProofUrl && (
-                  <Section title="Proof">
-                    <a
-                      href={payment.paymentProofUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group block overflow-hidden rounded-xl border border-border bg-background"
-                    >
-                      <div className="relative aspect-video">
-                        <Image
-                          src={payment.paymentProofUrl}
-                          alt="Payment proof"
-                          fill
-                          className="object-contain"
-                          unoptimized
-                        />
-                      </div>
-                      <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs">
-                        <span className="text-muted-foreground">
-                          Click to view full size
-                        </span>
-                        <ExternalLink className="size-3.5 text-muted-foreground transition-colors group-hover:text-foreground" />
-                      </div>
-                    </a>
-                  </Section>
+                  <>
+                    <Section title="Proof">
+                      <a
+                        href={payment.paymentProofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group block overflow-hidden rounded-xl border border-border bg-background"
+                      >
+                        <div className="relative aspect-video">
+                          <Image
+                            src={payment.paymentProofUrl}
+                            alt="Payment proof"
+                            fill
+                            className="object-contain"
+                            unoptimized
+                          />
+                        </div>
+                        <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted-foreground">
+                          <span>Open full size</span>
+                          <ExternalLink className="size-3.5 transition-colors group-hover:text-foreground" />
+                        </div>
+                      </a>
+                    </Section>
+                    <Separator />
+                  </>
                 )}
 
-                <Section title="Timestamps">
+                <Section title="Timeline">
                   <Row
                     label="Created"
                     value={new Date(payment.createdAt).toLocaleString()}
@@ -311,7 +360,7 @@ export function PaymentDetailSheet({
                     <Row label="Review notes" value={payment.reviewNotes} />
                   )}
                 </Section>
-              </div>
+              </>
             ) : (
               <p className="text-sm text-muted-foreground">
                 No payment data found.
@@ -320,32 +369,32 @@ export function PaymentDetailSheet({
           </SheetBody>
 
           {canReview && (
-            <SheetFooter className="border-t border-border">
-              <div className="flex w-full items-center justify-end gap-2">
-                <Button
-                  variant="outline"
-                  className="gap-1.5 flex-1"
-                  disabled={isSubmitting}
-                  onClick={() => {
-                    setAction("reject");
-                    setNotes("");
-                  }}
-                >
-                  <XCircle className="size-3.5" />
-                  Reject
-                </Button>
-                <Button
-                  className="gap-1.5 flex-1"
-                  disabled={isSubmitting}
-                  onClick={() => {
-                    setAction("approve");
-                    setNotes("");
-                  }}
-                >
-                  <CheckCircle2 className="size-3.5" />
-                  Approve
-                </Button>
-              </div>
+            <SheetFooter className="px-3 sm:px-5">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 w-full"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setAction("reject");
+                  setNotes("");
+                }}
+              >
+                <XCircle className="size-3.5" />
+                Reject
+              </Button>
+              <Button
+                type="button"
+                className="h-9 w-full"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setAction("approve");
+                  setNotes("");
+                }}
+              >
+                <CheckCircle2 className="size-3.5" />
+                {approveLabel}
+              </Button>
             </SheetFooter>
           )}
         </SheetContent>
@@ -364,7 +413,9 @@ export function PaymentDetailSheet({
           <DialogHeader>
             <DialogTitle>
               {action === "approve"
-                ? "Approve & enrol the learner?"
+                ? payment?.status === "PENDING"
+                  ? "Mark this payment as paid?"
+                  : "Approve and enrol the learner?"
                 : "Reject this payment?"}
             </DialogTitle>
           </DialogHeader>
@@ -375,7 +426,7 @@ export function PaymentDetailSheet({
                 {payment.batch?.title || "Batch"}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {payment.user?.email} · ₹{Number(payment.amount).toFixed(2)} ·{" "}
+                {payment.user?.email} · {formatAmount(payment.amount)} ·{" "}
                 {payment.transactionId
                   ? `txn ${payment.transactionId}`
                   : "no txn id"}
@@ -383,14 +434,11 @@ export function PaymentDetailSheet({
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label
-              htmlFor="review-notes"
-              className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
-            >
+          <div className="space-y-1.5">
+            <Label htmlFor="review-notes" className="text-xs font-medium">
               Notes
               {action === "reject" && (
-                <span className="ml-1 text-destructive">*</span>
+                <span className="ml-0.5 text-destructive">*</span>
               )}
             </Label>
             <Textarea
@@ -409,6 +457,7 @@ export function PaymentDetailSheet({
           <DialogFooter>
             <Button
               variant="ghost"
+              className="h-9"
               onClick={() => {
                 setAction(null);
                 setNotes("");
@@ -420,10 +469,10 @@ export function PaymentDetailSheet({
               onClick={onConfirm}
               disabled={isSubmitting}
               variant={action === "reject" ? "destructive" : "default"}
-              className="gap-1.5"
+              className="h-9 gap-1.5"
             >
               {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}
-              {action === "approve" ? "Approve" : "Reject"}
+              {action === "approve" ? approveLabel : "Reject"}
             </Button>
           </DialogFooter>
         </DialogContent>

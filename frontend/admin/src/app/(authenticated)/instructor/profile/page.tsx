@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
+import { SecuritySection } from "@/features/profile/components/security-section";
 import { useProfile, useUpdateMe } from "@/features/profile/hooks/use-profile";
 import {
   useProfileForm,
@@ -437,6 +438,14 @@ export default function InstructorProfilePage() {
           </Button>
         </div>
       </form>
+
+      <section className="mt-6 rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <SectionHeader
+          title="Sign-in and security"
+          description="Your password and the authenticator app that guards this account."
+        />
+        <SecuritySection />
+      </section>
     </PageLayout>
   );
 }

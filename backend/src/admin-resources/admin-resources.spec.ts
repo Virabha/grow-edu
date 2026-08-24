@@ -18,6 +18,7 @@
 
 import { NotFoundException } from '@nestjs/common';
 import { AccountSuspensionService } from '../auth/account-suspension.service';
+import { DeviceActivityService } from '../auth/device-activity.service';
 import { DeviceRevocationService } from '../auth/device-revocation.service';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
@@ -90,6 +91,7 @@ describe('BrandsService › findAll — pagination envelope', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
       { provide: DeviceRevocationService, useValue: { isRevoked: async () => false, forget: () => undefined } },
+      { provide: DeviceActivityService, useValue: { touch: () => undefined, forget: () => undefined } },
       { provide: AccountSuspensionService, useValue: { isSuspended: async () => false, forget: () => undefined } },
       
         BrandsService,
@@ -155,6 +157,7 @@ describe('BrandsController › findOne — 404 on missing row', () => {
       controllers: [BrandsController],
       providers: [
       { provide: DeviceRevocationService, useValue: { isRevoked: async () => false, forget: () => undefined } },
+      { provide: DeviceActivityService, useValue: { touch: () => undefined, forget: () => undefined } },
       { provide: AccountSuspensionService, useValue: { isSuspended: async () => false, forget: () => undefined } },
       { provide: BrandsService, useValue: serviceMock }],
     }).compile();

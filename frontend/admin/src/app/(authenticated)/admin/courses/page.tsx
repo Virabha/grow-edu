@@ -19,6 +19,7 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -47,7 +48,6 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useBatches } from "@/features/batches/hooks/use-batches";
 import type {
   Batch,
-  BatchDeliveryMode,
   BatchStatus,
   CourseReviewState,
 } from "@/features/batches/types";
@@ -82,6 +82,8 @@ function formatDate(iso: string | null): string {
   });
 }
 
+type OrderBy = "newest" | "oldest" | "title_asc" | "title_desc";
+
 type PendingAction =
   | { kind: "publish"; course: Batch }
   | { kind: "unpublish"; course: Batch }
@@ -98,10 +100,9 @@ export default function AdminCoursesPage() {
   const [reviewState, setReviewState] = useState<CourseReviewState | "ALL">(
     "ALL",
   );
-  const [live, setLive] = useState<"ALL" | "LIVE" | "INACTIVE" | "UNPUBLISHED">(
-    "ALL",
-  );
-  const [delivery, setDelivery] = useState<BatchDeliveryMode | "ALL">("ALL");
+  const [orderBy, setOrderBy] = useState<OrderBy>("newest");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [submitting, setSubmitting] = useState<Batch | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
 
@@ -119,16 +120,28 @@ export default function AdminCoursesPage() {
   const withdraw = useWithdrawReview();
 
   const items = useMemo(() => {
-    const rows = (data?.data ?? []).filter(
-      (course) => delivery === "ALL" || course.deliveryMode === delivery,
-    );
-    if (live === "ALL") return rows;
-    return rows.filter((course) => {
-      if (live === "UNPUBLISHED") return !course.publishedAt;
-      if (live === "INACTIVE") return !!course.publishedAt && !course.isActive;
-      return !!course.publishedAt && course.isActive;
+    let rows = data?.data ?? [];
+
+    if (dateFrom) {
+      rows = rows.filter((course) => course.createdAt.slice(0, 10) >= dateFrom);
+    }
+    if (dateTo) {
+      rows = rows.filter((course) => course.createdAt.slice(0, 10) <= dateTo);
+    }
+
+    return [...rows].sort((a, b) => {
+      if (orderBy === "oldest") {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      if (orderBy === "title_asc") {
+        return a.title.localeCompare(b.title);
+      }
+      if (orderBy === "title_desc") {
+        return b.title.localeCompare(a.title);
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [data, live, delivery]);
+  }, [data, dateFrom, dateTo, orderBy]);
 
   const awaitingReview = queue?.length ?? 0;
 
@@ -213,14 +226,30 @@ export default function AdminCoursesPage() {
           searchPlaceholder="Search course title, exam…"
         >
           <Select
+            value={status}
+            onValueChange={(v) => setStatus(v as BatchStatus | "ALL")}
+          >
+            <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Any status</SelectItem>
+              <SelectItem value="DRAFT">Draft</SelectItem>
+              <SelectItem value="UPCOMING">Upcoming</SelectItem>
+              <SelectItem value="ONGOING">Ongoing</SelectItem>
+              <SelectItem value="COMPLETED">Completed</SelectItem>
+              <SelectItem value="ARCHIVED">Archived</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
             value={reviewState}
             onValueChange={(v) => setReviewState(v as CourseReviewState | "ALL")}
           >
             <SelectTrigger className="h-8 w-full text-xs sm:w-[170px]">
-              <SelectValue placeholder="Review state" />
+              <SelectValue placeholder="Approved status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">Any review state</SelectItem>
+              <SelectItem value="ALL">Any approved status</SelectItem>
               <SelectItem value="DRAFT">Draft</SelectItem>
               <SelectItem value="PENDING_REVIEW">In review</SelectItem>
               <SelectItem value="CHANGES_REQUESTED">
@@ -230,49 +259,33 @@ export default function AdminCoursesPage() {
             </SelectContent>
           </Select>
           <Select
-            value={delivery}
-            onValueChange={(v) => setDelivery(v as BatchDeliveryMode | "ALL")}
+            value={orderBy}
+            onValueChange={(v) => setOrderBy(v as OrderBy)}
           >
             <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
-              <SelectValue placeholder="Delivery" />
+              <SelectValue placeholder="Order by" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">Any delivery</SelectItem>
-              <SelectItem value="RECORDED">Recorded</SelectItem>
-              <SelectItem value="LIVE">Live</SelectItem>
-              <SelectItem value="HYBRID">Hybrid</SelectItem>
+              <SelectItem value="newest">Newest first</SelectItem>
+              <SelectItem value="oldest">Oldest first</SelectItem>
+              <SelectItem value="title_asc">Title A–Z</SelectItem>
+              <SelectItem value="title_desc">Title Z–A</SelectItem>
             </SelectContent>
           </Select>
-          <Select
-            value={live}
-            onValueChange={(v) => setLive(v as typeof live)}
-          >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
-              <SelectValue placeholder="Availability" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Any availability</SelectItem>
-              <SelectItem value="LIVE">Live</SelectItem>
-              <SelectItem value="INACTIVE">Inactive</SelectItem>
-              <SelectItem value="UNPUBLISHED">Not published</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={status}
-            onValueChange={(v) => setStatus(v as BatchStatus | "ALL")}
-          >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
-              <SelectValue placeholder="Schedule" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Any schedule</SelectItem>
-              <SelectItem value="DRAFT">Draft</SelectItem>
-              <SelectItem value="UPCOMING">Upcoming</SelectItem>
-              <SelectItem value="ONGOING">Ongoing</SelectItem>
-              <SelectItem value="COMPLETED">Completed</SelectItem>
-              <SelectItem value="ARCHIVED">Archived</SelectItem>
-            </SelectContent>
-          </Select>
+          <Input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="h-8 w-full text-xs sm:w-[140px]"
+            aria-label="Created from"
+          />
+          <Input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="h-8 w-full text-xs sm:w-[140px]"
+            aria-label="Created to"
+          />
         </PageFilters>
       }
     >

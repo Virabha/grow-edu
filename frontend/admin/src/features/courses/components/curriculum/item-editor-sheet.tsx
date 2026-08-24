@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { getApiError } from "@/lib/api/errors";
+import { explain } from "@/lib/api/explain";
 import { useUpdateLesson } from "../../hooks/use-courses";
 import {
   LESSON_TYPE_LABELS,
@@ -58,13 +58,13 @@ export function ItemEditorSheet({
   const commit = useCallback(
     (patch: UpdateLessonPayload) => {
       if (!lesson || !editable) return;
-      setDraft((current) => (current ? { ...current, ...patch } : current));
       setSaving(true);
       updateLesson.mutate(
         { lessonId: lesson.lessonId, dto: patch },
         {
+          onSuccess: (updated) => setDraft(updated),
           onError: (error: unknown) =>
-            toast.error(getApiError(error, "Could not save this item").message),
+            toast.error(explain(error, "Could not save this item")),
           onSettled: () => setSaving(false),
         },
       );
@@ -224,21 +224,28 @@ function useDebouncedCommit(
   commit: (patch: UpdateLessonPayload) => void,
   delay: number,
 ) {
-  const [timer, setTimer] = useState<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = useRef<UpdateLessonPayload>({});
+  const latest = useRef(commit);
+
+  latest.current = commit;
 
   useEffect(() => {
     return () => {
-      if (timer) clearTimeout(timer);
+      if (timer.current) clearTimeout(timer.current);
     };
-  }, [timer]);
+  }, []);
 
   return useCallback(
     (patch: UpdateLessonPayload) => {
-      if (timer) clearTimeout(timer);
-      setTimer(setTimeout(() => commit(patch), delay));
+      pending.current = { ...pending.current, ...patch };
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        const batched = pending.current;
+        pending.current = {};
+        latest.current(batched);
+      }, delay);
     },
-    [commit, delay, timer],
+    [delay],
   );
 }

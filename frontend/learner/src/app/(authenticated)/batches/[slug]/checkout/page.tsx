@@ -131,6 +131,11 @@ export default function BatchCheckoutPage(props: {
   const submitted =
     payment?.status === "PROOF_UPLOADED" || payment?.status === "COMPLETED";
   const completed = payment?.status === "COMPLETED";
+  const noPaymentMethod =
+    qrSettings !== undefined &&
+    !qrSettings.qrImageUrl &&
+    !qrSettings.upiId &&
+    !qrSettings.bankAccountNumber;
 
   return (
     <PageLayout
@@ -201,7 +206,27 @@ export default function BatchCheckoutPage(props: {
         </div>
       </section>
 
-      {/* State: initialization error */}
+      {!initError && !completed && noPaymentMethod && (
+        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+          <AlertCircle className="size-5 shrink-0 text-destructive" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-sm font-medium text-destructive">
+              This course cannot take payments yet
+            </p>
+            <p className="mt-1 text-xs text-destructive/85">
+              No UPI ID, bank account or payment QR has been set up, so there is
+              no way to pay the {batch.currency} {batch.price} fee. Please ask
+              the team to finish setting up payments, then come back.
+            </p>
+            <div className="mt-3">
+              <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                <Link href={`/courses/${slug}`}>Back to the course</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {initError ? (
         <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
           <AlertCircle className="size-5 shrink-0 text-destructive" />
@@ -268,7 +293,7 @@ export default function BatchCheckoutPage(props: {
             </Button>
           </div>
         </section>
-      ) : (
+      ) : noPaymentMethod ? null : (
         /* State: payment + proof */
         <div className="space-y-3">
           {submitted && (

@@ -33,9 +33,8 @@ export function SubmitForReviewDialog({
   const [notes, setNotes] = useState("");
   const [reviewerIds, setReviewerIds] = useState<string[]>([]);
   const submit = useSubmitForReview();
-  const { data: readiness, isLoading: readinessLoading } = useCourseReadiness(
-    course?.batchId ?? null,
-  );
+  const { data: readiness, isLoading: readinessLoading, isError: readinessFailed } =
+    useCourseReadiness(course?.batchId ?? null);
 
   const { data: admins, isLoading } = useUsers({
     enabled: course !== null,
@@ -72,7 +71,9 @@ export function SubmitForReviewDialog({
   }
 
   const reviewers = admins?.data ?? [];
-  const canSubmit = readiness?.submittable === true;
+  // If readiness cannot be loaded, allow submit and let the API return checklist errors.
+  const canSubmit =
+    readinessFailed || (!readinessLoading && readiness?.submittable === true);
 
   return (
     <Dialog open={course !== null} onOpenChange={(open) => !open && onClose()}>

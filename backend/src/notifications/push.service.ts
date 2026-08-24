@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { AppConfigService } from "../config";
@@ -68,6 +68,7 @@ export class PushService {
           and(
             eq(userDevices.deviceId, deviceId),
             isNull(userDevices.revokedAt),
+            gt(userDevices.expiresAt, new Date()),
           ),
         )
         .limit(1);

@@ -34,3 +34,21 @@ export class DisableSecondFactorDto {
   @MaxLength(6)
   code: string;
 }
+
+export class BeginRotationDto {
+  @ApiProperty({ description: 'Your account password' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  password: string;
+
+  @ApiProperty({
+    description:
+      'A code from the authenticator you are replacing, or one of your recovery codes',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(6)
+  @MaxLength(32)
+  code: string;
+}

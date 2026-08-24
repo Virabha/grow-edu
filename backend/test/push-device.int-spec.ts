@@ -114,6 +114,7 @@ describe('push subscription per device', () => {
       userAgent: 'TestAgent/1.0',
       ipAddress: '10.0.0.1',
       lastSeenAt: clock.now(),
+      expiresAt: new Date(clock.now().getTime() + 7 * 86_400_000),
       createdAt: clock.now(),
     });
     return deviceId;

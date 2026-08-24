@@ -269,6 +269,242 @@ describe('second factor for staff sign-in', () => {
     expect(body[0].after.viaRecoveryCode).toBe(true);
   });
 
+  function beginRotation(token: string, body: Record<string, string>) {
+    return request(app.getHttpServer())
+      .post('/auth/second-factor/rotate')
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Forwarded-For', sourceIp)
+      .send(body);
+  }
+
+  function confirmRotation(token: string, code: string) {
+    return request(app.getHttpServer())
+      .post('/auth/second-factor/rotate/confirm')
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Forwarded-For', sourceIp)
+      .send({ code });
+  }
+
+  it('moves a staff second factor to a new device', async () => {
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { secret, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    const started = await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: codeFor(secret, clock.epochMillis()),
+    }).expect(200);
+
+    expect(started.body.secret).toEqual(expect.any(String));
+    expect(started.body.secret).not.toBe(secret);
+    expect(started.body.recoveryCodes).toHaveLength(10);
+    expect(started.body.otpauthUri).toContain(encodeURIComponent(staff.email));
+
+    await confirmRotation(
+      accessToken,
+      codeFor(started.body.secret, clock.epochMillis()),
+    ).expect(200);
+
+    clock.set('2026-12-01T10:00:00.000Z');
+    const login = await signIn(staff).expect(200);
+    const done = await present(
+      login.body.challengeToken,
+      codeFor(started.body.secret, clock.epochMillis()),
+    ).expect(200);
+
+    expect(done.body.access_token).toEqual(expect.any(String));
+  });
+
+  it('stops the old authenticator once the new one is confirmed', async () => {
+    const staff = await createSignInUser(database, 'PLATFORM_ADMIN', PASSWORD);
+    const { secret, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    const started = await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: codeFor(secret, clock.epochMillis()),
+    }).expect(200);
+    await confirmRotation(
+      accessToken,
+      codeFor(started.body.secret, clock.epochMillis()),
+    ).expect(200);
+
+    clock.set('2026-12-01T10:00:00.000Z');
+    const login = await signIn(staff).expect(200);
+    await present(
+      login.body.challengeToken,
+      codeFor(secret, clock.epochMillis()),
+    ).expect(401);
+  });
+
+  it('keeps the old authenticator working until the new one is confirmed', async () => {
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { secret, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: codeFor(secret, clock.epochMillis()),
+    }).expect(200);
+
+    clock.set('2026-12-01T10:00:00.000Z');
+    const login = await signIn(staff).expect(200);
+    const done = await present(
+      login.body.challengeToken,
+      codeFor(secret, clock.epochMillis()),
+    ).expect(200);
+
+    expect(done.body.access_token).toEqual(expect.any(String));
+  });
+
+  it('refuses to start the move on the wrong password', async () => {
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { secret, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    await beginRotation(accessToken, {
+      password: 'not-the-password',
+      code: codeFor(secret, clock.epochMillis()),
+    }).expect(401);
+  });
+
+  it('refuses to start the move without a code from the old device', async () => {
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: '000000',
+    }).expect(401);
+  });
+
+  it('lets a staff member who lost the old phone move it with a recovery code', async () => {
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { recoveryCodes, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    const started = await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: recoveryCodes[0],
+    }).expect(200);
+
+    await confirmRotation(
+      accessToken,
+      codeFor(started.body.secret, clock.epochMillis()),
+    ).expect(200);
+
+    clock.set('2026-12-01T10:00:00.000Z');
+    const login = await signIn(staff).expect(200);
+    await present(
+      login.body.challengeToken,
+      codeFor(started.body.secret, clock.epochMillis()),
+    ).expect(200);
+  });
+
+  it('refuses a confirmation code from the device being replaced', async () => {
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { secret, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: codeFor(secret, clock.epochMillis()),
+    }).expect(200);
+
+    clock.set('2026-12-01T09:02:00.000Z');
+    await confirmRotation(
+      accessToken,
+      codeFor(secret, clock.epochMillis()),
+    ).expect(401);
+  });
+
+  it('drops a move that was never confirmed and leaves the old factor alone', async () => {
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { secret, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    const started = await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: codeFor(secret, clock.epochMillis()),
+    }).expect(200);
+
+    clock.set('2026-12-01T09:20:00.000Z');
+    await confirmRotation(
+      accessToken,
+      codeFor(started.body.secret, clock.epochMillis()),
+    ).expect(400);
+
+    const login = await signIn(staff).expect(200);
+    await present(
+      login.body.challengeToken,
+      codeFor(secret, clock.epochMillis()),
+    ).expect(200);
+  });
+
+  it('abandons a move on request', async () => {
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { secret, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: codeFor(secret, clock.epochMillis()),
+    }).expect(200);
+
+    const pending = await request(app.getHttpServer())
+      .get('/auth/second-factor')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+    expect(pending.body.rotationPending).toBe(true);
+
+    await request(app.getHttpServer())
+      .post('/auth/second-factor/rotate/cancel')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    const cleared = await request(app.getHttpServer())
+      .get('/auth/second-factor')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+    expect(cleared.body.rotationPending).toBe(false);
+    expect(cleared.body.enrolled).toBe(true);
+  });
+
+  it('records the move in the audit log', async () => {
+    const owner = await createUser(database, 'PLATFORM_ADMIN');
+    const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
+    const { secret, accessToken } = await enrolStaff(staff);
+
+    clock.set('2026-12-01T09:01:00.000Z');
+    const started = await beginRotation(accessToken, {
+      password: PASSWORD,
+      code: codeFor(secret, clock.epochMillis()),
+    }).expect(200);
+    await confirmRotation(
+      accessToken,
+      codeFor(started.body.secret, clock.epochMillis()),
+    ).expect(200);
+
+    const { body } = await request(app.getHttpServer())
+      .get('/audit-log?action=second-factor.rotate')
+      .set(...authHeader(app, owner))
+      .expect(200);
+
+    expect(body.length).toBeGreaterThan(0);
+    expect(body[0].targetId).toBe(staff.userId);
+  });
+
+  it('refuses to move a factor that was never set up', async () => {
+    const student = await createSignInUser(database, 'LEARNER', PASSWORD);
+    const { body } = await signIn(student).expect(200);
+
+    await beginRotation(body.access_token, {
+      password: PASSWORD,
+      code: '000000',
+    }).expect(400);
+  });
+
   it('keeps a staff member from turning their own factor off', async () => {
     const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
     const { secret, accessToken } = await enrolStaff(staff);

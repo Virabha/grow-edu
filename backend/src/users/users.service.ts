@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException, ForbiddenException, UnauthorizedException, ConflictException, Logger } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { eq, desc, and, sql, isNull, ne, inArray } from 'drizzle-orm';
+import { eq, desc, and, gt, sql, isNull, ne, inArray } from 'drizzle-orm';
 import { pushSubscriptions, userDevices, users } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { AccountSuspensionService } from '../auth/account-suspension.service';
+import { describeDevice } from '../auth/device-description';
 import { DeviceRevocationService } from '../auth/device-revocation.service';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../database/schema';
@@ -14,6 +15,14 @@ import { FilesService } from '../files/files.service';
 import { AuditLogService } from '../audit/audit-log.service';
 
 const MAX_PAGE_LIMIT = 50;
+
+function liveDeviceConditions(userId: string, now: Date) {
+  return [
+    eq(userDevices.userId, userId),
+    isNull(userDevices.revokedAt),
+    gt(userDevices.expiresAt, now),
+  ];
+}
 
 @Injectable()
 export class UsersService {
@@ -440,29 +449,27 @@ export class UsersService {
         createdAt: userDevices.createdAt,
       })
       .from(userDevices)
-      .where(and(eq(userDevices.userId, userId), isNull(userDevices.revokedAt)))
+      .where(and(...liveDeviceConditions(userId, new Date())))
       .orderBy(desc(userDevices.lastSeenAt));
 
-    return rows.map((row) => {
-      const agent = row.userAgent ?? "";
-      return {
-        deviceId: row.deviceId,
-        browser: describeBrowser(agent),
-        os: describeOs(agent),
-        deviceType: describeDeviceType(agent),
-        location: "",
-        ipAddress: row.ipAddress ?? "",
-        lastActiveAt: row.lastSeenAt.toISOString(),
-        current: currentDeviceId !== undefined && row.deviceId === currentDeviceId,
-      };
-    });
+    return rows.map((row) => ({
+      ...describeDevice(row),
+      location: "",
+      current: currentDeviceId !== undefined && row.deviceId === currentDeviceId,
+    }));
   }
 
   async revokeDevice(requestingUserId: string, deviceId: string) {
     const [device] = await this.db
       .select({ deviceId: userDevices.deviceId, userId: userDevices.userId })
       .from(userDevices)
-      .where(and(eq(userDevices.deviceId, deviceId), isNull(userDevices.revokedAt)))
+      .where(
+        and(
+          eq(userDevices.deviceId, deviceId),
+          isNull(userDevices.revokedAt),
+          gt(userDevices.expiresAt, new Date()),
+        ),
+      )
       .limit(1);
 
     if (!device || device.userId !== requestingUserId) {
@@ -484,10 +491,7 @@ export class UsersService {
   }
 
   async revokeOtherDevices(userId: string, currentDeviceId: string | undefined) {
-    const conditions = [
-      eq(userDevices.userId, userId),
-      isNull(userDevices.revokedAt),
-    ];
+    const conditions = liveDeviceConditions(userId, new Date());
 
     if (currentDeviceId) {
       conditions.push(ne(userDevices.deviceId, currentDeviceId));
@@ -559,28 +563,4 @@ export class UsersService {
 
     return { message: 'Email updated. Please verify your new address.', email };
   }
-}
-
-function describeBrowser(userAgent: string): string {
-  if (/edg\//i.test(userAgent)) return "Edge";
-  if (/opr\/|opera/i.test(userAgent)) return "Opera";
-  if (/chrome|crios/i.test(userAgent)) return "Chrome";
-  if (/firefox|fxios/i.test(userAgent)) return "Firefox";
-  if (/safari/i.test(userAgent)) return "Safari";
-  return "Unknown browser";
-}
-
-function describeOs(userAgent: string): string {
-  if (/windows/i.test(userAgent)) return "Windows";
-  if (/iphone|ipad|ipod/i.test(userAgent)) return "iOS";
-  if (/android/i.test(userAgent)) return "Android";
-  if (/mac os x|macintosh/i.test(userAgent)) return "macOS";
-  if (/linux/i.test(userAgent)) return "Linux";
-  return "Unknown OS";
-}
-
-function describeDeviceType(userAgent: string): "desktop" | "mobile" | "tablet" {
-  if (/ipad|tablet/i.test(userAgent)) return "tablet";
-  if (/mobi|iphone|android/i.test(userAgent)) return "mobile";
-  return "desktop";
 }

@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
+import * as bcrypt from "bcrypt";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
@@ -31,7 +32,19 @@ export const SECOND_FACTOR_INVALID = "SECOND_FACTOR_INVALID";
 
 const STAFF_ROLES = new Set(["PLATFORM_ADMIN", "INSTRUCTOR", "CORPORATE_ADMIN"]);
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const ROTATION_TTL_MS = 15 * 60 * 1000;
 const ISSUER = "groEdu";
+
+interface Enrolment {
+  secret: string;
+  recoveryCodes: string[];
+  lastUsedCode: string | null;
+}
+
+interface AcceptedCode {
+  byRecovery: boolean;
+  remainingRecoveryCodes: string[];
+}
 
 export function requiresSecondFactor(role: string): boolean {
   return STAFF_ROLES.has(role);
@@ -200,6 +213,39 @@ export class SecondFactorService {
     }
 
     const offered = code.trim();
+    const { byRecovery, remainingRecoveryCodes } = this.acceptCode(
+      enrolment,
+      offered,
+    );
+
+    await this.db
+      .update(secondFactorChallenges)
+      .set({ consumedAt: now })
+      .where(
+        eq(secondFactorChallenges.challengeId, challenge.challengeId),
+      );
+
+    await this.db
+      .update(userSecondFactors)
+      .set({
+        lastUsedAt: now,
+        lastUsedCode: byRecovery ? enrolment.lastUsedCode : offered,
+        recoveryCodes: remainingRecoveryCodes,
+        updatedAt: now,
+      })
+      .where(eq(userSecondFactors.userId, challenge.userId));
+
+    await this.auditLog.record({
+      action: byRecovery ? "second-factor.recover" : "second-factor.use",
+      targetType: "user",
+      targetId: challenge.userId,
+      after: { at: now.toISOString(), viaRecoveryCode: byRecovery },
+    });
+
+    return challenge.userId;
+  }
+
+  private acceptCode(enrolment: Enrolment, offered: string): AcceptedCode {
     const byRecovery = enrolment.recoveryCodes.includes(offered.toUpperCase());
     const byCode = verifyCode(
       enrolment.secret,
@@ -221,35 +267,136 @@ export class SecondFactorService {
       });
     }
 
-    await this.db
-      .update(secondFactorChallenges)
-      .set({ consumedAt: now })
-      .where(
-        eq(secondFactorChallenges.challengeId, challenge.challengeId),
+    return {
+      byRecovery,
+      remainingRecoveryCodes: byRecovery
+        ? enrolment.recoveryCodes.filter((c) => c !== offered.toUpperCase())
+        : enrolment.recoveryCodes,
+    };
+  }
+
+  async beginRotation(userId: string, password: string, code: string) {
+    const enrolment = await this.enrolmentFor(userId);
+    if (!enrolment?.confirmedAt) {
+      throw new BadRequestException(
+        "There is no second factor to move yet. Set one up first.",
       );
+    }
+
+    const [account] = await this.db
+      .select({ email: users.email, password: users.password })
+      .from(users)
+      .where(eq(users.userId, userId))
+      .limit(1);
+
+    if (!account) {
+      throw new BadRequestException("No such account");
+    }
+
+    if (!(await bcrypt.compare(password, account.password))) {
+      throw new UnauthorizedException({
+        code: SECOND_FACTOR_INVALID,
+        message: "That password is not right.",
+      });
+    }
+
+    const offered = code.trim();
+    const { byRecovery, remainingRecoveryCodes } = this.acceptCode(
+      enrolment,
+      offered,
+    );
+
+    const secret = generateSecret();
+    const recoveryCodes = generateRecoveryCodes();
+    const now = this.clock.now();
 
     await this.db
       .update(userSecondFactors)
       .set({
+        pendingSecret: secret,
+        pendingRecoveryCodes: recoveryCodes,
+        pendingStartedAt: now,
         lastUsedAt: now,
-        lastUsedCode: byCode ? offered : enrolment.lastUsedCode,
-        recoveryCodes: byRecovery
-          ? enrolment.recoveryCodes.filter(
-              (c) => c !== offered.toUpperCase(),
-            )
-          : enrolment.recoveryCodes,
+        lastUsedCode: byRecovery ? enrolment.lastUsedCode : offered,
+        recoveryCodes: remainingRecoveryCodes,
         updatedAt: now,
       })
-      .where(eq(userSecondFactors.userId, challenge.userId));
+      .where(eq(userSecondFactors.userId, userId));
+
+    return {
+      secret,
+      recoveryCodes,
+      otpauthUri: otpauthUri(secret, account.email, ISSUER),
+    };
+  }
+
+  async confirmRotation(userId: string, code: string) {
+    const enrolment = await this.enrolmentFor(userId);
+    if (!enrolment?.pendingSecret || !enrolment.pendingStartedAt) {
+      throw new BadRequestException("Start the change before confirming it");
+    }
+
+    const now = this.clock.now();
+    if (
+      now.getTime() - enrolment.pendingStartedAt.getTime() >
+      ROTATION_TTL_MS
+    ) {
+      await this.clearPendingRotation(userId, now);
+      throw new BadRequestException(
+        "That took too long and the new setup was dropped. Start again — your old authenticator still works.",
+      );
+    }
+
+    const offered = code.trim();
+    if (!verifyCode(enrolment.pendingSecret, offered, this.clock.epochMillis())) {
+      throw new UnauthorizedException({
+        code: SECOND_FACTOR_INVALID,
+        message: "That code is not right. Use the code from your new device.",
+      });
+    }
+
+    const recoveryCodes = enrolment.pendingRecoveryCodes ?? [];
+
+    await this.db
+      .update(userSecondFactors)
+      .set({
+        secret: enrolment.pendingSecret,
+        recoveryCodes,
+        confirmedAt: now,
+        lastUsedAt: now,
+        lastUsedCode: offered,
+        pendingSecret: null,
+        pendingRecoveryCodes: null,
+        pendingStartedAt: null,
+        updatedAt: now,
+      })
+      .where(eq(userSecondFactors.userId, userId));
 
     await this.auditLog.record({
-      action: byRecovery ? "second-factor.recover" : "second-factor.use",
+      action: "second-factor.rotate",
       targetType: "user",
-      targetId: challenge.userId,
-      after: { at: now.toISOString(), viaRecoveryCode: byRecovery },
+      targetId: userId,
+      after: { at: now.toISOString() },
     });
 
-    return challenge.userId;
+    return { enrolled: true, recoveryCodes };
+  }
+
+  async cancelRotation(userId: string) {
+    await this.clearPendingRotation(userId, this.clock.now());
+    return { rotationPending: false };
+  }
+
+  private async clearPendingRotation(userId: string, now: Date) {
+    await this.db
+      .update(userSecondFactors)
+      .set({
+        pendingSecret: null,
+        pendingRecoveryCodes: null,
+        pendingStartedAt: null,
+        updatedAt: now,
+      })
+      .where(eq(userSecondFactors.userId, userId));
   }
 
   async reset(userId: string, actingAdminId: string) {

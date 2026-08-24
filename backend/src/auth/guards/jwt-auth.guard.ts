@@ -3,6 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { AccountSuspensionService } from '../account-suspension.service';
+import { DeviceActivityService } from '../device-activity.service';
 import { DeviceRevocationService } from '../device-revocation.service';
 
 interface RequestWithUser {
@@ -14,6 +15,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   constructor(
     private reflector: Reflector,
     private readonly deviceRevocation: DeviceRevocationService,
+    private readonly deviceActivity: DeviceActivityService,
     private readonly accountSuspension: AccountSuspensionService,
   ) {
     super();
@@ -44,6 +46,10 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     const userId = request.user?.userId;
     if (userId && (await this.accountSuspension.isSuspended(userId, now))) {
       throw new UnauthorizedException('This account has been suspended');
+    }
+
+    if (deviceId) {
+      this.deviceActivity.touch(deviceId, now);
     }
 
     return true;

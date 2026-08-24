@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -35,15 +35,17 @@ import { cn } from "@/lib/utils";
 import { RichDocumentView } from "@/components/rich-document-view";
 import {
   isEmptyRichDocument,
-  richDocumentToPlainText,
   type RichDocument,
 } from "@/lib/rich-document";
 import type {
   BatchDetail,
   BatchSubject,
   BatchTeacher,
+  CourseFaqEntry,
   CurriculumSubject,
 } from "@/lib/api/services/batches";
+
+const DESCRIPTION_CLAMP_PX = 320;
 
 function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -145,15 +147,22 @@ export default function CourseDetailPage(props: {
       <div className="container mx-auto px-4 py-6 sm:px-6 lg:px-8 md:py-8">
         <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
           <main className="min-w-0 space-y-8">
-            <WhatYoullLearnSection subjects={batch.subjects} />
+            <WhatYoullLearnSection
+              subjects={batch.subjects}
+              outcomes={batch.outcomes ?? []}
+            />
             <DescriptionSection
               description={batch.description}
               descriptionRich={batch.descriptionRich}
             />
+            <RequirementsSection requirements={batch.requirements ?? []} />
+            <TargetAudienceSection targetAudience={batch.targetAudience ?? []} />
             <CurriculumSection
               batchId={batch.batchId}
               subjects={batch.subjects}
             />
+            <SkillsSection skills={batch.skills ?? []} />
+            <FaqSection faq={batch.faq ?? []} />
             <InstructorsSection teachers={batch.teachers} />
           </main>
 
@@ -450,8 +459,17 @@ function PurchaseCard({
   );
 }
 
-function WhatYoullLearnSection({ subjects }: { subjects: BatchSubject[] }) {
-  if (subjects.length === 0) return null;
+function WhatYoullLearnSection({
+  subjects,
+  outcomes,
+}: {
+  subjects: BatchSubject[];
+  outcomes: string[];
+}) {
+  const useOutcomes = outcomes.length > 0;
+  const hasItems = useOutcomes || subjects.length > 0;
+
+  if (!hasItems) return null;
 
   return (
     <section>
@@ -459,19 +477,33 @@ function WhatYoullLearnSection({ subjects }: { subjects: BatchSubject[] }) {
         What you&apos;ll learn
       </h2>
       <div className="mt-4 grid gap-2.5 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
-        {subjects.map((s) => (
-          <div key={s.subjectId} className="flex items-start gap-3">
-            <span
-              className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-bold text-primary"
-              aria-hidden="true"
-            >
-              ✓
-            </span>
-            <span className="text-sm leading-snug text-foreground/85">
-              {s.name}
-            </span>
-          </div>
-        ))}
+        {useOutcomes
+          ? outcomes.map((outcome, i) => (
+              <div key={i} className="flex items-start gap-3">
+                <span
+                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-bold text-primary"
+                  aria-hidden="true"
+                >
+                  ✓
+                </span>
+                <span className="text-sm leading-snug text-foreground/85">
+                  {outcome}
+                </span>
+              </div>
+            ))
+          : subjects.map((s) => (
+              <div key={s.subjectId} className="flex items-start gap-3">
+                <span
+                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-bold text-primary"
+                  aria-hidden="true"
+                >
+                  ✓
+                </span>
+                <span className="text-sm leading-snug text-foreground/85">
+                  {s.name}
+                </span>
+              </div>
+            ))}
       </div>
     </section>
   );
@@ -485,17 +517,30 @@ function DescriptionSection({
   descriptionRich?: RichDocument | null;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const hasRich = !isEmptyRichDocument(descriptionRich);
+
+  useEffect(() => {
+    if (!hasRich) return;
+    const el = contentRef.current;
+    if (!el) return;
+
+    const check = () => setOverflows(el.scrollHeight > DESCRIPTION_CLAMP_PX);
+    check();
+
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasRich]);
+
   if (!hasRich && !description) return null;
 
-  const isLong = hasRich
-    ? richDocumentToPlainText(descriptionRich ?? []).length > 500
-    : (description?.length ?? 0) > 500;
-  const visible =
-    !hasRich && description && isLong && !expanded
-      ? description.slice(0, 500) + "…"
-      : description;
+  const isTextLong = !hasRich && (description?.length ?? 0) > 500;
+  const visibleText =
+    isTextLong && !expanded ? (description ?? "").slice(0, 500) + "…" : description;
+  const showToggle = hasRich ? overflows : isTextLong;
 
   return (
     <section>
@@ -505,31 +550,151 @@ function DescriptionSection({
       <div className="mt-4">
         {hasRich ? (
           <div
-            className={
-              expanded
-                ? "text-sm text-foreground/80"
-                : "relative max-h-80 overflow-hidden text-sm text-foreground/80"
-            }
+            ref={contentRef}
+            className={cn(
+              "text-sm text-foreground/80",
+              overflows && !expanded && "relative max-h-80 overflow-hidden",
+            )}
           >
             <RichDocumentView value={descriptionRich} />
-            {!expanded && isLong && (
+            {overflows && !expanded && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent" />
             )}
           </div>
         ) : (
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
-            {visible}
+            {visibleText}
           </p>
         )}
-        {isLong && (
+        {showToggle && (
           <button
             type="button"
             onClick={() => setExpanded((p) => !p)}
+            aria-expanded={expanded}
             className="mt-2 text-xs font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {expanded ? "Show less" : "Show more"}
           </button>
         )}
+      </div>
+    </section>
+  );
+}
+
+function RequirementsSection({ requirements }: { requirements: string[] }) {
+  const items = requirements ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <section>
+      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+        Requirements
+      </h2>
+      <ul className="mt-4 space-y-2">
+        {items.map((req, i) => (
+          <li key={i} className="flex items-start gap-3 text-sm text-foreground/80">
+            <span
+              className="mt-2 size-1.5 shrink-0 rounded-full bg-foreground/40"
+              aria-hidden="true"
+            />
+            {req}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TargetAudienceSection({ targetAudience }: { targetAudience: string[] }) {
+  const items = targetAudience ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <section>
+      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+        Who this course is for
+      </h2>
+      <ul className="mt-4 space-y-2">
+        {items.map((audience, i) => (
+          <li key={i} className="flex items-start gap-3 text-sm text-foreground/80">
+            <span
+              className="mt-2 size-1.5 shrink-0 rounded-full bg-foreground/40"
+              aria-hidden="true"
+            />
+            {audience}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function SkillsSection({ skills }: { skills: string[] }) {
+  const items = skills ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <section>
+      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+        Skills you&apos;ll gain
+      </h2>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {items.map((skill, i) => (
+          <Badge key={i} variant="secondary" className="text-sm font-medium">
+            {skill}
+          </Badge>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FaqItem({ entry }: { entry: CourseFaqEntry }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger
+        className={cn(
+          "flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          open && "bg-muted/30",
+        )}
+      >
+        <span className="font-display text-sm font-semibold text-foreground">
+          {entry.question}
+        </span>
+        <ChevronDown
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground/60 transition-transform duration-200",
+            open && "rotate-180",
+          )}
+          aria-hidden="true"
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="px-4 pb-4 pt-1 text-sm text-foreground/80">
+          {entry.answer}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function FaqSection({ faq }: { faq: CourseFaqEntry[] }) {
+  const items = faq ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <section>
+      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+        Frequently asked questions
+      </h2>
+      <div className="mt-4 overflow-hidden rounded-2xl border border-border">
+        {items.map((entry, i) => (
+          <div key={i} className={cn(i > 0 && "border-t border-border")}>
+            <FaqItem entry={entry} />
+          </div>
+        ))}
       </div>
     </section>
   );

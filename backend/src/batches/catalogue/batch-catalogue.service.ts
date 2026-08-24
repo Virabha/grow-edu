@@ -30,6 +30,7 @@ import {
   batchReviewEvents,
   batchSessions,
   batchSubjects,
+  certificateDesigns,
   batches,
   codingProblems,
   lessonProgress,
@@ -388,9 +389,19 @@ export class BatchCatalogueService {
     );
     if (dto.slug) await this.assertSlugFree(dto.slug, batchId);
 
+    const adoptedDesignId =
+      dto.awardsCertificate === true &&
+      dto.certificateDesignId === undefined &&
+      existing.certificateDesignId === null
+        ? await this.firstCertificateDesignId()
+        : undefined;
+
     const [updated] = await this.db
       .update(batches)
       .set({
+        ...(adoptedDesignId !== undefined && {
+          certificateDesignId: adoptedDesignId,
+        }),
         ...(dto.title !== undefined && { title: dto.title }),
         ...(dto.slug !== undefined && { slug: dto.slug }),
         ...(dto.description !== undefined && { description: dto.description }),
@@ -1188,6 +1199,16 @@ export class BatchCatalogueService {
       byBatch.set(row.batchId, list);
     }
     return byBatch;
+  }
+
+  private async firstCertificateDesignId(): Promise<string | undefined> {
+    const [design] = await this.db
+      .select({ designId: certificateDesigns.designId })
+      .from(certificateDesigns)
+      .where(eq(certificateDesigns.isArchived, false))
+      .orderBy(desc(certificateDesigns.isDefault), asc(certificateDesigns.createdAt))
+      .limit(1);
+    return design?.designId;
   }
 
   private present(batch: typeof batches.$inferSelect) {

@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { queryKeys } from "@/lib/query-keys";
 import { batchesApi } from "../api/batches.api";
 import { getApiError } from "@/lib/api/errors";
+import { courseKeys } from "@/features/courses/hooks/use-courses";
+import { readinessKeys } from "@/features/courses/hooks/use-course-readiness";
 
 import type {
   BatchFilters,
@@ -101,6 +103,8 @@ export function useCreateBatchSubject(batchId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.batches.subjects(batchId) });
       qc.invalidateQueries({ queryKey: queryKeys.batches.detail(batchId) });
+      qc.invalidateQueries({ queryKey: courseKeys.curriculum(batchId) });
+      qc.invalidateQueries({ queryKey: readinessKeys.detail(batchId) });
     },
   });
 }
@@ -113,6 +117,7 @@ export function useUpdateBatchSubject(batchId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.batches.subjects(batchId) });
       qc.invalidateQueries({ queryKey: queryKeys.batches.detail(batchId) });
+      qc.invalidateQueries({ queryKey: courseKeys.curriculum(batchId) });
     },
   });
 }
@@ -124,6 +129,8 @@ export function useDeleteBatchSubject(batchId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.batches.subjects(batchId) });
       qc.invalidateQueries({ queryKey: queryKeys.batches.detail(batchId) });
+      qc.invalidateQueries({ queryKey: courseKeys.curriculum(batchId) });
+      qc.invalidateQueries({ queryKey: readinessKeys.detail(batchId) });
     },
   });
 }

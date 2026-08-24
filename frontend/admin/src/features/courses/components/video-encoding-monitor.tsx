@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useVideoStatus, courseKeys } from "../hooks/use-courses";
+import { readinessKeys } from "../hooks/use-course-readiness";
 import {
   useVideoUploadStore,
   type LessonUploadSlice,
@@ -32,6 +33,9 @@ function EncodingJobMonitor({ lessonId, jobId }: EncodingJobMonitorProps) {
     if (jobStatus.status === "COMPLETED") {
       setPhase(lessonId, "done");
       qc.invalidateQueries({ queryKey: courseKeys.curriculum(jobStatus.batchId) });
+      qc.invalidateQueries({
+        queryKey: readinessKeys.detail(jobStatus.batchId),
+      });
       toast.success("Video encoded and ready");
     } else if (jobStatus.status === "FAILED") {
       setPhase(lessonId, "failed", jobStatus.errorMessage ?? undefined);

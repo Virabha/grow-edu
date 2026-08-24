@@ -90,18 +90,9 @@ export function StepMoreInfo({
       </section>
 
       <section className="space-y-5">
-        <header className="space-y-0.5">
-          <h2 className="text-sm font-medium tracking-tight text-foreground">
-            What learners get
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Short bullets on the course page.
-          </p>
-        </header>
-
         <OrderedListEditor
-          label="What you'll learn"
-          hint="Lead with the strongest outcome."
+          label="What learners get"
+          hint="Short bullets on the course page. Lead with the strongest outcome."
           placeholder="Build and deploy a full-stack app"
           addLabel="Add an outcome"
           value={batch.outcomes}

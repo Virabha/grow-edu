@@ -10,6 +10,8 @@ import { createTestApp, TestActor } from './support/test-app';
 import { createSignInUser } from './support/factories';
 import { TEST_MAX_DEVICES } from './support/test-env';
 import { AppConfigService } from '../src/config';
+import { and, eq } from 'drizzle-orm';
+import { userDevices } from '../src/database/schema';
 
 const MAX_DEVICES = TEST_MAX_DEVICES;
 const PASSWORD = 'correct-horse-battery-staple';
@@ -89,6 +91,140 @@ describe('device limit at sign-in', () => {
     expect(refused.body.code).toBe('DEVICE_LIMIT_REACHED');
     expect(refused.body.limit).toBe(MAX_DEVICES);
     expect(refused.body.message).toMatch(/sign out/i);
+  });
+
+  it('describes the devices already signed in so one can be chosen', async () => {
+    await fillEveryDeviceSlot();
+
+    const refused = await signIn(device(MAX_DEVICES));
+
+    expect(refused.body.devices).toHaveLength(MAX_DEVICES);
+    expect(refused.body.devices[0]).toEqual(
+      expect.objectContaining({
+        deviceId: expect.any(String),
+        browser: expect.any(String),
+        os: expect.any(String),
+        deviceType: expect.any(String),
+        lastActiveAt: expect.any(String),
+      }),
+    );
+    expect(refused.body.evictionToken).toEqual(expect.any(String));
+  });
+
+  it('signs out a chosen device and completes the sign-in in one go', async () => {
+    await fillEveryDeviceSlot();
+    const refused = await signIn(device(MAX_DEVICES)).expect(403);
+    const chosen = refused.body.devices[0].deviceId;
+
+    const admitted = await request(app.getHttpServer())
+      .post('/auth/devices/evict')
+      .set('User-Agent', device(MAX_DEVICES).userAgent)
+      .set('X-Forwarded-For', device(MAX_DEVICES).ip)
+      .send({
+        evictionToken: refused.body.evictionToken,
+        deviceIds: [chosen],
+      })
+      .expect(200);
+
+    expect(admitted.body.access_token).toEqual(expect.any(String));
+    expect(admitted.body.user.email).toBe(student.email);
+  });
+
+  it('stops the evicted device from using its token', async () => {
+    const evictedToken = (await signIn(device(0)).expect(200)).body
+      .access_token as string;
+    for (let n = 1; n < MAX_DEVICES; n++) {
+      await signIn(device(n)).expect(200);
+    }
+
+    const refused = await signIn(device(MAX_DEVICES)).expect(403);
+    const [target] = await database.db
+      .select({ deviceId: userDevices.deviceId })
+      .from(userDevices)
+      .where(
+        and(
+          eq(userDevices.userId, student.userId),
+          eq(userDevices.userAgent, device(0).userAgent),
+        ),
+      );
+
+    await request(app.getHttpServer())
+      .post('/auth/devices/evict')
+      .set('User-Agent', device(MAX_DEVICES).userAgent)
+      .set('X-Forwarded-For', device(MAX_DEVICES).ip)
+      .send({
+        evictionToken: refused.body.evictionToken,
+        deviceIds: [target.deviceId],
+      })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${evictedToken}`)
+      .expect(401);
+  });
+
+  it('refuses to evict a device that is not on the account', async () => {
+    await fillEveryDeviceSlot();
+    const refused = await signIn(device(MAX_DEVICES)).expect(403);
+
+    await request(app.getHttpServer())
+      .post('/auth/devices/evict')
+      .set('User-Agent', device(MAX_DEVICES).userAgent)
+      .set('X-Forwarded-For', device(MAX_DEVICES).ip)
+      .send({
+        evictionToken: refused.body.evictionToken,
+        deviceIds: ['a-device-belonging-to-nobody'],
+      })
+      .expect(404);
+  });
+
+  it('will not let an eviction token stand in for a session', async () => {
+    await fillEveryDeviceSlot();
+    const refused = await signIn(device(MAX_DEVICES)).expect(403);
+
+    await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${refused.body.evictionToken}`)
+      .expect(401);
+  });
+
+  it('frees a slot once the session behind it has expired', async () => {
+    await fillEveryDeviceSlot();
+    await signIn(device(MAX_DEVICES)).expect(403);
+
+    await database.db
+      .update(userDevices)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(
+        and(
+          eq(userDevices.userId, student.userId),
+          eq(userDevices.userAgent, device(0).userAgent),
+        ),
+      );
+
+    await signIn(device(MAX_DEVICES)).expect(200);
+  });
+
+  it('leaves an expired device out of the list the student sees', async () => {
+    const token = await fillEveryDeviceSlot();
+
+    await database.db
+      .update(userDevices)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(
+        and(
+          eq(userDevices.userId, student.userId),
+          eq(userDevices.userAgent, device(1).userAgent),
+        ),
+      );
+
+    const { body } = await request(app.getHttpServer())
+      .get('/users/me/devices')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(body).toHaveLength(MAX_DEVICES - 1);
   });
 
   it('does not spend a slot on a device that has signed in before', async () => {

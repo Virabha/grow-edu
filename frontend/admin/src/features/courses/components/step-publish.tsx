@@ -51,7 +51,8 @@ export function StepPublish({
 
   const isAdmin = capabilities.canEditCommercials;
   const commercialsEditable = editable && isAdmin;
-  const canSendForReview = readiness?.submittable === true;
+  const canSendForReview =
+    readiness === undefined || readiness.submittable === true;
 
   const commit = useCallback(
     (patch: Record<string, unknown>) => {

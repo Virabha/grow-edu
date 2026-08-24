@@ -201,13 +201,14 @@ describe('authoring capability and instructor batch scope', () => {
       expect(response.status).toBe(201);
     });
 
-    it('refuses batch creation by an instructor', async () => {
+    it('lets an instructor create a batch for a reviewer to look at', async () => {
       const response = await request(app.getHttpServer())
         .post('/batches')
         .set(...authHeader(app, assigned))
         .send({ ...payload, slug: 'instructor-course' });
 
-      expect(response.status).toBe(403);
+      expect(response.status).toBe(201);
+      expect(response.body.reviewState).toBe('DRAFT');
     });
 
     it('refuses batch creation by a learner', async () => {

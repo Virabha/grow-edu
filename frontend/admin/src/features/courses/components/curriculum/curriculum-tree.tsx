@@ -5,6 +5,7 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronRight,
+  Copy,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -29,7 +30,9 @@ import {
   useCreateLesson,
   useCurriculum,
   useDeleteLesson,
+  useDuplicateLesson,
   useReorderLessons,
+  useReorderSubjects,
 } from "../../hooks/use-courses";
 import {
   LESSON_TYPE_LABELS,
@@ -52,7 +55,9 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
   const deleteSection = useDeleteBatchSubject(batchId);
   const createLesson = useCreateLesson(batchId);
   const deleteLesson = useDeleteLesson(batchId);
-  const reorder = useReorderLessons(batchId);
+  const reorderLessons = useReorderLessons(batchId);
+  const reorderSubjects = useReorderSubjects(batchId);
+  const duplicateLesson = useDuplicateLesson(batchId);
 
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<CourseLesson | null>(null);
@@ -61,6 +66,16 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
     useState<CourseSubject | null>(null);
   const [pendingItemDelete, setPendingItemDelete] =
     useState<CourseLesson | null>(null);
+
+  const sectionSortable = useSortableIndex((from, to) => {
+    const reordered = reorder(sections, from, to);
+    reorderSubjects.mutate({
+      subjects: reordered.map((s, i) => ({
+        subjectId: s.subjectId,
+        displayOrder: i + 1,
+      })),
+    });
+  });
 
   const isOpen = useCallback(
     (subjectId: string) => open[subjectId] ?? true,
@@ -100,11 +115,43 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
   }
 
   function persistOrder(lessons: CourseLesson[]) {
-    reorder.mutate({
+    reorderLessons.mutate({
       lessons: lessons.map((lesson, position) => ({
         lessonId: lesson.lessonId,
         order: position + 1,
       })),
+    });
+  }
+
+  function handleCrossSectionMove(
+    sourceSectionId: string,
+    sourceLessonIndex: number,
+    targetSectionId: string,
+    targetIndex: number,
+  ) {
+    const sourceSection = sections.find((s) => s.subjectId === sourceSectionId);
+    const targetSection = sections.find((s) => s.subjectId === targetSectionId);
+    if (!sourceSection || !targetSection) return;
+
+    const movedLesson = sourceSection.lessons[sourceLessonIndex];
+    if (movedLesson === undefined) return;
+
+    const newSourceLessons = sourceSection.lessons.filter(
+      (_, i) => i !== sourceLessonIndex,
+    );
+    const newTargetLessons = [...targetSection.lessons];
+    newTargetLessons.splice(targetIndex, 0, movedLesson);
+
+    reorderLessons.mutate({
+      lessons: [
+        ...newSourceLessons.map((l, i) => ({ lessonId: l.lessonId, order: i + 1 })),
+        ...newTargetLessons.map((l, i) => ({
+          lessonId: l.lessonId,
+          order: i + 1,
+          subjectId:
+            l.lessonId === movedLesson.lessonId ? targetSectionId : undefined,
+        })),
+      ],
     });
   }
 
@@ -152,12 +199,27 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
         />
       ) : (
         <div className="space-y-2">
-          {sections.map((section) => (
+          {sections.map((section, sectionIndex) => (
             <div
               key={section.subjectId}
-              className="overflow-hidden rounded-lg border border-border"
+              className={cn(
+                "overflow-hidden rounded-lg border border-border",
+                sectionSortable.over === sectionIndex && "ring-2 ring-primary/30",
+              )}
             >
-              <div className="flex flex-wrap items-center gap-1 bg-muted/40 px-1.5 py-1.5 sm:px-2">
+              <div
+                className="flex flex-wrap items-center gap-1 bg-muted/40 px-1.5 py-1.5 sm:px-2"
+                {...sectionSortable.rowProps(sectionIndex)}
+              >
+                {editable && (
+                  <SortableHandle
+                    disabled={!editable}
+                    label={`Reorder ${section.name}`}
+                    className="size-9"
+                    {...sectionSortable.handleProps(sectionIndex)}
+                  />
+                )}
+
                 <Button
                   type="button"
                   size="icon"
@@ -251,7 +313,13 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
                     editable={editable}
                     onEdit={setEditing}
                     onDelete={setPendingItemDelete}
+                    onDuplicate={(lesson) => {
+                      duplicateLesson.mutate(lesson.lessonId, {
+                        onSuccess: (created) => setEditing(created),
+                      });
+                    }}
                     onReorder={persistOrder}
+                    onCrossSectionMove={handleCrossSectionMove}
                   />
                 </div>
               )}
@@ -270,7 +338,7 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
       <ConfirmDialog
         open={pendingSectionDelete !== null}
         onOpenChange={(open) => !open && setPendingSectionDelete(null)}
-        title={`Delete “${pendingSectionDelete?.name ?? ""}”?`}
+        title={`Delete "${pendingSectionDelete?.name ?? ""}"?`}
         description="Its items go with it. Learners who already completed them keep their progress records."
         confirmText="Delete section"
         variant="destructive"
@@ -285,7 +353,7 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
       <ConfirmDialog
         open={pendingItemDelete !== null}
         onOpenChange={(open) => !open && setPendingItemDelete(null)}
-        title={`Delete “${pendingItemDelete?.title ?? ""}”?`}
+        title={`Delete "${pendingItemDelete?.title ?? ""}"?`}
         description="This removes the item from the curriculum."
         confirmText="Delete item"
         variant="destructive"
@@ -305,21 +373,71 @@ function SectionLessons({
   editable,
   onEdit,
   onDelete,
+  onDuplicate,
   onReorder,
+  onCrossSectionMove,
 }: {
   section: CourseSubject;
   editable: boolean;
   onEdit: (lesson: CourseLesson) => void;
   onDelete: (lesson: CourseLesson) => void;
+  onDuplicate: (lesson: CourseLesson) => void;
   onReorder: (lessons: CourseLesson[]) => void;
+  onCrossSectionMove: (
+    sourceSectionId: string,
+    sourceLessonIndex: number,
+    targetSectionId: string,
+    targetIndex: number,
+  ) => void;
 }) {
   const sortable = useSortableIndex((from, to) => {
     onReorder(reorder(section.lessons, from, to));
   });
 
+  function dispatchCrossSection(e: React.DragEvent, targetIndex: number) {
+    const raw = e.dataTransfer.getData("application/x-curriculum-lesson");
+    if (!raw) return;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (
+        typeof parsed !== "object" ||
+        parsed === null ||
+        !("sectionId" in parsed) ||
+        !("lessonIndex" in parsed)
+      ) {
+        return;
+      }
+      const data = parsed as { sectionId: unknown; lessonIndex: unknown };
+      if (
+        typeof data.sectionId === "string" &&
+        typeof data.lessonIndex === "number" &&
+        data.sectionId !== section.subjectId
+      ) {
+        onCrossSectionMove(data.sectionId, data.lessonIndex, section.subjectId, targetIndex);
+      }
+    } catch {
+    }
+  }
+
   return (
-    <>
+    <div
+      onDragOver={(e) => {
+        if (section.lessons.length === 0) {
+          const types = Array.from(e.dataTransfer.types);
+          if (types.includes("application/x-curriculum-lesson")) {
+            e.preventDefault();
+          }
+        }
+      }}
+      onDrop={(e) => {
+        if (section.lessons.length === 0) {
+          dispatchCrossSection(e, 0);
+        }
+      }}
+    >
       {section.lessons.map((lesson, index) => {
+        const lessonHandleProps = sortable.handleProps(index);
+        const lessonRowProps = sortable.rowProps(index);
         const Icon = LESSON_TYPE_ICONS[lesson.type];
         const incomplete = isIncomplete(lesson);
         return (
@@ -329,13 +447,28 @@ function SectionLessons({
               "flex min-w-0 flex-wrap items-center gap-1 px-1.5 py-1.5 hover:bg-muted/40 sm:gap-1.5 sm:px-2",
               sortable.over === index && "bg-primary/5",
             )}
-            {...sortable.rowProps(index)}
+            {...lessonRowProps}
+            onDragOver={(e) => {
+              lessonRowProps.onDragOver(e);
+              e.stopPropagation();
+            }}
+            onDrop={(e) => {
+              lessonRowProps.onDrop(e);
+              dispatchCrossSection(e, index);
+            }}
           >
             <SortableHandle
               disabled={!editable}
               label={`Reorder ${lesson.title}`}
               className="size-9"
-              {...sortable.handleProps(index)}
+              {...lessonHandleProps}
+              onDragStart={(e) => {
+                lessonHandleProps.onDragStart(e);
+                e.dataTransfer.setData(
+                  "application/x-curriculum-lesson",
+                  JSON.stringify({ sectionId: section.subjectId, lessonIndex: index }),
+                );
+              }}
             />
             <Icon className="size-3.5 shrink-0 text-muted-foreground" />
             <button
@@ -367,6 +500,19 @@ function SectionLessons({
                 size="icon"
                 variant="ghost"
                 className="size-9"
+                aria-label={`Duplicate ${lesson.title}`}
+                onClick={() => onDuplicate(lesson)}
+              >
+                <Copy className="size-3.5" />
+              </Button>
+            )}
+
+            {editable && (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="size-9"
                 aria-label={`Delete ${lesson.title}`}
                 onClick={() => onDelete(lesson)}
               >
@@ -376,7 +522,7 @@ function SectionLessons({
           </div>
         );
       })}
-    </>
+    </div>
   );
 }
 
@@ -400,4 +546,3 @@ function isIncomplete(lesson: CourseLesson): boolean {
       return false;
   }
 }
-

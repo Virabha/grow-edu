@@ -326,6 +326,8 @@ export class BatchCatalogueService {
           startDate: dto.startDate != null ? new Date(dto.startDate) : null,
           endDate: dto.endDate != null ? new Date(dto.endDate) : null,
           deliveryMode: dto.deliveryMode ?? "LIVE",
+          selfHostedMeetings: dto.selfHostedMeetings ?? false,
+          courseFamilyId: dto.courseFamilyId ?? null,
           categoryId: dto.categoryId,
           visibility: dto.visibility ?? "PUBLIC",
           certificateDesignId: dto.certificateDesignId,
@@ -442,6 +444,12 @@ export class BatchCatalogueService {
         }),
         ...(dto.deliveryMode !== undefined && {
           deliveryMode: dto.deliveryMode,
+        }),
+        ...(dto.selfHostedMeetings !== undefined && {
+          selfHostedMeetings: dto.selfHostedMeetings,
+        }),
+        ...(dto.courseFamilyId !== undefined && {
+          courseFamilyId: dto.courseFamilyId,
         }),
         ...(dto.categoryId !== undefined && { categoryId: dto.categoryId }),
         ...(dto.visibility !== undefined && { visibility: dto.visibility }),

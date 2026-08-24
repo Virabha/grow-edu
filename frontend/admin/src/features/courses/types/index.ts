@@ -126,7 +126,16 @@ export interface CreateLessonPayload {
 export type UpdateLessonPayload = Partial<CreateLessonPayload>;
 
 export interface ReorderLessonsPayload {
-  lessons: Array<{ lessonId: string; order: number }>;
+  lessons: Array<{ lessonId: string; order: number; subjectId?: string }>;
+}
+
+export interface ReorderSubjectsPayload {
+  subjects: Array<{ subjectId: string; displayOrder: number }>;
+}
+
+export interface UnlockRule {
+  unlockAt: string | null;
+  unlockAfterDays: number | null;
 }
 
 export interface PendingEncodingJob {

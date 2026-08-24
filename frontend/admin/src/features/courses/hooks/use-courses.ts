@@ -7,9 +7,13 @@ import { coursesApi } from "../api/courses.api";
 import { readinessKeys } from "./use-course-readiness";
 import type {
   ApprovalQueueItem,
+  CourseLesson,
+  CourseSubject,
   CreateLessonPayload,
   LessonSubmission,
   ReorderLessonsPayload,
+  ReorderSubjectsPayload,
+  UnlockRule,
   UpdateLessonPayload,
 } from "../types";
 
@@ -20,6 +24,8 @@ export const courseKeys = {
   approvalQueue: () => ["courses", "approvalQueue"] as const,
   videoStatus: (jobId: string) => ["courses", "videoStatus", jobId] as const,
   pendingJobs: (batchId: string) => ["courses", "pendingJobs", batchId] as const,
+  unlockRule: (batchId: string, lessonId: string) =>
+    ["courses", "unlockRule", batchId, lessonId] as const,
 };
 
 const keys = courseKeys;
@@ -91,11 +97,108 @@ export function useReorderLessons(batchId: string) {
   return useMutation({
     mutationFn: (payload: ReorderLessonsPayload) =>
       coursesApi.reorderLessons(batchId, payload),
+    onMutate: async (payload) => {
+      await qc.cancelQueries({ queryKey: keys.curriculum(batchId) });
+      const previous = qc.getQueryData<CourseSubject[]>(keys.curriculum(batchId));
+      if (previous) {
+        const updates = new Map(payload.lessons.map((l) => [l.lessonId, l]));
+        const newSections: CourseSubject[] = previous.map((section) => ({
+          ...section,
+          lessons: [] as CourseLesson[],
+        }));
+        const sectionMap = new Map(newSections.map((s) => [s.subjectId, s]));
+        for (const section of previous) {
+          for (const lesson of section.lessons) {
+            const update = updates.get(lesson.lessonId);
+            const targetSectionId = update?.subjectId ?? lesson.subjectId;
+            const targetSection = sectionMap.get(targetSectionId);
+            if (targetSection) {
+              targetSection.lessons.push({
+                ...lesson,
+                order: update?.order ?? lesson.order,
+                subjectId: targetSectionId,
+              });
+            }
+          }
+        }
+        for (const section of newSections) {
+          section.lessons.sort((a, b) => a.order - b.order);
+        }
+        qc.setQueryData(keys.curriculum(batchId), newSections);
+      }
+      return { previous };
+    },
+    onError: (
+      err: unknown,
+      _vars: ReorderLessonsPayload,
+      context: { previous?: CourseSubject[] } | undefined,
+    ) => {
+      if (context?.previous) {
+        qc.setQueryData(keys.curriculum(batchId), context.previous);
+      }
+      toast.error(getApiError(err, "Failed to reorder lessons").message);
+    },
     onSuccess: () => {
       invalidateCurriculumAndReadiness(qc, batchId);
     },
+  });
+}
+
+export function useReorderSubjects(batchId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ReorderSubjectsPayload) =>
+      coursesApi.reorderSubjects(batchId, payload),
+    onMutate: async (payload) => {
+      await qc.cancelQueries({ queryKey: keys.curriculum(batchId) });
+      const previous = qc.getQueryData<CourseSubject[]>(keys.curriculum(batchId));
+      if (previous) {
+        const orderMap = new Map(
+          payload.subjects.map((s) => [s.subjectId, s.displayOrder]),
+        );
+        const reordered = [...previous].sort(
+          (a, b) =>
+            (orderMap.get(a.subjectId) ?? a.displayOrder) -
+            (orderMap.get(b.subjectId) ?? b.displayOrder),
+        );
+        qc.setQueryData(keys.curriculum(batchId), reordered);
+      }
+      return { previous };
+    },
+    onError: (
+      err: unknown,
+      _vars: ReorderSubjectsPayload,
+      context: { previous?: CourseSubject[] } | undefined,
+    ) => {
+      if (context?.previous) {
+        qc.setQueryData(keys.curriculum(batchId), context.previous);
+      }
+      toast.error(getApiError(err, "Failed to reorder sections").message);
+    },
+    onSuccess: () => {
+      invalidateCurriculumAndReadiness(qc, batchId);
+    },
+  });
+}
+
+export function useDuplicateLesson(batchId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (lessonId: string) => coursesApi.duplicateLesson(batchId, lessonId),
+    onSuccess: () => {
+      invalidateCurriculumAndReadiness(qc, batchId);
+      toast.success("Lesson duplicated");
+    },
     onError: (err: unknown) =>
-      toast.error(getApiError(err, "Failed to reorder lessons").message),
+      toast.error(getApiError(err, "Failed to duplicate lesson").message),
+  });
+}
+
+export function useUnlockRule(batchId: string, lessonId: string) {
+  return useQuery<UnlockRule>({
+    queryKey: keys.unlockRule(batchId, lessonId),
+    queryFn: () => coursesApi.getUnlockRule(batchId, lessonId),
+    enabled: !!batchId && !!lessonId,
   });
 }
 

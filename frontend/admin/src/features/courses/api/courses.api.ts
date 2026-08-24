@@ -7,6 +7,8 @@ import type {
   LessonSubmission,
   PendingEncodingJob,
   ReorderLessonsPayload,
+  ReorderSubjectsPayload,
+  UnlockRule,
   UpdateLessonPayload,
   VideoEncodingJobStatus,
   VideoUploadCredential,
@@ -40,6 +42,21 @@ export const coursesApi = {
   reorderLessons: (batchId: string, payload: ReorderLessonsPayload) =>
     apiClient
       .put<{ success: boolean }>(`/batches/${batchId}/lessons/reorder`, payload)
+      .then((r) => r.data),
+
+  reorderSubjects: (batchId: string, payload: ReorderSubjectsPayload) =>
+    apiClient
+      .put<{ success: boolean }>(`/batches/${batchId}/subjects/reorder`, payload)
+      .then((r) => r.data),
+
+  duplicateLesson: (batchId: string, lessonId: string) =>
+    apiClient
+      .post<CourseLesson>(`/batches/${batchId}/lessons/${lessonId}/duplicate`, {})
+      .then((r) => r.data),
+
+  getUnlockRule: (batchId: string, lessonId: string) =>
+    apiClient
+      .get<UnlockRule>(`/batches/${batchId}/lessons/${lessonId}/unlock-rule`)
       .then((r) => r.data),
 
   createVideoUpload: (body: {

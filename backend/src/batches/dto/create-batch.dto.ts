@@ -123,6 +123,26 @@ export class CreateBatchDto {
   @IsOptional()
   deliveryMode?: "LIVE" | "RECORDED" | "HYBRID";
 
+  @ApiProperty({
+    required: false,
+    description:
+      "Run this batch's live classes on the self-hosted Jitsi stack and record them automatically",
+  })
+  @IsBoolean()
+  @IsOptional()
+  selfHostedMeetings?: boolean;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    description:
+      "Groups cohorts of the same course so learners can watch earlier batches' recordings",
+  })
+  @IsString()
+  @ValidateIf((_, value) => value !== null)
+  @IsOptional()
+  courseFamilyId?: string | null;
+
   @ApiProperty({ type: [AssignInstructorDto], required: false })
   @IsArray()
   @ValidateNested({ each: true })

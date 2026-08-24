@@ -66,6 +66,7 @@ import { EnrollStudentsDialog } from "@/features/batches/components/enroll-stude
 import { ResourceFormDialog } from "@/features/batches/components/resource-form-dialog";
 import { QuizFormDialog } from "@/features/batches/components/quiz-form-dialog";
 import { AnnouncementFormDialog } from "@/features/batches/components/announcement-form-dialog";
+import { LiveDeliveryCard } from "@/features/batches/components/live-delivery-card";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { formatSchedule } from "@/lib/format";
 import { staffSessionJoinHref } from "@/features/batches/lib/session-join";
@@ -502,6 +503,7 @@ export default function AdminBatchDetailPage(props: {
 
         {/* ─── Content tab (subjects + sessions) ───────────────────────── */}
         <TabsContent value="content" className="mt-0 space-y-6">
+          {batch ? <LiveDeliveryCard batch={batch} /> : null}
           <section>
             <SectionHeader
               title="Subjects"

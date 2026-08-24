@@ -47,8 +47,17 @@ export class CloneBatchService {
     const cloneSlug =
       slugOverride ?? `${source.slug}-clone-${randomUUID().slice(0, 8)}`;
 
+    const courseFamilyId = source.courseFamilyId ?? source.batchId;
+
     const clonedBatch = await this.db.transaction(async (tx) => {
       const now = this.clock.now();
+
+      if (!source.courseFamilyId) {
+        await tx
+          .update(batches)
+          .set({ courseFamilyId, updatedAt: now })
+          .where(eq(batches.batchId, source.batchId));
+      }
 
       const [clone] = await tx
         .insert(batches)
@@ -70,6 +79,8 @@ export class CloneBatchService {
           startDate: source.startDate,
           endDate: source.endDate,
           deliveryMode: source.deliveryMode,
+          selfHostedMeetings: source.selfHostedMeetings,
+          courseFamilyId,
           categoryId: source.categoryId,
           status: "DRAFT",
           createdBy: actorId,

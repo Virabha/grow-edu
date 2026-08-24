@@ -46,18 +46,28 @@ HTTPS and UDP port `10000` for media:
 <https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/>.
 
 Railway's public networking documents HTTP and TCP proxying, while Jitsi's
-videobridge requires public UDP. Railway's Free plan also currently provides
-only $1 of monthly resource credit and up to 0.5 GB RAM per service. It is not a
-practical zero-cost host for a reliable Jitsi plus Jibri installation.
+videobridge requires public UDP; Railway supports outbound UDP only, and inbound
+UDP remains an unshipped feature request. JVB's ICE/TCP harvester is disabled
+upstream, and its replacement (coturn on 443) relays to the bridge over UDP
+anyway, so no configuration puts JVB on Railway. Jibri additionally needs
+`shm_size: 2gb`, which Railway does not expose.
+
+Jitsi's `web`, `prosody` and `jicofo` *could* run on Railway, but once a
+non-Railway host is needed for JVB it has ample capacity for those three, and
+splitting them pushes Prosody's XMPP across the public internet on every
+conference start.
 
 Groedu therefore supports these scheduling paths:
 
-1. **Groedu classroom** — embedded authenticated JaaS/Jitsi meeting. With JaaS
-   credentials, webhook signing, and Bunny Stream configured, Groedu starts and
-   preserves the recording automatically.
-2. **Meeting link** — a secure HTTPS URL from any provider. Groedu controls
+1. **Groedu classroom (self-hosted)** — the default. Jitsi on your own host with
+   JWT auth for every participant, and an ephemeral Hetzner Jibri per class that
+   uploads straight to Bunny Stream. See
+   [jitsi-self-hosted-runbook.md](./jitsi-self-hosted-runbook.md).
+2. **Groedu classroom (8x8 JaaS)** — dormant fallback, re-enabled with
+   `JAAS_ENABLED=true` plus its credentials.
+3. **Meeting link** — a secure HTTPS URL from any provider. Groedu controls
    access through the batch session, but recording stays with that provider.
-3. **Live stream** — an audience-facing stream URL.
+4. **Live stream** — an audience-facing stream URL.
 
 Never commit meeting private keys, webhook secrets, or Bunny API keys. Configure
 them in the API service's Railway Variables tab.

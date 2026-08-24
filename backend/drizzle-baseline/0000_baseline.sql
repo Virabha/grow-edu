@@ -179,7 +179,7 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- CREATE TYPE "batch_quiz_question_type" AS ENUM('MCQ_SINGLE', 'MCQ_MULTI', 'NUMERICAL');
+ CREATE TYPE "batch_quiz_question_type" AS ENUM('MCQ_SINGLE', 'MCQ_MULTI', 'NUMERICAL', 'TRUE_FALSE', 'SHORT_ANSWER', 'FILL_BLANK');
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
@@ -221,7 +221,7 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- CREATE TYPE "batch_visibility" AS ENUM('PUBLIC', 'CORPORATE_ONLY');
+ CREATE TYPE "batch_visibility" AS ENUM('PUBLIC', 'CORPORATE_ONLY', 'UNLISTED');
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
@@ -305,6 +305,18 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
+ CREATE TYPE "course_level" AS ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'ALL_LEVELS');
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ CREATE TYPE "course_rating_status" AS ENUM('PUBLISHED', 'HIDDEN');
+EXCEPTION
+ WHEN duplicate_object THEN null;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
  CREATE TYPE "curriculum_item_kind" AS ENUM('LESSON', 'TEST');
 EXCEPTION
  WHEN duplicate_object THEN null;
@@ -377,7 +389,7 @@ EXCEPTION
 END $$;
 --> statement-breakpoint
 DO $$ BEGIN
- CREATE TYPE "lesson_type" AS ENUM('VIDEO', 'TEXT', 'QUIZ', 'DOCUMENT', 'AUDIO', 'RICH', 'LIVE_SESSION', 'CODING');
+ CREATE TYPE "lesson_type" AS ENUM('VIDEO', 'TEXT', 'QUIZ', 'DOCUMENT', 'AUDIO', 'RICH', 'LIVE_SESSION', 'CODING', 'ASSIGNMENT');
 EXCEPTION
  WHEN duplicate_object THEN null;
 END $$;
@@ -569,6 +581,10 @@ CREATE TABLE IF NOT EXISTS "instructor_meeting_credentials" (
 	"user_id" text NOT NULL,
 	"zoom_client_id" text,
 	"zoom_client_secret" text,
+	"zoom_access_token" text,
+	"zoom_refresh_token" text,
+	"zoom_token_expires_at" timestamp,
+	"zoom_account_id" text,
 	"jitsi_app_id" text,
 	"jitsi_secret" text,
 	"created_at" timestamp DEFAULT now() NOT NULL,
@@ -611,6 +627,7 @@ CREATE TABLE IF NOT EXISTS "user_devices" (
 	"user_agent" text,
 	"ip_address" text,
 	"last_seen_at" timestamp DEFAULT now() NOT NULL,
+	"expires_at" timestamp NOT NULL,
 	"revoked_at" timestamp,
 	"created_at" timestamp DEFAULT now() NOT NULL
 );
@@ -624,6 +641,9 @@ CREATE TABLE IF NOT EXISTS "user_second_factors" (
 	"last_used_at" timestamp,
 	"last_used_code" text,
 	"recovery_codes" jsonb NOT NULL,
+	"pending_secret" text,
+	"pending_recovery_codes" jsonb,
+	"pending_started_at" timestamp,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL,
 	CONSTRAINT "user_second_factors_user_unique" UNIQUE("user_id")
@@ -930,6 +950,7 @@ CREATE TABLE IF NOT EXISTS "batch_doubt_replies" (
 	"doubt_id" text NOT NULL,
 	"author_id" text NOT NULL,
 	"body" text NOT NULL,
+	"body_rich" jsonb,
 	"attachments" jsonb DEFAULT '[]'::jsonb,
 	"is_official" boolean DEFAULT false NOT NULL,
 	"is_deleted" boolean DEFAULT false NOT NULL,
@@ -950,6 +971,8 @@ CREATE TABLE IF NOT EXISTS "batch_doubts" (
 	"assigned_by" text,
 	"title" text NOT NULL,
 	"body" text NOT NULL,
+	"answered_at" timestamp,
+	"stale_warned_at" timestamp,
 	"attachments" jsonb DEFAULT '[]'::jsonb,
 	"status" "batch_doubt_status" DEFAULT 'OPEN' NOT NULL,
 	"reply_count" integer DEFAULT 0 NOT NULL,
@@ -1020,8 +1043,11 @@ CREATE TABLE IF NOT EXISTS "batch_quiz_questions" (
 	"prompt" text NOT NULL,
 	"options" jsonb DEFAULT '[]'::jsonb,
 	"correct_answer" jsonb NOT NULL,
+	"allow_partial_credit" boolean DEFAULT false NOT NULL,
 	"marks" numeric(6, 2) DEFAULT '1' NOT NULL,
 	"explanation" text,
+	"prompt_rich" jsonb,
+	"explanation_rich" jsonb,
 	"is_deleted" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
@@ -1048,6 +1074,16 @@ CREATE TABLE IF NOT EXISTS "batch_quizzes" (
 	"created_by" text NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "batch_recording_consents" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"consent_id" text PRIMARY KEY NOT NULL,
+	"batch_id" text NOT NULL,
+	"user_id" text NOT NULL,
+	"acknowledged_at" timestamp DEFAULT now() NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "batch_recording_consents_batch_user_unique" UNIQUE("batch_id","user_id")
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "batch_recurrence_series" (
@@ -1084,6 +1120,7 @@ CREATE TABLE IF NOT EXISTS "batch_resources" (
 	"page_count" integer,
 	"day_number" integer,
 	"lesson_id" text,
+	"attached_to_lesson_id" text,
 	"publish_at" timestamp,
 	"is_downloadable" boolean DEFAULT false NOT NULL,
 	"uploaded_by" text NOT NULL,
@@ -1098,6 +1135,7 @@ CREATE TABLE IF NOT EXISTS "batch_review_comments" (
 	"batch_id" text NOT NULL,
 	"subject_id" text,
 	"lesson_id" text,
+	"field_name" text,
 	"body" text NOT NULL,
 	"author_id" text NOT NULL,
 	"resolved_at" timestamp,
@@ -1143,9 +1181,14 @@ CREATE TABLE IF NOT EXISTS "batch_sessions" (
 	"actual_start_at" timestamp,
 	"actual_end_at" timestamp,
 	"status" "batch_session_status" DEFAULT 'SCHEDULED' NOT NULL,
+	"external_meeting_ref" text,
+	"auto_record" boolean DEFAULT false NOT NULL,
 	"recording_video_id" text,
 	"recording_duration_seconds" integer,
 	"recording_thumbnail" text,
+	"recording_recon_attempts" integer DEFAULT 0 NOT NULL,
+	"recording_given_up" boolean DEFAULT false NOT NULL,
+	"recording_skipped_reason" text,
 	"resources" jsonb,
 	"series_id" text,
 	"occurrence_index" integer,
@@ -1195,9 +1238,21 @@ CREATE TABLE IF NOT EXISTS "batches" (
 	"compare_at_price" numeric(10, 2),
 	"currency" text DEFAULT 'INR' NOT NULL,
 	"capacity" integer,
-	"start_date" timestamp NOT NULL,
-	"end_date" timestamp NOT NULL,
+	"start_date" timestamp,
+	"end_date" timestamp,
+	"description_rich" jsonb,
+	"level" "course_level",
+	"level_id" text,
+	"promo_video_id" text,
+	"outcomes" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"requirements" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"target_audience" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"skills" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"faq" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"estimated_duration_minutes" integer,
 	"delivery_mode" "batch_delivery_mode" DEFAULT 'LIVE' NOT NULL,
+	"self_hosted_meetings" boolean DEFAULT false NOT NULL,
+	"course_family_id" text,
 	"category_id" text,
 	"status" "batch_status" DEFAULT 'DRAFT' NOT NULL,
 	"visibility" "batch_visibility" DEFAULT 'PUBLIC' NOT NULL,
@@ -1209,6 +1264,8 @@ CREATE TABLE IF NOT EXISTS "batches" (
 	"reviewed_at" timestamp,
 	"review_notes" text,
 	"certificate_design_id" text,
+	"awards_certificate" boolean DEFAULT false NOT NULL,
+	"scheduled_publish_at" timestamp,
 	"goal_key" text,
 	"level_key" text,
 	"is_deleted" boolean DEFAULT false NOT NULL,
@@ -1217,6 +1274,67 @@ CREATE TABLE IF NOT EXISTS "batches" (
 	"updated_at" timestamp DEFAULT now() NOT NULL,
 	"published_at" timestamp,
 	CONSTRAINT "batches_organization_slug_unique" UNIQUE("organization_id","slug")
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "course_ratings" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"rating_id" text PRIMARY KEY NOT NULL,
+	"batch_id" text NOT NULL,
+	"user_id" text NOT NULL,
+	"rating" integer NOT NULL,
+	"title" text,
+	"body" text,
+	"status" "course_rating_status" DEFAULT 'PUBLISHED' NOT NULL,
+	"hidden_by" text,
+	"hidden_reason" text,
+	"instructor_reply" text,
+	"replied_by" text,
+	"replied_at" timestamp,
+	"is_deleted" boolean DEFAULT false NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "course_ratings_batch_user_unique" UNIQUE("batch_id","user_id")
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "jaas_recording_imports" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"idempotency_key" text PRIMARY KEY NOT NULL,
+	"batch_session_id" text NOT NULL,
+	"fqn" text NOT NULL,
+	"bunny_video_id" text,
+	"status" text DEFAULT 'PROCESSING' NOT NULL,
+	"lease_token" text,
+	"lease_expires_at" timestamp,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"last_error" text,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "jaas_recording_imports_session_unique" UNIQUE("batch_session_id")
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "jibri_workers" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
+	"worker_id" text PRIMARY KEY NOT NULL,
+	"batch_session_id" text NOT NULL,
+	"batch_id" text NOT NULL,
+	"room_name" text NOT NULL,
+	"status" text DEFAULT 'PENDING' NOT NULL,
+	"provider_server_id" text,
+	"ip_address" text,
+	"bootstrap_token_hash" text NOT NULL,
+	"bootstrap_used_at" timestamp,
+	"bunny_video_id" text,
+	"first_participant_at" timestamp,
+	"recording_started_at" timestamp,
+	"uploaded_at" timestamp,
+	"destroyed_at" timestamp,
+	"idle_deadline_at" timestamp NOT NULL,
+	"reap_at" timestamp NOT NULL,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"last_error" text,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	"updated_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "jibri_workers_session_unique" UNIQUE("batch_session_id")
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "lesson_progress" (
@@ -1258,6 +1376,7 @@ CREATE TABLE IF NOT EXISTS "lessons" (
 	"resource_id" text,
 	"quiz_id" text,
 	"problem_id" text,
+	"assignment_id" text,
 	"is_free_preview" boolean DEFAULT false NOT NULL,
 	"status" "lesson_status" DEFAULT 'DRAFT' NOT NULL,
 	"order" integer NOT NULL,
@@ -1725,6 +1844,7 @@ CREATE TABLE IF NOT EXISTS "rich_lesson_content" (
 	"rich_content_id" text PRIMARY KEY NOT NULL,
 	"lesson_id" text NOT NULL,
 	"blocks" jsonb NOT NULL,
+	"blocks_rich" jsonb,
 	"inline_question_ids" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"created_at" timestamp NOT NULL,
 	"updated_at" timestamp NOT NULL,
@@ -2051,6 +2171,7 @@ CREATE TABLE IF NOT EXISTS "coding_editorials" (
 	"editorial_id" text PRIMARY KEY NOT NULL,
 	"problem_id" text NOT NULL,
 	"body" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"body_rich" jsonb,
 	"model_solution" text NOT NULL,
 	"model_solution_language" text NOT NULL,
 	"time_complexity" text NOT NULL,
@@ -2125,7 +2246,9 @@ CREATE TABLE IF NOT EXISTS "coding_problems" (
 	"title" text NOT NULL,
 	"slug" text NOT NULL,
 	"statement" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"statement_rich" jsonb,
 	"constraints_text" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"constraints_rich" jsonb,
 	"topic_id" text,
 	"difficulty" integer DEFAULT 1 NOT NULL,
 	"status" "coding_problem_status" DEFAULT 'DRAFT' NOT NULL,
@@ -2399,6 +2522,7 @@ CREATE TABLE IF NOT EXISTS "path_stages" (
 	"title" text NOT NULL,
 	"batch_id" text,
 	"problem_set_id" text,
+	"required_problems" integer,
 	"project_id" text,
 	"is_capstone" boolean DEFAULT false NOT NULL,
 	"is_deleted" boolean DEFAULT false NOT NULL,
@@ -3272,8 +3396,10 @@ CREATE INDEX IF NOT EXISTS "second_factor_challenges_token_idx" ON "second_facto
 CREATE INDEX IF NOT EXISTS "second_factor_challenges_user_idx" ON "second_factor_challenges" ("user_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "user_devices_user_idx" ON "user_devices" ("user_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "user_devices_user_last_seen_idx" ON "user_devices" ("user_id","last_seen_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "user_devices_user_live_idx" ON "user_devices" ("user_id","expires_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "users_email_idx" ON "users" ("email");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "users_role_idx" ON "users" ("role");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "users_company_id_idx" ON "users" ("company_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "users_suspended_at_idx" ON "users" ("suspended_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "companies_name_idx" ON "companies" ("name");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "corporate_contract_batches_contract_idx" ON "corporate_contract_batches" ("contract_id");--> statement-breakpoint
@@ -3316,6 +3442,7 @@ CREATE INDEX IF NOT EXISTS "invoices_corrects_idx" ON "invoices" ("corrects_invo
 CREATE INDEX IF NOT EXISTS "invoices_issued_at_idx" ON "invoices" ("issued_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_announcements_batch_idx" ON "batch_announcements" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_announcements_created_at_idx" ON "batch_announcements" ("created_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_attendance_batch_idx" ON "batch_attendance" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_attendance_session_idx" ON "batch_attendance" ("session_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_attendance_user_idx" ON "batch_attendance" ("user_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_certificates_batch_idx" ON "batch_certificates" ("batch_id");--> statement-breakpoint
@@ -3337,13 +3464,16 @@ CREATE INDEX IF NOT EXISTS "batch_quiz_attempts_quiz_user_idx" ON "batch_quiz_at
 CREATE INDEX IF NOT EXISTS "batch_quiz_questions_quiz_idx" ON "batch_quiz_questions" ("quiz_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_quizzes_batch_idx" ON "batch_quizzes" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_quizzes_subject_idx" ON "batch_quizzes" ("subject_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_recording_consents_user_idx" ON "batch_recording_consents" ("user_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_recurrence_series_batch_idx" ON "batch_recurrence_series" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_resources_batch_idx" ON "batch_resources" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_resources_type_idx" ON "batch_resources" ("type");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_resources_subject_idx" ON "batch_resources" ("subject_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_resources_attached_idx" ON "batch_resources" ("attached_to_lesson_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_review_comments_batch_idx" ON "batch_review_comments" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_review_comments_subject_idx" ON "batch_review_comments" ("subject_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_review_comments_lesson_idx" ON "batch_review_comments" ("lesson_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batch_review_comments_field_idx" ON "batch_review_comments" ("field_name");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_review_events_batch_idx" ON "batch_review_events" ("batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_review_events_created_idx" ON "batch_review_events" ("created_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batch_reviewers_batch_idx" ON "batch_reviewers" ("batch_id");--> statement-breakpoint
@@ -3360,6 +3490,11 @@ CREATE INDEX IF NOT EXISTS "batches_slug_idx" ON "batches" ("slug");--> statemen
 CREATE INDEX IF NOT EXISTS "batches_status_idx" ON "batches" ("status");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batches_start_date_idx" ON "batches" ("start_date");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "batches_delivery_mode_idx" ON "batches" ("delivery_mode");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "batches_course_family_idx" ON "batches" ("course_family_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "course_ratings_batch_idx" ON "course_ratings" ("batch_id","status","created_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "course_ratings_rating_idx" ON "course_ratings" ("rating");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "jibri_workers_status_idx" ON "jibri_workers" ("status");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "jibri_workers_reap_idx" ON "jibri_workers" ("status","reap_at");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "lesson_progress_user_batch_idx" ON "lesson_progress" ("user_id","batch_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "lessons_subject_idx" ON "lessons" ("subject_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "lessons_problem_idx" ON "lessons" ("problem_id");--> statement-breakpoint
@@ -3452,7 +3587,9 @@ CREATE INDEX IF NOT EXISTS "project_submissions_user_idx" ON "project_submission
 CREATE INDEX IF NOT EXISTS "projects_rubric_idx" ON "projects" ("rubric_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "path_certificates_user_idx" ON "path_certificates" ("user_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "path_enrolments_user_idx" ON "path_enrolments" ("user_id","status");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "path_stage_prerequisites_path_idx" ON "path_stage_prerequisites" ("path_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "path_stage_prerequisites_stage_idx" ON "path_stage_prerequisites" ("stage_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "path_stage_progress_path_idx" ON "path_stage_progress" ("path_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "path_stage_progress_user_path_idx" ON "path_stage_progress" ("user_id","path_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "path_stages_path_idx" ON "path_stages" ("path_id","ordinal");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "path_stages_batch_idx" ON "path_stages" ("batch_id");--> statement-breakpoint

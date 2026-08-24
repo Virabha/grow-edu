@@ -53,6 +53,8 @@ export interface Batch {
   startDate: string | null;
   endDate: string | null;
   deliveryMode: BatchDeliveryMode;
+  selfHostedMeetings: boolean;
+  courseFamilyId: string | null;
   visibility: BatchVisibility;
   descriptionRich: RichDocument | null;
   level: CourseLevel | null;
@@ -236,6 +238,8 @@ export interface CreateBatchDto {
   startDate?: string | null;
   endDate?: string | null;
   deliveryMode?: BatchDeliveryMode;
+  selfHostedMeetings?: boolean;
+  courseFamilyId?: string | null;
   categoryId?: string;
   status?: BatchStatus;
   visibility?: BatchVisibility;

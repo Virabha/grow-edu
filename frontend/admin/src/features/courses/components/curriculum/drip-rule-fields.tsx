@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
+import { useUnlockRule } from "../../hooks/use-courses";
 
 type Mode = "IMMEDIATE" | "ON_DATE" | "AFTER_DAYS";
 
@@ -26,11 +27,29 @@ export function DripRuleFields({
   const [unlockAt, setUnlockAt] = useState<Date | undefined>();
   const [afterDays, setAfterDays] = useState("");
 
+  const { data: rule, isLoading: ruleLoading } = useUnlockRule(batchId, lessonId);
+
   useEffect(() => {
-    setMode("IMMEDIATE");
-    setUnlockAt(undefined);
-    setAfterDays("");
-  }, [lessonId]);
+    if (ruleLoading || rule === undefined) {
+      setMode("IMMEDIATE");
+      setUnlockAt(undefined);
+      setAfterDays("");
+      return;
+    }
+    if (rule.unlockAt !== null) {
+      setMode("ON_DATE");
+      setUnlockAt(new Date(rule.unlockAt));
+      setAfterDays("");
+    } else if (rule.unlockAfterDays !== null) {
+      setMode("AFTER_DAYS");
+      setUnlockAt(undefined);
+      setAfterDays(String(rule.unlockAfterDays));
+    } else {
+      setMode("IMMEDIATE");
+      setUnlockAt(undefined);
+      setAfterDays("");
+    }
+  }, [rule, ruleLoading]);
 
   const save = useCallback(
     async (body: Record<string, unknown>) => {
@@ -64,7 +83,7 @@ export function DripRuleFields({
 
       <RadioGroup
         value={mode}
-        disabled={!editable}
+        disabled={!editable || ruleLoading}
         onValueChange={(value) => pick(value as Mode)}
         className="space-y-1.5"
       >

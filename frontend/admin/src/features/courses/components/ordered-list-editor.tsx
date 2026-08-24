@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,11 @@ export function OrderedListEditor({
   onChange,
   onReorder,
 }: OrderedListEditorProps) {
-  const [entries, setEntries] = useState<string[]>(value);
+  const committed = useMemo(() => value ?? [], [value]);
+  const [entries, setEntries] = useState<string[]>(committed);
+  const focusLast = useRef(false);
+  const inputs = useRef<Array<HTMLInputElement | null>>([]);
+
   const sortable = useSortableIndex((from, to) => {
     const next = reorder(entries, from, to);
     setEntries(next);
@@ -37,8 +41,20 @@ export function OrderedListEditor({
   });
 
   useEffect(() => {
-    setEntries(value);
-  }, [value]);
+    setEntries((current) => {
+      const filled = current.filter((entry) => entry.trim().length > 0);
+      const unchanged =
+        filled.length === committed.length &&
+        filled.every((entry, index) => entry === committed[index]);
+      return unchanged ? current : committed;
+    });
+  }, [committed]);
+
+  useEffect(() => {
+    if (!focusLast.current) return;
+    focusLast.current = false;
+    inputs.current[entries.length - 1]?.focus();
+  }, [entries.length]);
 
   function edit(index: number, text: string) {
     const next = entries.map((entry, i) => (i === index ? text : entry));
@@ -47,6 +63,11 @@ export function OrderedListEditor({
   }
 
   function add() {
+    if (entries.some((entry) => entry.trim().length === 0)) {
+      inputs.current[entries.findIndex((e) => e.trim().length === 0)]?.focus();
+      return;
+    }
+    focusLast.current = true;
     setEntries([...entries, ""]);
   }
 
@@ -77,6 +98,19 @@ export function OrderedListEditor({
         </Button>
       </div>
 
+      {entries.length === 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled}
+          onClick={add}
+          className="h-9 w-full justify-center border-dashed text-xs font-normal text-muted-foreground hover:text-foreground"
+        >
+          <Plus className="mr-1.5 size-3.5" />
+          {addLabel}
+        </Button>
+      )}
+
       <div className="space-y-2">
         {entries.map((entry, index) => (
           <div
@@ -94,6 +128,9 @@ export function OrderedListEditor({
               {...sortable.handleProps(index)}
             />
             <Input
+              ref={(node) => {
+                inputs.current[index] = node;
+              }}
               value={entry}
               disabled={disabled}
               placeholder={placeholder}

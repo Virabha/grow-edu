@@ -25,6 +25,7 @@ import { StepBasicInfo } from "./step-basic-info";
 import { StepMoreInfo } from "./step-more-info";
 import { CurriculumTree } from "./curriculum/curriculum-tree";
 import { StepPublish } from "./step-publish";
+import { VideoEncodingMonitor } from "./video-encoding-monitor";
 
 const STEPS = [
   { id: 1, label: "Basic info", icon: BookOpen },
@@ -124,6 +125,7 @@ export function CourseWizard({
 
   return (
     <div className="flex flex-col">
+      <VideoEncodingMonitor />
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <nav

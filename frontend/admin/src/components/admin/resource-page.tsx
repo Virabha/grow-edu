@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
+import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormSheet } from "@/components/ui/form-sheet";
-import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -288,20 +288,20 @@ export function ResourcePage({
         </div>
       }
       filters={
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative max-w-sm flex-1">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder={searchPlaceholder}
-              className="h-9 pl-8 text-sm"
-              aria-label={searchPlaceholder}
-            />
-          </div>
+        <PageFilters
+          search={search}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          searchPlaceholder={searchPlaceholder}
+          activeCount={
+            filters.filter((filter) => {
+              const value = filterValues[filter.key];
+              return value !== undefined && value !== "all";
+            }).length
+          }
+        >
           {filters.map((filter) => (
             <Select
               key={filter.key}
@@ -311,7 +311,7 @@ export function ResourcePage({
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-9 w-full text-sm sm:w-[190px]">
+              <SelectTrigger className="h-8 w-full text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -324,7 +324,7 @@ export function ResourcePage({
               </SelectContent>
             </Select>
           ))}
-        </div>
+        </PageFilters>
       }
     >
       <div className="space-y-3">

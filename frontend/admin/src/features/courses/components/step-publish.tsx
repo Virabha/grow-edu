@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { CalendarClock, Loader2, Rocket, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DateTimePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -41,7 +42,7 @@ export function StepPublish({
   onBatchChanged,
 }: StepPublishProps) {
   const [working, setWorking] = useState<string | null>(null);
-  const [publishAt, setPublishAt] = useState("");
+  const [publishAt, setPublishAt] = useState<Date | undefined>();
 
   const isAdmin = capabilities.canEditCommercials;
   const commercialsEditable = editable && isAdmin;
@@ -74,7 +75,7 @@ export function StepPublish({
       .then((r) => r.data);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <section className="space-y-3">
         <header className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">Review</h2>
@@ -139,9 +140,7 @@ export function StepPublish({
         <header>
           <h2 className="text-sm font-semibold">Pricing</h2>
           <p className="text-xs text-muted-foreground">
-            {isAdmin
-              ? "What learners pay to enrol."
-              : "Set by an administrator."}
+            {isAdmin ? "What learners pay." : "Set by an admin."}
           </p>
         </header>
 
@@ -177,6 +176,7 @@ export function StepPublish({
                 id="price"
                 type="number"
                 min={0}
+                className="h-9"
                 defaultValue={batch.price}
                 disabled={!commercialsEditable}
                 onChange={(e) => commit({ price: Number(e.target.value) })}
@@ -190,6 +190,7 @@ export function StepPublish({
                 id="compare"
                 type="number"
                 min={0}
+                className="h-9"
                 defaultValue={batch.compareAtPrice ?? ""}
                 disabled={!commercialsEditable}
                 onChange={(e) =>
@@ -206,6 +207,7 @@ export function StepPublish({
               </Label>
               <Input
                 id="currency"
+                className="h-9"
                 defaultValue={batch.currency}
                 disabled={!commercialsEditable}
                 onChange={(e) => commit({ currency: e.target.value })}
@@ -226,7 +228,7 @@ export function StepPublish({
           disabled={!commercialsEditable}
           onValueChange={(value) => commit({ visibility: value })}
         >
-          <SelectTrigger className="sm:w-72">
+          <SelectTrigger className="h-9 sm:w-72">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -286,11 +288,11 @@ export function StepPublish({
           <Separator />
           <section className="space-y-3">
             <header>
-              <h2 className="text-sm font-semibold">Schedule the launch</h2>
+              <h2 className="text-sm font-semibold">Schedule launch</h2>
               <p className="text-xs text-muted-foreground">
                 {batch.scheduledPublishAt
-                  ? `Scheduled for ${new Date(batch.scheduledPublishAt).toLocaleString()}.`
-                  : "Or publish it at a chosen time instead of now."}
+                  ? `Goes live ${new Date(batch.scheduledPublishAt).toLocaleString()}.`
+                  : "Publish later instead of now."}
               </p>
             </header>
 
@@ -313,25 +315,26 @@ export function StepPublish({
               </Button>
             ) : (
               <div className="flex flex-wrap items-end gap-2">
-                <div className="space-y-1.5">
+                <div className="min-w-[220px] flex-1 space-y-1.5">
                   <Label htmlFor="publish-at" className="text-xs font-medium">
                     Publish at
                   </Label>
-                  <Input
+                  <DateTimePicker
                     id="publish-at"
-                    type="datetime-local"
                     value={publishAt}
-                    onChange={(e) => setPublishAt(e.target.value)}
+                    onChange={setPublishAt}
+                    placeholder="Date and time"
                   />
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={working !== null || publishAt === ""}
+                  className="h-9"
+                  disabled={working !== null || !publishAt}
                   onClick={() =>
                     act("Scheduled", () =>
                       post("schedule-publication", {
-                        publishAt: new Date(publishAt).toISOString(),
+                        publishAt: publishAt!.toISOString(),
                       }),
                     )
                   }

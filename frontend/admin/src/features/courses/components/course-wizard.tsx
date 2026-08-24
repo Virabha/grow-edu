@@ -16,7 +16,7 @@ import {
   useCourseCapabilities,
   NO_CAPABILITIES,
 } from "../hooks/use-course-capabilities";
-import { partitionCourseDraft } from "../lib/draft-schema";
+import { draftFieldError, partitionCourseDraft } from "../lib/draft-schema";
 import { useStepValidity } from "../hooks/use-step-validity";
 import { AutosaveIndicator } from "./autosave-indicator";
 import { ReopenForEditingBanner } from "./reopen-for-editing-banner";
@@ -100,6 +100,20 @@ export function CourseWizard({
 
   const validity = useStepValidity();
 
+  const validateStep = useCallback((): boolean => {
+    if (step === 1) {
+      return validity.validate({
+        title: batch.title.trim() ? draftFieldError("title", batch.title) : "Title is required",
+        slug: batch.slug.trim() ? draftFieldError("slug", batch.slug) : "URL slug is required",
+        language: batch.language?.trim()
+          ? null
+          : "Language is required",
+        thumbnail: batch.thumbnail ? null : "Thumbnail is required",
+      });
+    }
+    return !validity.hasErrors;
+  }, [batch.language, batch.slug, batch.thumbnail, batch.title, step, validity]);
+
   const applyLocally = useCallback((patch: Partial<Batch>) => {
     setBatch((current) => ({ ...current, ...patch }));
   }, []);
@@ -126,7 +140,7 @@ export function CourseWizard({
   return (
     <div className="flex flex-col">
       <VideoEncodingMonitor />
-      <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:px-6">
+      <div className="flex flex-col gap-2.5 border-b border-border px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
           <nav
             aria-label="Course setup steps"
@@ -149,9 +163,9 @@ export function CourseWizard({
                   )}
                   <button
                     type="button"
-                    disabled={validity.hasErrors && s.id !== step}
+                    disabled={s.id > step && validity.hasErrors}
                     onClick={() => {
-                      validity.clear();
+                      if (s.id > step && !validateStep()) return;
                       setStep(s.id);
                     }}
                     className={cn(
@@ -218,7 +232,7 @@ export function CourseWizard({
         />
       )}
 
-      <div className="p-4 sm:p-6">
+      <div className="p-4 sm:p-5">
         {step === 1 && <StepBasicInfo {...stepProps} />}
         {step === 2 && <StepMoreInfo {...stepProps} />}
         {step === 3 && (
@@ -241,34 +255,28 @@ export function CourseWizard({
         />
       ) : null}
 
-      <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-6">
+      <div className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:px-5">
         <Button
           variant="outline"
           size="sm"
+          className="h-9 w-full"
           disabled={step === 1}
           onClick={() => setStep((s) => Math.max(1, s - 1) as StepId)}
         >
           Back
         </Button>
-        <div className="flex items-center gap-3">
-          {validity.hasErrors && (
-            <span className="text-xs text-destructive">
-              Fix the {Object.keys(validity.errors).length} highlighted field
-              {Object.keys(validity.errors).length === 1 ? "" : "s"} to continue
-            </span>
-          )}
-          <Button
-            size="sm"
-            disabled={step === 4 || validity.hasErrors}
-            onClick={() => {
-              autosave.flush();
-              validity.clear();
-              setStep((s) => Math.min(4, s + 1) as StepId);
-            }}
-          >
-            Continue
-          </Button>
-        </div>
+        <Button
+          size="sm"
+          className="h-9 w-full"
+          disabled={step === 4}
+          onClick={() => {
+            if (!validateStep()) return;
+            autosave.flush();
+            setStep((s) => Math.min(4, s + 1) as StepId);
+          }}
+        >
+          Continue
+        </Button>
       </div>
     </div>
   );

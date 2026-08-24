@@ -30,7 +30,7 @@ export function CreateCourseForm() {
   async function create() {
     const trimmed = title.trim();
     if (trimmed.length === 0) {
-      setError("Give the course a working title. You can change it later.");
+      setError("Title is required");
       return;
     }
 
@@ -53,16 +53,17 @@ export function CreateCourseForm() {
   }
 
   return (
-    <div className="space-y-5 p-5 sm:p-6">
+    <div className="space-y-4 p-5">
       <div className="space-y-1.5">
         <Label htmlFor="course-title" className="text-xs font-medium">
-          Working title<span className="ml-0.5 text-destructive">*</span>
+          Title<span className="ml-0.5 text-destructive">*</span>
         </Label>
         <Input
           id="course-title"
           value={title}
           autoFocus
           aria-invalid={error !== null}
+          className="h-9"
           placeholder="e.g. Complete React Developer Bootcamp"
           onChange={(e) => {
             setTitle(e.target.value);
@@ -78,7 +79,7 @@ export function CreateCourseForm() {
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Everything else is filled in afterwards, and saves as you type.
+            You can change this later. Everything else autosaves.
           </p>
         )}
       </div>
@@ -93,7 +94,7 @@ export function CreateCourseForm() {
             setDeliveryMode(value as BatchDeliveryMode)
           }
         >
-          <SelectTrigger id="course-delivery">
+          <SelectTrigger id="course-delivery" className="h-9">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -102,14 +103,15 @@ export function CreateCourseForm() {
             <SelectItem value="HYBRID">Hybrid</SelectItem>
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
-          Recorded courses do not need a start or end date.
-        </p>
       </div>
 
-      <Button onClick={create} disabled={working} className="w-full sm:w-auto">
+      <Button
+        onClick={create}
+        disabled={working}
+        className="h-9 w-full"
+      >
         {working && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-        Create and start authoring
+        Create course
       </Button>
     </div>
   );

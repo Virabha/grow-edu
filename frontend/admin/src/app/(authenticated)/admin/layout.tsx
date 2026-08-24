@@ -109,11 +109,6 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
         icon: <Layers className="h-4 w-4" />,
       },
       {
-        label: "Course languages",
-        href: "/admin/course-languages",
-        icon: <Languages className="h-4 w-4" />,
-      },
-      {
         label: "Certificate",
         href: "/admin/certificates",
         icon: <ScrollText className="h-4 w-4" />,

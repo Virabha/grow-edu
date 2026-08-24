@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { DateTimePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -22,12 +23,12 @@ export function DripRuleFields({
   editable,
 }: DripRuleFieldsProps) {
   const [mode, setMode] = useState<Mode>("IMMEDIATE");
-  const [unlockAt, setUnlockAt] = useState("");
+  const [unlockAt, setUnlockAt] = useState<Date | undefined>();
   const [afterDays, setAfterDays] = useState("");
 
   useEffect(() => {
     setMode("IMMEDIATE");
-    setUnlockAt("");
+    setUnlockAt(undefined);
     setAfterDays("");
   }, [lessonId]);
 
@@ -85,16 +86,16 @@ export function DripRuleFields({
           >
             Unlock on
           </Label>
-          <Input
-            type="datetime-local"
+          <DateTimePicker
             value={unlockAt}
             disabled={!editable || mode !== "ON_DATE"}
-            className="h-8 w-auto text-xs"
-            onChange={(e) => setUnlockAt(e.target.value)}
-            onBlur={() => {
-              if (mode === "ON_DATE" && unlockAt) {
+            placeholder="Unlock date"
+            className="h-8 w-[220px] text-xs"
+            onChange={(date) => {
+              setUnlockAt(date);
+              if (mode === "ON_DATE" && date) {
                 void save({
-                  unlockAt: new Date(unlockAt).toISOString(),
+                  unlockAt: date.toISOString(),
                   unlockAfterDays: null,
                 });
               }

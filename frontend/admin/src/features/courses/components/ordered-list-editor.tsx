@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { reorder, SortableHandle, useSortableIndex } from "./sortable-list";
 
 interface OrderedListEditorProps {
   label: string;
@@ -28,6 +30,11 @@ export function OrderedListEditor({
   onReorder,
 }: OrderedListEditorProps) {
   const [entries, setEntries] = useState<string[]>(value);
+  const sortable = useSortableIndex((from, to) => {
+    const next = reorder(entries, from, to);
+    setEntries(next);
+    onReorder(next.filter((entry) => entry.trim().length > 0));
+  });
 
   useEffect(() => {
     setEntries(value);
@@ -49,19 +56,6 @@ export function OrderedListEditor({
     onChange(next.filter((entry) => entry.trim().length > 0));
   }
 
-  function move(index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= entries.length) return;
-    const next = [...entries];
-    const moved = next[index];
-    const displaced = next[target];
-    if (moved === undefined || displaced === undefined) return;
-    next[index] = displaced;
-    next[target] = moved;
-    setEntries(next);
-    onReorder(next.filter((entry) => entry.trim().length > 0));
-  }
-
   return (
     <div className="space-y-2">
       <Label className="text-xs font-medium">{label}</Label>
@@ -69,37 +63,26 @@ export function OrderedListEditor({
 
       <div className="space-y-2">
         {entries.map((entry, index) => (
-          <div key={index} className="flex items-center gap-1.5">
-            <span className="w-5 shrink-0 text-center text-xs text-muted-foreground">
-              {index + 1}
-            </span>
+          <div
+            key={index}
+            className={cn(
+              "flex items-center gap-1.5 rounded-md",
+              sortable.over === index && "ring-1 ring-primary/40",
+            )}
+            {...sortable.rowProps(index)}
+          >
+            <SortableHandle
+              disabled={disabled}
+              label={`Reorder ${label} ${index + 1}`}
+              {...sortable.handleProps(index)}
+            />
             <Input
               value={entry}
               disabled={disabled}
               placeholder={placeholder}
               onChange={(e) => edit(index, e.target.value)}
-              className="min-w-0 flex-1"
+              className="h-9 min-w-0 flex-1"
             />
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              disabled={disabled || index === 0}
-              aria-label={`Move ${label} entry ${index + 1} up`}
-              onClick={() => move(index, -1)}
-            >
-              <ArrowUp className="size-3.5" />
-            </Button>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              disabled={disabled || index === entries.length - 1}
-              aria-label={`Move ${label} entry ${index + 1} down`}
-              onClick={() => move(index, 1)}
-            >
-              <ArrowDown className="size-3.5" />
-            </Button>
             <Button
               type="button"
               size="icon"

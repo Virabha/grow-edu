@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ExternalLink, Loader2, Radio } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DateTimePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -50,8 +51,8 @@ export function LiveSessionItemFields({
   const [provider, setProvider] = useState<BatchLiveProvider>("JITSI");
   const [autoRecord, setAutoRecord] = useState(false);
   const [joinUrl, setJoinUrl] = useState("");
-  const [startsAt, setStartsAt] = useState("");
-  const [endsAt, setEndsAt] = useState("");
+  const [startsAt, setStartsAt] = useState<Date | undefined>();
+  const [endsAt, setEndsAt] = useState<Date | undefined>();
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -86,8 +87,8 @@ export function LiveSessionItemFields({
           liveProvider: provider,
           autoRecord,
           ...(provisions ? {} : { joinUrl }),
-          scheduledStartAt: new Date(startsAt).toISOString(),
-          scheduledEndAt: new Date(endsAt).toISOString(),
+          scheduledStartAt: startsAt!.toISOString(),
+          scheduledEndAt: endsAt!.toISOString(),
         },
       );
       commit({ sessionId: data.sessionId });
@@ -150,7 +151,7 @@ export function LiveSessionItemFields({
             if (!RECORDS[next]) setAutoRecord(false);
           }}
         >
-          <SelectTrigger>
+          <SelectTrigger className="h-9">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -183,6 +184,7 @@ export function LiveSessionItemFields({
             id="join-url"
             value={joinUrl}
             disabled={!editable}
+            className="h-9"
             placeholder="https://…"
             onChange={(e) => setJoinUrl(e.target.value)}
           />
@@ -194,24 +196,24 @@ export function LiveSessionItemFields({
           <Label htmlFor="starts-at" className="text-xs font-medium">
             Starts
           </Label>
-          <Input
+          <DateTimePicker
             id="starts-at"
-            type="datetime-local"
             value={startsAt}
             disabled={!editable}
-            onChange={(e) => setStartsAt(e.target.value)}
+            placeholder="Start time"
+            onChange={setStartsAt}
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="ends-at" className="text-xs font-medium">
             Ends
           </Label>
-          <Input
+          <DateTimePicker
             id="ends-at"
-            type="datetime-local"
             value={endsAt}
             disabled={!editable}
-            onChange={(e) => setEndsAt(e.target.value)}
+            placeholder="End time"
+            onChange={setEndsAt}
           />
         </div>
       </div>
@@ -235,7 +237,7 @@ export function LiveSessionItemFields({
       <Button
         size="sm"
         disabled={
-          !editable || busy || startsAt === "" || endsAt === "" ||
+          !editable || busy || !startsAt || !endsAt ||
           (!provisions && joinUrl.trim() === "")
         }
         onClick={schedule}

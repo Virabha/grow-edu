@@ -37,7 +37,7 @@ export default function InstructorCoursesPage() {
     <PageLayout
       subtitle="Teaching"
       header="My courses"
-      description="Courses you are assigned to. Everything saves as you type."
+      description="Courses you teach. Edits save as you type."
       filters={
         <PageFilters
           search={search}

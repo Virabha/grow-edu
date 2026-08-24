@@ -50,12 +50,12 @@ export function StepMoreInfo({
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <section className="space-y-3">
         <header>
-          <h2 className="text-sm font-semibold">Describe the course</h2>
+          <h2 className="text-sm font-semibold">Description</h2>
           <p className="text-xs text-muted-foreground">
-            The long-form pitch on the course page.
+            The pitch on the course page.
           </p>
         </header>
 
@@ -77,14 +77,13 @@ export function StepMoreInfo({
         <header>
           <h2 className="text-sm font-semibold">What learners get</h2>
           <p className="text-xs text-muted-foreground">
-            Concrete beats vague. These appear as bullet lists on the course
-            page.
+            Short bullets shown on the course page.
           </p>
         </header>
 
         <OrderedListEditor
           label="What you'll learn"
-          hint="Put the most compelling outcome first."
+          hint="Lead with the strongest outcome."
           placeholder="Build and deploy a full-stack app"
           addLabel="Add an outcome"
           value={batch.outcomes}
@@ -95,7 +94,7 @@ export function StepMoreInfo({
 
         <OrderedListEditor
           label="Requirements"
-          hint="What someone needs before starting. Under-prepared learners churn."
+          hint="What they need before they start."
           placeholder="Basic JavaScript"
           addLabel="Add a requirement"
           value={batch.requirements}
@@ -106,7 +105,7 @@ export function StepMoreInfo({
 
         <OrderedListEditor
           label="Who this course is for"
-          hint="So the right learners recognise themselves."
+          hint="Who should enrol."
           placeholder="Junior developers moving into full-stack work"
           addLabel="Add an audience"
           value={batch.targetAudience}
@@ -122,12 +121,12 @@ export function StepMoreInfo({
         />
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="grid gap-3 sm:grid-cols-2">
         <AutosavedField
           name="estimatedDurationMinutes"
-          label="Estimated duration (minutes)"
+          label="Duration (minutes)"
           initialValue={String(batch.estimatedDurationMinutes ?? "")}
-          hint="Total time to complete. Helps learners judge the commitment."
+          hint="Total time to complete."
           parse={(raw) => (raw === "" ? undefined : Number(raw))}
           onCommit={commit}
           onValidity={validity.report}
@@ -140,6 +139,7 @@ export function StepMoreInfo({
               value={value}
               disabled={!editable}
               aria-invalid={invalid}
+              className="h-9"
               onChange={(e) => onChange(e.target.value)}
               onBlur={onBlur}
             />
@@ -150,7 +150,7 @@ export function StepMoreInfo({
           name="targetExam"
           label="Target exam"
           initialValue={batch.targetExam ?? ""}
-          hint="Optional. For exam-preparation courses."
+          hint="Optional."
           onCommit={commit}
           onValidity={validity.report}
         >
@@ -160,6 +160,7 @@ export function StepMoreInfo({
               value={value}
               disabled={!editable}
               aria-invalid={invalid}
+              className="h-9"
               placeholder="e.g. NEET 2027"
               onChange={(e) => onChange(e.target.value)}
               onBlur={onBlur}
@@ -170,9 +171,9 @@ export function StepMoreInfo({
 
       <section className="space-y-3">
         <header>
-          <h2 className="text-sm font-semibold">Frequently asked questions</h2>
+          <h2 className="text-sm font-semibold">FAQ</h2>
           <p className="text-xs text-muted-foreground">
-            Answer these once here instead of a hundred times over email.
+            Common questions, answered once.
           </p>
         </header>
 
@@ -205,6 +206,7 @@ export function StepMoreInfo({
               <Input
                 value={entry.question}
                 disabled={!editable}
+                className="h-9"
                 placeholder="Do I need prior experience?"
                 onChange={(e) => editFaq(index, { question: e.target.value })}
               />

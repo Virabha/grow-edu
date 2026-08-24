@@ -102,12 +102,12 @@ export function ItemEditorSheet({
     <Sheet open={lesson !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-2xl"
+        className="w-full overflow-hidden sm:max-w-2xl"
         onInteractOutside={(event) => event.preventDefault()}
       >
         {draft && (
           <>
-            <SheetHeader className="border-b border-border px-5 py-4">
+            <SheetHeader className="border-b border-border px-5 py-3.5">
               <SheetTitle className="flex items-center gap-2 text-base">
                 {LESSON_TYPE_LABELS[draft.type]}
                 {saving && (
@@ -118,11 +118,11 @@ export function ItemEditorSheet({
                 )}
               </SheetTitle>
               <SheetDescription className="text-xs">
-                Changes save as you make them.
+                Saves as you type.
               </SheetDescription>
             </SheetHeader>
 
-            <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+            <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
               <div className="space-y-1.5">
                 <Label htmlFor="item-title" className="text-xs font-medium">
                   Title<span className="ml-0.5 text-destructive">*</span>
@@ -131,6 +131,7 @@ export function ItemEditorSheet({
                   id="item-title"
                   defaultValue={draft.title}
                   disabled={!editable}
+                  className="h-9"
                   onChange={(e) => debounced({ title: e.target.value })}
                 />
               </div>
@@ -191,8 +192,8 @@ export function ItemEditorSheet({
               />
             </div>
 
-            <div className="border-t border-border px-5 py-3">
-              <Button variant="outline" size="sm" onClick={onClose}>
+            <div className="shrink-0 border-t border-border bg-card px-5 py-3">
+              <Button variant="outline" size="sm" className="h-9 w-full" onClick={onClose}>
                 Done
               </Button>
             </div>

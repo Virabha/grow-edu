@@ -19,7 +19,7 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { DatePicker, formatDateOnly, parseDateOnly } from "@/components/ui/date-picker";
 import {
   Table,
   TableBody,
@@ -144,6 +144,13 @@ export default function AdminCoursesPage() {
   }, [data, dateFrom, dateTo, orderBy]);
 
   const awaitingReview = queue?.length ?? 0;
+  const activeFilterCount = [
+    status !== "ALL",
+    reviewState !== "ALL",
+    orderBy !== "newest",
+    Boolean(dateFrom),
+    Boolean(dateTo),
+  ].filter(Boolean).length;
 
   function runPending() {
     if (!pending) return;
@@ -197,7 +204,7 @@ export default function AdminCoursesPage() {
     <PageLayout
       subtitle="Catalogue"
       header="Courses"
-      description="Every course on the platform, what state it is in, and who still has to sign it off."
+      description="Catalogue, review state, and publish status."
       actions={
         <div className="flex items-center gap-2">
           {awaitingReview > 0 && (
@@ -223,13 +230,14 @@ export default function AdminCoursesPage() {
         <PageFilters
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search course title, exam…"
+          searchPlaceholder="Search courses…"
+          activeCount={activeFilterCount}
         >
           <Select
             value={status}
             onValueChange={(v) => setStatus(v as BatchStatus | "ALL")}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
+            <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -245,11 +253,11 @@ export default function AdminCoursesPage() {
             value={reviewState}
             onValueChange={(v) => setReviewState(v as CourseReviewState | "ALL")}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[170px]">
-              <SelectValue placeholder="Approved status" />
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Review" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">Any approved status</SelectItem>
+              <SelectItem value="ALL">Any review state</SelectItem>
               <SelectItem value="DRAFT">Draft</SelectItem>
               <SelectItem value="PENDING_REVIEW">In review</SelectItem>
               <SelectItem value="CHANGES_REQUESTED">
@@ -262,7 +270,7 @@ export default function AdminCoursesPage() {
             value={orderBy}
             onValueChange={(v) => setOrderBy(v as OrderBy)}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
+            <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="Order by" />
             </SelectTrigger>
             <SelectContent>
@@ -272,19 +280,17 @@ export default function AdminCoursesPage() {
               <SelectItem value="title_desc">Title Z–A</SelectItem>
             </SelectContent>
           </Select>
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="h-8 w-full text-xs sm:w-[140px]"
-            aria-label="Created from"
+          <DatePicker
+            value={parseDateOnly(dateFrom)}
+            onChange={(date) => setDateFrom(date ? formatDateOnly(date) : "")}
+            placeholder="Created from"
+            className="h-8 text-xs"
           />
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="h-8 w-full text-xs sm:w-[140px]"
-            aria-label="Created to"
+          <DatePicker
+            value={parseDateOnly(dateTo)}
+            onChange={(date) => setDateTo(date ? formatDateOnly(date) : "")}
+            placeholder="Created to"
+            className="h-8 text-xs"
           />
         </PageFilters>
       }

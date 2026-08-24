@@ -176,14 +176,18 @@ export default function CourseRatingsPage() {
   return (
     <PageLayout
       header="Reviews and ratings"
-      description="Moderate learner reviews across all courses."
+      description="Moderate learner reviews."
       filters={
-        <PageFilters>
+        <PageFilters
+          activeCount={
+            (ratingFilter !== "all" ? 1 : 0) + (statusFilter !== "all" ? 1 : 0)
+          }
+        >
           <Select
             value={ratingFilter}
             onValueChange={(v) => setRatingFilter(v as RatingFilter)}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[140px]">
+            <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="Any rating" />
             </SelectTrigger>
             <SelectContent>
@@ -199,7 +203,7 @@ export default function CourseRatingsPage() {
             value={statusFilter}
             onValueChange={(v) => setStatusFilter(v as StatusFilter)}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[140px]">
+            <SelectTrigger className="h-8 w-full text-xs">
               <SelectValue placeholder="Any status" />
             </SelectTrigger>
             <SelectContent>

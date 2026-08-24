@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AlertCircle } from "lucide-react";
 import { ThumbnailUpload } from "@/components/ui/thumbnail-upload";
 import { useCategories } from "@/lib/hooks/use-data";
 import type { Batch } from "@/features/batches/types";
@@ -68,11 +69,11 @@ export function StepBasicInfo({
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4">
+      <section className="space-y-3">
         <header>
-          <h2 className="text-sm font-semibold">What is this course?</h2>
+          <h2 className="text-sm font-semibold">Basics</h2>
           <p className="text-xs text-muted-foreground">
-            How learners find it and decide whether it is pitched at them.
+            Title, URL, and how it appears in search.
           </p>
         </header>
 
@@ -81,9 +82,10 @@ export function StepBasicInfo({
           label="Course title"
           required
           initialValue={batch.title}
-          hint="The headline learners see in the catalogue."
+          hint="Shown on cards and the course page."
           onCommit={onTitleChange}
           onValidity={validity.report}
+          externalError={validity.errors.title}
         >
           {({ id, value, invalid, onChange, onBlur }) => (
             <Input
@@ -91,6 +93,7 @@ export function StepBasicInfo({
               value={value}
               disabled={!editable}
               aria-invalid={invalid}
+              className="h-9"
               placeholder="e.g. Complete React Developer Bootcamp"
               onChange={(e) => onChange(e.target.value)}
               onBlur={onBlur}
@@ -103,9 +106,10 @@ export function StepBasicInfo({
           label="URL slug"
           required
           initialValue={slug}
-          hint="Generated from the title. Edit it and it stops following."
+          hint="Follows the title until you edit it."
           onCommit={commit}
           onValidity={validity.report}
+          externalError={validity.errors.slug}
         >
           {({ id, value, invalid, onChange, onBlur }) => (
             <Input
@@ -113,6 +117,7 @@ export function StepBasicInfo({
               value={value}
               disabled={!editable}
               aria-invalid={invalid}
+              className="h-9"
               onChange={(e) => {
                 slugTouched.current = true;
                 setSlug(e.target.value);
@@ -127,7 +132,7 @@ export function StepBasicInfo({
           name="shortDescription"
           label="Subtitle"
           initialValue={batch.shortDescription ?? ""}
-          hint="One line that says more than the title. Shown on the course card."
+          hint="One line on the course card."
           onCommit={commit}
           onValidity={validity.report}
         >
@@ -138,7 +143,7 @@ export function StepBasicInfo({
               value={value}
               disabled={!editable}
               aria-invalid={invalid}
-              placeholder="Build and ship three production React apps from scratch."
+              placeholder="Build and ship three production React apps."
               onChange={(e) => onChange(e.target.value)}
               onBlur={onBlur}
             />
@@ -146,7 +151,14 @@ export function StepBasicInfo({
         </AutosavedField>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="space-y-3">
+        <header>
+          <h2 className="text-sm font-semibold">Classification</h2>
+          <p className="text-xs text-muted-foreground">
+            Helps learners find the right course.
+          </p>
+        </header>
+        <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label className="text-xs font-medium">Category</Label>
           <Select
@@ -158,7 +170,7 @@ export function StepBasicInfo({
               })
             }
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-9">
               <SelectValue placeholder="Choose a category" />
             </SelectTrigger>
             <SelectContent>
@@ -181,8 +193,8 @@ export function StepBasicInfo({
               commitAndRender({ levelId: value === NO_SELECTION ? "" : value })
             }
           >
-            <SelectTrigger>
-              <SelectValue placeholder="Who is this pitched at?" />
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Who is this for?" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={NO_SELECTION}>Not specified</SelectItem>
@@ -193,23 +205,24 @@ export function StepBasicInfo({
               ))}
             </SelectContent>
           </Select>
-          {levels.length === 0 && (
-            <p className="text-xs text-muted-foreground">
-              No levels yet — an administrator adds them under Courses → Levels.
-            </p>
-          )}
         </div>
 
         <div className="space-y-1.5">
           <Label className="text-xs font-medium">
-            Language of instruction<span className="ml-0.5 text-destructive">*</span>
+            Language<span className="ml-0.5 text-destructive">*</span>
           </Label>
           <Select
             disabled={!editable}
             value={batch.language ?? ""}
-            onValueChange={(value) => commitAndRender({ language: value })}
+            onValueChange={(value) => {
+              validity.report("language", null);
+              commitAndRender({ language: value });
+            }}
           >
-            <SelectTrigger>
+            <SelectTrigger
+              className="h-9"
+              aria-invalid={Boolean(validity.errors.language)}
+            >
               <SelectValue placeholder="Choose a language" />
             </SelectTrigger>
             <SelectContent>
@@ -220,12 +233,16 @@ export function StepBasicInfo({
               ))}
             </SelectContent>
           </Select>
-          {languages.length === 0 && (
-            <p className="text-xs text-muted-foreground">
-              No languages yet — an administrator adds them under Courses →
-              Languages.
+          {validity.errors.language ? (
+            <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+              <AlertCircle className="size-3 shrink-0" />
+              {validity.errors.language}
             </p>
-          )}
+          ) : languages.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Add languages under Courses → Languages.
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-1.5">
@@ -235,7 +252,7 @@ export function StepBasicInfo({
             value={batch.deliveryMode}
             onValueChange={(value) => commitAndRender({ deliveryMode: value })}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-9">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -244,9 +261,7 @@ export function StepBasicInfo({
               <SelectItem value="HYBRID">Hybrid</SelectItem>
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
-            Recorded courses do not need a schedule.
-          </p>
+        </div>
         </div>
       </section>
 
@@ -256,20 +271,28 @@ export function StepBasicInfo({
             Thumbnail<span className="ml-0.5 text-destructive">*</span>
           </Label>
           <ThumbnailUpload
+            className="w-full sm:max-w-none"
             preview={thumbnailPreview}
             storageKey={batch.thumbnail ?? undefined}
             onUploadComplete={(key, url) => {
+              validity.report("thumbnail", null);
               setThumbnailPreview(url);
               commitAndRender({ thumbnail: key });
             }}
             onRemove={() => {
               setThumbnailPreview(null);
               commitAndRender({ thumbnail: "" });
+              validity.report("thumbnail", "Thumbnail is required");
             }}
           />
-          <p className="text-xs text-muted-foreground">
-            16:9 works best. This is the catalogue card image.
-          </p>
+          {validity.errors.thumbnail ? (
+            <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
+              <AlertCircle className="size-3 shrink-0" />
+              {validity.errors.thumbnail}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">16:9 · JPG or PNG</p>
+          )}
         </div>
 
         <PromoVideoField

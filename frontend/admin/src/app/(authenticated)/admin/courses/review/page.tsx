@@ -33,8 +33,8 @@ export default function CourseReviewQueuePage() {
   return (
     <PageLayout
       subtitle="Catalogue"
-      header="Course review queue"
-      description="Courses their authors have sent for sign-off. Open one to read it before you decide."
+      header="Review queue"
+      description="Courses waiting for sign-off."
       actions={
         <Tabs value={scope} onValueChange={(v) => setScope(v as typeof scope)}>
           <TabsList className="h-8">

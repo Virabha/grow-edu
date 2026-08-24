@@ -33,6 +33,7 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
   const isAlreadyPublished = problem.status === "PUBLISHED";
 
   const canPublishFrontend = isFrontend && hasAssertion && hasEditorial;
+  const canPublishAlgorithmic = !isFrontend && problem.status === "VALIDATED" && hasEditorial;
 
   return (
     <div className="space-y-4 max-w-lg">
@@ -77,11 +78,10 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
           <Alert>
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              <strong>Code execution not configured.</strong> Algorithmic problems must be
-              validated against a reference solution before publishing. Validation requires a
-              CODE_EXECUTION_URL service that is not set up in this environment.
-              Publishing is disabled until the service is configured and the problem is
-              validated.
+              <strong>Code execution not configured.</strong> Validation requires
+              CODE_EXECUTION_URL and CODE_EXECUTION_TOKEN in backend/.env — run bash
+              infra/judge0-up.sh (needs Docker) for Judge0, or build services/executor
+              with CODE_EXECUTION_PROVIDER=http.
             </AlertDescription>
           </Alert>
           <div className="rounded-lg border border-border bg-card p-4 space-y-2">
@@ -90,11 +90,34 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
               label="Statement has at least one block"
             />
             <CheckItem ok={problem.cases.length > 0} label="At least one test case added" />
+            <CheckItem ok={hasEditorial} label="Editorial saved" />
             <CheckItem ok={problem.status === "VALIDATED"} label="Problem validated" />
           </div>
-          <Button size="sm" disabled title="Code execution service is not configured">
-            Publish problem
-          </Button>
+          {isAlreadyPublished ? (
+            <Alert>
+              <CheckCircle2 className="h-4 w-4" />
+              <AlertDescription>
+                This problem is already <strong>Published</strong> and visible to learners.
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <>
+              <Button
+                size="sm"
+                disabled={!canPublishAlgorithmic || publish.isPending}
+                onClick={() => publish.mutate()}
+              >
+                {publish.isPending ? "Publishing…" : "Publish problem"}
+              </Button>
+              {!canPublishAlgorithmic && (
+                <p className="text-xs text-muted-foreground">
+                  {problem.status !== "VALIDATED"
+                    ? "Validate the problem against the reference solution before publishing."
+                    : "Add an editorial before publishing."}
+                </p>
+              )}
+            </>
+          )}
         </>
       )}
     </div>

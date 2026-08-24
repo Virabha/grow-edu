@@ -192,10 +192,10 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
       <Alert>
         <AlertTriangle className="h-4 w-4" />
         <AlertDescription>
-          <strong>Code execution not configured.</strong> Algorithmic test case validation
-          requires a CODE_EXECUTION_URL service that is not set up in this environment.
-          You can author test cases here, but validation and publishing will fail until the
-          service is configured.
+          <strong>Code execution not configured.</strong> You can author test cases here;
+          validation requires CODE_EXECUTION_URL and CODE_EXECUTION_TOKEN in backend/.env —
+          run bash infra/judge0-up.sh (needs Docker) for Judge0, or build services/executor
+          with CODE_EXECUTION_PROVIDER=http.
         </AlertDescription>
       </Alert>
 

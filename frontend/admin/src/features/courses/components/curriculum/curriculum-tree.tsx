@@ -5,10 +5,11 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronRight,
-  GripVertical,
   Plus,
   Trash2,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { reorder, SortableHandle, useSortableIndex } from "../sortable-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -96,19 +97,9 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
     );
   }
 
-  function move(section: CourseSubject, index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= section.lessons.length) return;
-
-    const next = [...section.lessons];
-    const moved = next[index];
-    const displaced = next[target];
-    if (!moved || !displaced) return;
-    next[index] = displaced;
-    next[target] = moved;
-
+  function persistOrder(lessons: CourseLesson[]) {
     reorder.mutate({
-      lessons: next.map((lesson, position) => ({
+      lessons: lessons.map((lesson, position) => ({
         lessonId: lesson.lessonId,
         order: position + 1,
       })),
@@ -131,7 +122,7 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
           <h2 className="text-sm font-semibold">Curriculum</h2>
           <p className="text-xs text-muted-foreground">
             {totals.sections} section{totals.sections === 1 ? "" : "s"} ·{" "}
-            {totals.items} item{totals.items === 1 ? "" : "s"}
+            {totals.items} item{totals.items === 1 ? "" : "s"}. Drag to reorder.
           </p>
         </div>
       </div>
@@ -139,7 +130,7 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
       {sections.length === 0 ? (
         <EmptyState
           title="No sections yet"
-          description="A section groups related items. Most courses start with one called Introduction."
+          description="Add a section, then drop lessons into it."
         />
       ) : (
         <div className="space-y-2">
@@ -205,75 +196,13 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
 
               {isOpen(section.subjectId) && (
                 <div className="divide-y divide-border">
-                  {section.lessons.map((lesson, index) => {
-                    const Icon = LESSON_TYPE_ICONS[lesson.type];
-                    const incomplete = isIncomplete(lesson);
-                    return (
-                      <div
-                        key={lesson.lessonId}
-                        className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted/40"
-                      >
-                        <GripVertical className="size-3.5 shrink-0 text-muted-foreground/50" />
-                        <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-                        <button
-                          type="button"
-                          onClick={() => setEditing(lesson)}
-                          className="min-w-0 flex-1 truncate text-left text-xs hover:underline"
-                        >
-                          {lesson.title}
-                        </button>
-
-                        {lesson.isFreePreview && (
-                          <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                            Preview
-                          </span>
-                        )}
-                        {incomplete && (
-                          <span
-                            title="This item is missing something"
-                            className="flex shrink-0 items-center gap-1 text-[10px] text-amber-600"
-                          >
-                            <AlertCircle className="size-3" />
-                            Incomplete
-                          </span>
-                        )}
-
-                        {editable && (
-                          <div className="flex shrink-0 items-center">
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="ghost"
-                              disabled={index === 0}
-                              aria-label={`Move ${lesson.title} up`}
-                              onClick={() => move(section, index, -1)}
-                            >
-                              <ChevronUpIcon />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="ghost"
-                              disabled={index === section.lessons.length - 1}
-                              aria-label={`Move ${lesson.title} down`}
-                              onClick={() => move(section, index, 1)}
-                            >
-                              <ChevronDownIcon />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="ghost"
-                              aria-label={`Delete ${lesson.title}`}
-                              onClick={() => setPendingItemDelete(lesson)}
-                            >
-                              <Trash2 className="size-3.5 text-destructive" />
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                  <SectionLessons
+                    section={section}
+                    editable={editable}
+                    onEdit={setEditing}
+                    onDelete={setPendingItemDelete}
+                    onReorder={persistOrder}
+                  />
 
                   {editable && (
                     <div className="p-2">
@@ -315,7 +244,7 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
           <Input
             value={newSection}
             placeholder="New section name"
-            className="max-w-xs"
+            className="h-9 max-w-sm"
             onChange={(e) => setNewSection(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") addSection();
@@ -373,6 +302,85 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
   );
 }
 
+function SectionLessons({
+  section,
+  editable,
+  onEdit,
+  onDelete,
+  onReorder,
+}: {
+  section: CourseSubject;
+  editable: boolean;
+  onEdit: (lesson: CourseLesson) => void;
+  onDelete: (lesson: CourseLesson) => void;
+  onReorder: (lessons: CourseLesson[]) => void;
+}) {
+  const sortable = useSortableIndex((from, to) => {
+    onReorder(reorder(section.lessons, from, to));
+  });
+
+  return (
+    <>
+      {section.lessons.map((lesson, index) => {
+        const Icon = LESSON_TYPE_ICONS[lesson.type];
+        const incomplete = isIncomplete(lesson);
+        return (
+          <div
+            key={lesson.lessonId}
+            className={cn(
+              "flex items-center gap-1.5 px-2 py-1.5 hover:bg-muted/40",
+              sortable.over === index && "bg-primary/5",
+            )}
+            {...sortable.rowProps(index)}
+          >
+            <SortableHandle
+              disabled={!editable}
+              label={`Reorder ${lesson.title}`}
+              className="size-7"
+              {...sortable.handleProps(index)}
+            />
+            <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+            <button
+              type="button"
+              onClick={() => onEdit(lesson)}
+              className="min-w-0 flex-1 truncate text-left text-xs hover:underline"
+            >
+              {lesson.title}
+            </button>
+
+            {lesson.isFreePreview && (
+              <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                Preview
+              </span>
+            )}
+            {incomplete && (
+              <span
+                title="This item is missing something"
+                className="flex shrink-0 items-center gap-1 text-[10px] text-amber-600"
+              >
+                <AlertCircle className="size-3" />
+                Incomplete
+              </span>
+            )}
+
+            {editable && (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label={`Delete ${lesson.title}`}
+                onClick={() => onDelete(lesson)}
+              >
+                <Trash2 className="size-3.5 text-destructive" />
+              </Button>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 function isIncomplete(lesson: CourseLesson): boolean {
   switch (lesson.type) {
     case "VIDEO":
@@ -394,10 +402,3 @@ function isIncomplete(lesson: CourseLesson): boolean {
   }
 }
 
-function ChevronUpIcon() {
-  return <ChevronDown className="size-3.5 rotate-180" />;
-}
-
-function ChevronDownIcon() {
-  return <ChevronDown className="size-3.5" />;
-}

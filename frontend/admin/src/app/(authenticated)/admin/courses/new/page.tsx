@@ -11,7 +11,7 @@ export default function NewCoursePage() {
     <PageLayout
       subtitle="Courses"
       header="Create a course"
-      description="Self-paced, recorded curriculum — no fixed schedule required."
+      description="Start with a title. Fill in the rest as you go."
       className="py-4 sm:py-5"
       actions={
         <Button asChild variant="outline" size="sm">
@@ -22,7 +22,7 @@ export default function NewCoursePage() {
         </Button>
       }
     >
-      <div className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card">
+      <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card">
         <CreateCourseForm />
       </div>
     </PageLayout>

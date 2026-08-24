@@ -25,6 +25,8 @@ interface AutosavedFieldProps {
   parse?: (raw: string) => unknown;
   onCommit: (patch: Record<string, unknown>) => void;
   onValidity?: (field: string, message: string | null) => void;
+  /** Shown when the parent validates the whole step before the field is touched. */
+  externalError?: string | null;
   children: (props: AutosavedFieldRenderProps) => React.ReactNode;
 }
 
@@ -38,6 +40,7 @@ export function AutosavedField({
   parse,
   onCommit,
   onValidity,
+  externalError,
   children,
 }: AutosavedFieldProps) {
   const id = `${useId()}-${name}`;
@@ -88,15 +91,21 @@ export function AutosavedField({
         {required && <span className="ml-0.5 text-destructive">*</span>}
       </Label>
 
-      {children({ id, value, invalid: error !== null, onChange: change, onBlur: blur })}
+      {children({
+        id,
+        value,
+        invalid: error !== null || Boolean(externalError),
+        onChange: change,
+        onBlur: blur,
+      })}
 
-      {error ? (
+      {error || externalError ? (
         <p
           role="alert"
           className="flex items-center gap-1 text-xs text-destructive"
         >
           <AlertCircle className="size-3 shrink-0" />
-          {error}
+          {error ?? externalError}
         </p>
       ) : (
         hint && <p className="text-xs text-muted-foreground">{hint}</p>

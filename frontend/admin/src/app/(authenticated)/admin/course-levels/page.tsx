@@ -9,7 +9,7 @@ export default function CourseLevelsPage() {
       idKey="id"
       subtitle="Catalogue"
       title="Course levels"
-      description="How hard a course is pitched. These are the options an author picks from when creating a course or a batch."
+      description="Difficulty options authors pick from."
       noun="level"
       searchPlaceholder="Search levels…"
       columns={[

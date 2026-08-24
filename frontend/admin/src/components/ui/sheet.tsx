@@ -109,7 +109,7 @@ const SheetFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "shrink-0 flex flex-col-reverse gap-2 border-t border-border bg-card px-5 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-6",
+      "shrink-0 grid grid-cols-1 gap-2 border-t border-border bg-card px-5 py-3 sm:px-6 [&>*]:w-full [&:has(>:nth-child(2):last-child)]:grid-cols-2",
       className,
     )}
     {...props}

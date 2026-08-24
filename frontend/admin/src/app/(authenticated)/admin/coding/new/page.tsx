@@ -136,10 +136,10 @@ export default function NewCodingProblemPage() {
           <Alert>
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              <strong>Code execution not configured.</strong> Algorithmic problems require a
-              CODE_EXECUTION_URL service that is not set up in this environment.
-              Validation and publishing will fail until it is configured.
-              Consider using <strong>Frontend</strong> kind for now.
+              <strong>Code execution not configured.</strong> Validation and publishing
+              require CODE_EXECUTION_URL and CODE_EXECUTION_TOKEN in backend/.env — run
+              bash infra/judge0-up.sh (needs Docker) for Judge0, or build
+              services/executor with CODE_EXECUTION_PROVIDER=http.
             </AlertDescription>
           </Alert>
         )}

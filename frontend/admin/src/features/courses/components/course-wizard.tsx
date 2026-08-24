@@ -101,6 +101,7 @@ export function CourseWizard({
   const validity = useStepValidity();
 
   const validateStep = useCallback((): boolean => {
+    if (mode === "review") return true;
     if (step === 1) {
       return validity.validate({
         title: batch.title.trim() ? draftFieldError("title", batch.title) : "Title is required",
@@ -112,7 +113,15 @@ export function CourseWizard({
       });
     }
     return !validity.hasErrors;
-  }, [batch.language, batch.slug, batch.thumbnail, batch.title, step, validity]);
+  }, [
+    batch.language,
+    batch.slug,
+    batch.thumbnail,
+    batch.title,
+    mode,
+    step,
+    validity,
+  ]);
 
   const applyLocally = useCallback((patch: Partial<Batch>) => {
     setBatch((current) => ({ ...current, ...patch }));
@@ -163,7 +172,9 @@ export function CourseWizard({
                   )}
                   <button
                     type="button"
-                    disabled={s.id > step && validity.hasErrors}
+                    disabled={
+                      mode === "author" && s.id > step && validity.hasErrors
+                    }
                     onClick={() => {
                       if (s.id > step && !validateStep()) return;
                       setStep(s.id);

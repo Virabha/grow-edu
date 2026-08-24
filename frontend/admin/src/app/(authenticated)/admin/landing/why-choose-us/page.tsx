@@ -52,7 +52,7 @@ export default function AdminWhyChooseUsPage() {
   const [editing, setEditing] = useState<WhyChooseUs | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deletingItem, setDeletingItem] = useState<WhyChooseUs | null>(null);
-  const { data: items = [], isLoading } = useWhyChooseUsAdmin();
+  const { data: items = [], isLoading, isError, error, refetch } = useWhyChooseUsAdmin();
   const deleteItem = useDeleteWhyChooseUs();
 
   const handleEdit = useCallback((item: WhyChooseUs) => {
@@ -100,6 +100,9 @@ export default function AdminWhyChooseUsPage() {
         columns={columns}
         rowKey={(item) => item.id}
         isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => void refetch()}
         empty={{
           title: "No items found",
           description: "Add your first trust point.",

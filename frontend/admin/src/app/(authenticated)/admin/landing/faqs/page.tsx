@@ -48,7 +48,7 @@ export default function AdminFaqsPage() {
   const [editing, setEditing] = useState<Faq | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deletingItem, setDeletingItem] = useState<Faq | null>(null);
-  const { data: faqs = [], isLoading } = useFaqsAdmin();
+  const { data: faqs = [], isLoading, isError, error, refetch } = useFaqsAdmin();
   const deleteFaq = useDeleteFaq();
 
   const handleEdit = useCallback((faq: Faq) => {
@@ -96,6 +96,9 @@ export default function AdminFaqsPage() {
         columns={columns}
         rowKey={(faq) => faq.faqId}
         isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => void refetch()}
         empty={{
           title: "No FAQs found",
           description: "Add your first FAQ to help learners.",

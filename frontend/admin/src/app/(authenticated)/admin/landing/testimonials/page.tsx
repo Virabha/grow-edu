@@ -64,7 +64,7 @@ export default function AdminTestimonialsPage() {
   const [editing, setEditing] = useState<Testimonial | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deletingItem, setDeletingItem] = useState<Testimonial | null>(null);
-  const { data: items = [], isLoading } = useTestimonialsAdmin();
+  const { data: items = [], isLoading, isError, error, refetch } = useTestimonialsAdmin();
   const deleteItem = useDeleteTestimonial();
 
   const handleEdit = useCallback((item: Testimonial) => {
@@ -112,6 +112,9 @@ export default function AdminTestimonialsPage() {
         columns={columns}
         rowKey={(item) => item.testimonialId}
         isLoading={isLoading}
+        isError={isError}
+        error={error}
+        onRetry={() => void refetch()}
         empty={{
           title: "No testimonials found",
           description: "Add your first testimonial.",

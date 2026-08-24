@@ -36,6 +36,8 @@ import { UpdateApplicationStatusDto } from './dto/update-application-status.dto'
 import { StorageService } from '../storage/storage.service';
 import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 
+const ADMIN_SETTING_PREFIX = 'settings:';
+
 @Injectable()
 export class CmsService {
   constructor(
@@ -678,6 +680,25 @@ export class CmsService {
   async getAllSiteSettings() {
     const rows = await this.db.select().from(siteSettings);
     return rows.reduce((acc, r) => ({ ...acc, [r.key]: r.value }), {} as Record<string, unknown>);
+  }
+
+  /**
+   * Everything under the `settings:` prefix is an admin configuration group and
+   * may hold SMTP passwords, payment keys and OAuth secrets. Those are only ever
+   * served through the guarded /settings routes, which mask secret fields.
+   */
+  async getPublicSiteSettings() {
+    const rows = await this.db.select().from(siteSettings);
+    return rows
+      .filter((r) => !r.key.startsWith(ADMIN_SETTING_PREFIX))
+      .reduce((acc, r) => ({ ...acc, [r.key]: r.value }), {} as Record<string, unknown>);
+  }
+
+  async getPublicSiteSetting(key: string) {
+    if (key.startsWith(ADMIN_SETTING_PREFIX)) {
+      throw new NotFoundException(`Site setting ${key} not found`);
+    }
+    return this.getSiteSetting(key);
   }
 
   async getAllSiteSettingsAdmin() {

@@ -155,6 +155,38 @@ export class PublicationService implements OnModuleInit {
     return published.map((l) => l.lessonId);
   }
 
+  async getUnlockRule(batchId: string, lessonId: string, viewer: SignedInViewer) {
+    await this.access.require(batchId, viewer, "MANAGE");
+
+    const subjectIds = await this.subjectIdsFor(batchId);
+    const [lesson] = await this.db
+      .select({
+        lessonId: subjectLessons.lessonId,
+        subjectId: subjectLessons.subjectId,
+        unlockAt: subjectLessons.unlockAt,
+        unlockAfterDays: subjectLessons.unlockAfterDays,
+      })
+      .from(subjectLessons)
+      .where(
+        and(
+          eq(subjectLessons.lessonId, lessonId),
+          eq(subjectLessons.isDeleted, false),
+        ),
+      )
+      .limit(1);
+
+    if (!lesson || !subjectIds.includes(lesson.subjectId)) {
+      throw new NotFoundException("Lesson not found in this batch");
+    }
+
+    return {
+      lessonId: lesson.lessonId,
+      subjectId: lesson.subjectId,
+      unlockAt: lesson.unlockAt ? lesson.unlockAt.toISOString() : null,
+      unlockAfterDays: lesson.unlockAfterDays,
+    };
+  }
+
   async setUnlockRule(
     batchId: string,
     lessonId: string,

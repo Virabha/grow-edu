@@ -497,7 +497,7 @@ export default async function PublicPage({ params }: Props) {
     notFound();
   }
 
-  const visibleBlocks = [...page.blocks]
+  const visibleBlocks = (Array.isArray(page.blocks) ? [...page.blocks] : [])
     .filter((b) => b.visible)
     .sort((a, b) => a.displayOrder - b.displayOrder);
 

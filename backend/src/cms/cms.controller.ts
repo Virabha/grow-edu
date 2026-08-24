@@ -386,9 +386,11 @@ export class CmsController {
 
   @Get('site-settings')
   @Public()
-  @ApiOperation({ summary: 'Get all site settings as key-value (public)' })
+  @ApiOperation({
+    summary: 'Get public site content settings as key-value (excludes admin settings groups)',
+  })
   getAllSiteSettings() {
-    return this.cmsService.getAllSiteSettings();
+    return this.cmsService.getPublicSiteSettings();
   }
 
   @Get('site-settings/admin/list')
@@ -401,9 +403,9 @@ export class CmsController {
 
   @Get('site-settings/:key')
   @Public()
-  @ApiOperation({ summary: 'Get site setting by key (public)' })
+  @ApiOperation({ summary: 'Get a public site content setting by key' })
   getSiteSetting(@Param('key') key: string) {
-    return this.cmsService.getSiteSetting(key);
+    return this.cmsService.getPublicSiteSetting(key);
   }
 
   @Post('site-settings')

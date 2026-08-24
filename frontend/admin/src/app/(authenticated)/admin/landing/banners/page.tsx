@@ -47,7 +47,7 @@ const columns: DataTableColumn<Banner>[] = [
 export default function AdminBannersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Banner | null>(null);
-  const { data: banners = [], isLoading } = useBannersAdmin();
+  const { data: banners = [], isLoading, isError, error, refetch } = useBannersAdmin();
   const deleteBanner = useDeleteBanner();
   const toggleStatus = useToggleBannerStatus();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -93,6 +93,9 @@ export default function AdminBannersPage() {
           columns={columns}
           rowKey={(b) => b.bannerId}
           isLoading={isLoading}
+          isError={isError}
+          error={error}
+          onRetry={() => void refetch()}
           empty={{
             title: "No banners",
             description: "Add a banner to show on the learner homepage.",

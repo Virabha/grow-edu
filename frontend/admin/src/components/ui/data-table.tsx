@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
@@ -15,6 +15,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
 import { PaginationBar } from "@/components/ui/pagination";
+import { getApiError } from "@/lib/api/errors";
 
 export type SortDirection = "asc" | "desc";
 
@@ -57,6 +58,13 @@ interface DataTableProps<T> {
   columns: DataTableColumn<T>[];
   rowKey: (row: T, index: number) => string;
   isLoading?: boolean;
+  /**
+   * Render a retry state instead of the empty state when the query failed.
+   * Without this a 403 or 500 is indistinguishable from "no rows yet".
+   */
+  isError?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   empty?: DataTableEmpty;
   onRowClick?: (row: T) => void;
   rowActions?: (row: T) => React.ReactNode;
@@ -99,6 +107,9 @@ export function DataTable<T>({
   columns,
   rowKey,
   isLoading = false,
+  isError = false,
+  error,
+  onRetry,
   empty,
   onRowClick,
   rowActions,
@@ -113,6 +124,23 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   if (isLoading) {
     return <DataTableSkeleton columnCount={columns.length} showToolbar={false} />;
+  }
+
+  if (isError) {
+    const detail = getApiError(error, "Could not load this list.");
+    const status = detail.statusCode;
+    return (
+      <EmptyState
+        title="Could not load this list"
+        description={
+          status === 401 || status === 403
+            ? "Your account does not have permission to view this. Sign out and back in, or ask for platform admin access."
+            : detail.message
+        }
+        icon={<AlertTriangle className="h-12 w-12 text-destructive" />}
+        action={onRetry ? { label: "Try again", onClick: onRetry } : undefined}
+      />
+    );
   }
 
   if (data.length === 0) {

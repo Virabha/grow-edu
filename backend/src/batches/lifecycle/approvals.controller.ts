@@ -50,6 +50,17 @@ export class ApprovalsController {
   }
 
   @BatchAccess("MANAGE")
+  @ApiOperation({ summary: "Read the unlock rule currently set on a lesson" })
+  @Get("batches/:batchId/lessons/:lessonId/unlock-rule")
+  getUnlockRule(
+    @Param("batchId") batchId: string,
+    @Param("lessonId") lessonId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.publication.getUnlockRule(batchId, lessonId, user);
+  }
+
+  @BatchAccess("MANAGE")
   @ApiOperation({
     summary: "Set when a lesson unlocks: a fixed date or days after enrolment",
   })

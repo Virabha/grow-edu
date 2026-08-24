@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { queryKeys } from "@/lib/query-keys";
 import { BookOpen, Check, Layers, Rocket, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { batchesApi } from "@/features/batches/api/batches.api";
 import type { Batch } from "@/features/batches/types";
 import { useCourseAutosave } from "../hooks/use-course-autosave";
@@ -150,9 +151,10 @@ export function CourseWizard({
   );
 
   return (
-    <div className="flex flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <VideoEncodingMonitor />
-      <div className="flex flex-col gap-2.5 border-b border-border px-4 py-3 sm:px-5">
+
+      <div className="shrink-0 flex flex-col gap-2.5 border-b border-border px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3">
           <nav
             aria-label="Course setup steps"
@@ -241,36 +243,42 @@ export function CourseWizard({
       </div>
 
       {mode === "author" && !reviewEditable && (
-        <ReopenForEditingBanner
-          batch={batch}
-          onReopened={(updated) => setBatch(updated)}
-        />
+        <div className="shrink-0">
+          <ReopenForEditingBanner
+            batch={batch}
+            onReopened={(updated) => setBatch(updated)}
+          />
+        </div>
       )}
 
-      <div className="p-4 sm:p-5">
-        {step === 1 && <StepBasicInfo {...stepProps} />}
-        {step === 2 && <StepMoreInfo {...stepProps} />}
-        {step === 3 && (
-          <CurriculumTree batchId={batch.batchId} editable={editable} />
-        )}
-        {step === 4 && (
-          <StepPublish
-            {...stepProps}
-            onGoToStep={(target) => setStep(STEP_FOR[target])}
-            onBatchChanged={(updated) => setBatch(updated)}
-          />
-        )}
-      </div>
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="p-4 sm:p-5">
+          {step === 1 && <StepBasicInfo {...stepProps} />}
+          {step === 2 && <StepMoreInfo {...stepProps} />}
+          {step === 3 && (
+            <CurriculumTree batchId={batch.batchId} editable={editable} />
+          )}
+          {step === 4 && (
+            <StepPublish
+              {...stepProps}
+              onGoToStep={(target) => setStep(STEP_FOR[target])}
+              onBatchChanged={(updated) => setBatch(updated)}
+            />
+          )}
+        </div>
+      </ScrollArea>
 
       {mode === "review" ? (
-        <ReviewDecisionBar
-          batch={batch}
-          onDecided={(updated) => setBatch(updated)}
-          onGoToStep={(target) => setStep(STEP_FOR[target])}
-        />
+        <div className="shrink-0">
+          <ReviewDecisionBar
+            batch={batch}
+            onDecided={(updated) => setBatch(updated)}
+            onGoToStep={(target) => setStep(STEP_FOR[target])}
+          />
+        </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:px-5">
+      <div className="shrink-0 grid grid-cols-2 gap-2 border-t border-border bg-card px-4 py-3 sm:px-5">
         <Button
           variant="outline"
           className="h-9 w-full"

@@ -53,6 +53,7 @@ export function CourseEditorPage({
     <PageLayout
       header={batch.title}
       description="Edits save as you type."
+      scrollable={false}
       actions={
         <div className="flex items-center gap-2">
           {isPublished && (
@@ -76,9 +77,9 @@ export function CourseEditorPage({
         </div>
       }
     >
-      <div className="mx-auto w-full max-w-5xl space-y-4 [&>*]:min-w-0">
+      <div className="mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col gap-4 [&>*]:min-w-0">
         <InstructorReviewNotes batchId={batchId} />
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card">
           <CourseWizard initialBatch={batch} initialStep={1} mode={mode} />
         </div>
       </div>

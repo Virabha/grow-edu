@@ -1,4 +1,5 @@
-const VERSION = "v1";
+const VERSION =
+  new URL(self.location.href).searchParams.get("v") || "v1";
 const SHELL_CACHE = `shell-${VERSION}`;
 const CONTENT_CACHE = `content-${VERSION}`;
 const OFFLINE_URL = "/offline.html";

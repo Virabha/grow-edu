@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { pushApi } from "@/lib/api/services/push";
 
+const BUILD_VERSION = process.env.NEXT_PUBLIC_CACHE_BUSTER ?? "dev";
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -55,10 +57,12 @@ export function ServiceWorkerRegister() {
 
     const register = async () => {
       try {
-        const registration = await navigator.serviceWorker.register("/sw.js", {
-          scope: "/",
-        });
+        const registration = await navigator.serviceWorker.register(
+          `/sw.js?v=${BUILD_VERSION}`,
+          { scope: "/" },
+        );
         if (cancelled) return;
+        void registration.update();
         await registerPush(registration);
       } catch {
         return;

@@ -46,7 +46,7 @@ const QUESTION_TYPE_LABELS: Record<QuizQuestionType, string> = {
   FILL_BLANK: "Fill in the blank",
 };
 
-const FIELD_CLS = "h-8 text-xs";
+const FIELD_CLS = "h-9";
 const LABEL_CLS = "text-xs font-medium";
 
 const createSchema = z.object({
@@ -183,8 +183,7 @@ function CreateQuizForm({
         </div>
         <Button
           type="submit"
-          size="sm"
-          className="w-full"
+          className="h-9 w-full"
           disabled={createMutation.isLoading}
         >
           {createMutation.isLoading ? "Creating…" : "Create quiz"}
@@ -234,8 +233,8 @@ function LinkQuizSection({
         </Select>
       </div>
       <Button
-        size="sm"
         variant="outline"
+        className="h-9"
         disabled={!selectedId}
         onClick={() => {
           if (selectedId) onLinked(selectedId);
@@ -340,8 +339,8 @@ function QuizSettings({
         {form.formState.isDirty && (
           <Button
             type="submit"
-            size="sm"
             variant="outline"
+            className="h-9"
             disabled={updateMutation.isLoading}
           >
             {updateMutation.isLoading ? "Saving…" : "Save settings"}
@@ -378,21 +377,21 @@ function QuestionRow({
         <Button
           size="icon"
           variant="ghost"
-          className="h-7 w-7 shrink-0"
+          className="size-9 shrink-0"
           aria-label="Edit question"
           onClick={() => setEditing(true)}
         >
-          <Pencil className="size-3.5" />
+          <Pencil />
         </Button>
         <Button
           size="icon"
           variant="ghost"
-          className="h-7 w-7 shrink-0 text-destructive"
+          className="size-9 shrink-0 text-destructive"
           aria-label="Delete question"
           onClick={() => setConfirmDelete(true)}
           disabled={deleteMutation.isLoading}
         >
-          <Trash2 className="size-3.5" />
+          <Trash2 />
         </Button>
       </div>
       <QuestionFormDialog
@@ -485,23 +484,24 @@ export function QuizItemFields({ batchId, lesson, commit }: ItemFieldsProps) {
         passingPercent={quiz.passingPercent}
       />
       <Separator />
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <p className={LABEL_CLS}>Questions ({questions.length})</p>
         <Button
-          size="sm"
-          variant="outline"
-          className="h-7 text-xs"
+          size="icon"
+          variant="ghost"
+          className="size-9 shrink-0"
+          aria-label="Add question"
+          title="Add question"
           onClick={() => setAddDialogOpen(true)}
         >
-          <Plus className="mr-1 size-3.5" />
-          Add question
+          <Plus />
         </Button>
       </div>
       {questions.length === 0 ? (
         <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3">
           <ListChecks className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
           <p className="text-xs text-muted-foreground">
-            No questions yet. Use the button above to add the first one.
+            No questions yet. Use + to add the first one.
           </p>
         </div>
       ) : (

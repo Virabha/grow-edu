@@ -204,10 +204,11 @@ export function CourseWizard({
               {batch.batchId.slice(0, 8)}
             </Badge>
             <Badge
+              variant="outline"
               className={
                 batch.status === "ONGOING" || batch.status === "UPCOMING"
-                  ? "bg-emerald-600"
-                  : "bg-zinc-500"
+                  ? "border-primary/40 bg-primary/15 text-foreground"
+                  : "border-border bg-muted text-muted-foreground"
               }
             >
               {batch.status}
@@ -258,7 +259,6 @@ export function CourseWizard({
       <div className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:px-5">
         <Button
           variant="outline"
-          size="sm"
           className="h-9 w-full"
           disabled={step === 1}
           onClick={() => setStep((s) => Math.max(1, s - 1) as StepId)}
@@ -266,7 +266,6 @@ export function CourseWizard({
           Back
         </Button>
         <Button
-          size="sm"
           className="h-9 w-full"
           disabled={step === 4}
           onClick={() => {

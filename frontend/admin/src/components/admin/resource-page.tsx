@@ -280,8 +280,8 @@ export function ResourcePage({
         <div className="flex items-center gap-2">
           {extraActions}
           {canCreate && (
-            <Button size="sm" onClick={openCreate}>
-              <Plus className="mr-1.5 h-4 w-4" />
+            <Button size="sm" className="h-9 gap-1.5" onClick={openCreate}>
+              <Plus className="size-3.5" />
               New {noun}
             </Button>
           )}
@@ -398,22 +398,22 @@ export function ResourcePage({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8"
+                              className="size-9"
                               onClick={() => openEdit(row)}
                               aria-label={`Edit ${noun}`}
                             >
-                              <Pencil className="h-3.5 w-3.5" />
+                              <Pencil />
                             </Button>
                           )}
                           {canDelete && (
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-destructive hover:text-destructive"
+                              className="size-9 text-destructive hover:text-destructive"
                               onClick={() => setPendingDelete(row)}
                               aria-label={`Delete ${noun}`}
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 />
                             </Button>
                           )}
                         </div>

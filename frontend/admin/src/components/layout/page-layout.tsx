@@ -2,9 +2,9 @@
 
 import { Children, ReactNode, isValidElement } from "react";
 
-import { cn } from "@/lib/utils";
-
 import { PageFilters } from "@/components/layout/page-filters";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 
 interface PageLayoutProps {
   children: ReactNode;
@@ -64,6 +64,8 @@ export function PageLayout({
 
   header,
 
+  subtitle,
+
   description,
 
   actions,
@@ -74,7 +76,7 @@ export function PageLayout({
 
   containerClassName,
 }: PageLayoutProps) {
-  const hasHeader = header || description || actions;
+  const hasHeader = header || subtitle || description || actions;
 
   const { inlineFilters, content } = partitionPageFilters(children);
 
@@ -91,7 +93,7 @@ export function PageLayout({
   return (
     <div
       className={cn(
-        "flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background w-full max-w-full",
+        "flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background font-sans w-full max-w-full",
 
         containerClassName,
       )}
@@ -112,9 +114,15 @@ export function PageLayout({
             <div
               className={cn(
                 "min-w-0 flex-1 pr-1",
-                header && description && "space-y-0.5",
+                (header || subtitle) && description && "space-y-0.5",
               )}
             >
+              {subtitle && (
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  {subtitle}
+                </p>
+              )}
+
               {header && (
                 <h1 className="font-display truncate text-lg font-medium tracking-tight text-foreground sm:text-xl md:text-2xl">
                   {header}
@@ -145,19 +153,17 @@ export function PageLayout({
         </div>
       )}
 
-      {/* Scrollable page content — native overflow so sticky works when needed */}
-
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      {/* Single scroll region — ScrollArea (html/body stay overflow:hidden via DashboardLayout) */}
+      <ScrollArea className="min-h-0 flex-1">
         <div
           className={cn(
             "px-3 sm:px-4 md:px-5 py-2.5 space-y-2 sm:space-y-2.5 w-full max-w-full",
-
             className,
           )}
         >
           {content}
         </div>
-      </div>
+      </ScrollArea>
     </div>
   );
 }

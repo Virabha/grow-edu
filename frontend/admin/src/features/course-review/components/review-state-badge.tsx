@@ -6,10 +6,10 @@ import type { CourseReviewState } from "@/features/batches/types";
 import { REVIEW_STATE_LABELS } from "../types";
 
 const TONE: Record<CourseReviewState, string> = {
-  DRAFT: "bg-zinc-100 text-zinc-700 border-zinc-200",
-  PENDING_REVIEW: "bg-amber-100 text-amber-800 border-amber-200",
-  CHANGES_REQUESTED: "bg-rose-100 text-rose-800 border-rose-200",
-  APPROVED: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  DRAFT: "border-border bg-muted text-muted-foreground",
+  PENDING_REVIEW: "border-primary/30 bg-primary/10 text-foreground",
+  CHANGES_REQUESTED: "border-destructive/30 bg-destructive/10 text-destructive",
+  APPROVED: "border-primary/40 bg-primary/15 text-foreground",
 };
 
 export function ReviewStateBadge({
@@ -42,7 +42,7 @@ export function LiveStateBadge({
     return (
       <Badge
         variant="outline"
-        className={cn("border-zinc-200 bg-zinc-100 text-zinc-600", className)}
+        className={cn("border-border bg-muted text-muted-foreground", className)}
       >
         Not published
       </Badge>
@@ -52,7 +52,10 @@ export function LiveStateBadge({
     return (
       <Badge
         variant="outline"
-        className={cn("border-orange-200 bg-orange-100 text-orange-800", className)}
+        className={cn(
+          "border-destructive/30 bg-destructive/10 text-destructive",
+          className,
+        )}
       >
         Inactive
       </Badge>
@@ -61,7 +64,7 @@ export function LiveStateBadge({
   return (
     <Badge
       variant="outline"
-      className={cn("border-emerald-200 bg-emerald-100 text-emerald-800", className)}
+      className={cn("border-primary/40 bg-primary/15 text-foreground", className)}
     >
       Live
     </Badge>

@@ -12,11 +12,7 @@ import {
   Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  LESSON_TYPE_HINTS,
-  LESSON_TYPE_LABELS,
-  type LessonType,
-} from "../../types";
+import { LESSON_TYPE_LABELS, type LessonType } from "../../types";
 
 const ORDER: LessonType[] = [
   "VIDEO",
@@ -52,26 +48,21 @@ interface ItemTypePickerProps {
 
 export function ItemTypePicker({ onPick, disabled }: ItemTypePickerProps) {
   return (
-    <div className="grid gap-1.5 sm:grid-cols-2">
+    <div className="grid gap-0.5">
       {ORDER.map((type) => {
         const Icon = LESSON_TYPE_ICONS[type];
         return (
           <Button
             key={type}
             type="button"
-            variant="outline"
+            variant="ghost"
             disabled={disabled}
             onClick={() => onPick(type)}
-            className="h-auto justify-start gap-2.5 px-3 py-2.5 text-left"
+            className="h-9 justify-start gap-2 px-2 text-left"
           >
             <Icon className="size-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0">
-              <span className="block text-xs font-medium">
-                {LESSON_TYPE_LABELS[type]}
-              </span>
-              <span className="block truncate text-[11px] font-normal text-muted-foreground">
-                {LESSON_TYPE_HINTS[type]}
-              </span>
+            <span className="truncate text-xs font-medium">
+              {LESSON_TYPE_LABELS[type]}
             </span>
           </Button>
         );

@@ -80,19 +80,20 @@ export function CourseInstructors({
 
   return (
     <section className="space-y-3">
-      <header>
-        <h2 className="text-sm font-semibold">Who teaches it</h2>
+      <header className="space-y-0.5">
+        <h2 className="text-sm font-medium tracking-tight text-foreground">
+          Instructors
+        </h2>
         <p className="text-xs text-muted-foreground">
           {canAssign
-            ? "Assigned instructors can author this course. Removing someone revokes their access."
+            ? "Assigned people can author this course."
             : "Assigned by an administrator."}
         </p>
       </header>
 
       {teachers.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          Nobody is assigned yet. A course needs at least one instructor before
-          it can go for review.
+          Nobody assigned yet. At least one instructor is required for review.
         </p>
       ) : (
         <ul className="space-y-1">
@@ -114,10 +115,11 @@ export function CourseInstructors({
                   type="button"
                   size="icon"
                   variant="ghost"
+                  className="size-9 shrink-0"
                   aria-label={`Remove ${teacher.email}`}
                   onClick={() => void remove(teacher.userId)}
                 >
-                  <Trash2 className="size-3.5 text-destructive" />
+                  <Trash2 className="text-destructive" />
                 </Button>
               )}
             </li>
@@ -132,17 +134,18 @@ export function CourseInstructors({
             <UserPicker
               role="INSTRUCTOR"
               value={chosen}
-              placeholder="Search instructors by name or email…"
+              placeholder="Search by name or email…"
               emptyMessage="No instructor matches that."
               excludeIds={teachers.map((teacher) => teacher.userId)}
               onSelect={setChosen}
+              className="h-9"
             />
           </div>
           <Select
             value={role}
             onValueChange={(value) => setRole(value as BatchInstructorRole)}
           >
-            <SelectTrigger className="w-36">
+            <SelectTrigger className="h-9 w-36">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -153,11 +156,16 @@ export function CourseInstructors({
               ))}
             </SelectContent>
           </Select>
-          <Button size="sm" variant="outline" disabled={busy || !chosen} onClick={assign}>
+          <Button
+            variant="outline"
+            className="h-9"
+            disabled={busy || !chosen}
+            onClick={assign}
+          >
             {busy ? (
-              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+              <Loader2 className="animate-spin" />
             ) : (
-              <UserPlus className="mr-1.5 size-3.5" />
+              <UserPlus />
             )}
             Assign
           </Button>

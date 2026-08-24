@@ -7,7 +7,6 @@ import {
   Cookie,
   CreditCard,
   Image as ImageIcon,
-  LifeBuoy,
   Mail,
   Map,
   MessageCircle,
@@ -19,7 +18,6 @@ import {
   Shield,
   ShieldCheck,
   Smartphone,
-  Trash2,
   Users,
   Wrench,
 } from "lucide-react";
@@ -94,13 +92,6 @@ const GROUPS: SettingGroup[] = [
       { href: "/admin/settings/social-login", label: "Social login", description: "Sign in with Google or Facebook.", icon: <ShieldCheck className="h-4 w-4" /> },
       { href: "/admin/settings/recaptcha", label: "reCAPTCHA", description: "Bot protection on public forms.", icon: <ShieldCheck className="h-4 w-4" /> },
       { href: "/admin/settings/cookie", label: "Cookie consent", description: "The banner shown to new visitors.", icon: <Cookie className="h-4 w-4" /> },
-    ],
-  },
-  {
-    title: "Maintenance",
-    items: [
-      { href: "/admin/settings/clear-cache", label: "Clear cache", description: "Drop cached pages, images and API responses.", icon: <Trash2 className="h-4 w-4" /> },
-      { href: "/admin/settings/clear-database", label: "Reset demo data", description: "Restore every record to its seeded state.", icon: <LifeBuoy className="h-4 w-4" /> },
     ],
   },
 ];

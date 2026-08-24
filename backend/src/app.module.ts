@@ -12,7 +12,6 @@ import { PermissionsGuard } from "./auth/guards/permissions.guard";
 import { InstructorModule } from "./instructor/instructor.module";
 import { SiteBuilderModule } from "./site-builder/site-builder.module";
 import { AdminRbacModule } from "./admin-rbac/admin-rbac.module";
-import { SystemModule } from "./system/system.module";
 import { TeacherApplicationsModule } from "./teacher-applications/teacher-applications.module";
 import { CourseLanguagesModule } from "./course-languages/course-languages.module";
 import { CourseLevelsModule } from "./course-levels/course-levels.module";
@@ -148,7 +147,6 @@ import { ProblemSetsModule } from "./problem-sets/problem-sets.module";
     ProblemSetsModule,
     SiteBuilderModule,
     AdminRbacModule,
-    SystemModule,
     TeacherApplicationsModule,
     CourseLanguagesModule,
     CourseLevelsModule,

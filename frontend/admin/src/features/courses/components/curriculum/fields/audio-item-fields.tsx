@@ -44,12 +44,12 @@ export function AudioItemFields({ lesson, editable, commit }: ItemFieldsProps) {
             e.target.value = "";
           }}
         />
-        <Button asChild size="sm" variant="outline" disabled={!editable || busy}>
+        <Button asChild variant="outline" className="h-9" disabled={!editable || busy}>
           <span>
             {busy ? (
-              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+              <Loader2 className="animate-spin" />
             ) : (
-              <UploadCloud className="mr-1.5 size-3.5" />
+              <UploadCloud />
             )}
             {lesson.audioUrl ? "Replace audio" : "Upload audio"}
           </span>

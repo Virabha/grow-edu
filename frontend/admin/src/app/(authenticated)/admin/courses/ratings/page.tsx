@@ -50,7 +50,7 @@ function StarRow({ value }: { value: number }) {
           key={n}
           className={
             n <= value
-              ? "size-3.5 fill-amber-400 text-amber-400"
+              ? "size-3.5 fill-primary text-primary"
               : "size-3.5 fill-none text-muted-foreground/40"
           }
         />
@@ -74,7 +74,7 @@ function DistributionBar({
       <span className="w-3 shrink-0 text-right text-muted-foreground">{label}</span>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full bg-amber-400 transition-all"
+          className="h-full rounded-full bg-primary transition-all"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -175,6 +175,7 @@ export default function CourseRatingsPage() {
 
   return (
     <PageLayout
+      subtitle="Catalogue"
       header="Reviews and ratings"
       description="Moderate learner reviews."
       filters={
@@ -218,7 +219,7 @@ export default function CourseRatingsPage() {
       {data && (
         <div className="flex flex-wrap items-start gap-4 rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-col items-center justify-center px-4">
-            <span className="font-display text-4xl font-semibold tabular-nums text-foreground">
+            <span className="font-display text-3xl font-medium tabular-nums leading-none tracking-tight text-foreground sm:text-4xl">
               {data.average !== null ? data.average.toFixed(1) : "—"}
             </span>
             <StarRow value={Math.round(data.average ?? 0)} />
@@ -253,17 +254,13 @@ export default function CourseRatingsPage() {
             <Table>
               <TableHeader>
                 <TableRow className="border-b-border/70">
-                  <TableHead className="font-display text-xs">Course</TableHead>
-                  <TableHead className="font-display text-xs">Author</TableHead>
-                  <TableHead className="font-display text-xs">Rating</TableHead>
-                  <TableHead className="font-display text-xs">Review</TableHead>
-                  <TableHead className="hidden font-display text-xs lg:table-cell">
-                    Date
-                  </TableHead>
-                  <TableHead className="font-display text-xs">Status</TableHead>
-                  <TableHead className="text-right font-display text-xs">
-                    Actions
-                  </TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Author</TableHead>
+                  <TableHead>Rating</TableHead>
+                  <TableHead>Review</TableHead>
+                  <TableHead className="hidden lg:table-cell">Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -312,7 +309,10 @@ export default function CourseRatingsPage() {
                     </TableCell>
                     <TableCell>
                       {item.status === "PUBLISHED" ? (
-                        <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">
+                        <Badge
+                          variant="outline"
+                          className="border-primary/40 bg-primary/15 text-foreground"
+                        >
                           Published
                         </Badge>
                       ) : (

@@ -59,20 +59,20 @@ export function CourseEditorPage({
       actions={
         <div className="flex items-center gap-2">
           {isPublished && (
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className="gap-1.5">
               <Link
                 href={`/courses/${batch.slug}`}
                 target="_blank"
                 rel="noreferrer"
               >
-                <ExternalLink className="size-3.5 mr-1.5" />
+                <ExternalLink className="size-3.5" />
                 View course
               </Link>
             </Button>
           )}
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
             <Link href={backHref}>
-              <ArrowLeft className="size-3.5 mr-1.5" />
+              <ArrowLeft className="size-3.5" />
               {backLabel}
             </Link>
           </Button>

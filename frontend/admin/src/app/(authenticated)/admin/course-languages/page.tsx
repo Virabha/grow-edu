@@ -8,8 +8,8 @@ export default function CourseLanguagesPage() {
       path="course-languages"
       idKey="id"
       subtitle="Catalogue"
-      title="Course languages"
-      description="Languages a course can be taught in."
+      title="Languages"
+      description="Options authors pick when creating a course."
       noun="language"
       searchPlaceholder="Search languages…"
       columns={[

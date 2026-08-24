@@ -36,7 +36,7 @@ export function ReadinessChecklist({
     return (
       <p
         className={cn(
-          "flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400",
+          "flex items-center gap-1.5 text-xs text-primary",
           className,
         )}
       >
@@ -48,8 +48,8 @@ export function ReadinessChecklist({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <p className="flex items-center gap-1.5 text-xs font-medium">
-        <AlertTriangle className="size-3.5 text-amber-600" />
+      <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+        <AlertTriangle className="size-3.5 text-destructive" />
         {data.missing.length} thing{data.missing.length === 1 ? "" : "s"} still
         needed
       </p>
@@ -65,14 +65,14 @@ export function ReadinessChecklist({
                 "mt-1 size-1.5 shrink-0 rounded-full",
                 requirement.blocksSubmission
                   ? "bg-destructive"
-                  : "bg-amber-500",
+                  : "bg-primary",
               )}
               aria-hidden
             />
             <span className="min-w-0 flex-1 text-muted-foreground">
               {requirement.message}
               {!requirement.blocksSubmission && (
-                <span className="ml-1 text-[10px] uppercase tracking-wide text-amber-600">
+                <span className="ml-1 text-[10px] uppercase tracking-wide text-muted-foreground">
                   before approval
                 </span>
               )}

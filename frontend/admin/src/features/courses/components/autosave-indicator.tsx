@@ -50,12 +50,12 @@ export function AutosaveIndicator({
       <div
         role="alert"
         className={cn(
-          "flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs",
+          "flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs",
           className,
         )}
       >
-        <AlertTriangle className="size-3.5 shrink-0 text-amber-600" />
-        <span className="text-amber-900 dark:text-amber-200">
+        <AlertTriangle className="size-3.5 shrink-0 text-primary" />
+        <span className="text-foreground">
           Someone else changed this course since you opened it.
         </span>
         <div className="ml-auto flex items-center gap-1.5">
@@ -86,19 +86,19 @@ export function AutosaveIndicator({
         )}
         {status.kind === "saved" && (
           <>
-            <Check className="size-3.5 text-emerald-600" />
+            <Check className="size-3.5 text-primary" />
             Saved {agoLabel(status.at)}
           </>
         )}
         {status.kind === "retrying" && (
           <>
-            <RefreshCw className="size-3.5 animate-spin text-amber-600" />
+            <RefreshCw className="size-3.5 animate-spin text-primary" />
             Retrying… (attempt {status.attempt})
           </>
         )}
         {status.kind === "offline" && (
           <>
-            <CloudOff className="size-3.5 text-amber-600" />
+            <CloudOff className="size-3.5 text-destructive" />
             Offline — we&apos;ll save when you reconnect
           </>
         )}

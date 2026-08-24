@@ -57,6 +57,7 @@ export function SkillsField({ value, disabled, onChange }: SkillsFieldProps) {
       <Input
         value={draft}
         disabled={disabled}
+        className="h-9"
         placeholder="React, TypeScript, Testing…"
         onChange={(e) => setDraft(e.target.value)}
         onBlur={add}

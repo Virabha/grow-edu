@@ -88,21 +88,23 @@ export function PromoVideoField({
       <div className="rounded-lg border border-dashed border-border p-4">
         {phase === "done" && batch.promoVideoId ? (
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 flex-1 truncate font-mono text-xs">
               {batch.promoVideoId}
             </span>
             {editable && (
               <Button
                 type="button"
-                size="sm"
+                size="icon"
                 variant="ghost"
+                className="size-9 shrink-0"
+                aria-label="Remove promotional video"
                 onClick={() => {
                   setPhase("idle");
                   onCommit({ promoVideoId: "" });
                 }}
               >
-                <Trash2 className="size-3.5" />
+                <Trash2 className="text-destructive" />
               </Button>
             )}
           </div>
@@ -114,7 +116,7 @@ export function PromoVideoField({
             </div>
             <Progress value={progress} />
             <p className="text-xs text-muted-foreground">
-              You can keep editing other fields while this finishes.
+              Keep editing — this finishes in the background.
             </p>
           </div>
         ) : (
@@ -127,16 +129,16 @@ export function PromoVideoField({
             )}
             <Button
               type="button"
-              size="sm"
               variant="outline"
+              className="h-9"
               disabled={!editable}
               onClick={() => inputRef.current?.click()}
             >
-              <UploadCloud className="mr-1.5 size-3.5" />
+              <UploadCloud />
               Upload a short preview
             </Button>
             <p className="text-xs text-muted-foreground">
-              A minute or two of you teaching sells better than any description.
+              A short clip of you teaching works best.
             </p>
           </div>
         )}

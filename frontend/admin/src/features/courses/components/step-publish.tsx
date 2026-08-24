@@ -78,7 +78,9 @@ export function StepPublish({
     <div className="space-y-6">
       <section className="space-y-3">
         <header className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold">Review</h2>
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Review
+          </h2>
           <ReviewStateBadge state={batch.reviewState} />
         </header>
 
@@ -88,14 +90,14 @@ export function StepPublish({
           {(batch.reviewState === "DRAFT" ||
             batch.reviewState === "CHANGES_REQUESTED") && (
             <Button
-              size="sm"
+              className="h-9"
               disabled={working !== null}
               onClick={() => act("Sent for review", () => post("submit-for-review"))}
             >
               {working === "Sent for review" ? (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                <Loader2 className="animate-spin" />
               ) : (
-                <Send className="mr-1.5 size-3.5" />
+                <Send />
               )}
               Send for review
             </Button>
@@ -103,8 +105,8 @@ export function StepPublish({
 
           {batch.reviewState === "PENDING_REVIEW" && (
             <Button
-              size="sm"
               variant="outline"
+              className="h-9"
               disabled={working !== null}
               onClick={() => act("Withdrawn", () => post("withdraw-review"))}
             >
@@ -114,19 +116,21 @@ export function StepPublish({
 
           {batch.reviewState === "APPROVED" && !batch.publishedAt && isAdmin && (
             <Button
-              size="sm"
+              className="h-9"
               disabled={working !== null}
               onClick={() => act("Published", () => post("publish"))}
             >
-              <Rocket className="mr-1.5 size-3.5" />
+              <Rocket />
               Publish now
             </Button>
           )}
         </div>
 
         {batch.reviewNotes && batch.reviewState === "CHANGES_REQUESTED" && (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
-            <p className="text-xs font-medium">What the reviewer asked for</p>
+          <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3">
+            <p className="text-xs font-medium text-foreground">
+              What the reviewer asked for
+            </p>
             <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">
               {batch.reviewNotes}
             </p>
@@ -137,8 +141,10 @@ export function StepPublish({
       <Separator />
 
       <section className="space-y-4">
-        <header>
-          <h2 className="text-sm font-semibold">Pricing</h2>
+        <header className="space-y-0.5">
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Pricing
+          </h2>
           <p className="text-xs text-muted-foreground">
             {isAdmin ? "What learners pay." : "Set by an admin."}
           </p>
@@ -221,7 +227,12 @@ export function StepPublish({
 
       <section className="space-y-3">
         <header>
-          <h2 className="text-sm font-semibold">Who can find it</h2>
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Visibility
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Who can find this course.
+          </p>
         </header>
         <Select
           value={batch.visibility}
@@ -254,7 +265,9 @@ export function StepPublish({
 
       <section className="space-y-3">
         <header>
-          <h2 className="text-sm font-semibold">Certificate</h2>
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Certificate
+          </h2>
         </header>
 
         <div className="flex items-start justify-between gap-4">
@@ -288,7 +301,9 @@ export function StepPublish({
           <Separator />
           <section className="space-y-3">
             <header>
-              <h2 className="text-sm font-semibold">Schedule launch</h2>
+              <h2 className="text-sm font-medium tracking-tight text-foreground">
+                Schedule launch
+              </h2>
               <p className="text-xs text-muted-foreground">
                 {batch.scheduledPublishAt
                   ? `Goes live ${new Date(batch.scheduledPublishAt).toLocaleString()}.`
@@ -298,8 +313,8 @@ export function StepPublish({
 
             {batch.scheduledPublishAt ? (
               <Button
-                size="sm"
                 variant="outline"
+                className="h-9"
                 disabled={working !== null}
                 onClick={() =>
                   act("Schedule cancelled", () =>
@@ -324,10 +339,10 @@ export function StepPublish({
                     value={publishAt}
                     onChange={setPublishAt}
                     placeholder="Date and time"
+                    className="h-9"
                   />
                 </div>
                 <Button
-                  size="sm"
                   variant="outline"
                   className="h-9"
                   disabled={working !== null || !publishAt}
@@ -339,7 +354,7 @@ export function StepPublish({
                     )
                   }
                 >
-                  <CalendarClock className="mr-1.5 size-3.5" />
+                  <CalendarClock />
                   Schedule
                 </Button>
               </div>

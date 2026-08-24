@@ -7,7 +7,6 @@ import { ClipboardCheck, Clock, UserCheck } from "lucide-react";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -71,67 +70,68 @@ export default function CourseReviewQueuePage() {
       ) : (
         <div className="space-y-3">
           {items.map((entry) => (
-            <Card key={entry.batchId} className="overflow-hidden">
-              <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate font-display text-sm font-semibold">
-                      {entry.title}
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className="border-amber-200 bg-amber-100 text-amber-800"
-                    >
-                      In review
-                    </Badge>
-                  </div>
-
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <UserCheck className="size-3" />
-                      Sent by {entry.submittedByName ?? "an author"}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="size-3" />
-                      Waiting {waitingFor(entry.submittedAt)}
-                    </span>
-                  </div>
-
-                  {entry.reviewNotes && (
-                    <p className="mt-2 line-clamp-2 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs">
-                      {entry.reviewNotes}
-                    </p>
-                  )}
-
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-muted-foreground">
-                      Can review:
-                    </span>
-                    {entry.reviewers.length === 0 ? (
-                      <Badge variant="outline" className="text-[10px]">
-                        Any admin
-                      </Badge>
-                    ) : (
-                      entry.reviewers.map((reviewer) => (
-                        <Badge
-                          key={reviewer.reviewerId}
-                          variant="outline"
-                          className="text-[10px]"
-                        >
-                          {reviewer.name}
-                        </Badge>
-                      ))
-                    )}
-                  </div>
+            <div
+              key={entry.batchId}
+              className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {entry.title}
+                  </p>
+                  <Badge
+                    variant="outline"
+                    className="border-primary/30 bg-primary/10 text-foreground"
+                  >
+                    In review
+                  </Badge>
                 </div>
 
-                <Button asChild size="sm" className="shrink-0">
-                  <Link href={`/admin/courses/review/${entry.batchId}`}>
-                    Review it
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <UserCheck className="size-3" />
+                    Sent by {entry.submittedByName ?? "an author"}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="size-3" />
+                    Waiting {waitingFor(entry.submittedAt)}
+                  </span>
+                </div>
+
+                {entry.reviewNotes && (
+                  <p className="mt-2 line-clamp-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
+                    {entry.reviewNotes}
+                  </p>
+                )}
+
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground">
+                    Can review:
+                  </span>
+                  {entry.reviewers.length === 0 ? (
+                    <Badge variant="outline" className="text-[10px]">
+                      Any admin
+                    </Badge>
+                  ) : (
+                    entry.reviewers.map((reviewer) => (
+                      <Badge
+                        key={reviewer.reviewerId}
+                        variant="outline"
+                        className="text-[10px]"
+                      >
+                        {reviewer.name}
+                      </Badge>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <Button asChild size="sm" className="h-9 shrink-0">
+                <Link href={`/admin/courses/review/${entry.batchId}`}>
+                  Review it
+                </Link>
+              </Button>
+            </div>
           ))}
         </div>
       )}

@@ -70,10 +70,12 @@ export function StepBasicInfo({
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <header>
-          <h2 className="text-sm font-semibold">Basics</h2>
+        <header className="space-y-0.5">
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Basics
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Title, URL, and how it appears in search.
+            Title, URL, and search appearance.
           </p>
         </header>
 
@@ -152,10 +154,12 @@ export function StepBasicInfo({
       </section>
 
       <section className="space-y-3">
-        <header>
-          <h2 className="text-sm font-semibold">Classification</h2>
+        <header className="space-y-0.5">
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Classification
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Helps learners find the right course.
+            Helps learners find the right fit.
           </p>
         </header>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -253,7 +257,7 @@ export function StepBasicInfo({
             onValueChange={(value) => commitAndRender({ deliveryMode: value })}
           >
             <SelectTrigger className="h-9">
-              <SelectValue />
+              <SelectValue placeholder="Recorded, self-paced" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="RECORDED">Recorded, self-paced</SelectItem>

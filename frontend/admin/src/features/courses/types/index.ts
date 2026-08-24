@@ -117,7 +117,7 @@ export interface CreateLessonPayload {
   documentFileKey?: string;
   quizId?: string;
   sessionId?: string;
-  problemId?: string;
+  problemId?: string | null;
   assignmentId?: string;
   duration?: number;
   status?: LessonStatus;

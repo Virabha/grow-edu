@@ -87,14 +87,20 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
   const { collapsed, toggleCollapsed } = useSidebar();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(readStoredGroups);
+  // Keep first render empty so SSR HTML matches hydration; restore after mount.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (!groups) return;
+    const stored = readStoredGroups();
+    if (!groups) {
+      setOpenGroups(stored);
+      return;
+    }
+
     const matches = (item: SidebarItem): boolean =>
       pathname === item.href ||
       (item.href !== "/" && pathname.startsWith(item.href + "/")) ||
@@ -106,12 +112,10 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         updates[group.label] = true;
       }
     }
-    if (Object.keys(updates).length === 0) return;
-    setOpenGroups((prev) => {
-      const next = { ...prev, ...updates };
-      persistGroups(next);
-      return next;
-    });
+
+    const next = { ...stored, ...updates };
+    setOpenGroups(next);
+    if (Object.keys(updates).length > 0) persistGroups(next);
   }, [pathname, groups]);
 
   const handleLogout = () => {

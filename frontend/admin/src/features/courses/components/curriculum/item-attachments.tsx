@@ -76,10 +76,46 @@ export function ItemAttachments({
 
   return (
     <div className="space-y-2">
-      <Label className="text-xs font-medium">Attachments</Label>
-      <p className="text-xs text-muted-foreground">
-        Slides, datasets and starter files that belong with this item.
-      </p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Label className="text-xs font-medium">Attachments</Label>
+          <p className="text-xs text-muted-foreground">
+            Slides, datasets, and starter files for this item.
+          </p>
+        </div>
+        {editable && (
+          <label>
+            <input
+              type="file"
+              className="hidden"
+              disabled={busy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void add(file);
+                e.target.value = "";
+              }}
+            />
+            <Button
+              asChild
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-9 shrink-0"
+              disabled={busy}
+              aria-label="Attach a file"
+              title="Attach a file"
+            >
+              <span>
+                {busy ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <UploadCloud />
+                )}
+              </span>
+            </Button>
+          </label>
+        )}
+      </div>
 
       {attachments.length > 0 && (
         <ul className="space-y-1">
@@ -102,40 +138,16 @@ export function ItemAttachments({
                   type="button"
                   size="icon"
                   variant="ghost"
+                  className="size-9 shrink-0"
                   aria-label={`Remove ${attachment.title}`}
                   onClick={() => void remove(attachment.resourceId)}
                 >
-                  <Trash2 className="size-3.5 text-destructive" />
+                  <Trash2 className="text-destructive" />
                 </Button>
               )}
             </li>
           ))}
         </ul>
-      )}
-
-      {editable && (
-        <label>
-          <input
-            type="file"
-            className="hidden"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void add(file);
-              e.target.value = "";
-            }}
-          />
-          <Button asChild size="sm" variant="outline" disabled={busy}>
-            <span>
-              {busy ? (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-              ) : (
-                <UploadCloud className="mr-1.5 size-3.5" />
-              )}
-              Attach a file
-            </span>
-          </Button>
-        </label>
       )}
     </div>
   );

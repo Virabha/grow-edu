@@ -65,23 +65,23 @@ export function ReviewDecisionBar({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            size="sm"
             variant="outline"
+            className="h-9"
             disabled={!pending || working}
             onClick={() => setAsking(true)}
           >
-            <MessageSquare className="mr-1.5 size-3.5" />
+            <MessageSquare />
             Request changes
           </Button>
           <Button
-            size="sm"
+            className="h-9"
             disabled={!pending || working}
             onClick={() => void decide("APPROVE")}
           >
             {working ? (
-              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+              <Loader2 className="animate-spin" />
             ) : (
-              <Check className="mr-1.5 size-3.5" />
+              <Check />
             )}
             Approve
           </Button>
@@ -109,14 +109,15 @@ export function ReviewDecisionBar({
             onChange={(e) => setNotes(e.target.value)}
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAsking(false)}>
+            <Button variant="outline" className="h-9" onClick={() => setAsking(false)}>
               Cancel
             </Button>
             <Button
+              className="h-9"
               disabled={notes.trim().length === 0 || working}
               onClick={() => void decide("REQUEST_CHANGES")}
             >
-              {working && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
+              {working && <Loader2 className="animate-spin" />}
               Send back for changes
             </Button>
           </DialogFooter>

@@ -149,6 +149,35 @@ describe('curriculum items: nine types, attachments and drip rules', () => {
       }
     });
 
+    it('keeps a target attached when it is chosen after creation', async () => {
+      for (const type of ['ASSIGNMENT', 'QUIZ', 'CODING', 'LIVE_SESSION']) {
+        const created = await addLesson({
+          title: `Later-linked ${type}`,
+          type,
+          order: 1,
+        }).expect(201);
+
+        const targets = await targetsFor(type);
+        const [field] = Object.keys(targets);
+        if (!field) continue;
+
+        const patched = await request(app.getHttpServer())
+          .patch(`/batches/${batchId}/lessons/${created.body.lessonId}`)
+          .set(...authHeader(app, admin))
+          .send({ [field]: targets[field] })
+          .expect(200);
+
+        expect(patched.body[field]).toBe(targets[field]);
+
+        const reread = await request(app.getHttpServer())
+          .get(`/batches/${batchId}/lessons/${created.body.lessonId}`)
+          .set(...authHeader(app, admin))
+          .expect(200);
+
+        expect(reread.body[field]).toBe(targets[field]);
+      }
+    });
+
     it('still refuses a target that does not exist', async () => {
       await addLesson({
         title: 'Bad link',

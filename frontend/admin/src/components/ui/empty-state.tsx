@@ -18,8 +18,10 @@ export function EmptyState({ title, description, icon, illustration, action, cla
       {illustration ? (<div className="relative h-32 w-32 mb-4">
           <Image src={illustration} alt={title} fill className="object-contain" priority/>
         </div>) : icon ? (<div className="mb-3 text-muted-foreground">{icon}</div>) : null}
-      <h3 className="text-base font-bold text-foreground mb-1">{title}</h3>
-      {description && (<p className="text-xs text-muted-foreground max-w-sm mb-4 leading-relaxed">
+      <h3 className="font-display mb-1 text-lg font-medium tracking-tight text-foreground">
+        {title}
+      </h3>
+      {description && (<p className="text-pretty text-xs text-muted-foreground sm:text-sm max-w-sm mb-4 leading-relaxed">
           {description}
         </p>)}
       {action && (<Button onClick={action.onClick} variant="default" size="default" className="px-5">

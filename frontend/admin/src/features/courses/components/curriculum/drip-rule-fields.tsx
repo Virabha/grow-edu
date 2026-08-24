@@ -90,7 +90,7 @@ export function DripRuleFields({
             value={unlockAt}
             disabled={!editable || mode !== "ON_DATE"}
             placeholder="Unlock date"
-            className="h-8 w-[220px] text-xs"
+            className="h-9 w-[220px]"
             onChange={(date) => {
               setUnlockAt(date);
               if (mode === "ON_DATE" && date) {
@@ -116,7 +116,7 @@ export function DripRuleFields({
             min={0}
             value={afterDays}
             disabled={!editable || mode !== "AFTER_DAYS"}
-            className="h-8 w-20 text-xs"
+            className="h-9 w-20"
             onChange={(e) => setAfterDays(e.target.value)}
             onBlur={() => {
               if (mode === "AFTER_DAYS" && afterDays !== "") {

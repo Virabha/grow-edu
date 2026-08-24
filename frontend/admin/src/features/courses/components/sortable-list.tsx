@@ -29,7 +29,7 @@ export function SortableHandle({
       aria-label={label}
       disabled={disabled}
       className={cn(
-        "flex size-8 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground",
+        "flex size-9 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground",
         "hover:bg-muted hover:text-foreground active:cursor-grabbing",
         "disabled:cursor-default disabled:opacity-40",
         className,

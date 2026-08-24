@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FormSheet } from "@/components/ui/form-sheet";
+import { DateTimePicker } from "@/components/ui/date-picker";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
 import {
@@ -32,7 +33,7 @@ import {
 import type { BatchQuiz, BatchSubject } from "../types";
 import { getApiError } from "@/lib/api/errors";
 
-const FIELD_CLS = "h-8 text-xs";
+const FIELD_CLS = "h-9 text-sm";
 const LABEL_CLS = "text-xs font-medium";
 
 const schema = z
@@ -72,12 +73,17 @@ const defaults: Values = {
   publish: false,
 };
 
-function toDatetimeLocal(iso: string | null | undefined): string {
+function toIsoLocal(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return d.toISOString();
+}
+
+function parseOptionalDate(value: string | undefined): Date | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
 export function QuizFormDialog(props: {
@@ -110,8 +116,8 @@ export function QuizFormDialog(props: {
         passingPercent: Number(quiz.passingPercent),
         showLeaderboard: quiz.showLeaderboard,
         showSolutions: quiz.showSolutions,
-        opensAt: toDatetimeLocal(quiz.opensAt),
-        closesAt: toDatetimeLocal(quiz.closesAt),
+        opensAt: toIsoLocal(quiz.opensAt),
+        closesAt: toIsoLocal(quiz.closesAt),
         publish: !!quiz.publishedAt,
       });
     } else {
@@ -322,9 +328,12 @@ export function QuizFormDialog(props: {
                 <FormItem>
                   <FormLabel className={LABEL_CLS}>Opens (optional)</FormLabel>
                   <FormControl>
-                    <Input
-                      type="datetime-local"
-                      {...field}
+                    <DateTimePicker
+                      value={parseOptionalDate(field.value)}
+                      onChange={(date) =>
+                        field.onChange(date ? date.toISOString() : "")
+                      }
+                      placeholder="Opens at"
                       className={FIELD_CLS}
                     />
                   </FormControl>
@@ -339,9 +348,12 @@ export function QuizFormDialog(props: {
                 <FormItem>
                   <FormLabel className={LABEL_CLS}>Closes (optional)</FormLabel>
                   <FormControl>
-                    <Input
-                      type="datetime-local"
-                      {...field}
+                    <DateTimePicker
+                      value={parseOptionalDate(field.value)}
+                      onChange={(date) =>
+                        field.onChange(date ? date.toISOString() : "")
+                      }
+                      placeholder="Closes at"
                       className={FIELD_CLS}
                     />
                   </FormControl>

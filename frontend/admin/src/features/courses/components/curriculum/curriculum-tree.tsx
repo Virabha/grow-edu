@@ -12,6 +12,11 @@ import { cn } from "@/lib/utils";
 import { reorder, SortableHandle, useSortableIndex } from "../sortable-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,7 +57,6 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<CourseLesson | null>(null);
   const [addingTo, setAddingTo] = useState<string | null>(null);
-  const [newSection, setNewSection] = useState("");
   const [pendingSectionDelete, setPendingSectionDelete] =
     useState<CourseSubject | null>(null);
   const [pendingItemDelete, setPendingItemDelete] =
@@ -72,15 +76,14 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
   );
 
   function addSection() {
-    const name = newSection.trim();
-    if (name.length === 0) return;
-    createSection.mutate(
-      { name, displayOrder: sections.length + 1 },
-      { onSuccess: () => setNewSection("") },
-    );
+    createSection.mutate({
+      name: `New section ${sections.length + 1}`,
+      displayOrder: sections.length + 1,
+    });
   }
 
   function addItem(section: CourseSubject, type: LessonType) {
+    setAddingTo(null);
     createLesson.mutate(
       {
         subjectId: section.subjectId,
@@ -90,7 +93,6 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
       },
       {
         onSuccess: (created) => {
-          setAddingTo(null);
           setEditing(created);
         },
       },
@@ -109,7 +111,7 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
   if (isLoading) {
     return (
       <div className="space-y-2">
-        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-9 w-full" />
         <Skeleton className="h-24 w-full" />
       </div>
     );
@@ -117,20 +119,36 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold">Curriculum</h2>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Curriculum
+          </h2>
           <p className="text-xs text-muted-foreground">
             {totals.sections} section{totals.sections === 1 ? "" : "s"} ·{" "}
             {totals.items} item{totals.items === 1 ? "" : "s"}. Drag to reorder.
           </p>
         </div>
+        {editable && (
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            aria-label="Add section"
+            title="Add section"
+            disabled={createSection.isLoading}
+            onClick={addSection}
+          >
+            <Plus />
+          </Button>
+        )}
       </div>
 
       {sections.length === 0 ? (
         <EmptyState
           title="No sections yet"
-          description="Add a section, then drop lessons into it."
+          description="Use + to add a section, then drop lessons into it."
         />
       ) : (
         <div className="space-y-2">
@@ -139,9 +157,12 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
               key={section.subjectId}
               className="overflow-hidden rounded-lg border border-border"
             >
-              <div className="flex items-center gap-2 bg-muted/40 px-2 py-2">
-                <button
+              <div className="flex items-center gap-1 bg-muted/40 px-2 py-1.5">
+                <Button
                   type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="size-9"
                   aria-label={
                     isOpen(section.subjectId)
                       ? `Collapse ${section.name}`
@@ -153,19 +174,18 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
                       [section.subjectId]: !isOpen(section.subjectId),
                     }))
                   }
-                  className="rounded p-0.5 hover:bg-muted"
                 >
                   {isOpen(section.subjectId) ? (
-                    <ChevronDown className="size-4" />
+                    <ChevronDown />
                   ) : (
-                    <ChevronRight className="size-4" />
+                    <ChevronRight />
                   )}
-                </button>
+                </Button>
 
                 <Input
                   defaultValue={section.name}
                   disabled={!editable}
-                  className="h-7 min-w-0 flex-1 border-transparent bg-transparent px-1 text-sm font-medium shadow-none focus-visible:border-input focus-visible:bg-background"
+                  className="h-9 min-w-0 flex-1 border-transparent bg-transparent px-1 text-sm font-medium shadow-none focus-visible:border-input focus-visible:bg-background"
                   onBlur={(e) => {
                     const name = e.target.value.trim();
                     if (name && name !== section.name) {
@@ -182,14 +202,44 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
                 </span>
 
                 {editable && (
+                  <Popover
+                    open={addingTo === section.subjectId}
+                    onOpenChange={(next) =>
+                      setAddingTo(next ? section.subjectId : null)
+                    }
+                  >
+                    <PopoverTrigger asChild>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="size-9"
+                        aria-label="Add an item"
+                        title="Add an item"
+                        disabled={createLesson.isLoading}
+                      >
+                        <Plus />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-64 p-1">
+                      <ItemTypePicker
+                        onPick={(type) => addItem(section, type)}
+                        disabled={createLesson.isLoading}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                )}
+
+                {editable && (
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
+                    className="size-9"
                     aria-label={`Delete ${section.name}`}
                     onClick={() => setPendingSectionDelete(section)}
                   >
-                    <Trash2 className="size-3.5 text-destructive" />
+                    <Trash2 className="text-destructive" />
                   </Button>
                 )}
               </div>
@@ -203,62 +253,10 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
                     onDelete={setPendingItemDelete}
                     onReorder={persistOrder}
                   />
-
-                  {editable && (
-                    <div className="p-2">
-                      {addingTo === section.subjectId ? (
-                        <div className="space-y-2">
-                          <ItemTypePicker
-                            onPick={(type) => addItem(section, type)}
-                            disabled={createLesson.isLoading}
-                          />
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setAddingTo(null)}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setAddingTo(section.subjectId)}
-                        >
-                          <Plus className="mr-1.5 size-3.5" />
-                          Add an item
-                        </Button>
-                      )}
-                    </div>
-                  )}
                 </div>
               )}
             </div>
           ))}
-        </div>
-      )}
-
-      {editable && (
-        <div className="flex gap-2">
-          <Input
-            value={newSection}
-            placeholder="New section name"
-            className="h-9 max-w-sm"
-            onChange={(e) => setNewSection(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") addSection();
-            }}
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={newSection.trim().length === 0}
-            onClick={addSection}
-          >
-            <Plus className="mr-1.5 size-3.5" />
-            Add section
-          </Button>
         </div>
       )}
 
@@ -336,7 +334,7 @@ function SectionLessons({
             <SortableHandle
               disabled={!editable}
               label={`Reorder ${lesson.title}`}
-              className="size-7"
+              className="size-9"
               {...sortable.handleProps(index)}
             />
             <Icon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -349,14 +347,14 @@ function SectionLessons({
             </button>
 
             {lesson.isFreePreview && (
-              <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+              <span className="shrink-0 rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-foreground">
                 Preview
               </span>
             )}
             {incomplete && (
               <span
                 title="This item is missing something"
-                className="flex shrink-0 items-center gap-1 text-[10px] text-amber-600"
+                className="flex shrink-0 items-center gap-1 text-[10px] text-destructive"
               >
                 <AlertCircle className="size-3" />
                 Incomplete
@@ -368,10 +366,11 @@ function SectionLessons({
                 type="button"
                 size="icon"
                 variant="ghost"
+                className="size-9"
                 aria-label={`Delete ${lesson.title}`}
                 onClick={() => onDelete(lesson)}
               >
-                <Trash2 className="size-3.5 text-destructive" />
+                <Trash2 className="text-destructive" />
               </Button>
             )}
           </div>

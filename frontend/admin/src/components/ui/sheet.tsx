@@ -3,6 +3,7 @@ import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
 const Sheet = SheetPrimitive.Root;
@@ -93,12 +94,17 @@ SheetHeader.displayName = "SheetHeader";
 /** Scrollable middle region. Use this for form body. */
 const SheetBody = ({
   className,
+  children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div
-    className={cn("flex-1 overflow-y-auto px-5 py-4 sm:px-6", className)}
-    {...props}
-  />
+  <ScrollArea className="min-h-0 flex-1">
+    <div
+      className={cn("px-5 py-4 sm:px-6", className)}
+      {...props}
+    >
+      {children}
+    </div>
+  </ScrollArea>
 );
 SheetBody.displayName = "SheetBody";
 

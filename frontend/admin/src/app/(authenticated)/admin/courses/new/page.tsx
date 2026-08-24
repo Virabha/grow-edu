@@ -9,20 +9,19 @@ import { CreateCourseForm } from "@/features/courses/components/create-course-fo
 export default function NewCoursePage() {
   return (
     <PageLayout
-      subtitle="Courses"
+      subtitle="Catalogue"
       header="Create a course"
-      description="Start with a title. Fill in the rest as you go."
-      className="py-4 sm:py-5"
+      description="Title first — fill the rest as you go."
       actions={
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" size="sm" className="h-9 gap-1.5">
           <Link href="/admin/courses">
-            <ArrowLeft className="size-3.5 mr-1.5" />
+            <ArrowLeft className="size-3.5" />
             All courses
           </Link>
         </Button>
       }
     >
-      <div className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <CreateCourseForm />
       </div>
     </PageLayout>

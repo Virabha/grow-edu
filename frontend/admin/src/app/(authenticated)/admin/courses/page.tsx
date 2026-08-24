@@ -66,11 +66,11 @@ import {
 import { useAuthStore } from "@/lib/store/auth-store";
 
 const STATUS_TONE: Record<BatchStatus, string> = {
-  DRAFT: "bg-zinc-500",
-  UPCOMING: "bg-amber-500",
-  ONGOING: "bg-emerald-600",
-  COMPLETED: "bg-blue-600",
-  ARCHIVED: "bg-zinc-400",
+  DRAFT: "bg-muted-foreground",
+  UPCOMING: "bg-primary",
+  ONGOING: "bg-foreground",
+  COMPLETED: "bg-primary/70",
+  ARCHIVED: "bg-muted-foreground/50",
 };
 
 function formatDate(iso: string | null): string {
@@ -204,7 +204,7 @@ export default function AdminCoursesPage() {
     <PageLayout
       subtitle="Catalogue"
       header="Courses"
-      description="Catalogue, review state, and publish status."
+      description="Review state and catalogue status."
       actions={
         <div className="flex items-center gap-2">
           {awaitingReview > 0 && (
@@ -212,7 +212,7 @@ export default function AdminCoursesPage() {
               <Link href="/admin/courses/review">
                 <Eye className="size-3.5" />
                 Review queue
-                <Badge className="ml-1 bg-amber-500 px-1.5 text-[10px] hover:bg-amber-500">
+                <Badge className="ml-1 bg-primary px-1.5 text-[10px] text-primary-foreground hover:bg-primary">
                   {awaitingReview}
                 </Badge>
               </Link>
@@ -309,20 +309,12 @@ export default function AdminCoursesPage() {
             <Table>
               <TableHeader>
                 <TableRow className="border-b-border/70">
-                  <TableHead className="font-display text-xs">Course</TableHead>
-                  <TableHead className="font-display text-xs">Review</TableHead>
-                  <TableHead className="font-display text-xs">
-                    Availability
-                  </TableHead>
-                  <TableHead className="hidden font-display text-xs md:table-cell">
-                    Schedule
-                  </TableHead>
-                  <TableHead className="hidden font-display text-xs lg:table-cell">
-                    Published
-                  </TableHead>
-                  <TableHead className="text-right font-display text-xs">
-                    Actions
-                  </TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Review</TableHead>
+                  <TableHead>Availability</TableHead>
+                  <TableHead className="hidden md:table-cell">Schedule</TableHead>
+                  <TableHead className="hidden lg:table-cell">Published</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

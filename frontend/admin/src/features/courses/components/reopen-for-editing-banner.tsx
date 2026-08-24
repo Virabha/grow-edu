@@ -50,8 +50,8 @@ export function ReopenForEditingBanner({
             : "This course is approved and visible to learners. Reopen it to make changes."}
         </p>
         {!underReview && (
-          <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
-            {working && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
+          <Button className="h-9" variant="outline" onClick={() => setConfirming(true)}>
+            {working && <Loader2 className="animate-spin" />}
             Edit
           </Button>
         )}

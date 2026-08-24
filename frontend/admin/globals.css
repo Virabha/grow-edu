@@ -188,15 +188,8 @@
     @apply bg-background text-foreground;
     font-feature-settings: "ss01", "cv11";
   }
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
   .font-display {
     font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
-    font-weight: 600;
     font-feature-settings: "ss01", "ss02";
     letter-spacing: -0.02em;
   }

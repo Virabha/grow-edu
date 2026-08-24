@@ -166,7 +166,7 @@ export function LiveSessionItemFields({
         </Select>
 
         {!records && (
-          <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-500">
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 size-3 shrink-0" />
             {provider === "JITSI"
               ? "Jitsi cannot record without extra server infrastructure we do not run. Upload a recording afterwards instead."
@@ -201,6 +201,7 @@ export function LiveSessionItemFields({
             value={startsAt}
             disabled={!editable}
             placeholder="Start time"
+            className="h-9"
             onChange={setStartsAt}
           />
         </div>
@@ -213,6 +214,7 @@ export function LiveSessionItemFields({
             value={endsAt}
             disabled={!editable}
             placeholder="End time"
+            className="h-9"
             onChange={setEndsAt}
           />
         </div>
@@ -223,7 +225,7 @@ export function LiveSessionItemFields({
           <div className="min-w-0">
             <Label className="text-xs font-medium">Record automatically</Label>
             <p className="text-xs text-muted-foreground">
-              The recording attaches itself once the class ends.
+              Attaches after the class ends.
             </p>
           </div>
           <Switch
@@ -235,7 +237,7 @@ export function LiveSessionItemFields({
       )}
 
       <Button
-        size="sm"
+        className="h-9"
         disabled={
           !editable || busy || !startsAt || !endsAt ||
           (!provisions && joinUrl.trim() === "")
@@ -243,9 +245,9 @@ export function LiveSessionItemFields({
         onClick={schedule}
       >
         {busy ? (
-          <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+          <Loader2 className="animate-spin" />
         ) : (
-          <Radio className="mr-1.5 size-3.5" />
+          <Radio />
         )}
         Schedule this class
       </Button>

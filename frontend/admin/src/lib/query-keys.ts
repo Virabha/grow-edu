@@ -189,6 +189,11 @@ export const queryKeys = {
         leaderboard: (batchId?: string, quizId?: string) =>
             [...queryKeys.batches.all(), "leaderboard", batchId, quizId] as const,
     },
+    assignments: {
+        all: () => ["assignments"] as const,
+        list: () => [...queryKeys.assignments.all(), "list"] as const,
+        detail: (id?: string) => [...queryKeys.assignments.all(), "detail", id] as const,
+    },
     payouts: {
         all: () => ["payouts"] as const,
         earnings: () => ["payouts", "earnings"] as const,

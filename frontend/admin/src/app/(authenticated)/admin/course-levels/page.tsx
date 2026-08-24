@@ -8,7 +8,7 @@ export default function CourseLevelsPage() {
       path="course-levels"
       idKey="id"
       subtitle="Catalogue"
-      title="Course levels"
+      title="Levels"
       description="Difficulty options authors pick from."
       noun="level"
       searchPlaceholder="Search levels…"

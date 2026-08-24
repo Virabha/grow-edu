@@ -58,8 +58,24 @@ export function OrderedListEditor({
 
   return (
     <div className="space-y-2">
-      <Label className="text-xs font-medium">{label}</Label>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Label className="text-xs font-medium">{label}</Label>
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        </div>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="size-9 shrink-0"
+          disabled={disabled}
+          aria-label={addLabel}
+          title={addLabel}
+          onClick={add}
+        >
+          <Plus />
+        </Button>
+      </div>
 
       <div className="space-y-2">
         {entries.map((entry, index) => (
@@ -74,6 +90,7 @@ export function OrderedListEditor({
             <SortableHandle
               disabled={disabled}
               label={`Reorder ${label} ${index + 1}`}
+              className="size-9"
               {...sortable.handleProps(index)}
             />
             <Input
@@ -87,26 +104,16 @@ export function OrderedListEditor({
               type="button"
               size="icon"
               variant="ghost"
+              className="size-9 shrink-0"
               disabled={disabled}
               aria-label={`Remove ${label} entry ${index + 1}`}
               onClick={() => remove(index)}
             >
-              <Trash2 className="size-3.5 text-destructive" />
+              <Trash2 className="text-destructive" />
             </Button>
           </div>
         ))}
       </div>
-
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={disabled}
-        onClick={add}
-      >
-        <Plus className="mr-1.5 size-3.5" />
-        {addLabel}
-      </Button>
     </div>
   );
 }

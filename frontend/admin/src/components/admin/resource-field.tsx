@@ -111,6 +111,7 @@ export function ResourceField({
         >
           <SelectTrigger
             id={id}
+            className="h-9"
             aria-required={field.required || undefined}
             aria-describedby={describedBy}
           >
@@ -137,7 +138,7 @@ export function ResourceField({
           <Input
             value={String(value ?? "")}
             onChange={(e) => onChange(e.target.value)}
-            className="font-mono text-sm"
+            className="h-9 font-mono text-sm"
             aria-label={`${field.label} hex value`}
           />
         </div>
@@ -155,6 +156,7 @@ export function ResourceField({
           }
           value={value === null || value === undefined ? "" : String(value)}
           placeholder={field.placeholder}
+          className="h-9"
           onChange={(e) =>
             onChange(
               field.type === "number"

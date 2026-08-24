@@ -52,8 +52,10 @@ export function StepMoreInfo({
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <header>
-          <h2 className="text-sm font-semibold">Description</h2>
+        <header className="space-y-0.5">
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Description
+          </h2>
           <p className="text-xs text-muted-foreground">
             The pitch on the course page.
           </p>
@@ -74,10 +76,12 @@ export function StepMoreInfo({
       </section>
 
       <section className="space-y-5">
-        <header>
-          <h2 className="text-sm font-semibold">What learners get</h2>
+        <header className="space-y-0.5">
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            What learners get
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Short bullets shown on the course page.
+            Short bullets on the course page.
           </p>
         </header>
 
@@ -170,11 +174,31 @@ export function StepMoreInfo({
       </section>
 
       <section className="space-y-3">
-        <header>
-          <h2 className="text-sm font-semibold">FAQ</h2>
-          <p className="text-xs text-muted-foreground">
-            Common questions, answered once.
-          </p>
+        <header className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm font-medium tracking-tight text-foreground">
+              FAQ
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Common questions, answered once.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            disabled={!editable}
+            aria-label="Add a question"
+            title="Add a question"
+            onClick={() =>
+              applyLocally({
+                faq: [...batch.faq, { question: "", answer: "" }],
+              })
+            }
+          >
+            <Plus />
+          </Button>
         </header>
 
         <div className="space-y-3">
@@ -191,7 +215,7 @@ export function StepMoreInfo({
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="ml-auto"
+                  className="ml-auto size-9 shrink-0"
                   disabled={!editable}
                   aria-label={`Remove question ${index + 1}`}
                   onClick={() =>
@@ -200,7 +224,7 @@ export function StepMoreInfo({
                     })
                   }
                 >
-                  <Trash2 className="size-3.5 text-destructive" />
+                  <Trash2 className="text-destructive" />
                 </Button>
               </div>
               <Input
@@ -220,19 +244,6 @@ export function StepMoreInfo({
             </div>
           ))}
         </div>
-
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={!editable}
-          onClick={() =>
-            applyLocally({ faq: [...batch.faq, { question: "", answer: "" }] })
-          }
-        >
-          <Plus className="mr-1.5 size-3.5" />
-          Add a question
-        </Button>
       </section>
     </div>
   );

@@ -53,56 +53,70 @@ export function CreateCourseForm() {
   }
 
   return (
-    <div className="space-y-4 p-5">
-      <div className="space-y-1.5">
-        <Label htmlFor="course-title" className="text-xs font-medium">
-          Title<span className="ml-0.5 text-destructive">*</span>
-        </Label>
-        <Input
-          id="course-title"
-          value={title}
-          autoFocus
-          aria-invalid={error !== null}
-          className="h-9"
-          placeholder="e.g. Complete React Developer Bootcamp"
-          onChange={(e) => {
-            setTitle(e.target.value);
-            if (error) setError(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") void create();
-          }}
-        />
-        {error ? (
-          <p role="alert" className="text-xs text-destructive">
-            {error}
-          </p>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            You can change this later. Everything else autosaves.
-          </p>
-        )}
-      </div>
+    <div className="space-y-5 p-5 sm:p-6">
+      <header className="space-y-1">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          New course
+        </p>
+        <h2 className="font-display text-lg font-medium tracking-tight text-foreground">
+          Start with a title
+        </h2>
+        <p className="text-pretty text-xs text-muted-foreground sm:text-sm">
+          Everything else autosaves in the editor.
+        </p>
+      </header>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="course-delivery" className="text-xs font-medium">
-          Delivery
-        </Label>
-        <Select
-          value={deliveryMode}
-          onValueChange={(value) =>
-            setDeliveryMode(value as BatchDeliveryMode)
-          }
-        >
-          <SelectTrigger id="course-delivery" className="h-9">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="RECORDED">Recorded, self-paced</SelectItem>
-            <SelectItem value="LIVE">Live cohort</SelectItem>
-            <SelectItem value="HYBRID">Hybrid</SelectItem>
-          </SelectContent>
-        </Select>
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="course-title" className="text-xs font-medium">
+            Title<span className="ml-0.5 text-destructive">*</span>
+          </Label>
+          <Input
+            id="course-title"
+            value={title}
+            autoFocus
+            aria-invalid={error !== null}
+            className="h-9"
+            placeholder="e.g. Complete React Developer Bootcamp"
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (error) setError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void create();
+            }}
+          />
+          {error ? (
+            <p role="alert" className="text-xs text-destructive">
+              {error}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              You can change this later.
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="course-delivery" className="text-xs font-medium">
+            Delivery
+          </Label>
+          <Select
+            value={deliveryMode}
+            onValueChange={(value) =>
+              setDeliveryMode(value as BatchDeliveryMode)
+            }
+          >
+            <SelectTrigger id="course-delivery" className="h-9 w-full">
+              <SelectValue placeholder="Recorded, self-paced" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="RECORDED">Recorded, self-paced</SelectItem>
+              <SelectItem value="LIVE">Live cohort</SelectItem>
+              <SelectItem value="HYBRID">Hybrid</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <Button

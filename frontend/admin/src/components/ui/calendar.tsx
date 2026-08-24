@@ -28,6 +28,7 @@ function Calendar({
       onSelect={onSelect}
       defaultMonth={defaultMonth}
       captionLayout="dropdown"
+      hideNavigation
       startMonth={new Date(fromYear, 0)}
       endMonth={new Date(toYear, 11)}
       className={cn("p-3 [&_.rdp-day_button:hover]:bg-accent", className)}
@@ -41,11 +42,6 @@ function Calendar({
         dropdown_root: "relative",
         dropdown:
           "h-8 rounded-md border border-input bg-background px-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ring",
-        nav: "absolute inset-x-0 top-1 flex items-center justify-between px-1",
-        button_previous:
-          "inline-flex items-center justify-center rounded-md h-7 w-7 p-0 opacity-70 hover:bg-accent hover:text-accent-foreground border border-input bg-transparent",
-        button_next:
-          "inline-flex items-center justify-center rounded-md h-7 w-7 p-0 opacity-70 hover:bg-accent hover:text-accent-foreground border border-input bg-transparent",
         weekdays: "flex",
         weekday:
           "text-muted-foreground rounded-md w-9 font-normal text-[0.7rem] uppercase tracking-wider",

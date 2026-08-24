@@ -917,6 +917,7 @@ export class BatchCatalogueService {
       sessionId: dto.sessionId ?? existing.sessionId ?? undefined,
       quizId: dto.quizId ?? existing.quizId ?? undefined,
       problemId: dto.problemId ?? existing.problemId ?? undefined,
+      assignmentId: dto.assignmentId ?? existing.assignmentId ?? undefined,
     });
 
     const [updated] = await this.db
@@ -944,6 +945,9 @@ export class BatchCatalogueService {
         ...(dto.sessionId !== undefined && { sessionId: dto.sessionId }),
         ...(dto.quizId !== undefined && { quizId: dto.quizId }),
         ...(dto.problemId !== undefined && { problemId: dto.problemId }),
+        ...(dto.assignmentId !== undefined && {
+          assignmentId: dto.assignmentId,
+        }),
         ...(dto.isFreePreview !== undefined && {
           isFreePreview: dto.isFreePreview,
         }),

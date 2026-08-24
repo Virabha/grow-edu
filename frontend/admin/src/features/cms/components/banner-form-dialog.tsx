@@ -25,7 +25,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { FileUpload } from "@/components/ui/file-upload";
-import { SecureImage } from "@/components/ui/secure-image";
 import { FormSheet } from "@/components/ui/form-sheet";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
@@ -253,27 +252,22 @@ export function BannerFormDialog(props: {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Banner image *</FormLabel>
-                    <div className="space-y-2">
-                      {(imagePreview || field.value) && (
-                        <div className="relative aspect-[21/9] w-full overflow-hidden rounded-lg border border-border bg-muted">
-                          {imagePreview?.startsWith("http") || imagePreview?.startsWith("blob:") ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={imagePreview} alt="Preview" className="h-full w-full object-cover" />
-                          ) : (
-                            <SecureImage src={field.value || imagePreview || ""} alt="Preview" className="h-full w-full object-cover" />
-                          )}
-                        </div>
-                      )}
-                      <FileUpload
-                        onUploadComplete={(key, url) => {
-                          field.onChange(key);
-                          setImagePreview(url);
-                        }}
-                        folder="banners"
-                        label="Upload Image"
-                        className="w-full"
-                      />
-                    </div>
+                    <FileUpload
+                      preview={imagePreview}
+                      value={field.value}
+                      onUploadComplete={(key, url) => {
+                        field.onChange(key);
+                        setImagePreview(url);
+                      }}
+                      onRemove={() => {
+                        field.onChange("");
+                        setImagePreview(null);
+                      }}
+                      folder="banners"
+                      label="Upload Image"
+                      aspectClassName="aspect-[21/9]"
+                      className="w-full"
+                    />
                     <FormMessage />
                   </FormItem>
                 )}

@@ -2,7 +2,17 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { ExternalLink, Eye, EyeOff, FileText, Globe, Plus, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileText,
+  Globe,
+  PanelLeft,
+  PanelLeftClose,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
@@ -12,6 +22,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FormSheet } from "@/components/ui/form-sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusPill } from "@/components/admin/status-pill";
@@ -34,6 +45,26 @@ import {
 } from "@/features/page-builder/hooks/use-page-builder";
 import type { PageBlock, UpdatePageDto } from "@/features/page-builder/types";
 
+const SIDEBAR_COLLAPSED_KEY = "page-builder-sidebar-collapsed";
+
+function readSidebarCollapsed(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function persistSidebarCollapsed(collapsed: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
+  } catch {
+    return;
+  }
+}
+
 export default function PageBuilderPage() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
@@ -41,6 +72,19 @@ export default function PageBuilderPage() {
   const [slug, setSlug] = React.useState("");
   const [deleteConfirm, setDeleteConfirm] = React.useState(false);
   const [previewOpen, setPreviewOpen] = React.useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+
+  React.useEffect(() => {
+    setSidebarCollapsed(readSidebarCollapsed());
+  }, []);
+
+  function toggleSidebar() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      persistSidebarCollapsed(next);
+      return next;
+    });
+  }
 
   const pages = usePages();
   const detail = usePage(selectedId);
@@ -156,8 +200,27 @@ export default function PageBuilderPage() {
     publishPage.isLoading ||
     unpublishPage.isLoading;
 
+  const paneCardClass =
+    "flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border-border bg-card";
+  const rightPaneBodyClass = "min-h-0 flex-1 overflow-y-auto";
+
+  const expandSidebarButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-9 shrink-0"
+      onClick={toggleSidebar}
+      aria-label="Expand pages sidebar"
+    >
+      <PanelLeft className="size-4" />
+    </Button>
+  );
+
   return (
     <PageLayout
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col"
       header="Page builder"
       description="Build custom pages by stacking sections from the template library."
       actions={
@@ -167,82 +230,110 @@ export default function PageBuilderPage() {
         </Button>
       }
     >
-      <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-[300px_1fr]">
-        <Card className="rounded-2xl border-border bg-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Pages</CardTitle>
+      <div
+        className={cn(
+          "grid min-h-0 flex-1 gap-4 [&>*]:min-w-0",
+          sidebarCollapsed ? "lg:grid-cols-1" : "lg:grid-cols-[300px_1fr]",
+        )}
+      >
+        {!sidebarCollapsed && (
+        <Card className={paneCardClass}>
+          <CardHeader className="shrink-0 px-3 pb-1.5 pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-sm">Pages</CardTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9 shrink-0"
+                onClick={toggleSidebar}
+                aria-label="Collapse pages sidebar"
+              >
+                <PanelLeftClose className="size-4" />
+              </Button>
+            </div>
           </CardHeader>
-          <CardContent>
-            {pages.isLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full rounded-md" />
-                ))}
-              </div>
-            ) : rows.length === 0 ? (
-              <EmptyState
-                title="No pages yet"
-                description="Create one to start building."
-                className="py-6"
-              />
-            ) : (
-              <ul className="space-y-1" role="listbox" aria-label="Pages">
-                {rows.map((row) => {
-                  const active = row.id === selectedId;
-                  return (
-                    <li key={row.id}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        onClick={() => setSelectedId(row.id)}
-                        className={cn(
-                          "flex w-full items-start gap-2 rounded-md border px-2.5 py-2 text-left transition-colors",
-                          active
-                            ? "border-primary bg-primary/5"
-                            : "border-transparent hover:bg-accent/50",
-                        )}
-                      >
-                        <FileText
-                          className={cn(
-                            "mt-0.5 h-4 w-4 shrink-0",
-                            active
-                              ? "text-primary"
-                              : "text-muted-foreground/50",
-                          )}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">
-                            {row.title}
-                          </span>
-                          <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                            /{row.slug}
-                          </span>
-                          <span className="mt-1 flex items-center gap-2">
-                            <StatusPill value={row.status} />
-                            <span className="text-[11px] text-muted-foreground">
-                              {row.sections} sections
+          <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="w-full min-w-0 px-2 pb-2">
+                {pages.isLoading ? (
+                  <div className="space-y-1">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <Skeleton key={i} className="h-10 w-full rounded-md" />
+                    ))}
+                  </div>
+                ) : rows.length === 0 ? (
+                  <div className="flex min-h-full items-center justify-center">
+                    <EmptyState
+                      title="No pages yet"
+                      description="Create one to start building."
+                      className="py-6"
+                    />
+                  </div>
+                ) : (
+                  <ul className="w-full space-y-0.5" role="listbox" aria-label="Pages">
+                    {rows.map((row) => {
+                      const active = row.id === selectedId;
+                      return (
+                        <li key={row.id} className="w-full">
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            onClick={() => setSelectedId(row.id)}
+                            className={cn(
+                              "flex w-full items-start gap-1.5 rounded-md px-2 py-1.5 text-left transition-colors",
+                              active
+                                ? "bg-muted ring-1 ring-ring"
+                                : "hover:bg-muted/60",
+                            )}
+                          >
+                            <FileText
+                              className={cn(
+                                "mt-0.5 size-3.5 shrink-0",
+                                active
+                                  ? "text-foreground"
+                                  : "text-muted-foreground/60",
+                              )}
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium leading-tight">
+                                {row.title}
+                              </span>
+                              <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
+                                /{row.slug}
+                              </span>
+                              <span className="mt-0.5 flex items-center gap-1">
+                                <StatusPill value={row.status} />
+                                <span className="text-[10px] text-muted-foreground">
+                                  {row.sections} sections
+                                </span>
+                              </span>
                             </span>
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </ScrollArea>
           </CardContent>
         </Card>
+        )}
 
         {selectedId !== null && pageDetail !== null ? (
-          <Card className="min-w-0 rounded-2xl border-border bg-card">
-            <CardHeader className="pb-2">
+          <Card className={cn(paneCardClass, "min-w-0")}>
+            <CardHeader className="shrink-0 pb-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
+                <div className="flex min-w-0 items-start gap-2">
+                  {sidebarCollapsed && expandSidebarButton}
+                  <div className="min-w-0">
                   <CardTitle className="text-sm">{pageDetail.title}</CardTitle>
                   <p className="font-mono text-xs text-muted-foreground">
                     /{pageDetail.slug}
                   </p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Button
@@ -305,13 +396,13 @@ export default function PageBuilderPage() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
-              <Tabs defaultValue="sections">
-                <TabsList className="mb-4">
+            <CardContent className="flex min-h-0 flex-1 flex-col p-3 pt-0">
+              <Tabs defaultValue="sections" className="flex min-h-0 flex-1 flex-col">
+                <TabsList className="mb-4 shrink-0">
                   <TabsTrigger value="sections">Sections</TabsTrigger>
                   <TabsTrigger value="metadata">Metadata &amp; SEO</TabsTrigger>
                 </TabsList>
-                <TabsContent value="sections">
+                <TabsContent value="sections" className={cn("mt-0", rightPaneBodyClass)}>
                   <BlocksEditor
                     blocks={pageDetail.blocks}
                     templates={palette.data ?? []}
@@ -320,7 +411,7 @@ export default function PageBuilderPage() {
                     onBlocksChange={handleBlocksChange}
                   />
                 </TabsContent>
-                <TabsContent value="metadata">
+                <TabsContent value="metadata" className={cn("mt-0", rightPaneBodyClass)}>
                   <MetadataForm
                     key={pageDetail.id}
                     page={pageDetail}
@@ -332,8 +423,14 @@ export default function PageBuilderPage() {
             </CardContent>
           </Card>
         ) : selectedId !== null && detail.isLoading ? (
-          <Card className="rounded-2xl border-border bg-card">
-            <CardContent className="pt-6">
+          <Card className={paneCardClass}>
+            <CardHeader className="shrink-0 pb-2">
+              <div className="flex items-center gap-2">
+                {sidebarCollapsed && expandSidebarButton}
+                <Skeleton className="h-5 w-40" />
+              </div>
+            </CardHeader>
+            <CardContent className={cn("flex flex-col p-3 pt-0", rightPaneBodyClass)}>
               <div className="space-y-3">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <Skeleton key={i} className="h-10 w-full rounded-md" />
@@ -342,13 +439,18 @@ export default function PageBuilderPage() {
             </CardContent>
           </Card>
         ) : (
-          <Card className="rounded-2xl border-border bg-card">
-            <CardContent className="flex h-60 items-center justify-center">
-              <EmptyState
-                title="No page selected"
-                description="Choose a page from the list on the left."
-                className="py-8"
-              />
+          <Card className={paneCardClass}>
+            <CardContent className="flex min-h-0 flex-1 flex-col p-3">
+              {sidebarCollapsed && (
+                <div className="mb-2 shrink-0">{expandSidebarButton}</div>
+              )}
+              <div className="flex min-h-0 flex-1 items-center justify-center">
+                <EmptyState
+                  title="No page selected"
+                  description="Choose a page from the list on the left."
+                  className="py-8"
+                />
+              </div>
             </CardContent>
           </Card>
         )}

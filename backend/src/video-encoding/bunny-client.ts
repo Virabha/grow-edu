@@ -43,6 +43,16 @@ export const BUNNY_STATUS_UPLOAD_FAILED = 6;
 export const ABANDONED_UPLOAD_MESSAGE =
   "The upload never reached the video service. Upload the video again.";
 
+export const MISSING_VIDEO_MESSAGE =
+  "The video is no longer held by the video service. Upload the video again.";
+
+export class BunnyVideoMissingError extends Error {
+  constructor(videoId: string) {
+    super(`Bunny has no video ${videoId}`);
+    this.name = "BunnyVideoMissingError";
+  }
+}
+
 export function bunnyOutcome(code: number): BunnyOutcome {
   switch (code) {
     case BUNNY_STATUS_FINISHED:
@@ -170,6 +180,9 @@ export class HttpBunnyClient implements BunnyClient {
       `${this.baseUrl}/library/${libraryId}/videos/${videoId}`,
       { headers: { AccessKey: this.config.bunnyStreamApiKey ?? "" } },
     );
+    if (response.status === 404) {
+      throw new BunnyVideoMissingError(videoId);
+    }
     if (!response.ok) {
       throw new Error(`Bunny getVideoStatus failed (${response.status})`);
     }

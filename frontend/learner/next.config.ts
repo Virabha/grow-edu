@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
+const cacheBuster =
+  process.env.RAILWAY_GIT_COMMIT_SHA ??
+  process.env.VERCEL_GIT_COMMIT_SHA ??
+  process.env.SOURCE_VERSION ??
+  String(Date.now());
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_CACHE_BUSTER: cacheBuster },
   // Pin the workspace root to THIS app.
   // Next.js otherwise infers a root by walking up looking for lockfiles, and
   // picking the wrong one resolves PostCSS/Tailwind from the wrong

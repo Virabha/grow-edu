@@ -1,6 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { RichDocumentView } from "@/components/rich-document-view";
+import type { RichNode } from "@/lib/rich-document";
+
+/** Rich body authored in the page builder, when the block has one. */
+function richBody(config: Record<string, unknown>): RichNode[] | null {
+  const value = config.bodyRich;
+  return Array.isArray(value) && value.length > 0 ? (value as RichNode[]) : null;
+}
+
+function RichBody({ config }: { config: Record<string, unknown> }) {
+  const body = richBody(config);
+  if (!body) return null;
+  return <RichDocumentView value={body} />;
+}
 
 type PageBlock = {
   kind: string;
@@ -114,6 +128,7 @@ function HeroBlock({ config }: { config: Record<string, unknown> }) {
             </a>
           </div>
         )}
+        <RichBody config={config} />
       </div>
     </section>
   );
@@ -166,6 +181,7 @@ function FeaturesBlock({ config }: { config: Record<string, unknown> }) {
             })}
           </ul>
         )}
+        <RichBody config={config} />
       </div>
     </section>
   );
@@ -216,6 +232,7 @@ function TestimonialsBlock({ config }: { config: Record<string, unknown> }) {
             })}
           </ul>
         )}
+        <RichBody config={config} />
       </div>
     </section>
   );
@@ -317,6 +334,7 @@ function PricingBlock({ config }: { config: Record<string, unknown> }) {
             })}
           </ul>
         )}
+        <RichBody config={config} />
       </div>
     </section>
   );
@@ -360,6 +378,7 @@ function FaqBlock({ config }: { config: Record<string, unknown> }) {
             })}
           </dl>
         )}
+        <RichBody config={config} />
       </div>
     </section>
   );
@@ -394,6 +413,7 @@ function CtaBlock({ config }: { config: Record<string, unknown> }) {
             </a>
           )}
         </div>
+        <RichBody config={config} />
       </div>
     </section>
   );

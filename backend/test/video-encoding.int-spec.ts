@@ -255,6 +255,37 @@ describe('Video encoding lifecycle', () => {
       );
     });
 
+    it('stops waiting on a video the service no longer holds', async () => {
+      const lessonId = await createLesson(database, subjectId, {
+        type: 'VIDEO',
+        status: 'DRAFT',
+      });
+      const videoId = await startUpload(lessonId);
+      bunny.forget(videoId);
+
+      await queue.enqueue(ENCODING_RECONCILE_JOB, undefined);
+
+      const job = await readJob(videoId);
+      expect(job?.status).toBe('FAILED');
+      expect(job?.errorMessage).toBe(
+        'The video is no longer held by the video service. Upload the video again.',
+      );
+    });
+
+    it('does not fail a job because the video service was briefly unreachable', async () => {
+      const lessonId = await createLesson(database, subjectId, {
+        type: 'VIDEO',
+        status: 'DRAFT',
+      });
+      const videoId = await startUpload(lessonId);
+      bunny.failStatusWith(videoId, new Error('socket hang up'));
+
+      clock.advance(SIX_HOURS_MS);
+      await queue.enqueue(ENCODING_RECONCILE_JOB, undefined);
+
+      expect((await readJob(videoId))?.status).toBe('PROCESSING');
+    });
+
     it('keeps waiting on a long encode however old the job is', async () => {
       const lessonId = await createLesson(database, subjectId, {
         type: 'VIDEO',

@@ -116,8 +116,8 @@ export function OrderedListEditor({
           <div
             key={index}
             className={cn(
-              "flex items-center gap-1.5 rounded-md",
-              sortable.over === index && "ring-1 ring-primary/40",
+              "flex items-center gap-1.5 rounded-md transition-opacity",
+              sortable.itemClassName(index),
             )}
             {...sortable.rowProps(index)}
           >

@@ -371,7 +371,7 @@ export function ResourcePage({
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-8 w-full text-xs">
+              <SelectTrigger className="h-8 w-full shrink-0 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

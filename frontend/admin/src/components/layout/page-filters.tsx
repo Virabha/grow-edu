@@ -78,7 +78,7 @@ export function PageFilters({
           </PopoverContent>
         </Popover>
       ) : (
-        extras
+        <div className="w-[160px] shrink-0 [&>*]:w-full">{extras}</div>
       )}
     </div>
   );

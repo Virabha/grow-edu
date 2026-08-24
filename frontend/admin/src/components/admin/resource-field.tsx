@@ -134,7 +134,6 @@ export function ResourceField({
           value={value === null || value === undefined ? "" : String(value)}
           onChange={(url) => onChange(url)}
           uploadType={field.uploadType}
-          placeholder={field.placeholder}
         />
       ) : field.type === "colour" ? (
         <div className="flex items-center gap-2">

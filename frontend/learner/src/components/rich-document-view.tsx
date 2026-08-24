@@ -1,4 +1,6 @@
 import { Fragment, type ReactNode } from "react";
+import { Paperclip, Download } from "lucide-react";
+import { toEmbedUrl, formatBytes } from "@/lib/media-embed";
 import {
   isRichElement,
   isRichText,
@@ -118,6 +120,57 @@ function RenderElement({ element }: { element: RichElement }): ReactNode {
           loading="lazy"
         />
       ) : null;
+    }
+    case "video": {
+      const src = safeUrl(element.url);
+      if (!src) return null;
+      const embed = toEmbedUrl(src);
+      const title =
+        typeof element.title === "string" && element.title ? element.title : "Video";
+      return embed.kind === "iframe" ? (
+        <div className="my-4 aspect-video w-full overflow-hidden rounded-md bg-black">
+          <iframe
+            src={embed.src}
+            title={title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="h-full w-full"
+          />
+        </div>
+      ) : (
+        <video
+          src={embed.src}
+          controls
+          preload="metadata"
+          className="my-4 w-full rounded-md bg-black"
+        />
+      );
+    }
+    case "file": {
+      const href = safeUrl(element.url);
+      if (!href) return null;
+      const name =
+        typeof element.name === "string" && element.name ? element.name : "Attachment";
+      const size = typeof element.size === "number" ? formatBytes(element.size) : "";
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="my-4 flex items-center gap-3 rounded-md border border-border bg-muted/30 px-3 py-2.5 no-underline transition-colors hover:border-primary/40"
+        >
+          <Paperclip className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-foreground">
+              {name}
+            </span>
+            {size && (
+              <span className="block text-xs text-muted-foreground">{size}</span>
+            )}
+          </span>
+          <Download className="size-4 shrink-0 text-muted-foreground" />
+        </a>
+      );
     }
     case "code_block":
       return (

@@ -255,7 +255,7 @@ export function TestimonialFormDialog(props: {
                     value={field.value ?? ""}
                     onChange={field.onChange}
                     uploadType="profile"
-                    previewClassName="rounded-full"
+                    previewClassName="aspect-square size-24 rounded-full mx-auto"
                   />
                 </FormControl>
                 <FormMessage />

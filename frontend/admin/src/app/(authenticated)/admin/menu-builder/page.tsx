@@ -3,7 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,13 @@ import {
   useUpdateResource,
   type ResourceRow,
 } from "@/lib/hooks/use-resource";
+import {
+  reorder as reorderItems,
+  SortableHandle,
+  useSortableIndex,
+} from "@/features/courses/components/sortable-list";
 import { getApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
 
 const MENUS = [
   { key: "header", label: "Header menu", hint: "The main navigation across the top." },
@@ -71,18 +77,6 @@ export default function MenuBuilderPage() {
     return items
       .filter((i) => i.menu === menu)
       .sort((a, b) => Number(a.displayOrder ?? 0) - Number(b.displayOrder ?? 0));
-  }
-
-  function move(menu: string, index: number, direction: -1 | 1) {
-    const list = itemsFor(menu);
-    const target = index + direction;
-    const a = list[index];
-    const b = list[target];
-    if (!a || !b) return;
-    const next = [...list];
-    next[index] = b;
-    next[target] = a;
-    reorder.mutate(next.map((i) => String(i.id)));
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -147,90 +141,22 @@ export default function MenuBuilderPage() {
                   </Button>
                 </CardHeader>
                 <CardContent>
-                  {list.length === 0 ? (
-                    <p className="py-6 text-center text-xs text-muted-foreground">
-                      Nothing in this menu yet.
-                    </p>
-                  ) : (
-                    <ol className="divide-y divide-border">
-                      {list.map((item, index) => (
-                        <li
-                          key={String(item.id)}
-                          className="flex items-center gap-2 py-2 first:pt-0 last:pb-0"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="flex items-center gap-1 truncate text-sm font-medium">
-                              {String(item.label)}
-                              {item.openInNewTab === true && (
-                                <ExternalLink
-                                  className="h-3 w-3 shrink-0 text-muted-foreground"
-                                  aria-label="Opens in a new tab"
-                                />
-                              )}
-                              {item.isActive === false && (
-                                <span className="rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
-                                  hidden
-                                </span>
-                              )}
-                            </p>
-                            <p className="truncate font-mono text-[11px] text-muted-foreground">
-                              {String(item.url)}
-                            </p>
-                          </div>
-
-                          <div className="flex shrink-0 items-center">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-9"
-                              disabled={index === 0 || reorder.isLoading}
-                              onClick={() => move(menu.key, index, -1)}
-                              aria-label={`Move ${String(item.label)} up`}
-                            >
-                              <ArrowUp className="size-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-9"
-                              disabled={index === list.length - 1 || reorder.isLoading}
-                              onClick={() => move(menu.key, index, 1)}
-                              aria-label={`Move ${String(item.label)} down`}
-                            >
-                              <ArrowDown className="size-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-9"
-                              onClick={() =>
-                                setDraft({
-                                  menu: String(item.menu),
-                                  id: String(item.id),
-                                  label: String(item.label ?? ""),
-                                  url: String(item.url ?? ""),
-                                  openInNewTab: item.openInNewTab === true,
-                                  isActive: item.isActive !== false,
-                                })
-                              }
-                              aria-label={`Edit ${String(item.label)}`}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-9 text-destructive hover:text-destructive"
-                              onClick={() => setPendingDelete(item)}
-                              aria-label={`Delete ${String(item.label)}`}
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
+                  <MenuItemList
+                    items={list}
+                    reorderLoading={reorder.isLoading}
+                    onReorder={(order) => reorder.mutate(order)}
+                    onEdit={(item) =>
+                      setDraft({
+                        menu: String(item.menu),
+                        id: String(item.id),
+                        label: String(item.label ?? ""),
+                        url: String(item.url ?? ""),
+                        openInNewTab: item.openInNewTab === true,
+                        isActive: item.isActive !== false,
+                      })
+                    }
+                    onDelete={setPendingDelete}
+                  />
                 </CardContent>
               </Card>
             );
@@ -314,5 +240,94 @@ export default function MenuBuilderPage() {
         }}
       />
     </PageLayout>
+  );
+}
+
+function MenuItemList({
+  items,
+  reorderLoading,
+  onReorder,
+  onEdit,
+  onDelete,
+}: {
+  items: ResourceRow[];
+  reorderLoading: boolean;
+  onReorder: (order: string[]) => void;
+  onEdit: (item: ResourceRow) => void;
+  onDelete: (item: ResourceRow) => void;
+}) {
+  const sortable = useSortableIndex((from, to) => {
+    const next = reorderItems(items, from, to);
+    onReorder(next.map((item) => String(item.id)));
+  });
+
+  if (items.length === 0) {
+    return (
+      <p className="py-6 text-center text-xs text-muted-foreground">
+        Nothing in this menu yet.
+      </p>
+    );
+  }
+
+  return (
+    <ol className="divide-y divide-border">
+      {items.map((item, index) => (
+        <li
+          key={String(item.id)}
+          className={cn(
+            "flex items-center gap-2 rounded-md py-2 transition-opacity first:pt-0 last:pb-0",
+            sortable.itemClassName(index),
+          )}
+          {...sortable.rowProps(index)}
+        >
+          <SortableHandle
+            disabled={reorderLoading}
+            label={`Reorder ${String(item.label)}`}
+            {...sortable.handleProps(index)}
+          />
+
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1 truncate text-sm font-medium">
+              {String(item.label)}
+              {item.openInNewTab === true && (
+                <ExternalLink
+                  className="h-3 w-3 shrink-0 text-muted-foreground"
+                  aria-label="Opens in a new tab"
+                />
+              )}
+              {item.isActive === false && (
+                <span className="rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                  hidden
+                </span>
+              )}
+            </p>
+            <p className="truncate font-mono text-[11px] text-muted-foreground">
+              {String(item.url)}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9"
+              onClick={() => onEdit(item)}
+              aria-label={`Edit ${String(item.label)}`}
+            >
+              <Pencil className="size-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9 text-destructive hover:text-destructive"
+              onClick={() => onDelete(item)}
+              aria-label={`Delete ${String(item.label)}`}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }

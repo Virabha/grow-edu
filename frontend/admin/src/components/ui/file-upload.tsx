@@ -31,11 +31,8 @@ export function useStorageUpload({
     inputRef.current?.click();
   }, []);
 
-  const handleFileChange = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-
+  const uploadFile = useCallback(
+    async (file: File) => {
       onFileSelect?.(file);
       setUploading(true);
       setProgress(0);
@@ -69,10 +66,22 @@ export function useStorageUpload({
         toast.error(getApiError(error, "Upload failed").message);
       } finally {
         setUploading(false);
-        e.target.value = "";
       }
     },
     [folder, onFileSelect, onUploadComplete],
+  );
+
+  const handleFileChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        await uploadFile(file);
+      } finally {
+        e.target.value = "";
+      }
+    },
+    [uploadFile],
   );
 
   return {
@@ -81,6 +90,7 @@ export function useStorageUpload({
     progress,
     openFilePicker,
     handleFileChange,
+    uploadFile,
     accept,
   };
 }
@@ -140,6 +150,7 @@ export function FileUpload({
     progress,
     openFilePicker,
     handleFileChange,
+    uploadFile,
   } = useStorageUpload({
     folder,
     accept,
@@ -147,7 +158,31 @@ export function FileUpload({
     onFileSelect,
   });
 
+  const [dragging, setDragging] = useState(false);
   const hasImage = Boolean(preview || value);
+  const busy = uploading;
+
+  const onDragOver = (e: React.DragEvent) => {
+    if (busy) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDragging(true);
+  };
+
+  const onDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragging(false);
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragging(false);
+    if (busy) return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) void uploadFile(file);
+  };
 
   if (compact) {
     return (
@@ -192,8 +227,12 @@ export function FileUpload({
         <div
           className={cn(
             "group relative w-full overflow-hidden rounded-lg border bg-muted focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+            dragging && "border-primary ring-2 ring-primary/40",
             aspectClassName,
           )}
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
         >
           <ImagePreview
             preview={preview}
@@ -212,7 +251,7 @@ export function FileUpload({
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="h-7 text-xs shadow-sm"
+                className="h-9 text-xs shadow-sm"
                 onClick={openFilePicker}
               >
                 <UploadCloud className="mr-1.5 size-3.5" />
@@ -222,7 +261,7 @@ export function FileUpload({
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="h-7 text-xs text-destructive shadow-sm hover:bg-destructive hover:text-destructive-foreground"
+                className="h-9 text-xs text-destructive shadow-sm hover:bg-destructive hover:text-destructive-foreground"
                 onClick={onRemove}
               >
                 <Trash2 className="mr-1.5 size-3.5" />
@@ -239,6 +278,13 @@ export function FileUpload({
               </span>
             </div>
           )}
+          {dragging && !uploading && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-primary/10">
+              <span className="rounded-md bg-background/90 px-2.5 py-1 text-xs font-medium shadow-sm">
+                Drop to replace
+              </span>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -246,7 +292,17 @@ export function FileUpload({
 
   return (
     <div className={cn("grid w-full items-center gap-1.5", className)}>
-      <div className="group relative w-full cursor-pointer rounded-lg border-2 border-dashed border-muted-foreground/25 p-6 transition-colors hover:border-primary/50">
+      <div
+        className={cn(
+          "group relative w-full cursor-pointer rounded-lg border-2 border-dashed p-6 transition-colors",
+          dragging
+            ? "border-primary bg-primary/5"
+            : "border-muted-foreground/25 hover:border-primary/50",
+        )}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+      >
         <input
           ref={inputRef}
           type="file"

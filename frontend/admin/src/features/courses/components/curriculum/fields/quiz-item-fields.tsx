@@ -454,6 +454,7 @@ function AnswerPreview({ question }: { question: QuizQuestion }) {
 
 interface QuizRowSortable {
   over: number | null;
+  itemClassName: (index: number) => string;
   rowProps: (index: number) => React.HTMLAttributes<HTMLDivElement>;
   handleProps: (index: number) => React.HTMLAttributes<HTMLButtonElement>;
 }
@@ -482,8 +483,8 @@ function QuestionRow({
       <div
         {...(sortable ? sortable.rowProps(index) : {})}
         className={cn(
-          "flex items-start gap-2 rounded-md border border-border px-3 py-2 text-xs",
-          sortable?.over === index && "ring-2 ring-primary",
+          "flex items-start gap-2 rounded-md border border-border px-3 py-2 text-xs transition-opacity",
+          sortable?.itemClassName(index),
         )}
       >
         {editable && sortable && (

@@ -19,7 +19,9 @@ import {
   BUNNY_CLIENT,
   BUNNY_STATUS_CREATED,
   BunnyClient,
+  BunnyVideoMissingError,
   bunnyOutcome,
+  MISSING_VIDEO_MESSAGE,
 } from './bunny-client';
 
 type RenditionKind = 'VIDEO' | 'AUDIO';
@@ -474,6 +476,11 @@ export class VideoEncodingService implements OnModuleInit {
           settled += 1;
         }
       } catch (error) {
+        if (error instanceof BunnyVideoMissingError) {
+          await this.handleJobCompletion(jobId, 'FAILED', MISSING_VIDEO_MESSAGE);
+          settled += 1;
+          continue;
+        }
         this.logger.warn(
           `Could not reconcile encoding job ${jobId}: ${String(error)}`,
         );

@@ -203,8 +203,8 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
             <div
               key={section.subjectId}
               className={cn(
-                "overflow-hidden rounded-lg border border-border",
-                sectionSortable.over === sectionIndex && "ring-2 ring-primary/30",
+                "overflow-hidden rounded-lg border border-border transition-opacity",
+                sectionSortable.itemClassName(sectionIndex),
               )}
             >
               <div
@@ -444,8 +444,8 @@ function SectionLessons({
           <div
             key={lesson.lessonId}
             className={cn(
-              "flex min-w-0 flex-wrap items-center gap-1 px-1.5 py-1.5 hover:bg-muted/40 sm:gap-1.5 sm:px-2",
-              sortable.over === index && "bg-primary/5",
+              "flex min-w-0 flex-wrap items-center gap-1 px-1.5 py-1.5 transition-opacity hover:bg-muted/40 sm:gap-1.5 sm:px-2",
+              sortable.itemClassName(index),
             )}
             {...lessonRowProps}
             onDragOver={(e) => {

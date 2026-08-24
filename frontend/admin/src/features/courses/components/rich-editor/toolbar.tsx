@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import type { PlateEditor } from "platejs/react";
 import {
   Bold,
@@ -14,9 +14,11 @@ import {
   Link as LinkIcon,
   List,
   ListOrdered,
+  Paperclip,
   Quote,
   Strikethrough,
   Underline,
+  Video,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ import { cn } from "@/lib/utils";
 
 interface RichEditorToolbarProps {
   editor: PlateEditor;
+  /** Uploads any file and returns its public URL. Named for its original use. */
   uploadImage?: (file: File) => Promise<string>;
   enableInlineQuestion?: boolean;
 }
@@ -35,6 +38,8 @@ export function RichEditorToolbar({
   enableInlineQuestion,
 }: RichEditorToolbarProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLInputElement | null>(null);
+  const attachmentRef = useRef<HTMLInputElement | null>(null);
 
   function toggleMark(mark: string) {
     editor.tf.toggleMark(mark);
@@ -76,6 +81,50 @@ export function RichEditorToolbar({
       editor.tf.insertNodes({ type: "img", url, children: [{ text: "" }] });
     } catch {
       toast.error("That image could not be uploaded");
+    }
+  }
+
+  async function pickVideo(file: File) {
+    if (!uploadImage) return;
+    try {
+      const url = await uploadImage(file);
+      editor.tf.insertNodes({
+        type: "video",
+        url,
+        title: file.name,
+        children: [{ text: "" }],
+      });
+    } catch {
+      toast.error("That video could not be uploaded");
+    }
+  }
+
+  function embedVideo() {
+    const url = window.prompt(
+      "Video URL (YouTube, Vimeo, Bunny Stream, or a direct .mp4 link)",
+    );
+    if (!url?.trim()) return;
+    editor.tf.insertNodes({
+      type: "video",
+      url: url.trim(),
+      children: [{ text: "" }],
+    });
+    editor.tf.focus();
+  }
+
+  async function pickAttachment(file: File) {
+    if (!uploadImage) return;
+    try {
+      const url = await uploadImage(file);
+      editor.tf.insertNodes({
+        type: "file",
+        url,
+        name: file.name,
+        size: file.size,
+        children: [{ text: "" }],
+      });
+    } catch {
+      toast.error("That file could not be uploaded");
     }
   }
 
@@ -137,6 +186,23 @@ export function RichEditorToolbar({
           <ImagePlus className="size-3.5" />
         </ToolbarButton>
       )}
+      <ToolbarButton
+        label="Insert video (upload, or hold Shift to paste a link)"
+        onClick={(event) => {
+          if (event.shiftKey || !uploadImage) embedVideo();
+          else videoRef.current?.click();
+        }}
+      >
+        <Video className="size-3.5" />
+      </ToolbarButton>
+      {uploadImage && (
+        <ToolbarButton
+          label="Attach a file"
+          onClick={() => attachmentRef.current?.click()}
+        >
+          <Paperclip className="size-3.5" />
+        </ToolbarButton>
+      )}
 
       {enableInlineQuestion && (
         <>
@@ -161,6 +227,27 @@ export function RichEditorToolbar({
           event.target.value = "";
         }}
       />
+      <input
+        ref={videoRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void pickVideo(file);
+          event.target.value = "";
+        }}
+      />
+      <input
+        ref={attachmentRef}
+        type="file"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void pickAttachment(file);
+          event.target.value = "";
+        }}
+      />
     </div>
   );
 }
@@ -172,8 +259,8 @@ function ToolbarButton({
   className,
 }: {
   label: string;
-  onClick: () => void;
-  children: React.ReactNode;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  children: ReactNode;
   className?: string;
 }) {
   return (

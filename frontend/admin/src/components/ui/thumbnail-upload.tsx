@@ -85,7 +85,7 @@ export function ThumbnailUpload({
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="h-7 text-xs shadow-sm"
+                className="h-9 text-xs shadow-sm"
                 onClick={openFilePicker}
               >
                 <UploadCloud className="mr-1.5 size-3.5" />
@@ -95,7 +95,7 @@ export function ThumbnailUpload({
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="h-7 text-xs text-destructive shadow-sm hover:bg-destructive hover:text-destructive-foreground"
+                className="h-9 text-xs text-destructive shadow-sm hover:bg-destructive hover:text-destructive-foreground"
                 onClick={onRemove}
               >
                 <Trash2 className="mr-1.5 size-3.5" />

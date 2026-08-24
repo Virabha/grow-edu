@@ -1,9 +1,16 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useQuery } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, MoreHorizontal, Newspaper, ExternalLink } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  MoreHorizontal,
+  Newspaper,
+  ExternalLink,
+} from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
@@ -17,18 +24,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { apiClient } from "@/lib/api/client";
 import {
-  useCreateResource,
   useDeleteResource,
   useResourceList,
-  useUpdateResource,
   type ResourceRow,
 } from "@/lib/hooks/use-resource";
-import { getApiError } from "@/lib/api/errors";
-import type { RichNode } from "@/lib/rich-document";
-import { BlogPostSheet, slugify } from "./_components/blog-post-sheet";
-import { EMPTY_DRAFT, type BlogCategoryOption, type BlogPostDraft } from "./_components/types";
 
 interface PostRow extends ResourceRow {
   id: string;
@@ -38,7 +38,6 @@ interface PostRow extends ResourceRow {
   authorName?: string | null;
   status: string;
   views?: number;
-  publishedAt?: string | null;
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -48,28 +47,16 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default function BlogPostsPage() {
-  const [draft, setDraft] = React.useState<BlogPostDraft | null>(null);
+  const router = useRouter();
   const [pendingDelete, setPendingDelete] = React.useState<PostRow | null>(null);
-  const [loadingPost, setLoadingPost] = React.useState(false);
 
   const { data, isLoading, isError, error, refetch } = useResourceList<PostRow>(
     "blog/posts",
     { limit: 50 },
   );
-  const create = useCreateResource("blog/posts");
-  const update = useUpdateResource("blog/posts");
   const remove = useDeleteResource("blog/posts");
 
-  const categories = useQuery({
-    queryKey: ["blog", "categories", "all"],
-    queryFn: () =>
-      apiClient
-        .get<{ data: BlogCategoryOption[] }>("/blog/categories", { params: { limit: 100 } })
-        .then((r) => r.data.data ?? []),
-  });
-
   const posts = data?.data ?? [];
-  const saving = create.isLoading || update.isLoading || loadingPost;
 
   const columns: DataTableColumn<PostRow>[] = [
     { key: "title", header: "Title", className: "font-medium", cell: (p) => p.title },
@@ -79,101 +66,16 @@ export default function BlogPostsPage() {
       key: "status",
       header: "Status",
       cell: (p) => (
-        <Badge className={STATUS_STYLES[p.status] ?? ""} variant={p.status === "DRAFT" ? "outline" : "default"}>
+        <Badge
+          className={STATUS_STYLES[p.status] ?? ""}
+          variant={p.status === "DRAFT" ? "outline" : "default"}
+        >
           {p.status.charAt(0) + p.status.slice(1).toLowerCase()}
         </Badge>
       ),
     },
     { key: "views", header: "Views", cell: (p) => p.views ?? 0 },
   ];
-
-  async function openExisting(row: PostRow) {
-    setLoadingPost(true);
-    try {
-      const post = await apiClient
-        .get<{
-          id: string;
-          title: string;
-          slug: string;
-          excerpt: string | null;
-          contentRich: RichNode[] | null;
-          content: string;
-          coverImageUrl: string | null;
-          authorName: string | null;
-          status: string;
-          scheduledAt: string | null;
-          categoryIds: string[];
-          tags: string[] | null;
-          metaTitle: string | null;
-          metaDescription: string | null;
-          canonicalUrl: string | null;
-          ogImageUrl: string | null;
-        }>(`/blog/posts/${row.id}`)
-        .then((r) => r.data);
-
-      setDraft({
-        id: post.id,
-        title: post.title,
-        slug: post.slug,
-        slugTouched: true,
-        excerpt: post.excerpt ?? "",
-        contentRich: post.contentRich,
-        coverImageUrl: post.coverImageUrl ?? "",
-        authorName: post.authorName ?? "",
-        status: post.status,
-        scheduledAt: post.scheduledAt ?? "",
-        categoryIds: post.categoryIds ?? [],
-        tagsText: (post.tags ?? []).join(", "),
-        metaTitle: post.metaTitle ?? "",
-        metaDescription: post.metaDescription ?? "",
-        canonicalUrl: post.canonicalUrl ?? "",
-        ogImageUrl: post.ogImageUrl ?? "",
-      });
-    } catch (err) {
-      toast.error(getApiError(err, "Could not open that post").message);
-    } finally {
-      setLoadingPost(false);
-    }
-  }
-
-  function submit() {
-    if (!draft) return;
-
-    const body = {
-      title: draft.title.trim(),
-      slug: draft.slug.trim() || slugify(draft.title),
-      excerpt: draft.excerpt.trim() || undefined,
-      contentRich: draft.contentRich ?? undefined,
-      coverImageUrl: draft.coverImageUrl.trim() || undefined,
-      authorName: draft.authorName.trim() || undefined,
-      status: draft.status,
-      scheduledAt:
-        draft.status === "SCHEDULED" && draft.scheduledAt
-          ? new Date(draft.scheduledAt).toISOString()
-          : undefined,
-      categoryIds: draft.categoryIds,
-      tags: draft.tagsText
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
-      metaTitle: draft.metaTitle.trim() || undefined,
-      metaDescription: draft.metaDescription.trim() || undefined,
-      canonicalUrl: draft.canonicalUrl.trim() || undefined,
-      ogImageUrl: draft.ogImageUrl.trim() || undefined,
-    };
-
-    const handlers = {
-      onSuccess: () => {
-        toast.success(draft.id ? "Post updated" : "Post created");
-        setDraft(null);
-      },
-      onError: (err: unknown) =>
-        toast.error(getApiError(err, "Could not save the post").message),
-    };
-
-    if (draft.id) update.mutate({ ...body, id: draft.id }, handlers);
-    else create.mutate(body, handlers);
-  }
 
   return (
     <PageLayout
@@ -182,12 +84,8 @@ export default function BlogPostsPage() {
       header="Blog posts"
       description="Write and publish articles for the public site."
       actions={
-        <Button
-          size="sm"
-          className="h-9 gap-1.5"
-          onClick={() => setDraft({ ...EMPTY_DRAFT })}
-        >
-          <Plus className="size-3.5" /> New post
+        <Button onClick={() => router.push("/admin/blog/posts/new")}>
+          <Plus className="mr-2 h-4 w-4" /> New post
         </Button>
       }
     >
@@ -199,7 +97,7 @@ export default function BlogPostsPage() {
         isError={isError}
         error={error}
         onRetry={() => void refetch()}
-        fillHeight
+        onRowClick={(p) => router.push(`/admin/blog/posts/${p.id}`)}
         empty={{
           title: "No posts yet",
           description: "Write your first article for the public blog.",
@@ -208,23 +106,24 @@ export default function BlogPostsPage() {
         rowActions={(p) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-9"
-                aria-label={`Actions for ${p.title}`}
-              >
-                <MoreHorizontal className="size-4" />
+              <Button variant="ghost" size="sm">
+                <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => void openExisting(p)}>
-                <Pencil className="mr-2 size-3.5" /> Edit
+              <DropdownMenuItem
+                onClick={() => router.push(`/admin/blog/posts/${p.id}`)}
+              >
+                <Pencil className="mr-2 h-4 w-4" /> Edit
               </DropdownMenuItem>
               {p.status === "PUBLISHED" && (
                 <DropdownMenuItem asChild>
-                  <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="mr-2 size-3.5" /> View on site
+                  <a
+                    href={`/blog/${p.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ExternalLink className="mr-2 h-4 w-4" /> View on site
                   </a>
                 </DropdownMenuItem>
               )}
@@ -233,21 +132,11 @@ export default function BlogPostsPage() {
                 className="text-destructive"
                 onClick={() => setPendingDelete(p)}
               >
-                <Trash2 className="mr-2 size-3.5" /> Delete
+                <Trash2 className="mr-2 h-4 w-4" /> Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-      />
-
-      <BlogPostSheet
-        open={!!draft}
-        onOpenChange={(open) => !open && setDraft(null)}
-        draft={draft}
-        setDraft={setDraft}
-        categories={categories.data ?? []}
-        onSubmit={submit}
-        saving={saving}
       />
 
       <ConfirmDialog

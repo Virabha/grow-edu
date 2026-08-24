@@ -7,6 +7,8 @@ import { useState, type ReactNode } from "react";
 
 export const OFFLINE_CACHE_KEY = "learner-offline-cache";
 
+const CACHE_BUSTER = process.env.NEXT_PUBLIC_CACHE_BUSTER ?? "dev";
+
 const OFFLINE_QUERY_PREFIXES = [
   ["study-plan", "continue-learning"],
   ["study-plan", "mine"],
@@ -45,6 +47,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       persistOptions={{
         persister,
         maxAge: 7 * 24 * 60 * 60 * 1000,
+        buster: CACHE_BUSTER,
         dehydrateOptions: {
           shouldDehydrateQuery: (query) =>
             query.state.status === "success" && isOfflineSafe(query.queryKey),

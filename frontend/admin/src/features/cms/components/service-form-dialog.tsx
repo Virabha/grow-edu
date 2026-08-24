@@ -216,36 +216,21 @@ export function ServiceFormDialog(props: {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Cover image (optional)</FormLabel>
-                <div className="space-y-2">
-                  {(imagePreview || field.value) && (
-                    <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-border bg-muted">
-                      {imagePreview?.startsWith("http") ||
-                      imagePreview?.startsWith("blob:") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={imagePreview}
-                          alt="Preview"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <SecureImage
-                          src={field.value || imagePreview || ""}
-                          alt="Preview"
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                    </div>
-                  )}
-                  <FileUpload
-                    onUploadComplete={(key, url) => {
-                      field.onChange(key);
-                      setImagePreview(url);
-                    }}
-                    folder="services"
-                    label="Upload Cover Image"
-                    className="w-full"
-                  />
-                </div>
+                <FileUpload
+                  preview={imagePreview}
+                  value={field.value}
+                  onUploadComplete={(key, url) => {
+                    field.onChange(key);
+                    setImagePreview(url);
+                  }}
+                  onRemove={() => {
+                    field.onChange("");
+                    setImagePreview(null);
+                  }}
+                  folder="services"
+                  label="Upload Cover Image"
+                  className="w-full"
+                />
                 <FormMessage />
               </FormItem>
             )}

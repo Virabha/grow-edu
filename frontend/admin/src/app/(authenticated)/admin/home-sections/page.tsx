@@ -2,14 +2,17 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { PageLayout } from "@/components/layout/page-layout";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import {
+  reorder as reorderItems,
+  SortableHandle,
+  useSortableIndex,
+} from "@/features/courses/components/sortable-list";
 import { apiClient } from "@/lib/api/client";
 import {
   useResourceList,
@@ -17,6 +20,7 @@ import {
   type ResourceRow,
 } from "@/lib/hooks/use-resource";
 import { getApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
 
 export default function HomeSectionsPage() {
   const queryClient = useQueryClient();
@@ -45,16 +49,10 @@ export default function HomeSectionsPage() {
     [data],
   );
 
-  function move(index: number, direction: -1 | 1) {
-    const next = [...sections];
-    const target = index + direction;
-    const a = next[index];
-    const b = next[target];
-    if (!a || !b) return;
-    next[index] = b;
-    next[target] = a;
+  const sortable = useSortableIndex((from, to) => {
+    const next = reorderItems(sections, from, to);
     reorder.mutate(next.map((s) => String(s.id)));
-  }
+  });
 
   function toggle(row: ResourceRow, visible: boolean) {
     update.mutate(
@@ -94,11 +92,16 @@ export default function HomeSectionsPage() {
           {sections.map((section, index) => (
             <li
               key={String(section.id)}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3"
+              className={cn(
+                "flex items-center gap-3 rounded-2xl border border-border bg-card p-3 transition-opacity",
+                sortable.itemClassName(index),
+              )}
+              {...sortable.rowProps(index)}
             >
-              <GripVertical
-                className="size-4 shrink-0 text-muted-foreground/50"
-                aria-hidden="true"
+              <SortableHandle
+                disabled={reorder.isLoading}
+                label={`Reorder ${String(section.name)}`}
+                {...sortable.handleProps(index)}
               />
               <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">
                 {index + 1}
@@ -111,34 +114,12 @@ export default function HomeSectionsPage() {
                 </p>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-9"
-                  disabled={index === 0 || reorder.isLoading}
-                  onClick={() => move(index, -1)}
-                  aria-label={`Move ${String(section.name)} up`}
-                >
-                  <ArrowUp className="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-9"
-                  disabled={index === sections.length - 1 || reorder.isLoading}
-                  onClick={() => move(index, 1)}
-                  aria-label={`Move ${String(section.name)} down`}
-                >
-                  <ArrowDown className="size-3.5" />
-                </Button>
-                <Switch
-                  checked={section.isVisible === true}
-                  onCheckedChange={(next) => toggle(section, next)}
-                  aria-label={`Show ${String(section.name)} on the home page`}
-                  className="ml-1"
-                />
-              </div>
+              <Switch
+                checked={section.isVisible === true}
+                onCheckedChange={(next) => toggle(section, next)}
+                aria-label={`Show ${String(section.name)} on the home page`}
+                className="shrink-0"
+              />
             </li>
           ))}
         </ol>

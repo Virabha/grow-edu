@@ -1,7 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronDown, ChevronUp, Layers, Plus, Search, Trash2 } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -10,6 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import type { PageBlock, SectionTemplate } from '../types';
 import { normalizePageBlocks } from '../types';
+import { BlockConfigEditor } from './block-config-editor';
 
 interface BlocksEditorProps {
   blocks: PageBlock[];
@@ -27,6 +36,7 @@ export function BlocksEditor({
   onBlocksChange,
 }: BlocksEditorProps) {
   const [filter, setFilter] = React.useState('');
+  const [expanded, setExpanded] = React.useState<number | null>(null);
 
   const sorted = [...normalizePageBlocks(blocks)].sort(
     (a, b) => a.displayOrder - b.displayOrder,
@@ -71,6 +81,11 @@ export function BlocksEditor({
     onBlocksChange(next);
   }
 
+  function updateConfig(index: number, config: Record<string, unknown>) {
+    const next = sorted.map((b, i) => (i === index ? { ...b, config } : b));
+    onBlocksChange(next);
+  }
+
   function removeBlock(index: number) {
     const next = sorted
       .filter((_, i) => i !== index)
@@ -103,10 +118,11 @@ export function BlocksEditor({
             <li
               key={`${block.kind}-${index}`}
               className={cn(
-                'flex min-w-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2',
+                'min-w-0 overflow-hidden rounded-2xl border border-border bg-card',
                 !block.visible && 'opacity-50',
               )}
             >
+              <div className="flex min-w-0 items-center gap-2 px-3 py-2">
               <Layers className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {block.kind.charAt(0) + block.kind.slice(1).toLowerCase()}
@@ -141,6 +157,18 @@ export function BlocksEditor({
               </Button>
               <Button
                 type="button"
+                variant={expanded === index ? 'secondary' : 'ghost'}
+                size="icon"
+                className="size-9"
+                onClick={() => setExpanded(expanded === index ? null : index)}
+                disabled={saving}
+                aria-label={expanded === index ? 'Close content editor' : 'Edit content'}
+                aria-expanded={expanded === index}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+              <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 className="size-9 text-destructive hover:text-destructive"
@@ -150,6 +178,16 @@ export function BlocksEditor({
               >
                 <Trash2 className="size-3.5" />
               </Button>
+              </div>
+
+              {expanded === index && (
+                <BlockConfigEditor
+                  kind={block.kind}
+                  config={block.config ?? {}}
+                  disabled={saving}
+                  onChange={(config) => updateConfig(index, config)}
+                />
+              )}
             </li>
           ))}
         </ul>

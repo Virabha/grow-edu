@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SecureImage } from "@/components/ui/secure-image";
 import { TabsContent } from "@/components/ui/tabs";
 import type { BatchDetail, BatchSession } from "@/lib/api/services/batches";
+import { CourseArchiveSection } from "./course-archive-section";
 import { formatDate, formatDateTime, sessionIsJoinable } from "./batch-helpers";
 import { batchRowClass, batchSectionLabelClass } from "./batch-ui";
 
@@ -158,7 +159,8 @@ export function BatchRecordingsTab({
   onPlay: (sessionId: string) => void;
 }) {
   return (
-    <TabsContent value="recordings" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <TabsContent value="recordings">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {recordings.length === 0 ? (
         <div className="col-span-full">
           <EmptyState
@@ -212,6 +214,8 @@ export function BatchRecordingsTab({
           );
         })
       )}
+      </div>
+      <CourseArchiveSection batchId={batch.batchId} />
     </TabsContent>
   );
 }

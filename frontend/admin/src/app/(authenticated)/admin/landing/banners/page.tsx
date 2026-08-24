@@ -1,7 +1,6 @@
 "use client";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumn } from "@/components/ui/data-table";
@@ -11,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import { useBannersAdmin, useDeleteBanner, useToggleBannerStatus } from "@/features/cms/hooks/use-cms";
 import { BannerFormDialog } from "@/features/cms/components/banner-form-dialog";
+import { VisibilityBadge, VisibilitySummary } from "@/features/cms/components/visibility-summary";
 import type { Banner } from "@/features/cms/types";
 
 const columns: DataTableColumn<Banner>[] = [
@@ -40,12 +40,7 @@ const columns: DataTableColumn<Banner>[] = [
   {
     key: "isActive",
     header: "Status",
-    cell: (b) =>
-      b.isActive ? (
-        <Badge className="bg-green-500">Active</Badge>
-      ) : (
-        <Badge variant="secondary">Inactive</Badge>
-      ),
+    cell: (b) => <VisibilityBadge isActive={b.isActive} />,
   },
 ];
 
@@ -76,8 +71,15 @@ export default function AdminBannersPage() {
       actions={<BackButton href="/admin/landing" label="Back to Landing" />}
     >
       <div className="space-y-2.5">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-3">
+          <VisibilitySummary
+            total={banners.length}
+            visible={banners.filter((b) => b.isActive).length}
+            noun="banners"
+            isLoading={isLoading}
+          />
           <Button
+            className="ml-auto shrink-0"
             onClick={() => {
               setEditing(null);
               setFormOpen(true);

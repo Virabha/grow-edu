@@ -1,7 +1,7 @@
 "use client";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { VisibilityBadge, VisibilitySummary } from "@/features/cms/components/visibility-summary";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumn } from "@/components/ui/data-table";
@@ -43,12 +43,7 @@ const columns: DataTableColumn<WhyChooseUs>[] = [
     key: "isActive",
     header: "Status",
     width: "80px",
-    cell: (item) =>
-      item.isActive ? (
-        <Badge className="bg-green-500">Active</Badge>
-      ) : (
-        <Badge variant="secondary">Inactive</Badge>
-      ),
+    cell: (item) => <VisibilityBadge isActive={item.isActive} />,
   },
 ];
 
@@ -94,6 +89,12 @@ export default function AdminWhyChooseUsPage() {
         </div>
       }
     >
+      <VisibilitySummary
+        total={items.length}
+        visible={items.filter((i) => i.isActive).length}
+        noun="trust points"
+        isLoading={isLoading}
+      />
       <DataTable
         data={items}
         columns={columns}

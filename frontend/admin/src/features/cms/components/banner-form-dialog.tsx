@@ -176,6 +176,27 @@ export function BannerFormDialog(props: {
         <ScrollArea className="flex-1 px-6 py-4">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2.5">
+            <FormField
+              control={form.control}
+              name="isActive"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
+                  <div className="space-y-0.5">
+                    <FormLabel className="!mt-0">Visible on the public site</FormLabel>
+                    <p className="text-xs text-muted-foreground">
+                      {field.value
+                        ? "Visitors can see this banner."
+                        : "Hidden — this banner will not appear on the learner site."}
+                    </p>
+                  </div>
+                  <FormControl>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <Tabs defaultValue="content" className="w-full">
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="content">Content</TabsTrigger>
@@ -395,22 +416,6 @@ export function BannerFormDialog(props: {
                         <FormControl>
                           <Input type="number" min={0} {...field} />
                         </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="isActive"
-                    render={({ field }) => (
-                      <FormItem className="flex items-center gap-2 pt-2">
-                        <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormLabel className="!mt-0">Active</FormLabel>
                         <FormMessage />
                       </FormItem>
                     )}

@@ -69,13 +69,17 @@ async function main() {
     }
   }
 
-  if (present.has("menu_items")) {
-    const menus = await sql`
-      SELECT menu, count(*)::int AS n FROM menu_items GROUP BY menu ORDER BY menu
+  if (present.has("menu_items") && present.has("menus")) {
+    const byMenu = await sql`
+      SELECT m.key, count(i.item_id)::int AS n
+      FROM menus m
+      LEFT JOIN menu_items i ON i.menu_id = m.menu_id
+      GROUP BY m.key
+      ORDER BY m.key
     `;
-    console.log("\n--- menu_items by menu key ---");
-    if (menus.length === 0) console.log("(none)");
-    for (const m of menus) console.log(`  ${String(m.menu).padEnd(14)} ${m.n}`);
+    console.log("\n--- menu items by menu key ---");
+    if (byMenu.length === 0) console.log("(no menus defined)");
+    for (const m of byMenu) console.log(`  ${String(m.key).padEnd(14)} ${m.n}`);
   }
 
   if (present.has("site_settings")) {

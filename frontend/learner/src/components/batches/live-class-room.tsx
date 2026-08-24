@@ -101,7 +101,15 @@ function loadJitsiExternalApi(source: string): Promise<JitsiExternalApiConstruct
   return promise;
 }
 
-type RoomPhase = "CONNECTING" | "ACTIVE" | "REDIRECTING";
+type RoomPhase = "CONNECTING" | "ACTIVE" | "REDIRECTING" | "CONSENT";
+
+function isConsentRequired(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const response = (error as { response?: { data?: unknown } }).response;
+  const data = response?.data;
+  if (typeof data !== "object" || data === null) return false;
+  return (data as { code?: unknown }).code === "RECORDING_CONSENT_REQUIRED";
+}
 
 export function LiveClassRoom({
   batchId,
@@ -116,6 +124,22 @@ export function LiveClassRoom({
   const [phase, setPhase] = useState<RoomPhase>("CONNECTING");
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [accepting, setAccepting] = useState(false);
+
+  const acceptRecording = useCallback(async () => {
+    setAccepting(true);
+    try {
+      await batchesApi.acceptRecordingConsent(batchId);
+      setPhase("CONNECTING");
+      setAttempt((value) => value + 1);
+    } catch (consentError) {
+      setError(
+        getApiError(consentError, "Your acknowledgement could not be saved").message,
+      );
+    } finally {
+      setAccepting(false);
+    }
+  }, [batchId]);
 
   const recordAttendance = useCallback(() => {
     if (attendanceRecordedRef.current) return;
@@ -172,11 +196,14 @@ export function LiveClassRoom({
         meetingApi.addEventListener("readyToClose", leaveClass);
         setPhase("ACTIVE");
       } catch (connectError) {
-        if (!disposed) {
-          setError(
-            getApiError(connectError, "The live classroom could not be opened").message,
-          );
+        if (disposed) return;
+        if (isConsentRequired(connectError)) {
+          setPhase("CONSENT");
+          return;
         }
+        setError(
+          getApiError(connectError, "The live classroom could not be opened").message,
+        );
       }
     }
 
@@ -219,7 +246,48 @@ export function LiveClassRoom({
       <main className="relative min-h-0 flex-1">
         <div ref={meetingNodeRef} className="absolute inset-0 [&_iframe]:block" />
 
-        {phase !== "ACTIVE" && !error ? (
+        {phase === "CONSENT" && !error ? (
+          <div className="absolute inset-0 grid place-items-center bg-[#090b10] px-6">
+            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-6 shadow-2xl">
+              <span className="flex size-14 items-center justify-center rounded-2xl bg-red-500/15 text-red-400">
+                <Radio className="size-6" />
+              </span>
+              <h1 className="mt-4 text-xl font-semibold">This class is recorded</h1>
+              <p className="mt-2 text-sm leading-relaxed text-white/60">
+                Your camera, microphone and any screen you share are recorded and
+                saved to this course. Learners enrolled in this course, including
+                future batches, can watch the recording afterwards.
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-white/60">
+                You can join with your camera and microphone off. You only need to
+                acknowledge this once for this batch.
+              </p>
+              <div className="mt-6 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={leaveClass}
+                  disabled={accepting}
+                  className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                >
+                  Not now
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => void acceptRecording()}
+                  disabled={accepting}
+                >
+                  {accepting ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : null}
+                  I understand, join
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {phase !== "ACTIVE" && phase !== "CONSENT" && !error ? (
           <div className="absolute inset-0 grid place-items-center bg-[#090b10] px-6">
             <div className="flex max-w-sm flex-col items-center text-center">
               <span className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">

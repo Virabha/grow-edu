@@ -1,7 +1,7 @@
 "use client";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { VisibilityBadge, VisibilitySummary } from "@/features/cms/components/visibility-summary";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumn } from "@/components/ui/data-table";
@@ -39,12 +39,7 @@ const columns: DataTableColumn<Faq>[] = [
     key: "isActive",
     header: "Status",
     width: "80px",
-    cell: (faq) =>
-      faq.isActive ? (
-        <Badge className="bg-green-500">Active</Badge>
-      ) : (
-        <Badge variant="secondary">Inactive</Badge>
-      ),
+    cell: (faq) => <VisibilityBadge isActive={faq.isActive} />,
   },
 ];
 
@@ -90,6 +85,12 @@ export default function AdminFaqsPage() {
         </div>
       }
     >
+      <VisibilitySummary
+        total={faqs.length}
+        visible={faqs.filter((f) => f.isActive).length}
+        noun="FAQs"
+        isLoading={isLoading}
+      />
       <DataTable
         data={faqs}
         columns={columns}

@@ -1,4 +1,8 @@
-import { Inject, Injectable } from "@nestjs/common";
+import {
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import * as crypto from "crypto";
 
 import { AppConfigService } from "../../config";
@@ -20,6 +24,12 @@ export interface JitsiIdentity {
   moderator: boolean;
 }
 
+export interface JitsiClientConfig {
+  domain: string;
+  roomName: string;
+  externalApiUrl: string;
+}
+
 @Injectable()
 export class JitsiMeetingProvider implements MeetingProvider {
   constructor(
@@ -32,13 +42,14 @@ export class JitsiMeetingProvider implements MeetingProvider {
   }
 
   async provision(request: MeetingRequest): Promise<ProvisionedMeeting> {
+    this.assertConfigured();
     const room = this.roomFor(request.sessionId);
     return {
-      joinUrl: `${this.domain()}/${this.tenant()}/${room}`,
+      joinUrl: this.joinUrlFor(room),
       meetingId: room,
       meetingPasscode: null,
       externalRef: room,
-      autoRecordHonoured: false,
+      autoRecordHonoured: request.autoRecord && this.canRecord(),
     };
   }
 
@@ -51,17 +62,45 @@ export class JitsiMeetingProvider implements MeetingProvider {
   }
 
   canRecord(): boolean {
-    return false;
+    return this.isJaas();
   }
 
   async tokenFor(room: string, identity: JitsiIdentity): Promise<string> {
-    const secret = this.config.jitsiAppSecret;
-    const appId = this.config.jitsiAppId;
-    if (!secret || !appId) {
-      throw new Error("Jitsi is not configured");
-    }
+    this.assertConfigured();
 
     const issuedAt = Math.floor(this.clock.now().getTime() / 1000);
+    const appId = this.tenant();
+
+    if (this.isJaas()) {
+      return signRs256(
+        {
+          aud: "jitsi",
+          iss: "chat",
+          sub: appId,
+          room,
+          iat: issuedAt,
+          nbf: issuedAt - 10,
+          exp: issuedAt + TOKEN_LIFETIME_SECONDS,
+          context: {
+            user: {
+              id: identity.userId,
+              name: identity.name,
+              email: identity.email,
+              moderator: identity.moderator ? "true" : "false",
+            },
+            features: {
+              recording: identity.moderator ? "true" : "false",
+              livestreaming: "false",
+              transcription: "false",
+              "outbound-call": "false",
+            },
+            room: { regex: false },
+          },
+        },
+        this.privateKey(),
+        this.apiKeyId(),
+      );
+    }
 
     return signHs256(
       {
@@ -81,20 +120,144 @@ export class JitsiMeetingProvider implements MeetingProvider {
           features: { recording: false, livestreaming: false },
         },
       },
-      secret,
+      this.appSecret(),
     );
+  }
+
+  clientConfigFor(room: string): JitsiClientConfig {
+    this.assertConfigured();
+    const base = this.baseUrl();
+    const tenant = this.tenant();
+    const externalApiUrl = new URL(
+      this.isJaas() ? `${tenant}/external_api.js` : "external_api.js",
+      `${base.origin}/`,
+    );
+
+    return {
+      domain: base.host,
+      roomName: `${tenant}/${room}`,
+      externalApiUrl: externalApiUrl.toString(),
+    };
+  }
+
+  assertConfigured(): void {
+    const appId = this.config.jitsiAppId;
+    if (!appId) {
+      throw this.configurationError(
+        "JITSI_APP_ID is missing. Configure the platform meeting account before scheduling hosted meetings.",
+      );
+    }
+
+    if (this.isJaas()) {
+      const keyId = this.config.jitsiApiKeyId;
+      const privateKey = this.config.jitsiPrivateKey;
+      if (!keyId || !privateKey) {
+        throw this.configurationError(
+          "JITSI_API_KEY_ID and JITSI_PRIVATE_KEY are required for 8x8 hosted meetings.",
+        );
+      }
+      if (!appId.startsWith("vpaas-magic-cookie-")) {
+        throw this.configurationError(
+          "JITSI_APP_ID must be the vpaas-magic-cookie AppID from the 8x8 JaaS console.",
+        );
+      }
+      if (!keyId.startsWith(`${appId}/`)) {
+        throw this.configurationError(
+          "JITSI_API_KEY_ID must belong to the configured JITSI_APP_ID.",
+        );
+      }
+      try {
+        const key = crypto.createPrivateKey(this.privateKey());
+        if (key.asymmetricKeyType !== "rsa") {
+          throw new Error("not RSA");
+        }
+      } catch {
+        throw this.configurationError(
+          "JITSI_PRIVATE_KEY must be the RSA private key matching the public key uploaded to 8x8 JaaS.",
+        );
+      }
+      return;
+    }
+
+    if (!this.config.jitsiAppSecret) {
+      throw this.configurationError(
+        "JITSI_APP_SECRET is required for a self-hosted Jitsi deployment.",
+      );
+    }
   }
 
   roomFor(sessionId: string): string {
     return `groedu-${sessionId}`;
   }
 
-  private domain(): string {
-    return this.config.jitsiDomain ?? "https://8x8.vc";
+  private joinUrlFor(room: string): string {
+    const base = this.baseUrl();
+    base.pathname = `${this.tenant()}/${room}`;
+    return base.toString();
   }
 
   private tenant(): string {
-    return this.config.jitsiAppId ?? "groedu";
+    const appId = this.config.jitsiAppId;
+    if (!appId) {
+      throw this.configurationError("JITSI_APP_ID is missing.");
+    }
+    return appId;
+  }
+
+  private isJaas(): boolean {
+    const hostname = this.baseUrl().hostname.toLowerCase();
+    return hostname === "8x8.vc" || hostname.endsWith(".8x8.vc");
+  }
+
+  private baseUrl(): URL {
+    const configured = this.config.jitsiDomain ?? "https://8x8.vc";
+    try {
+      const url = new URL(
+        configured.includes("://") ? configured : `https://${configured}`,
+      );
+      if (url.protocol !== "https:" && url.protocol !== "http:") {
+        throw new Error("unsupported protocol");
+      }
+      url.pathname = "/";
+      url.search = "";
+      url.hash = "";
+      return url;
+    } catch {
+      throw this.configurationError(
+        "JITSI_DOMAIN must be a valid HTTP or HTTPS meeting origin.",
+      );
+    }
+  }
+
+  private privateKey(): string {
+    const privateKey = this.config.jitsiPrivateKey;
+    if (!privateKey) {
+      throw this.configurationError("JITSI_PRIVATE_KEY is missing.");
+    }
+    return privateKey.replace(/\\n/g, "\n");
+  }
+
+  private apiKeyId(): string {
+    const keyId = this.config.jitsiApiKeyId;
+    if (!keyId) {
+      throw this.configurationError("JITSI_API_KEY_ID is missing.");
+    }
+    return keyId;
+  }
+
+  private appSecret(): string {
+    const secret = this.config.jitsiAppSecret;
+    if (!secret) {
+      throw this.configurationError("JITSI_APP_SECRET is missing.");
+    }
+    return secret;
+  }
+
+  private configurationError(message: string): ServiceUnavailableException {
+    return new ServiceUnavailableException({
+      code: "HOSTED_MEETING_NOT_CONFIGURED",
+      message,
+    });
   }
 }
 
@@ -113,6 +276,25 @@ function signHs256(payload: Record<string, unknown>, secret: string): string {
   const body = base64Url(JSON.stringify(payload));
   const signature = base64Url(
     crypto.createHmac("sha256", secret).update(`${header}.${body}`).digest(),
+  );
+  return `${header}.${body}.${signature}`;
+}
+
+function signRs256(
+  payload: Record<string, unknown>,
+  privateKey: string,
+  keyId: string,
+): string {
+  const header = base64Url(
+    JSON.stringify({ alg: "RS256", kid: keyId, typ: "JWT" }),
+  );
+  const body = base64Url(JSON.stringify(payload));
+  const signature = base64Url(
+    crypto
+      .createSign("RSA-SHA256")
+      .update(`${header}.${body}`)
+      .end()
+      .sign(privateKey),
   );
   return `${header}.${body}.${signature}`;
 }

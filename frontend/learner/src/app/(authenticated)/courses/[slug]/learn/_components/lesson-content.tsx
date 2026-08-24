@@ -12,6 +12,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SessionJoinButton } from "@/components/batches/session-join-button";
 import { Button } from "@/components/ui/button";
 import { SecureVideoPlayer } from "@/components/ui/secure-video-player";
 import type { LessonDetail } from "@/lib/api/services/course-player";
@@ -189,7 +190,13 @@ export function QuizContent({
   );
 }
 
-export function LiveSessionContent({ lesson }: { lesson: LessonDetail }) {
+export function LiveSessionContent({
+  batchId,
+  lesson,
+}: {
+  batchId: string;
+  lesson: LessonDetail;
+}) {
   if (lesson.playbackUrl) {
     return (
       <div className={playerStageClass}>
@@ -229,16 +236,20 @@ export function LiveSessionContent({ lesson }: { lesson: LessonDetail }) {
           LIVE NOW
         </span>
       ) : null}
-      {joinUrl && status !== "ENDED" ? (
-        <Button asChild variant={isLive ? "destructive" : "default"} className="gap-2">
-          <a href={joinUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="size-4" />
-            {isLive ? "Join Live Session" : "Open Session Link"}
-          </a>
-        </Button>
+      {joinUrl && status !== "ENDED" && status !== "CANCELLED" && session ? (
+        <SessionJoinButton
+          batchId={batchId}
+          sessionId={session.sessionId}
+          label={isLive ? "Join Live Session" : "Open Session Link"}
+          variant={isLive ? "destructive" : "default"}
+          className="gap-2"
+        />
       ) : null}
       {status === "ENDED" ? (
         <p className="text-sm text-white/50">This session has ended.</p>
+      ) : null}
+      {status === "CANCELLED" ? (
+        <p className="text-sm text-white/50">This session was cancelled.</p>
       ) : null}
     </PlaceholderStage>
   );

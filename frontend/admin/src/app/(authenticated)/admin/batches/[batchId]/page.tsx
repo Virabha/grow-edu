@@ -75,6 +75,7 @@ import { QuizFormDialog } from "@/features/batches/components/quiz-form-dialog";
 import { AnnouncementFormDialog } from "@/features/batches/components/announcement-form-dialog";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { formatSchedule } from "@/lib/format";
+import { staffSessionJoinHref } from "@/features/batches/lib/session-join";
 import type {
   BatchAnnouncement,
   BatchDoubt,
@@ -509,12 +510,16 @@ export default function AdminBatchDetailPage(props: {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            {s.joinUrl && (
+                            {s.type === "LIVE" && s.joinUrl && (
                               <DropdownMenuItem asChild>
-                                <a href={s.joinUrl} target="_blank" rel="noreferrer">
+                                <Link
+                                  href={staffSessionJoinHref(batchId, s.sessionId)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
                                   <ExternalLink className="size-3.5 mr-2" />
-                                  Open join link
-                                </a>
+                                  Start class
+                                </Link>
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuItem onClick={() => openSession(s, s.type)}>
@@ -577,16 +582,16 @@ export default function AdminBatchDetailPage(props: {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                {s.joinUrl && (
+                                {s.type === "LIVE" && s.joinUrl && (
                                   <DropdownMenuItem asChild>
-                                    <a
-                                      href={s.joinUrl}
+                                    <Link
+                                      href={staffSessionJoinHref(batchId, s.sessionId)}
                                       target="_blank"
                                       rel="noreferrer"
                                     >
                                       <ExternalLink className="size-3.5 mr-2" />
-                                      Open join link
-                                    </a>
+                                      Start class
+                                    </Link>
                                   </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem onClick={() => openSession(s, s.type)}>

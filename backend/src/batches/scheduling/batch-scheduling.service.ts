@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -10,23 +11,26 @@ import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { AuditLogService } from "../../audit/audit-log.service";
 import { CLOCK, Clock } from "../../common/clock";
+import { MEETING_PROVIDER, type MeetingProvider } from "./meeting-provider";
 import {
-  MEETING_PROVIDER,
-  type MeetingProvider,
-} from "./meeting-provider";
-import { JitsiMeetingProvider } from "./jitsi-meeting.provider";
+  JitsiMeetingProvider,
+  type JitsiClientConfig,
+} from "./jitsi-meeting.provider";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
-import {
-  batchAttendance,
-  batchSessions,
-  users,
-} from "../../database/schema";
+import { batchAttendance, batchSessions, users } from "../../database/schema";
 import { CdnService } from "../../cdn/cdn.service";
 import { NotificationsService } from "../../notifications/notifications.service";
-import { BatchAccessService, SignedInViewer, Viewer } from "../access/batch-access.service";
+import {
+  BatchAccessService,
+  SignedInViewer,
+  Viewer,
+} from "../access/batch-access.service";
 import { BatchMediaService } from "../batch-media.service";
-import { CorrectAttendanceDto, RecordAttendanceDto } from "../dto/batch-attendance.dto";
+import {
+  CorrectAttendanceDto,
+  RecordAttendanceDto,
+} from "../dto/batch-attendance.dto";
 import {
   CreateBatchSessionDto,
   UpdateBatchSessionDto,
@@ -49,11 +53,7 @@ export class BatchSchedulingService {
 
   private readonly logger = new Logger(BatchSchedulingService.name);
 
-  async list(
-    batchId: string,
-    viewer: Viewer,
-    type?: "LIVE" | "RECORDING",
-  ) {
+  async list(batchId: string, viewer: Viewer, type?: "LIVE" | "RECORDING") {
     await this.access.require(batchId, viewer, "READ");
 
     const conditions = [
@@ -130,7 +130,9 @@ export class BatchSchedulingService {
         scheduledStartAt: dto.scheduledStartAt
           ? new Date(dto.scheduledStartAt)
           : null,
-        scheduledEndAt: dto.scheduledEndAt ? new Date(dto.scheduledEndAt) : null,
+        scheduledEndAt: dto.scheduledEndAt
+          ? new Date(dto.scheduledEndAt)
+          : null,
         status: dto.type === "LIVE" ? "SCHEDULED" : "ENDED",
         recordingVideoId: dto.recordingVideoId,
         recordingDurationSeconds: dto.recordingDurationSeconds,
@@ -139,7 +141,11 @@ export class BatchSchedulingService {
       })
       .returning();
 
-    const provisioned = await this.provisionFor(created, dto.autoRecord ?? false);
+    const requestedAutoRecord =
+      dto.type === "LIVE" && dto.liveProvider === "JITSI"
+        ? true
+        : (dto.autoRecord ?? false);
+    const provisioned = await this.provisionFor(created, requestedAutoRecord);
     const session = provisioned ?? created;
 
     const enrolledIds = await this.access.enrolledUserIds(batchId);
@@ -170,16 +176,36 @@ export class BatchSchedulingService {
     batchId: string,
     sessionId: string,
     viewer: SignedInViewer,
-  ): Promise<{ joinUrl: string; token: string | null; moderator: boolean }> {
+  ): Promise<{
+    joinUrl: string;
+    token: string | null;
+    moderator: boolean;
+    autoRecord: boolean;
+    jitsi: JitsiClientConfig | null;
+  }> {
     const { isStaff } = await this.access.require(batchId, viewer, "READ");
     const session = await this.requireSession(batchId, sessionId);
+
+    if (session.status === "CANCELLED") {
+      throw new ConflictException({
+        code: "LIVE_SESSION_CANCELLED",
+        message:
+          "This live class has been cancelled and can no longer be joined.",
+      });
+    }
 
     if (!session.joinUrl) {
       throw new NotFoundException("This session has no meeting to join yet");
     }
 
     if (session.liveProvider !== "JITSI") {
-      return { joinUrl: session.joinUrl, token: null, moderator: isStaff };
+      return {
+        joinUrl: session.joinUrl,
+        token: null,
+        moderator: isStaff,
+        autoRecord: session.autoRecord,
+        jitsi: null,
+      };
     }
 
     const [profile] = await this.db
@@ -192,19 +218,23 @@ export class BatchSchedulingService {
       .where(eq(users.userId, viewer.userId))
       .limit(1);
 
-    const token = await this.jitsi.tokenFor(
-      session.externalMeetingRef ?? this.jitsi.roomFor(sessionId),
-      {
-        userId: viewer.userId,
-        name:
-          [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
-          "Participant",
-        email: profile?.email ?? "",
-        moderator: isStaff,
-      },
-    );
+    const room = session.externalMeetingRef ?? this.jitsi.roomFor(sessionId);
+    const token = await this.jitsi.tokenFor(room, {
+      userId: viewer.userId,
+      name:
+        [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
+        "Participant",
+      email: profile?.email ?? "",
+      moderator: isStaff,
+    });
 
-    return { joinUrl: session.joinUrl, token, moderator: isStaff };
+    return {
+      joinUrl: session.joinUrl,
+      token,
+      moderator: isStaff,
+      autoRecord: session.autoRecord,
+      jitsi: this.jitsi.clientConfigFor(room),
+    };
   }
 
   private async provisionFor(
@@ -251,11 +281,7 @@ export class BatchSchedulingService {
     }
   }
 
-  async update(
-    batchId: string,
-    sessionId: string,
-    dto: UpdateBatchSessionDto,
-  ) {
+  async update(batchId: string, sessionId: string, dto: UpdateBatchSessionDto) {
     await this.requireSession(batchId, sessionId);
 
     const [updated] = await this.db
@@ -318,7 +344,9 @@ export class BatchSchedulingService {
     await this.access.require(batchId, viewer, "READ");
     const session = await this.requireSession(batchId, sessionId);
     if (session.type !== "LIVE") {
-      throw new BadRequestException("Attendance only tracked for live sessions");
+      throw new BadRequestException(
+        "Attendance only tracked for live sessions",
+      );
     }
 
     const userId = viewer.userId;
@@ -386,7 +414,9 @@ export class BatchSchedulingService {
       liveTotal,
       attended,
       percent:
-        liveTotal > 0 ? Number(((attended / liveTotal) * 100).toFixed(1)) : null,
+        liveTotal > 0
+          ? Number(((attended / liveTotal) * 100).toFixed(1))
+          : null,
     };
   }
 
@@ -428,7 +458,9 @@ export class BatchSchedulingService {
   ): Promise<{ success: boolean }> {
     const session = await this.requireSession(batchId, sessionId);
     if (session.type !== "LIVE") {
-      throw new BadRequestException("Attendance only tracked for live sessions");
+      throw new BadRequestException(
+        "Attendance only tracked for live sessions",
+      );
     }
 
     const now = this.clock.now();
@@ -493,10 +525,7 @@ export class BatchSchedulingService {
     return { success: true };
   }
 
-  async myAttendance(
-    batchId: string,
-    viewer: SignedInViewer,
-  ) {
+  async myAttendance(batchId: string, viewer: SignedInViewer) {
     await this.access.require(batchId, viewer, "READ");
 
     const rows = await this.db
@@ -539,6 +568,9 @@ export class BatchSchedulingService {
       }
       if (!dto.liveProvider) {
         throw new BadRequestException("LIVE sessions require liveProvider");
+      }
+      if (dto.liveProvider === "JITSI") {
+        this.jitsi.assertConfigured();
       }
       const provisionable =
         dto.liveProvider === "GOOGLE_MEET" ||

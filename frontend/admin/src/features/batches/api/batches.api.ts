@@ -14,6 +14,7 @@ import type {
   BatchResourceType,
   BatchesResponse,
   BatchSession,
+  BatchSessionJoin,
   BatchSubject,
   CreateBatchAnnouncementDto,
   CreateBatchDoubtDto,
@@ -74,6 +75,10 @@ export const batchesApi = {
   getSession: (batchId: string, sessionId: string) =>
     apiClient
       .get<BatchSession>(`/batches/${batchId}/sessions/${sessionId}`)
+      .then((r) => r.data),
+  joinSession: (batchId: string, sessionId: string) =>
+    apiClient
+      .get<BatchSessionJoin>(`/batches/${batchId}/sessions/${sessionId}/join`)
       .then((r) => r.data),
   createSession: (batchId: string, dto: CreateBatchSessionDto) =>
     apiClient

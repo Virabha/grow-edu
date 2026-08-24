@@ -1,4 +1,5 @@
-import { Clock, ExternalLink, PlayCircle, Radio, Video } from "lucide-react";
+import { Clock, PlayCircle, Radio, Video } from "lucide-react";
+import { SessionJoinButton } from "@/components/batches/session-join-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -13,13 +14,13 @@ function liveFormatLabel(provider: BatchSession["liveProvider"]): string {
 }
 
 export function BatchTodayTab({
+  batchId,
   liveJoinable,
   liveUpcoming,
-  onJoin,
 }: {
+  batchId: string;
   liveJoinable: BatchSession[];
   liveUpcoming: BatchSession[];
-  onJoin: (sessionId: string) => void;
 }) {
   return (
     <TabsContent value="today" className="space-y-4">
@@ -47,17 +48,12 @@ export function BatchTodayTab({
                     <Badge className="mt-2 bg-emerald-600">LIVE NOW</Badge>
                   </div>
                   {s.joinUrl ? (
-                    <Button asChild className="rounded-full">
-                      <a
-                        href={s.joinUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => onJoin(s.sessionId)}
-                      >
-                        <ExternalLink className="size-3.5" />
-                        Join class
-                      </a>
-                    </Button>
+                    <SessionJoinButton
+                      batchId={batchId}
+                      sessionId={s.sessionId}
+                      label="Join class"
+                      className="rounded-full"
+                    />
                   ) : (
                     <Button disabled className="rounded-full">
                       Link pending
@@ -134,12 +130,13 @@ export function BatchScheduleTab({
                 </p>
               </div>
               {joinable && s.joinUrl ? (
-                <Button asChild size="sm" className="rounded-full">
-                  <a href={s.joinUrl} target="_blank" rel="noreferrer">
-                    <ExternalLink className="size-3.5" />
-                    Join
-                  </a>
-                </Button>
+                <SessionJoinButton
+                  batchId={batch.batchId}
+                  sessionId={s.sessionId}
+                  label="Join"
+                  size="sm"
+                  className="rounded-full"
+                />
               ) : (
                 <Badge variant="outline">{s.status}</Badge>
               )}

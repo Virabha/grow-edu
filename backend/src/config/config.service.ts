@@ -71,6 +71,14 @@ export class AppConfigService {
     return this.configService.get("JITSI_APP_ID", { infer: true });
   }
 
+  get jitsiApiKeyId(): string | undefined {
+    return this.configService.get("JITSI_API_KEY_ID", { infer: true });
+  }
+
+  get jitsiPrivateKey(): string | undefined {
+    return this.configService.get("JITSI_PRIVATE_KEY", { infer: true });
+  }
+
   get jitsiAppSecret(): string | undefined {
     return this.configService.get("JITSI_APP_SECRET", { infer: true });
   }

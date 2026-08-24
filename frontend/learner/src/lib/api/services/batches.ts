@@ -118,6 +118,17 @@ export interface BatchSession {
   playbackUrl?: string | null;
 }
 
+export interface BatchSessionJoin {
+  joinUrl: string;
+  token: string | null;
+  moderator: boolean;
+  jitsi: {
+    domain: string;
+    roomName: string;
+    externalApiUrl: string;
+  } | null;
+}
+
 export interface BatchAnnouncement {
   announcementId: string;
   batchId: string;
@@ -376,6 +387,10 @@ export const batchesApi = {
   getSession: (batchId: string, sessionId: string) =>
     apiClient
       .get<BatchSession>(`/batches/${batchId}/sessions/${sessionId}`)
+      .then((r) => r.data),
+  joinSession: (batchId: string, sessionId: string) =>
+    apiClient
+      .get<BatchSessionJoin>(`/batches/${batchId}/sessions/${sessionId}/join`)
       .then((r) => r.data),
   recordAttendance: (batchId: string, sessionId: string, durationSeconds?: number) =>
     apiClient

@@ -47,6 +47,8 @@ export const configSchema = z
     ZOOM_CLIENT_SECRET: z.string().min(1).optional(),
     JITSI_DOMAIN: z.string().min(1).optional(),
     JITSI_APP_ID: z.string().min(1).optional(),
+    JITSI_API_KEY_ID: z.string().min(1).optional(),
+    JITSI_PRIVATE_KEY: z.string().min(1).optional(),
     JITSI_APP_SECRET: z.string().min(1).optional(),
     BUNNY_STORAGE_ZONE_NAME: z.string().min(1).optional(),
     BUNNY_STORAGE_API_KEY: z.string().min(1).optional(),
@@ -85,8 +87,7 @@ export const configSchema = z
       if (!data.JWT_SECRET || data.JWT_SECRET.length < 32) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message:
-            "JWT_SECRET must be at least 32 characters in production",
+          message: "JWT_SECRET must be at least 32 characters in production",
           path: ["JWT_SECRET"],
         });
       }

@@ -33,7 +33,6 @@ import {
   useBatchSessions,
   useCreateDoubt,
   useMyBatchProgress,
-  useRecordAttendance,
 } from "@/lib/hooks/use-batches";
 import { cn } from "@/lib/utils";
 import {
@@ -65,7 +64,6 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
   const { data: doubts = [] } = useBatchDoubts(batch.batchId, undefined, enabled);
   const { data: quizzes = [] } = useBatchQuizzes(batch.batchId, enabled);
   const { data: progress } = useMyBatchProgress(batch.batchId, enabled);
-  const recordAttendance = useRecordAttendance(batch.batchId);
   const createDoubt = useCreateDoubt(batch.batchId);
   const [doubtTitle, setDoubtTitle] = useState("");
   const [doubtBody, setDoubtBody] = useState("");
@@ -81,7 +79,7 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
         return ta - tb;
       });
     const recordings = sessions
-      .filter((s) => s.type === "RECORDING")
+      .filter((s) => s.type === "RECORDING" || Boolean(s.recordingVideoId))
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     return { liveJoinable, liveUpcoming, recordings };
   }, [sessions]);
@@ -205,9 +203,9 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
             </div>
 
             <BatchTodayTab
+              batchId={batch.batchId}
               liveJoinable={liveJoinable}
               liveUpcoming={liveUpcoming}
-              onJoin={(sessionId) => recordAttendance.mutate({ sessionId })}
             />
             <BatchScheduleTab sessions={sessions} batch={batch} />
             <BatchRecordingsTab

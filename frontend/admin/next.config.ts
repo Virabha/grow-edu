@@ -80,6 +80,15 @@ const nextConfig: NextConfig = {
                 ],
             },
             {
+                source: "/admin/batches/:batchId/sessions/:sessionId/join",
+                headers: [
+                    {
+                        key: "Permissions-Policy",
+                        value: "camera=*, microphone=*, display-capture=*, fullscreen=*, autoplay=*, geolocation=()",
+                    },
+                ],
+            },
+            {
                 source: "/robots.txt",
                 headers: [
                     {

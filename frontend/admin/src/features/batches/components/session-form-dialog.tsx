@@ -131,9 +131,9 @@ const LIVE_FORMATS: Array<{
 }> = [
   {
     value: "JITSI",
-    title: "Hosted meeting",
+    title: "Groedu classroom",
     description:
-      "An interactive room is created for you and recording is requested.",
+      "A private room is created inside Groedu and starts recording when the host joins.",
     icon: Video,
   },
   {
@@ -512,8 +512,9 @@ export function SessionFormDialog(props: {
                               key={format.value}
                               type="button"
                               aria-pressed={selected}
+                              disabled={isEditing}
                               className={cn(
-                                "relative flex min-h-24 items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                                "relative flex min-h-24 items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70",
                                 selected
                                   ? "border-primary bg-primary/[0.06]"
                                   : "border-border bg-background",
@@ -541,8 +542,14 @@ export function SessionFormDialog(props: {
                     </FormControl>
                     {isLegacyProvider && (
                       <p className="text-xs text-amber-700 dark:text-amber-400">
-                        This class keeps its previously configured external
-                        link. Choose a supported format to replace it.
+                        This older class format cannot be edited. Cancel it and
+                        schedule a Groedu classroom or live stream instead.
+                      </p>
+                    )}
+                    {isEditing && !isLegacyProvider && (
+                      <p className="text-xs text-muted-foreground">
+                        To change the live format, cancel this class and
+                        schedule a new one.
                       </p>
                     )}
                     <FormMessage />

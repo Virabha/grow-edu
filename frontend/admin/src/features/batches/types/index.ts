@@ -138,6 +138,18 @@ export interface BatchSession {
   playbackUrl?: string | null;
 }
 
+export interface BatchSessionJoin {
+  joinUrl: string;
+  token: string | null;
+  moderator: boolean;
+  autoRecord: boolean;
+  jitsi: {
+    domain: string;
+    roomName: string;
+    externalApiUrl: string;
+  } | null;
+}
+
 export interface BatchEnrollment {
   enrollmentId: string;
   batchId: string;

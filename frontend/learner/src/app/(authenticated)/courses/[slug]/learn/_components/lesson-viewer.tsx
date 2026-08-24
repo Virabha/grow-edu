@@ -108,7 +108,9 @@ export function LessonViewer({
     if (lessonType === "RICH") return <RichContent batchId={batchId} lesson={lesson} />;
     if (lessonType === "DOCUMENT") return <DocumentContent lesson={lesson} />;
     if (lessonType === "QUIZ") return <QuizContent batchId={batchId} lesson={lesson} />;
-    if (lessonType === "LIVE_SESSION") return <LiveSessionContent lesson={lesson} />;
+    if (lessonType === "LIVE_SESSION") {
+      return <LiveSessionContent batchId={batchId} lesson={lesson} />;
+    }
     return <UnsupportedLessonStage />;
   };
 

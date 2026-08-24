@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   Check,
@@ -20,6 +21,7 @@ import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 import { getNextLiveSessionSlot } from "@/features/batches/lib/session-schedule";
+import { staffSessionJoinHref } from "@/features/batches/lib/session-join";
 import type {
   BatchLiveProvider,
   BatchSession,
@@ -32,8 +34,8 @@ const LIVE_STREAM: BatchLiveProvider = "YOUTUBE_LIVE";
 const LIVE_FORMATS = [
   {
     value: HOSTED_MEETING,
-    title: "Hosted meeting",
-    description: "Interactive class room with automatic recording requested.",
+    title: "Groedu classroom",
+    description: "Private classroom that starts recording when the host joins.",
     icon: Video,
   },
   {
@@ -46,8 +48,7 @@ const LIVE_FORMATS = [
 
 function liveFormatLabel(provider: BatchLiveProvider | null): string {
   if (provider === LIVE_STREAM) return "Live stream";
-  if (provider === HOSTED_MEETING) return "Hosted meeting";
-  return "External class link";
+  return "Groedu classroom";
 }
 
 export function LiveSessionItemFields({
@@ -88,6 +89,7 @@ export function LiveSessionItemFields({
   }, [load]);
 
   const isHostedMeeting = provider === HOSTED_MEETING;
+  const invalidWindow = !!startsAt && !!endsAt && endsAt <= startsAt;
 
   function useNextSlot() {
     const slot = getNextLiveSessionSlot();
@@ -135,22 +137,24 @@ export function LiveSessionItemFields({
               : "no time set"}
           </p>
           {session.joinUrl && (
-            <a
-              href={session.joinUrl}
+            <Link
+              href={staffSessionJoinHref(batchId, session.sessionId)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-primary hover:underline"
             >
               <ExternalLink className="size-3" />
-              Join link
-            </a>
+              Start class
+            </Link>
           )}
           <p className="text-muted-foreground">
             {session.recordingVideoId
               ? "The recording is attached to this lesson."
               : session.autoRecord
-                ? "The recording will attach to this lesson after the class ends."
-                : "The recording will appear here when the hosted recorder finishes."}
+                ? "Recording starts when the host joins and attaches here after class."
+                : session.liveProvider === LIVE_STREAM
+                  ? "Attach the stream recording here after the class ends."
+                  : "Attach a recording here if the hosted recorder is unavailable."}
           </p>
         </div>
       </div>
@@ -272,12 +276,17 @@ export function LiveSessionItemFields({
             />
           </div>
         </div>
+        {invalidWindow && (
+          <p role="alert" className="text-xs text-destructive">
+            End time must be after the start time.
+          </p>
+        )}
       </div>
 
       <Button
         className="h-9"
         disabled={
-          !editable || busy || !startsAt || !endsAt ||
+          !editable || busy || !startsAt || !endsAt || invalidWindow ||
           (!isHostedMeeting && joinUrl.trim() === "")
         }
         onClick={schedule}

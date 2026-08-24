@@ -50,6 +50,7 @@ import {
   useBatches,
   useCancelBatchSession,
 } from "@/features/batches/hooks/use-batches";
+import { staffSessionJoinHref } from "@/features/batches/lib/session-join";
 import type {
   BatchSession,
   BatchSubject,
@@ -141,7 +142,7 @@ function groupSessions(sessions: BatchSession[], now: Date): SessionGroups {
 function liveFormatLabel(session: BatchSession): string {
   return session.liveProvider === "YOUTUBE_LIVE"
     ? "Live stream"
-    : "Hosted meeting";
+    : "Groedu classroom";
 }
 
 function sessionDateLabel(session: BatchSession): string {
@@ -253,7 +254,7 @@ function SessionCard({
                   {session.autoRecord && !stream && (
                     <span className="inline-flex items-center gap-1">
                       <Radio className="size-3.5" />
-                      Recording requested
+                      Automatic recording
                     </span>
                   )}
                   {session.recordingVideoId && (
@@ -273,14 +274,14 @@ function SessionCard({
               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                 {session.joinUrl && active && (
                   <Button asChild size="sm" variant="outline">
-                    <a
-                      href={session.joinUrl}
+                    <Link
+                      href={staffSessionJoinHref(session.batchId, session.sessionId)}
                       target="_blank"
                       rel="noreferrer"
                     >
                       <ExternalLink />
-                      Open
-                    </a>
+                      Start class
+                    </Link>
                   </Button>
                 )}
                 {active && (
@@ -480,7 +481,7 @@ export function InstructorClassesPage({
           <EmptyState
             icon={<CalendarClock className="size-8" />}
             title="No live batches assigned"
-            description="When an administrator assigns you a live or hybrid batch, you can schedule hosted meetings and live streams here."
+            description="When an administrator assigns you a live or hybrid batch, you can schedule Groedu classrooms and live streams here."
           />
         </Card>
       </PageLayout>
@@ -510,7 +511,7 @@ export function InstructorClassesPage({
               Class schedule
             </CardTitle>
             <CardDescription>
-              Pick a batch, then choose a hosted meeting or a live stream.
+              Pick a batch, then choose a Groedu classroom or a live stream.
             </CardDescription>
           </div>
           <div className="w-full sm:max-w-sm">
@@ -543,10 +544,10 @@ export function InstructorClassesPage({
               </span>
               <span>
                 <span className="block text-sm font-semibold">
-                  Schedule hosted meeting
+                  Schedule Groedu classroom
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
-                  A private room is created for your class.
+                  A private room is created and records when you join.
                 </span>
               </span>
             </button>

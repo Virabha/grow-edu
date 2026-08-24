@@ -11,6 +11,7 @@ const PROTECTED_PATHS = [
   "/checkout",
   "/payment",
   "/coding",
+  "/live-class",
 ];
 
 const AUTH_PATHS = [
@@ -99,6 +100,7 @@ export const config = {
     "/payment/:path*",
     "/coding",
     "/coding/:path*",
+    "/live-class/:path*",
     "/courses/:path*/learn",
     "/courses/:path*/watch",
     "/batches/:path*/watch",

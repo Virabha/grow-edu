@@ -35,9 +35,13 @@ export type BunnyOutcome =
   | { settled: true; status: "COMPLETED" }
   | { settled: true; status: "FAILED"; errorMessage: string };
 
+export const BUNNY_STATUS_CREATED = 0;
 export const BUNNY_STATUS_FINISHED = 4;
 export const BUNNY_STATUS_ENCODE_FAILED = 5;
 export const BUNNY_STATUS_UPLOAD_FAILED = 6;
+
+export const ABANDONED_UPLOAD_MESSAGE =
+  "The upload never reached the video service. Upload the video again.";
 
 export function bunnyOutcome(code: number): BunnyOutcome {
   switch (code) {

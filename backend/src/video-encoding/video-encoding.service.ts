@@ -14,12 +14,19 @@ import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
 import { AppConfigService } from '../config';
 import { EmailService } from '../email/email.service';
-import { BUNNY_CLIENT, BunnyClient, bunnyOutcome } from './bunny-client';
+import {
+  ABANDONED_UPLOAD_MESSAGE,
+  BUNNY_CLIENT,
+  BUNNY_STATUS_CREATED,
+  BunnyClient,
+  bunnyOutcome,
+} from './bunny-client';
 
 type RenditionKind = 'VIDEO' | 'AUDIO';
 
 export const ENCODING_RECONCILE_JOB = 'video-encoding.reconcile';
 const RECONCILE_INTERVAL_MS = 60_000;
+const ABANDON_UPLOAD_AFTER_MS = 6 * 60 * 60 * 1000;
 
 @Injectable()
 export class VideoEncodingService implements OnModuleInit {
@@ -114,6 +121,8 @@ export class VideoEncodingService implements OnModuleInit {
       status: 'PROCESSING',
       inputPath: `tus://${videoId}`,
       outputPath: videoId,
+      createdAt: this.clock.now(),
+      updatedAt: this.clock.now(),
     });
 
     if (renditionKind === 'VIDEO') {
@@ -282,6 +291,12 @@ export class VideoEncodingService implements OnModuleInit {
     };
   }
 
+  private uploadAbandoned(bunnyStatus: number, createdAt: Date): boolean {
+    if (bunnyStatus !== BUNNY_STATUS_CREATED) return false;
+    const age = this.clock.now().getTime() - new Date(createdAt).getTime();
+    return age >= ABANDON_UPLOAD_AFTER_MS;
+  }
+
   private embedUrl(outputPath: string | null): string | null {
     return outputPath
       ? `https://iframe.mediadelivery.net/embed/${this.libraryId}/${outputPath}`
@@ -427,19 +442,34 @@ export class VideoEncodingService implements OnModuleInit {
 
   async reconcileProcessingJobs(): Promise<number> {
     const stalled = await this.db
-      .select({ jobId: schema.videoEncodingJobs.jobId })
+      .select({
+        jobId: schema.videoEncodingJobs.jobId,
+        createdAt: schema.videoEncodingJobs.createdAt,
+      })
       .from(schema.videoEncodingJobs)
       .where(eq(schema.videoEncodingJobs.status, 'PROCESSING'));
 
     let settled = 0;
-    for (const { jobId } of stalled) {
+    for (const { jobId, createdAt } of stalled) {
       try {
-        const status = await this.getJobStatus(jobId);
-        if (status.status === 'COMPLETED' || status.status === 'FAILED') {
+        const data = await this.bunny.getVideoStatus(this.libraryId, jobId);
+        const outcome = bunnyOutcome(data.status);
+
+        if (outcome.settled) {
           await this.handleJobCompletion(
             jobId,
-            status.status,
-            status.errorMessage,
+            outcome.status,
+            outcome.status === 'FAILED' ? outcome.errorMessage : undefined,
+          );
+          settled += 1;
+          continue;
+        }
+
+        if (this.uploadAbandoned(data.status, createdAt)) {
+          await this.handleJobCompletion(
+            jobId,
+            'FAILED',
+            ABANDONED_UPLOAD_MESSAGE,
           );
           settled += 1;
         }

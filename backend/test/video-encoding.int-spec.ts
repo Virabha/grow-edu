@@ -27,9 +27,11 @@ import { JOB_QUEUE } from '../src/jobs/job-queue';
 import { InlineJobQueue } from '../src/jobs/inline-job-queue';
 import { lessons, videoEncodingJobs } from '../src/database/schema';
 
+const BUNNY_CREATED = 0;
 const BUNNY_TRANSCODING = 3;
 const BUNNY_FINISHED = 4;
 const BUNNY_ENCODE_FAILED = 5;
+const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
 describe('Video encoding lifecycle', () => {
   let database: TestDatabase;
@@ -220,6 +222,51 @@ describe('Video encoding lifecycle', () => {
       expect(job?.status).toBe('FAILED');
       expect(job?.errorMessage).toBe('Video encoding failed');
       expect((await readLesson(lessonId))?.status).toBe('DRAFT');
+    });
+
+    it('waits before giving up on an upload that has not landed yet', async () => {
+      const lessonId = await createLesson(database, subjectId, {
+        type: 'VIDEO',
+        status: 'DRAFT',
+      });
+      const videoId = await startUpload(lessonId);
+      bunny.setStatus(videoId, BUNNY_CREATED);
+
+      await queue.enqueue(ENCODING_RECONCILE_JOB, undefined);
+
+      expect((await readJob(videoId))?.status).toBe('PROCESSING');
+    });
+
+    it('gives up visibly on an upload that never reached Bunny', async () => {
+      const lessonId = await createLesson(database, subjectId, {
+        type: 'VIDEO',
+        status: 'DRAFT',
+      });
+      const videoId = await startUpload(lessonId);
+      bunny.setStatus(videoId, BUNNY_CREATED);
+
+      clock.advance(SIX_HOURS_MS);
+      await queue.enqueue(ENCODING_RECONCILE_JOB, undefined);
+
+      const job = await readJob(videoId);
+      expect(job?.status).toBe('FAILED');
+      expect(job?.errorMessage).toBe(
+        'The upload never reached the video service. Upload the video again.',
+      );
+    });
+
+    it('keeps waiting on a long encode however old the job is', async () => {
+      const lessonId = await createLesson(database, subjectId, {
+        type: 'VIDEO',
+        status: 'DRAFT',
+      });
+      const videoId = await startUpload(lessonId);
+      bunny.setStatus(videoId, BUNNY_TRANSCODING);
+
+      clock.advance(SIX_HOURS_MS * 4);
+      await queue.enqueue(ENCODING_RECONCILE_JOB, undefined);
+
+      expect((await readJob(videoId))?.status).toBe('PROCESSING');
     });
   });
 

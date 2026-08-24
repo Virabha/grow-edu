@@ -1,6 +1,7 @@
 export const TESTIMONIALS_TAG = "cms-testimonials";
 export const HOME_SECTIONS_TAG = "cms-home-sections";
 export const CONTENT_BLOCKS_TAG = "cms-content-blocks";
+export const PAGES_TAG = "cms-pages";
 
 export interface StatItem {
   value: string;

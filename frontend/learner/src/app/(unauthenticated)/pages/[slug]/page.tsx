@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { RichDocumentView } from "@/components/rich-document-view";
+import { PAGES_TAG } from "@/lib/public-content";
 import type { RichNode } from "@/lib/rich-document";
 
 /** Rich body authored in the page builder, when the block has one. */
@@ -45,7 +46,7 @@ async function fetchPage(slug: string): Promise<PublicPage | null> {
   ).replace(/\/$/, "");
   try {
     const res = await fetch(`${base}/pages/public/${slug}`, {
-      next: { revalidate: 60 },
+      next: { tags: [PAGES_TAG], revalidate: 300 },
     });
     if (!res.ok) return null;
     return res.json() as Promise<PublicPage>;

@@ -12,6 +12,7 @@ import * as schema from '../database/schema';
 import { landingPages, PageBlock } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { CLOCK, Clock } from '../common/clock';
+import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
 
@@ -99,6 +100,7 @@ export class PageBuilderService {
   constructor(
     @Inject(DATABASE_CONNECTION) private readonly db: Db,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly revalidation: RevalidationService,
   ) {}
 
   async listPages(page: number, limit: number) {
@@ -172,6 +174,7 @@ export class PageBuilderService {
         structuredData: dto.structuredData ?? null,
       })
       .returning();
+    this.revalidation.trigger(REVALIDATE_TAGS.pages);
     return withNormalizedBlocks(row);
   }
 
@@ -209,6 +212,7 @@ export class PageBuilderService {
       })
       .where(eq(landingPages.id, id))
       .returning();
+    this.revalidation.trigger(REVALIDATE_TAGS.pages);
     return withNormalizedBlocks(row);
   }
 
@@ -221,6 +225,7 @@ export class PageBuilderService {
       .set({ status: 'PUBLISHED', publishedAt: now, updatedAt: now })
       .where(eq(landingPages.id, id))
       .returning();
+    this.revalidation.trigger(REVALIDATE_TAGS.pages);
     return withNormalizedBlocks(row);
   }
 
@@ -233,12 +238,14 @@ export class PageBuilderService {
       .set({ status: 'DRAFT', publishedAt: null, updatedAt: now })
       .where(eq(landingPages.id, id))
       .returning();
+    this.revalidation.trigger(REVALIDATE_TAGS.pages);
     return withNormalizedBlocks(row);
   }
 
   async deletePage(id: string) {
     await this.getPage(id);
     await this.db.delete(landingPages).where(eq(landingPages.id, id));
+    this.revalidation.trigger(REVALIDATE_TAGS.pages);
     return { deleted: true, id };
   }
 

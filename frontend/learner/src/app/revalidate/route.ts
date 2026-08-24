@@ -5,6 +5,7 @@ import {
   TESTIMONIALS_TAG,
   HOME_SECTIONS_TAG,
   CONTENT_BLOCKS_TAG,
+  PAGES_TAG,
 } from "@/lib/public-content";
 import { BLOG_TAG } from "@/lib/blog";
 
@@ -13,6 +14,7 @@ const KNOWN_TAGS = new Set([
   TESTIMONIALS_TAG,
   HOME_SECTIONS_TAG,
   CONTENT_BLOCKS_TAG,
+  PAGES_TAG,
   BLOG_TAG,
 ]);
 

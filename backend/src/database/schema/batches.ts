@@ -81,6 +81,9 @@ export const batches = pgTable(
     deliveryMode: batchDeliveryModeEnum("delivery_mode")
       .notNull()
       .default("LIVE"),
+    selfHostedMeetings: boolean("self_hosted_meetings")
+      .notNull()
+      .default(false),
     categoryId: text("category_id"),
     status: batchStatusEnum("status").notNull().default("DRAFT"),
     visibility: batchVisibilityEnum("visibility").notNull().default("PUBLIC"),
@@ -167,6 +170,7 @@ export const batchReviewComments = pgTable(
     batchId: text("batch_id").notNull(),
     subjectId: text("subject_id"),
     lessonId: text("lesson_id"),
+    fieldName: text("field_name"),
     body: text("body").notNull(),
     authorId: text("author_id").notNull(),
     resolvedAt: timestamp("resolved_at"),
@@ -177,6 +181,7 @@ export const batchReviewComments = pgTable(
     batchIdx: index("batch_review_comments_batch_idx").on(table.batchId),
     subjectIdx: index("batch_review_comments_subject_idx").on(table.subjectId),
     lessonIdx: index("batch_review_comments_lesson_idx").on(table.lessonId),
+    fieldIdx: index("batch_review_comments_field_idx").on(table.fieldName),
   }),
 );
 
@@ -423,6 +428,11 @@ export const batchSessions = pgTable(
     recordingVideoId: text("recording_video_id"),
     recordingDurationSeconds: integer("recording_duration_seconds"),
     recordingThumbnail: text("recording_thumbnail"),
+    recordingReconAttempts: integer("recording_recon_attempts")
+      .notNull()
+      .default(0),
+    recordingGivenUp: boolean("recording_given_up").notNull().default(false),
+    recordingSkippedReason: text("recording_skipped_reason"),
     resources: jsonb("resources").$type<{ label: string; url: string }[]>(),
     seriesId: text("series_id"),
     occurrenceIndex: integer("occurrence_index"),
@@ -470,6 +480,76 @@ export const jaasRecordingImports = pgTable(
     uniqueSession: unique("jaas_recording_imports_session_unique").on(
       table.batchSessionId,
     ),
+  }),
+);
+
+export type JibriWorkerStatus =
+  | "PENDING"
+  | "BOOTING"
+  | "READY"
+  | "RECORDING"
+  | "UPLOADING"
+  | "COMPLETED"
+  | "FAILED"
+  | "DESTROYED";
+
+export const jibriWorkers = pgTable(
+  "jibri_workers",
+  {
+    organizationId: organizationId(),
+    workerId: text("worker_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    batchSessionId: text("batch_session_id").notNull(),
+    batchId: text("batch_id").notNull(),
+    roomName: text("room_name").notNull(),
+    status: text("status")
+      .$type<JibriWorkerStatus>()
+      .notNull()
+      .default("PENDING"),
+    providerServerId: text("provider_server_id"),
+    ipAddress: text("ip_address"),
+    bootstrapTokenHash: text("bootstrap_token_hash").notNull(),
+    bootstrapUsedAt: timestamp("bootstrap_used_at"),
+    bunnyVideoId: text("bunny_video_id"),
+    firstParticipantAt: timestamp("first_participant_at"),
+    recordingStartedAt: timestamp("recording_started_at"),
+    uploadedAt: timestamp("uploaded_at"),
+    destroyedAt: timestamp("destroyed_at"),
+    idleDeadlineAt: timestamp("idle_deadline_at").notNull(),
+    reapAt: timestamp("reap_at").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    uniqueSession: unique("jibri_workers_session_unique").on(
+      table.batchSessionId,
+    ),
+    statusIdx: index("jibri_workers_status_idx").on(table.status),
+    reapIdx: index("jibri_workers_reap_idx").on(table.status, table.reapAt),
+  }),
+);
+
+export const batchRecordingConsents = pgTable(
+  "batch_recording_consents",
+  {
+    organizationId: organizationId(),
+    consentId: text("consent_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    batchId: text("batch_id").notNull(),
+    userId: text("user_id").notNull(),
+    acknowledgedAt: timestamp("acknowledged_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    uniqueBatchUser: unique("batch_recording_consents_batch_user_unique").on(
+      table.batchId,
+      table.userId,
+    ),
+    userIdx: index("batch_recording_consents_user_idx").on(table.userId),
   }),
 );
 
@@ -585,6 +665,7 @@ export const batchDoubts = pgTable(
     title: text("title").notNull(),
     body: text("body").notNull(),
     answeredAt: timestamp("answered_at"),
+    staleWarnedAt: timestamp("stale_warned_at"),
     attachments: jsonb("attachments").$type<string[]>().default([]),
     status: batchDoubtStatusEnum("status").notNull().default("OPEN"),
     replyCount: integer("reply_count").notNull().default(0),
@@ -627,8 +708,9 @@ export const batchDoubtReplies = pgTable(
     doubtId: text("doubt_id").notNull(),
     authorId: text("author_id").notNull(),
     body: text("body").notNull(),
+    bodyRich: jsonb("body_rich").$type<RichDocument>(),
     attachments: jsonb("attachments").$type<string[]>().default([]),
-    isOfficial: boolean("is_official").notNull().default(false), // teacher/admin answer
+    isOfficial: boolean("is_official").notNull().default(false),
     isDeleted: boolean("is_deleted").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

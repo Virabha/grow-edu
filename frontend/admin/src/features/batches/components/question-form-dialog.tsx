@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -34,6 +34,14 @@ import {
 } from "../hooks/use-batches";
 import type { QuizCorrectAnswer, QuizQuestion } from "../types";
 import { getApiError } from "@/lib/api/errors";
+import { RichEditor } from "@/features/courses/components/rich-editor/rich-editor";
+import {
+  EMPTY_RICH_DOCUMENT,
+  isEmptyRichDocument,
+  richDocumentToPlainText,
+  type RichNode,
+} from "@/lib/rich-document";
+import { uploadFile } from "@/lib/api/upload";
 
 const FIELD_CLS = "h-9 text-sm";
 const LABEL_CLS = "text-xs font-medium";
@@ -174,6 +182,10 @@ function defaultValues(order = 0): Values {
   };
 }
 
+function toRichParagraph(text: string): RichNode[] {
+  return [{ type: "p", children: [{ text }] }];
+}
+
 export function QuestionFormDialog(props: {
   batchId: string;
   quizId: string;
@@ -186,6 +198,12 @@ export function QuestionFormDialog(props: {
   const isEditing = !!question;
   const create = useCreateQuizQuestion(batchId, quizId);
   const update = useUpdateQuizQuestion(batchId, quizId);
+
+  const [promptRich, setPromptRich] = useState<RichNode[]>(EMPTY_RICH_DOCUMENT);
+  const [explanationRich, setExplanationRich] = useState<RichNode[]>(
+    EMPTY_RICH_DOCUMENT,
+  );
+  const [editorEpoch, setEditorEpoch] = useState(0);
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -213,6 +231,23 @@ export function QuestionFormDialog(props: {
 
   useEffect(() => {
     if (!open) return;
+
+    const nextPromptRich: RichNode[] = question?.promptRich
+      ? question.promptRich
+      : question?.prompt
+        ? toRichParagraph(question.prompt)
+        : [...EMPTY_RICH_DOCUMENT];
+
+    const nextExplanationRich: RichNode[] = question?.explanationRich
+      ? question.explanationRich
+      : question?.explanation
+        ? toRichParagraph(question.explanation)
+        : [...EMPTY_RICH_DOCUMENT];
+
+    setPromptRich(nextPromptRich);
+    setExplanationRich(nextExplanationRich);
+    setEditorEpoch((e) => e + 1);
+
     if (question) {
       const v: Values = {
         order: question.order,
@@ -302,6 +337,7 @@ export function QuestionFormDialog(props: {
         order: values.order,
         type: values.type,
         prompt: values.prompt.trim(),
+        promptRich: isEmptyRichDocument(promptRich) ? undefined : promptRich,
         options:
           values.type === "MCQ_SINGLE" || values.type === "MCQ_MULTI"
             ? values.options.map((o) => ({ id: o.id, text: o.text }))
@@ -311,6 +347,9 @@ export function QuestionFormDialog(props: {
           values.type === "MCQ_MULTI" ? values.allowPartialCredit : false,
         marks: values.marks,
         explanation: values.explanation?.trim() || undefined,
+        explanationRich: isEmptyRichDocument(explanationRich)
+          ? undefined
+          : explanationRich,
       };
       if (isEditing && question) {
         await update.mutateAsync({ questionId: question.questionId, dto: payload });
@@ -393,17 +432,22 @@ export function QuestionFormDialog(props: {
           <FormField
             control={form.control}
             name="prompt"
-            render={({ field }) => (
+            render={() => (
               <FormItem>
                 <FormLabel className={LABEL_CLS}>Question</FormLabel>
-                <FormControl>
-                  <Textarea
-                    {...field}
-                    rows={3}
-                    className="min-h-[72px] text-xs"
-                    placeholder="What is the SI unit of force?"
-                  />
-                </FormControl>
+                <RichEditor
+                  key={`prompt-${editorEpoch}`}
+                  value={promptRich}
+                  placeholder="What is the SI unit of force?"
+                  uploadImage={(file) => uploadFile(file, "misc")}
+                  onChange={(next) => {
+                    setPromptRich(next);
+                    form.setValue("prompt", richDocumentToPlainText(next), {
+                      shouldValidate: true,
+                    });
+                  }}
+                  maxHeightClassName="max-h-40"
+                />
                 <FormMessage />
               </FormItem>
             )}
@@ -758,7 +802,7 @@ export function QuestionFormDialog(props: {
           <FormField
             control={form.control}
             name="explanation"
-            render={({ field }) => (
+            render={() => (
               <FormItem>
                 <FormLabel className={LABEL_CLS}>
                   Explanation{" "}
@@ -766,13 +810,17 @@ export function QuestionFormDialog(props: {
                     (shown after submit)
                   </span>
                 </FormLabel>
-                <FormControl>
-                  <Textarea
-                    {...field}
-                    rows={2}
-                    className="min-h-[56px] text-xs"
-                  />
-                </FormControl>
+                <RichEditor
+                  key={`explanation-${editorEpoch}`}
+                  value={explanationRich}
+                  placeholder="Explain why the correct answer is correct…"
+                  uploadImage={(file) => uploadFile(file, "misc")}
+                  onChange={(next) => {
+                    setExplanationRich(next);
+                    form.setValue("explanation", richDocumentToPlainText(next));
+                  }}
+                  maxHeightClassName="max-h-36"
+                />
                 <FormMessage />
               </FormItem>
             )}
@@ -782,4 +830,3 @@ export function QuestionFormDialog(props: {
     </FormSheet>
   );
 }
-

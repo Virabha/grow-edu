@@ -320,14 +320,14 @@ export function AlgorithmicWorkspace({
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
             {leftTab === "problem" && (
               <div className="space-y-4">
-                <ContentBlockList blocks={problem.statement} />
+                <ContentBlockList blocks={problem.statement} rich={problem.statementRich} />
 
                 {problem.constraints.length > 0 && (
                   <div>
                     <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       Constraints
                     </h2>
-                    <ContentBlockList blocks={problem.constraints} />
+                    <ContentBlockList blocks={problem.constraints} rich={problem.constraintsRich} />
                   </div>
                 )}
 
@@ -414,7 +414,7 @@ export function AlgorithmicWorkspace({
               <div className="space-y-3">
                 {editorial ? (
                   <>
-                    <ContentBlockList blocks={editorial.body} />
+                    <ContentBlockList blocks={editorial.body} rich={editorial.bodyRich} />
                     <div className="flex gap-3 text-xs text-muted-foreground">
                       <span>Time: {editorial.timeComplexity}</span>
                       <span>Space: {editorial.spaceComplexity}</span>

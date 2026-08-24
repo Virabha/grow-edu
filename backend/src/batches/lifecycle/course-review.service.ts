@@ -338,6 +338,16 @@ export class CourseReviewService implements OnModuleInit {
     return this.present(updated);
   }
 
+  async queueCount(): Promise<{ count: number }> {
+    const [row] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(batches)
+      .where(
+        and(eq(batches.isDeleted, false), eq(batches.reviewState, "PENDING_REVIEW")),
+      );
+    return { count: row?.total ?? 0 };
+  }
+
   async queue(actor: Actor, mine: boolean) {
     const conditions = [
       eq(batches.isDeleted, false),

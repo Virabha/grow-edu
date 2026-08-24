@@ -31,6 +31,7 @@ import {
 } from "../dto/batch-content.dto";
 import {
   CreateBatchSubjectDto,
+  ReorderSubjectsDto,
   UpdateBatchSubjectDto,
 } from "../dto/batch-subject.dto";
 import { CreateBatchDto } from "../dto/create-batch.dto";
@@ -64,14 +65,23 @@ export class BatchCatalogueController {
     return this.catalogue.findAll(query, user ?? {});
   }
 
-  @ApiOperation({ summary: "Create a batch or course (admin or instructor)" })
+  @ApiOperation({ summary: "Check if a slug is available (admin)" })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @Get("slug-available")
+  slugAvailable(@Query("slug") slug: string) {
+    return this.catalogue.checkSlugAvailable(slug);
+  }
+
+  @ApiOperation({ summary: "Create a batch or course (admin only)" })
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.PLATFORM_ADMIN)
   @RequirePermissions('batches:write')
   @Post()
   create(@Body() dto: CreateBatchDto, @CurrentUser() user: AuthedUser) {
-    return this.catalogue.create(dto, user.userId, user.role);
+    return this.catalogue.create(dto, user.userId);
   }
 
   @ApiOperation({ summary: "What the current actor may do with this batch" })
@@ -193,6 +203,17 @@ export class BatchCatalogueController {
     return this.catalogue.deleteSubject(batchId, subjectId);
   }
 
+  @BatchAccess("MANAGE")
+  @ApiOperation({ summary: "Reorder sections within a batch (admin or teacher)" })
+  @ApiBearerAuth()
+  @Put(":batchId/subjects/reorder")
+  reorderSubjects(
+    @Param("batchId") batchId: string,
+    @Body() dto: ReorderSubjectsDto,
+  ) {
+    return this.catalogue.reorderSubjects(batchId, dto);
+  }
+
   @ApiOperation({ summary: "The batch syllabus, free-preview lessons only" })
   @Public()
   @Get(":batchId/curriculum")
@@ -233,6 +254,18 @@ export class BatchCatalogueController {
     @CurrentUser() user: AuthedUser,
   ) {
     return this.catalogue.approveLesson(batchId, lessonId, user);
+  }
+
+  @BatchAccess("MANAGE")
+  @ApiOperation({ summary: "Deep-copy a lesson (admin or batch teacher)" })
+  @ApiBearerAuth()
+  @Post(":batchId/lessons/:lessonId/duplicate")
+  duplicateLesson(
+    @Param("batchId") batchId: string,
+    @Param("lessonId") lessonId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.catalogue.duplicateLesson(batchId, lessonId, user);
   }
 
   @BatchAccess("MANAGE")

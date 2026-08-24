@@ -57,7 +57,11 @@ export class JitsiMeetingProvider implements MeetingProvider {
     return this.provision(request);
   }
 
-  async cancel(): Promise<void> {
+  async cancel(
+    _provider: LiveProvider,
+    _externalRef: string,
+    _hostUserId: string | null,
+  ): Promise<void> {
     return;
   }
 

@@ -197,4 +197,14 @@ export class BatchSchedulingController {
   ) {
     return this.videoEncoding.createSessionVideo(batchId, sessionId, dto.title ?? '');
   }
+
+  @BatchAccess("MANAGE")
+  @ApiOperation({ summary: "Remove a recording from a session (instructor clears a bad take)" })
+  @Delete(":batchId/sessions/:sessionId/recording")
+  deleteRecording(
+    @Param("batchId") batchId: string,
+    @Param("sessionId") sessionId: string,
+  ) {
+    return this.recordingService.deleteRecording(batchId, sessionId);
+  }
 }

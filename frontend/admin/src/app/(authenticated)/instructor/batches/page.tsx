@@ -1,5 +1,5 @@
-import { AssignedLearningPage } from "@/features/instructor/components/assigned-learning-page";
+import { redirect } from "next/navigation";
 
 export default function InstructorBatchesPage() {
-  return <AssignedLearningPage view="BATCHES" />;
+  redirect("/instructor/courses");
 }

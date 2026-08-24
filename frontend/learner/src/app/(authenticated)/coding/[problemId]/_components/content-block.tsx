@@ -1,3 +1,5 @@
+import { RichDocumentView } from "@/components/rich-document-view";
+import type { RichNode } from "@/lib/rich-document";
 import type { ContentBlock } from "@/lib/api/services/coding";
 
 export function ContentBlockItem({ block }: { block: ContentBlock }) {
@@ -27,7 +29,22 @@ export function ContentBlockItem({ block }: { block: ContentBlock }) {
   }
 }
 
-export function ContentBlockList({ blocks }: { blocks: ContentBlock[] }) {
+export function ContentBlockList({
+  blocks,
+  rich,
+}: {
+  blocks: ContentBlock[];
+  rich?: RichNode[] | null;
+}) {
+  if (rich && rich.length > 0) {
+    return (
+      <RichDocumentView
+        value={rich}
+        className="text-sm leading-relaxed text-foreground [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+      />
+    );
+  }
+
   return (
     <div className="space-y-2">
       {blocks.map((block, i) => (

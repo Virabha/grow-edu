@@ -1,20 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useState, type ReactNode } from "react";
+import { use, useCallback, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -249,6 +242,137 @@ export default function AdminBatchDetailPage(props: {
       setSessionFormOpen(true);
     },
     []
+  );
+
+  const sessionColumns = useMemo<DataTableColumn<BatchSession>[]>(
+    () => [
+      {
+        key: "title",
+        header: "Title",
+        className: "max-w-[12rem] font-medium",
+        cell: (s) => <span className="line-clamp-1">{s.title}</span>,
+      },
+      {
+        key: "type",
+        header: "Type",
+        cell: (s) => <Badge variant="outline">{s.type}</Badge>,
+      },
+      {
+        key: "when",
+        header: "When",
+        hideBelow: "lg",
+        className: "text-muted-foreground",
+        cell: (s) =>
+          s.type === "LIVE"
+            ? formatDateTime(s.scheduledStartAt)
+            : formatDateTime(s.createdAt),
+      },
+      {
+        key: "subject",
+        header: "Subject",
+        hideBelow: "xl",
+        className: "text-muted-foreground",
+        cell: (s) =>
+          subjects.find((sub) => sub.subjectId === s.subjectId)?.name ?? "—",
+      },
+      {
+        key: "status",
+        header: "Status",
+        cell: (s) => (
+          <Badge className={SESSION_STATUS_TONE[s.status] ?? "bg-zinc-500"}>
+            {s.status}
+          </Badge>
+        ),
+      },
+    ],
+    [subjects],
+  );
+
+  const enrollmentColumns = useMemo<DataTableColumn<BatchEnrollment>[]>(
+    () => [
+      {
+        key: "student",
+        header: "Student",
+        cell: (e) => (
+          <div className="flex min-w-0 items-center gap-3 font-medium">
+            {e.user.profileImage && (
+              <SecureImage
+                src={e.user.profileImage}
+                alt=""
+                className="size-9 shrink-0 rounded-full object-cover"
+              />
+            )}
+            <span className="truncate">
+              {[e.user.firstName, e.user.lastName].filter(Boolean).join(" ") ||
+                e.user.email}
+            </span>
+          </div>
+        ),
+      },
+      {
+        key: "email",
+        header: "Email",
+        hideBelow: "md",
+        className: "text-muted-foreground",
+        cell: (e) => e.user.email,
+      },
+      {
+        key: "enrolled",
+        header: "Enrolled",
+        hideBelow: "lg",
+        className: "text-muted-foreground",
+        cell: (e) => formatDate(e.createdAt),
+      },
+      {
+        key: "accessEnds",
+        header: "Access ends",
+        hideBelow: "lg",
+        className: "text-muted-foreground",
+        cell: (e) => (e.accessEndsAt ? formatDate(e.accessEndsAt) : "—"),
+      },
+    ],
+    [],
+  );
+
+  const quizColumns = useMemo<DataTableColumn<BatchQuiz>[]>(
+    () => [
+      {
+        key: "title",
+        header: "Title",
+        cell: (q) => (
+          <Link
+            href={`/admin/batches/${batchId}/quizzes/${q.quizId}`}
+            className="font-medium hover:underline"
+          >
+            {q.title}
+          </Link>
+        ),
+      },
+      {
+        key: "duration",
+        header: "Duration",
+        hideBelow: "md",
+        className: "text-muted-foreground",
+        cell: (q) => `${q.durationMinutes} min`,
+      },
+      {
+        key: "attempts",
+        header: "Attempts",
+        hideBelow: "lg",
+        className: "text-muted-foreground",
+        cell: (q) => `Max ${q.maxAttempts}`,
+      },
+      {
+        key: "status",
+        header: "Status",
+        cell: (q) => (
+          <Badge variant={q.publishedAt ? "default" : "outline"}>
+            {q.publishedAt ? "Published" : "Draft"}
+          </Badge>
+        ),
+      },
+    ],
+    [batchId],
   );
 
   if (isLoading) {
@@ -539,79 +663,53 @@ export default function AdminBatchDetailPage(props: {
                     </div>
                   ))}
                 </div>
-                <div className="hidden min-w-0 overflow-x-auto md:block">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-xs">Title</TableHead>
-                        <TableHead className="text-xs">Type</TableHead>
-                        <TableHead className="hidden text-xs lg:table-cell">When</TableHead>
-                        <TableHead className="hidden text-xs xl:table-cell">Subject</TableHead>
-                        <TableHead className="text-xs">Status</TableHead>
-                        <TableHead className="text-right text-xs">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {sessions.map((s) => (
-                        <TableRow key={s.sessionId}>
-                          <TableCell className="max-w-[12rem] font-medium">
-                            <span className="line-clamp-1">{s.title}</span>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{s.type}</Badge>
-                          </TableCell>
-                          <TableCell className="hidden text-muted-foreground lg:table-cell">
-                            {s.type === "LIVE"
-                              ? formatDateTime(s.scheduledStartAt)
-                              : formatDateTime(s.createdAt)}
-                          </TableCell>
-                          <TableCell className="hidden text-muted-foreground xl:table-cell">
-                            {subjects.find((sub) => sub.subjectId === s.subjectId)?.name ??
-                              "—"}
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={SESSION_STATUS_TONE[s.status] ?? "bg-zinc-500"}>
-                              {s.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="size-9">
-                                  <MoreHorizontal className="size-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                {s.type === "LIVE" && s.joinUrl && (
-                                  <DropdownMenuItem asChild>
-                                    <Link
-                                      href={staffSessionJoinHref(batchId, s.sessionId)}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      <ExternalLink className="size-3.5 mr-2" />
-                                      Start class
-                                    </Link>
-                                  </DropdownMenuItem>
-                                )}
-                                <DropdownMenuItem onClick={() => openSession(s, s.type)}>
-                                  <Pencil className="size-3.5 mr-2" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onClick={() => setConfirmSessionDelete(s)}
-                                >
-                                  <Trash2 className="size-3.5 mr-2" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                <div className="hidden min-w-0 md:block">
+                  <DataTable
+                    data={sessions}
+                    columns={sessionColumns}
+                    rowKey={(s) => s.sessionId}
+                    fillHeight={false}
+                    caption="Sessions in this batch"
+                    rowActions={(s) => (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-9"
+                            aria-label={`Actions for ${s.title}`}
+                          >
+                            <MoreHorizontal className="size-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {s.type === "LIVE" && s.joinUrl && (
+                            <DropdownMenuItem asChild>
+                              <Link
+                                href={staffSessionJoinHref(batchId, s.sessionId)}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <ExternalLink className="size-3.5 mr-2" />
+                                Start class
+                              </Link>
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onClick={() => openSession(s, s.type)}>
+                            <Pencil className="size-3.5 mr-2" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive"
+                            onClick={() => setConfirmSessionDelete(s)}
+                          >
+                            <Trash2 className="size-3.5 mr-2" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  />
                 </div>
               </>
             )}
@@ -699,63 +797,28 @@ export default function AdminBatchDetailPage(props: {
                   </div>
                 ))}
               </div>
-              <div className="hidden min-w-0 overflow-hidden rounded-xl border border-border md:block">
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-xs">Student</TableHead>
-                        <TableHead className="hidden text-xs md:table-cell">Email</TableHead>
-                        <TableHead className="hidden text-xs lg:table-cell">Enrolled</TableHead>
-                        <TableHead className="hidden text-xs lg:table-cell">Access ends</TableHead>
-                        <TableHead className="text-right text-xs">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {enrollments.map((e) => (
-                        <TableRow key={e.enrollmentId}>
-                          <TableCell>
-                            <div className="flex min-w-0 items-center gap-3 font-medium">
-                              {e.user.profileImage && (
-                                <SecureImage
-                                  src={e.user.profileImage}
-                                  alt=""
-                                  className="size-9 shrink-0 rounded-full object-cover"
-                                />
-                              )}
-                              <span className="truncate">
-                                {[e.user.firstName, e.user.lastName]
-                                  .filter(Boolean)
-                                  .join(" ") || e.user.email}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="hidden text-muted-foreground md:table-cell">
-                            {e.user.email}
-                          </TableCell>
-                          <TableCell className="hidden text-muted-foreground lg:table-cell">
-                            {formatDate(e.createdAt)}
-                          </TableCell>
-                          <TableCell className="hidden text-muted-foreground lg:table-cell">
-                            {e.accessEndsAt ? formatDate(e.accessEndsAt) : "—"}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {isAdmin && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-9 text-destructive"
-                                onClick={() => setConfirmEnrollmentRemove(e)}
-                              >
-                                Revoke
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+              <div className="hidden min-w-0 md:block">
+                <DataTable
+                  data={enrollments}
+                  columns={enrollmentColumns}
+                  rowKey={(e) => e.enrollmentId}
+                  fillHeight={false}
+                  caption="Students enrolled in this batch"
+                  rowActions={
+                    isAdmin
+                      ? (e) => (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-9 text-destructive"
+                            onClick={() => setConfirmEnrollmentRemove(e)}
+                          >
+                            Revoke
+                          </Button>
+                        )
+                      : undefined
+                  }
+                />
               </div>
             </>
           )}
@@ -1033,76 +1096,52 @@ export default function AdminBatchDetailPage(props: {
                   </div>
                 ))}
               </div>
-              <div className="hidden min-w-0 overflow-hidden rounded-xl border border-border md:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-xs">Title</TableHead>
-                      <TableHead className="hidden text-xs md:table-cell">Duration</TableHead>
-                      <TableHead className="hidden text-xs lg:table-cell">Attempts</TableHead>
-                      <TableHead className="text-xs">Status</TableHead>
-                      <TableHead className="text-right text-xs">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {quizzes.map((q) => (
-                      <TableRow key={q.quizId}>
-                        <TableCell>
-                          <Link
-                            href={`/admin/batches/${batchId}/quizzes/${q.quizId}`}
-                            className="font-medium hover:underline"
-                          >
-                            {q.title}
+              <div className="hidden min-w-0 md:block">
+                <DataTable
+                  data={quizzes}
+                  columns={quizColumns}
+                  rowKey={(q) => q.quizId}
+                  fillHeight={false}
+                  caption="Quizzes in this batch"
+                  rowActions={(q) => (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-9"
+                          aria-label={`Actions for ${q.title}`}
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link href={`/admin/batches/${batchId}/quizzes/${q.quizId}`}>
+                            <FileQuestion className="size-3.5 mr-2" />
+                            Manage questions
                           </Link>
-                        </TableCell>
-                        <TableCell className="hidden text-muted-foreground md:table-cell">
-                          {q.durationMinutes} min
-                        </TableCell>
-                        <TableCell className="hidden text-muted-foreground lg:table-cell">
-                          Max {q.maxAttempts}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={q.publishedAt ? "default" : "outline"}>
-                            {q.publishedAt ? "Published" : "Draft"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="size-9">
-                                <MoreHorizontal className="size-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem asChild>
-                                <Link href={`/admin/batches/${batchId}/quizzes/${q.quizId}`}>
-                                  <FileQuestion className="size-3.5 mr-2" />
-                                  Manage questions
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setEditingQuiz(q);
-                                  setQuizFormOpen(true);
-                                }}
-                              >
-                                <Pencil className="size-3.5 mr-2" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-destructive"
-                                onClick={() => setConfirmQuizDelete(q)}
-                              >
-                                <Trash2 className="size-3.5 mr-2" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setEditingQuiz(q);
+                            setQuizFormOpen(true);
+                          }}
+                        >
+                          <Pencil className="size-3.5 mr-2" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => setConfirmQuizDelete(q)}
+                        >
+                          <Trash2 className="size-3.5 mr-2" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                />
               </div>
             </>
           )}

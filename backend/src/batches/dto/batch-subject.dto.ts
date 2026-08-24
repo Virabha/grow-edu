@@ -1,5 +1,16 @@
 import { ApiProperty, PartialType } from "@nestjs/swagger";
-import { IsInt, IsOptional, IsString, Matches, MinLength } from "class-validator";
+import {
+  ArrayMinSize,
+  IsArray,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Min,
+  MinLength,
+  ValidateNested,
+} from "class-validator";
+import { Type } from "class-transformer";
 
 export class CreateBatchSubjectDto {
   @ApiProperty()
@@ -20,3 +31,23 @@ export class CreateBatchSubjectDto {
 }
 
 export class UpdateBatchSubjectDto extends PartialType(CreateBatchSubjectDto) {}
+
+export class ReorderSubjectDto {
+  @ApiProperty()
+  @IsString()
+  subjectId: string;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(0)
+  displayOrder: number;
+}
+
+export class ReorderSubjectsDto {
+  @ApiProperty({ type: [ReorderSubjectDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => ReorderSubjectDto)
+  subjects: ReorderSubjectDto[];
+}

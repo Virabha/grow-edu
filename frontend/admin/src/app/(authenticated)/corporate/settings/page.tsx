@@ -5,6 +5,7 @@ import { SecuritySection } from "@/features/profile/components/security-section"
 import { useCompany } from "@/features/companies/hooks/use-companies";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,13 @@ export default function CorporateSettingsPage() {
     };
     const loadingCompany = isLoading && !!user?.companyId;
     return (<PageLayout header="Corporate Settings" description="Manage your company account information and preferences.">
+      <Tabs defaultValue="company">
+        <TabsList>
+          <TabsTrigger value="company">Company</TabsTrigger>
+          <TabsTrigger value="security">Sign-in and security</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="company" className="mt-4">
       {loadingCompany ? (<Skeleton className="h-64 w-full"/>) : (<Card>
         <CardHeader>
           <CardTitle>Company Information</CardTitle>
@@ -77,10 +85,11 @@ export default function CorporateSettingsPage() {
           </form>
         </CardContent>
       </Card>)}
+        </TabsContent>
 
-      <div className="mt-4">
-        <h2 className="mb-3 text-sm font-medium text-foreground">Your sign-in and security</h2>
-        <SecuritySection />
-      </div>
+        <TabsContent value="security" className="mt-4">
+          <SecuritySection />
+        </TabsContent>
+      </Tabs>
     </PageLayout>);
 }

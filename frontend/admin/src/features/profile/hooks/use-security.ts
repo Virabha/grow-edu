@@ -1,6 +1,6 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { axiosGet, axiosPost } from "@/lib/api/client";
+import { axiosDelete, axiosGet, axiosPost } from "@/lib/api/client";
 
 export interface SecondFactorStatus {
   enrolled: boolean;
@@ -114,14 +114,75 @@ export function useCancelRotation() {
   });
 }
 
-export function useChangePassword() {
+export type DeviceType = "desktop" | "mobile" | "tablet";
+
+export interface Device {
+  deviceId: string;
+  browser: string;
+  os: string;
+  deviceType: DeviceType;
+  ipAddress: string;
+  lastActiveAt: string;
+  location: string;
+  current: boolean;
+}
+
+const DEVICES_KEY = ["users", "me", "devices"] as const;
+
+export function useDevices() {
+  return useQuery({
+    queryKey: DEVICES_KEY,
+    queryFn: async () => {
+      const res = await axiosGet<Device[]>("users/me/devices");
+      return res.data;
+    },
+    staleTime: 30_000,
+  });
+}
+
+export function useSignOutDevice() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (dto: ChangePasswordDto) => {
-      const res = await axiosPost<{ message: string }>(
-        "users/me/password",
-        dto,
+    mutationFn: async (deviceId: string) => {
+      const res = await axiosDelete<{ message: string }>(
+        `users/me/devices/${deviceId}`,
       );
       return res.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: DEVICES_KEY });
+    },
+  });
+}
+
+export function useSignOutOtherDevices() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await axiosPost<{ message: string; removed: number }>(
+        "users/me/devices/logout-others",
+        {},
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: DEVICES_KEY });
+    },
+  });
+}
+
+export function useChangePassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (dto: ChangePasswordDto) => {
+      const res = await axiosPost<{
+        message: string;
+        otherSessionsEnded: number;
+      }>("users/me/password", dto);
+      return res.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: DEVICES_KEY });
     },
   });
 }

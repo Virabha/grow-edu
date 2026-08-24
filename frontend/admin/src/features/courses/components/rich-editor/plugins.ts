@@ -22,7 +22,18 @@ import {
 import { EquationPlugin, InlineEquationPlugin } from "@platejs/math/react";
 import { ImagePlugin } from "@platejs/media/react";
 import { TablePlugin } from "@platejs/table/react";
+import { createPlatePlugin } from "platejs/react";
 import { ImageElement } from "./image-element";
+import { InlineQuestionElement } from "./inline-question-element";
+
+const InlineQuestionPlugin = createPlatePlugin({
+  key: "inline_question",
+  node: {
+    isElement: true,
+    isVoid: true,
+    isInline: true,
+  },
+}).withComponent(InlineQuestionElement);
 
 export const richEditorPlugins = [
   BoldPlugin,
@@ -44,4 +55,5 @@ export const richEditorPlugins = [
   ImagePlugin.withComponent(ImageElement),
   EquationPlugin,
   InlineEquationPlugin,
+  InlineQuestionPlugin,
 ];

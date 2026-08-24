@@ -495,9 +495,22 @@ export const GROUPS: Record<string, GroupDefinition> = {
   liveSession: {
     meta: {
       title: 'Live Session',
-      description: 'Settings for live class sessions, including the reminder lead time sent to students.',
+      description: 'Settings for live class sessions, including the default meeting provider and reminder lead time.',
     },
     fields: [
+      {
+        key: 'defaultMeetingProvider',
+        label: 'Default Meeting Provider',
+        type: 'select',
+        options: [
+          { value: 'JITSI', label: 'Jitsi (no setup required)' },
+          { value: 'ZOOM', label: 'Zoom' },
+          { value: 'GOOGLE_MEET', label: 'Google Meet (paste link)' },
+          { value: 'YOUTUBE_LIVE', label: 'YouTube Live (paste link)' },
+          { value: 'CUSTOM_URL', label: 'Custom URL (paste link)' },
+        ],
+        help: 'Instructors see this provider pre-selected when they create a live session.',
+      },
       {
         key: 'reminderLeadMinutes',
         label: 'Reminder Lead Time (minutes)',
@@ -507,6 +520,7 @@ export const GROUPS: Record<string, GroupDefinition> = {
       },
     ],
     defaults: {
+      defaultMeetingProvider: 'JITSI',
       reminderLeadMinutes: 15,
     },
   },

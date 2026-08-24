@@ -500,9 +500,9 @@ export function InstructorClassesPage({
       description="One place to schedule, open, edit, and cancel every class in your assigned batches."
       actions={
         <Button asChild variant="outline" size="sm">
-          <Link href="/instructor/batches">
+          <Link href="/instructor/courses">
             <SquarePen />
-            Batch content
+            Courses
           </Link>
         </Button>
       }

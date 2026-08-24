@@ -17,4 +17,13 @@ export class CreateReviewCommentDto {
   @IsOptional()
   @IsString()
   lessonId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Anchor the comment to a named field within the section or lesson",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  fieldName?: string;
 }

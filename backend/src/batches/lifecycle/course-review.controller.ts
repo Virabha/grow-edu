@@ -102,6 +102,14 @@ export class CourseReviewController {
     return this.comments.remove(batchId, commentId, user);
   }
 
+  @ApiOperation({ summary: "How many courses are waiting for a review decision" })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @RequirePermissions("courses:read")
+  @Get("admin/courses/review-queue/count")
+  queueCount() {
+    return this.review.queueCount();
+  }
+
   @ApiOperation({ summary: "Courses waiting for a review decision" })
   @Roles(UserRole.PLATFORM_ADMIN)
   @RequirePermissions("courses:read")

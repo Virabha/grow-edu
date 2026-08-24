@@ -70,6 +70,7 @@ export function ArticleItemFields({
         placeholder="Write the lesson. Headings, lists, code and images all work."
         uploadImage={(file) => uploadFile(file, "misc")}
         onChange={(next) => void save(next)}
+        enableInlineQuestion={editable}
       />
     </div>
   );

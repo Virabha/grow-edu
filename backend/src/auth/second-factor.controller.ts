@@ -30,7 +30,7 @@ export class SecondFactorController {
   async status(@CurrentUser() user: AuthedUser) {
     const enrolment = await this.secondFactor.enrolmentFor(user.userId);
     return {
-      enrolled: enrolment?.confirmedAt !== null && enrolment !== null,
+      enrolled: enrolment !== null && enrolment.confirmedAt !== null,
       required: requiresSecondFactor(user.role),
       recoveryCodesRemaining: enrolment?.recoveryCodes.length ?? 0,
       rotationPending: enrolment?.pendingSecret != null,

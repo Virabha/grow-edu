@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   BookOpen,
   CalendarClock,
-  Layers3,
   Pencil,
   Plus,
 } from "lucide-react";
@@ -14,12 +13,19 @@ import { PageFilters } from "@/components/layout/page-filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ReviewStateBadge } from "@/features/course-review/components/review-state-badge";
 import { useBatches } from "@/features/batches/hooks/use-batches";
-import type { Batch } from "@/features/batches/types";
+import type { Batch, BatchDeliveryMode } from "@/features/batches/types";
 import { formatSchedule } from "@/lib/format";
 
-type AssignedLearningView = "BATCHES" | "COURSES";
+type DeliveryFilter = "ALL" | BatchDeliveryMode;
 
 const DELIVERY_LABEL: Record<Batch["deliveryMode"], string> = {
   LIVE: "Live",
@@ -41,8 +47,10 @@ export function instructorEditorHref(batch: Batch): string {
     : `/instructor/batches/${batch.batchId}/edit`;
 }
 
-export function AssignedLearningPage({ view }: { view: AssignedLearningView }) {
+export function AssignedLearningPage() {
   const [search, setSearch] = useState("");
+  const [deliveryFilter, setDeliveryFilter] = useState<DeliveryFilter>("ALL");
+
   const { data, isLoading } = useBatches({
     search: search || undefined,
     limit: 100,
@@ -51,43 +59,47 @@ export function AssignedLearningPage({ view }: { view: AssignedLearningView }) {
   const rows = useMemo(
     () =>
       (data?.data ?? []).filter((batch) =>
-        view === "COURSES"
-          ? belongsInCourseLibrary(batch)
-          : !belongsInCourseLibrary(batch),
+        deliveryFilter === "ALL" ? true : batch.deliveryMode === deliveryFilter,
       ),
-    [data, view],
+    [data, deliveryFilter],
   );
-
-  const batchesView = view === "BATCHES";
 
   return (
     <PageLayout
       scrollable={false}
       className="flex min-h-0 flex-1 flex-col"
-      header={batchesView ? "My batches" : "Course library"}
-      description={
-        batchesView
-          ? "Live and hybrid batches assigned to you. Schedule classes from the Classes workspace, or open the content editor to add video, text, quizzes, coding questions, and assignments."
-          : "Recorded courses and completed batches. Attached class recordings remain organized with the original course content."
-      }
+      header="Courses"
+      description="All courses and batches assigned to you. Use the delivery filter to narrow by type, or create a new recorded course."
       actions={
-        batchesView ? undefined : (
-          <Button asChild size="sm" className="h-9 gap-1.5 sm:h-8">
-            <Link href="/instructor/courses/new">
-              <Plus className="size-3.5" />
-              Create course
-            </Link>
-          </Button>
-        )
+        <Button asChild size="sm" className="h-9 gap-1.5 sm:h-8">
+          <Link href="/instructor/courses/new">
+            <Plus className="size-3.5" />
+            Create course
+          </Link>
+        </Button>
       }
       filters={
         <PageFilters
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder={
-            batchesView ? "Search your batches…" : "Search your courses…"
-          }
-        />
+          searchPlaceholder="Search courses…"
+          activeCount={deliveryFilter !== "ALL" ? 1 : 0}
+        >
+          <Select
+            value={deliveryFilter}
+            onValueChange={(v) => setDeliveryFilter(v as DeliveryFilter)}
+          >
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Delivery" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Any delivery</SelectItem>
+              <SelectItem value="RECORDED">Recorded, self-paced</SelectItem>
+              <SelectItem value="LIVE">Live cohort</SelectItem>
+              <SelectItem value="HYBRID">Hybrid</SelectItem>
+            </SelectContent>
+          </Select>
+        </PageFilters>
       }
     >
       <DataTable
@@ -95,7 +107,7 @@ export function AssignedLearningPage({ view }: { view: AssignedLearningView }) {
         columns={[
           {
             key: "title",
-            header: batchesView ? "Batch" : "Course",
+            header: "Course",
             cell: (batch) => (
               <Link
                 href={instructorEditorHref(batch)}
@@ -150,21 +162,14 @@ export function AssignedLearningPage({ view }: { view: AssignedLearningView }) {
         rowKey={(batch) => batch.batchId}
         isLoading={isLoading}
         empty={{
-          title: batchesView
-            ? "No active batches assigned to you"
-            : "No recorded or completed courses yet",
-          description: batchesView
-            ? "An administrator assigns a batch to you. It will appear here with access to its sessions and full curriculum."
-            : "Create a recorded course directly, or complete a live batch to move its recordings and content here.",
-          icon: batchesView ? (
-            <Layers3 className="size-6" />
-          ) : (
-            <BookOpen className="size-6" />
-          ),
+          title: "No courses assigned to you",
+          description:
+            "Create a recorded course directly, or an administrator will assign a live batch to you.",
+          icon: <BookOpen className="size-6" />,
         }}
         rowActions={(batch) => (
           <div className="flex flex-wrap items-center justify-end gap-1.5">
-            {batchesView && (
+            {batch.deliveryMode !== "RECORDED" && (
               <Button asChild size="sm">
                 <Link href={`/instructor/classes?batchId=${batch.batchId}`}>
                   <CalendarClock className="size-3.5" />
@@ -175,7 +180,7 @@ export function AssignedLearningPage({ view }: { view: AssignedLearningView }) {
             <Button asChild size="sm" variant="outline">
               <Link href={instructorEditorHref(batch)}>
                 <Pencil className="size-3.5" />
-                {batchesView ? "Content" : "Open"}
+                Open
               </Link>
             </Button>
           </div>

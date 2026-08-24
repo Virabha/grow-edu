@@ -7,6 +7,7 @@ import {
   IsString,
   MinLength,
 } from "class-validator";
+import type { RichDocument } from "../../common/rich-document/rich-document";
 
 export class CreateBatchDoubtDto {
   @ApiProperty()
@@ -61,10 +62,18 @@ export class UpdateBatchDoubtDto extends PartialType(CreateBatchDoubtDto) {
 }
 
 export class CreateDoubtReplyDto {
-  @ApiProperty()
+  @ApiProperty({ required: false, description: "Plain-text fallback; ignored when bodyRich is supplied" })
   @IsString()
   @MinLength(1)
-  body: string;
+  @IsOptional()
+  body?: string;
+
+  @ApiProperty({
+    required: false,
+    description: "Plate JSONB rich document; body is derived from this when present",
+  })
+  @IsOptional()
+  bodyRich?: RichDocument;
 
   @ApiProperty({ type: [String], required: false })
   @IsArray()

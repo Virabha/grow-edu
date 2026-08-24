@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, Award, ChevronDown } from "lucide-react";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { Footer } from "@/components/landing/footer";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import {
   catalogGlassPillClass,
   catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
-import type { BatchDetail, BatchSubject } from "@/lib/api/services/batches";
+import type { BatchDetail, BatchSubject, CourseFaqEntry } from "@/lib/api/services/batches";
 import { cn } from "@/lib/utils";
 import { BatchCurriculum } from "./batch-curriculum";
 import {
@@ -79,7 +80,12 @@ export function BatchMarketing({ batch, slug }: { batch: BatchDetail; slug: stri
           </div>
           <InclusionsSection mode={batch.deliveryMode} subjects={batch.subjects} />
           <AboutSection description={batch.description} />
+          <CertificateSection awarded={batch.awardsCertificate} />
+          <OutcomesSection outcomes={batch.outcomes} />
+          <RequirementsSection requirements={batch.requirements} />
+          <TargetAudienceSection targetAudience={batch.targetAudience} />
           <BatchCurriculum batchId={batch.batchId} subjects={batch.subjects} />
+          <CourseFaqSection faq={batch.faq} />
           <InstructorsSection teachers={teachers} />
         </div>
       </section>
@@ -168,6 +174,142 @@ function AboutSection({ description }: { description: string | null }) {
           {expanded ? "Show less" : "Show more"}
         </button>
       ) : null}
+    </section>
+  );
+}
+
+function CertificateSection({ awarded }: { awarded: boolean }) {
+  if (!awarded) return null;
+  return (
+    <section className="flex items-start gap-4 rounded-xl border border-primary/20 bg-primary/6 p-4 sm:p-5">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 text-primary">
+        <Award className="size-5" />
+      </span>
+      <div>
+        <h2 className="font-display text-base font-medium tracking-tight">
+          Certificate of completion
+        </h2>
+        <p className="mt-1 text-sm text-foreground/75">
+          Finish this course to earn a certificate you can share and verify.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function OutcomesSection({ outcomes }: { outcomes: string[] }) {
+  if (outcomes.length === 0) return null;
+  return (
+    <section>
+      <p className={catalogEyebrowClass}>Outcomes</p>
+      <h2 className="font-display mt-1 text-xl font-medium tracking-tight sm:text-2xl">
+        What you will learn
+      </h2>
+      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+        {outcomes.map((item, i) => (
+          <li key={i} className="flex items-start gap-3 text-sm text-foreground/85">
+            <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/12 text-[10px] font-bold text-primary">
+              ✓
+            </span>
+            {item}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RequirementsSection({ requirements }: { requirements: string[] }) {
+  if (requirements.length === 0) return null;
+  return (
+    <section>
+      <p className={catalogEyebrowClass}>Prerequisites</p>
+      <h2 className="font-display mt-1 text-xl font-medium tracking-tight sm:text-2xl">
+        What you need
+      </h2>
+      <ul className="mt-4 space-y-2">
+        {requirements.map((item, i) => (
+          <li key={i} className="flex items-start gap-2.5 text-sm text-foreground/80">
+            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TargetAudienceSection({ targetAudience }: { targetAudience: string[] }) {
+  if (targetAudience.length === 0) return null;
+  return (
+    <section>
+      <p className={catalogEyebrowClass}>Who this is for</p>
+      <h2 className="font-display mt-1 text-xl font-medium tracking-tight sm:text-2xl">
+        This course is for you if
+      </h2>
+      <ul className="mt-4 space-y-2">
+        {targetAudience.map((item, i) => (
+          <li key={i} className="flex items-start gap-2.5 text-sm text-foreground/80">
+            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function CourseFaqSection({ faq }: { faq: CourseFaqEntry[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  if (faq.length === 0) return null;
+  return (
+    <section>
+      <p className={catalogEyebrowClass}>FAQ</p>
+      <h2 className="font-display mt-1 text-xl font-medium tracking-tight sm:text-2xl">
+        Frequently asked questions
+      </h2>
+      <div className="mt-4 divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
+        {faq.map((entry, i) => (
+          <div key={i}>
+            <button
+              type="button"
+              onClick={() => setOpen(open === i ? null : i)}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40"
+              aria-expanded={open === i}
+            >
+              <span
+                className={cn(
+                  "text-sm font-medium transition-colors",
+                  open === i ? "text-primary" : "text-foreground",
+                )}
+              >
+                {entry.question}
+              </span>
+              <ChevronDown
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground transition-transform",
+                  open === i && "rotate-180",
+                )}
+              />
+            </button>
+            <AnimatePresence initial={false}>
+              {open === i && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.2, ease: "easeInOut" }}
+                  className="overflow-hidden"
+                >
+                  <p className="px-4 pb-4 text-sm leading-relaxed text-muted-foreground">
+                    {entry.answer}
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

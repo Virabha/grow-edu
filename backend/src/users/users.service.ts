@@ -479,7 +479,12 @@ export class UsersService {
     await this.db
       .update(userDevices)
       .set({ revokedAt: new Date() })
-      .where(eq(userDevices.deviceId, deviceId));
+      .where(
+        and(
+          eq(userDevices.deviceId, deviceId),
+          isNull(userDevices.revokedAt),
+        ),
+      );
 
     await this.db
       .delete(pushSubscriptions)
@@ -497,33 +502,29 @@ export class UsersService {
       conditions.push(ne(userDevices.deviceId, currentDeviceId));
     }
 
-    const rows = await this.db
-      .select({ deviceId: userDevices.deviceId })
-      .from(userDevices)
-      .where(and(...conditions));
+    const revoked = await this.db
+      .update(userDevices)
+      .set({ revokedAt: new Date() })
+      .where(and(...conditions))
+      .returning({ deviceId: userDevices.deviceId });
 
-    if (rows.length === 0) {
+    if (revoked.length === 0) {
       return { message: 'No other active devices', removed: 0 };
     }
 
-    await this.db
-      .update(userDevices)
-      .set({ revokedAt: new Date() })
-      .where(and(...conditions));
-
-    const revokedDeviceIds = rows.map((r) => r.deviceId);
+    const revokedDeviceIds = revoked.map((r) => r.deviceId);
     await this.db
       .delete(pushSubscriptions)
       .where(inArray(pushSubscriptions.deviceId, revokedDeviceIds));
 
-    for (const row of rows) {
+    for (const row of revoked) {
       this.deviceRevocation.forget(row.deviceId);
     }
 
-    return { message: 'Other devices signed out', removed: rows.length };
+    return { message: 'Other devices signed out', removed: revoked.length };
   }
 
-  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+  async changePassword(userId: string, currentPassword: string, newPassword: string, callerDeviceId?: string) {
     const [user] = await this.db
       .select({ password: users.password })
       .from(users)
@@ -542,7 +543,9 @@ export class UsersService {
     const hashed = await bcrypt.hash(newPassword, 10);
     await this.db.update(users).set({ password: hashed, updatedAt: new Date() }).where(eq(users.userId, userId));
 
-    return { message: 'Password updated successfully' };
+    const { removed } = await this.revokeOtherDevices(userId, callerDeviceId);
+
+    return { message: 'Password updated successfully', otherSessionsEnded: removed };
   }
 
   async changeEmail(userId: string, email: string) {

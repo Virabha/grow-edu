@@ -3,7 +3,6 @@ import {
   ClipboardList,
   Code2,
   GraduationCap,
-  Layers3,
   LayoutDashboard,
   User,
 } from "lucide-react";
@@ -15,19 +14,14 @@ export const INSTRUCTOR_NAV_ITEMS = [
     icon: <LayoutDashboard className="h-4 w-4" />,
   },
   {
-    label: "Batches & content",
-    href: "/instructor/batches",
-    icon: <Layers3 className="h-4 w-4" />,
+    label: "Courses",
+    href: "/instructor/courses",
+    icon: <GraduationCap className="h-4 w-4" />,
   },
   {
     label: "Classes",
     href: "/instructor/classes",
     icon: <CalendarClock className="h-4 w-4" />,
-  },
-  {
-    label: "Course library",
-    href: "/instructor/courses",
-    icon: <GraduationCap className="h-4 w-4" />,
   },
   {
     label: "Coding questions",

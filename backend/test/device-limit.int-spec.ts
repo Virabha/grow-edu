@@ -288,3 +288,103 @@ describe('device limit at sign-in', () => {
     await request(app.getHttpServer()).post('/auth/logout').expect(401);
   });
 });
+
+describe('device session management', () => {
+  let database: TestDatabase;
+  let app: INestApplication;
+  let student: TestActor;
+  let run = 0;
+
+  function device(n: number): Device {
+    return { userAgent: `groEdu-session-test-device-${n}`, ip: `10.${run}.1.${n}` };
+  }
+
+  beforeAll(async () => {
+    database = await createTestDatabase();
+    app = await createTestApp(database);
+  });
+
+  afterAll(async () => {
+    if (app) await app.close();
+    if (database) await database.destroy();
+  });
+
+  beforeEach(async () => {
+    run += 1;
+    await truncateAll(database);
+    student = await createSignInUser(database, 'LEARNER', PASSWORD);
+  });
+
+  function signIn(from: Device) {
+    return request(app.getHttpServer())
+      .post('/auth/login')
+      .set('User-Agent', from.userAgent)
+      .set('X-Forwarded-For', from.ip)
+      .send({ email: student.email, password: PASSWORD });
+  }
+
+  it('POST /users/me/devices/logout-others revokes every other device, leaves the caller live, and returns an accurate count', async () => {
+    const { body: { access_token: callerToken } } = await signIn(device(0)).expect(200);
+    const { body: { access_token: otherToken } } = await signIn(device(1)).expect(200);
+
+    const { body } = await request(app.getHttpServer())
+      .post('/users/me/devices/logout-others')
+      .set('Authorization', `Bearer ${callerToken}`)
+      .expect(200);
+
+    expect(body.removed).toBe(1);
+
+    await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${callerToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(401);
+  });
+
+  it('a revoked device token is rejected on every subsequent authenticated request', async () => {
+    const { body: { access_token: callerToken } } = await signIn(device(0)).expect(200);
+    const { body: { access_token: revokedToken } } = await signIn(device(1)).expect(200);
+
+    await request(app.getHttpServer())
+      .post('/users/me/devices/logout-others')
+      .set('Authorization', `Bearer ${callerToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${revokedToken}`)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .get('/users/me/devices')
+      .set('Authorization', `Bearer ${revokedToken}`)
+      .expect(401);
+  });
+
+  it('changing password ends other sessions while the caller stays signed in', async () => {
+    const { body: { access_token: callerToken } } = await signIn(device(0)).expect(200);
+    const { body: { access_token: otherToken } } = await signIn(device(1)).expect(200);
+
+    const { body } = await request(app.getHttpServer())
+      .post('/users/me/password')
+      .set('Authorization', `Bearer ${callerToken}`)
+      .send({ currentPassword: PASSWORD, newPassword: 'new-correct-horse-battery-staple' })
+      .expect(200);
+
+    expect(body.otherSessionsEnded).toBe(1);
+
+    await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${callerToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(401);
+  });
+});

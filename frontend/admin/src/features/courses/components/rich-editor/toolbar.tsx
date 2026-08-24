@@ -8,6 +8,7 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  HelpCircle,
   ImagePlus,
   Italic,
   Link as LinkIcon,
@@ -25,11 +26,13 @@ import { cn } from "@/lib/utils";
 interface RichEditorToolbarProps {
   editor: PlateEditor;
   uploadImage?: (file: File) => Promise<string>;
+  enableInlineQuestion?: boolean;
 }
 
 export function RichEditorToolbar({
   editor,
   uploadImage,
+  enableInlineQuestion,
 }: RichEditorToolbarProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -51,6 +54,17 @@ export function RichEditorToolbar({
       type: "a",
       url,
       children: [{ text: url }],
+    });
+    editor.tf.focus();
+  }
+
+  function insertInlineQuestion() {
+    const qid = window.prompt("Question ID to embed");
+    if (!qid) return;
+    editor.tf.insertNodes({
+      type: "inline_question",
+      questionId: qid.trim(),
+      children: [{ text: "" }],
     });
     editor.tf.focus();
   }
@@ -122,6 +136,18 @@ export function RichEditorToolbar({
         >
           <ImagePlus className="size-3.5" />
         </ToolbarButton>
+      )}
+
+      {enableInlineQuestion && (
+        <>
+          <Separator orientation="vertical" className="mx-1 h-5" />
+          <ToolbarButton
+            label="Insert inline question"
+            onClick={insertInlineQuestion}
+          >
+            <HelpCircle className="size-3.5" />
+          </ToolbarButton>
+        </>
       )}
 
       <input

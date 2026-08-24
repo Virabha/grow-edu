@@ -57,12 +57,28 @@ export class DoubtInboxService {
     private readonly auditLog: AuditLogService,
   ) {}
 
-  async inbox(viewer: SignedInViewer): Promise<InboxEntry[]> {
+  async inbox(
+    viewer: SignedInViewer,
+    filters: { batchId?: string; lessonId?: string } = {},
+  ): Promise<InboxEntry[]> {
     const batchIds = await this.batchesFor(viewer);
     if (batchIds.length === 0) return [];
 
+    if (filters.batchId && !batchIds.includes(filters.batchId)) {
+      return [];
+    }
+
+    const scopedIds = filters.batchId ? [filters.batchId] : batchIds;
+
     const targetHours = await this.responseTargetHours();
     const now = this.clock.now();
+
+    const lessonConditions = filters.lessonId
+      ? [
+          eq(batchDoubts.anchorType, "LESSON"),
+          eq(batchDoubts.anchorId, filters.lessonId),
+        ]
+      : [];
 
     const rows = await this.db
       .select({ doubt: batchDoubts, batch: batches })
@@ -70,9 +86,10 @@ export class DoubtInboxService {
       .innerJoin(batches, eq(batchDoubts.batchId, batches.batchId))
       .where(
         and(
-          inArray(batchDoubts.batchId, batchIds),
+          inArray(batchDoubts.batchId, scopedIds),
           eq(batchDoubts.isDeleted, false),
           eq(batchDoubts.status, "OPEN"),
+          ...lessonConditions,
         ),
       )
       .orderBy(asc(batchDoubts.createdAt))

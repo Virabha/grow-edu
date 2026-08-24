@@ -8,6 +8,10 @@ import {
   OnModuleInit,
 } from "@nestjs/common";
 import { and, asc, desc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import {
+  isRichDocument,
+  richDocumentToPlainText,
+} from "../../common/rich-document/rich-document";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -76,6 +80,7 @@ type AnchorContext =
 
 export const CLOSE_STALE_DOUBTS_JOB = "batches.doubts.close-stale";
 const STALE_DOUBT_DAYS = 7;
+const WARN_BEFORE_DAYS = 6;
 const MILLIS_PER_DAY = 86_400_000;
 const EVERY_HOUR = 60 * 60 * 1000;
 
@@ -292,19 +297,52 @@ export class BatchEngagementService implements OnModuleInit {
   }
 
   async closeStaleDoubts(): Promise<number> {
-    const cutoff = new Date(
-      this.clock.now().getTime() - STALE_DOUBT_DAYS * MILLIS_PER_DAY,
-    );
+    const now = this.clock.now();
+    const closeCutoff = new Date(now.getTime() - STALE_DOUBT_DAYS * MILLIS_PER_DAY);
+    const warnCutoff = new Date(now.getTime() - WARN_BEFORE_DAYS * MILLIS_PER_DAY);
 
-    const closed = await this.db
-      .update(batchDoubts)
-      .set({ status: "CLOSED", updatedAt: this.clock.now() })
+    const toWarn = await this.db
+      .select({
+        doubtId: batchDoubts.doubtId,
+        batchId: batchDoubts.batchId,
+        askedBy: batchDoubts.askedBy,
+        title: batchDoubts.title,
+      })
+      .from(batchDoubts)
       .where(
         and(
           eq(batchDoubts.status, "ANSWERED"),
           eq(batchDoubts.isDeleted, false),
           isNotNull(batchDoubts.answeredAt),
-          lte(batchDoubts.answeredAt, cutoff),
+          lte(batchDoubts.answeredAt, warnCutoff),
+          isNull(batchDoubts.staleWarnedAt),
+        ),
+      );
+
+    for (const doubt of toWarn) {
+      await this.db
+        .update(batchDoubts)
+        .set({ staleWarnedAt: now, updatedAt: now })
+        .where(eq(batchDoubts.doubtId, doubt.doubtId));
+
+      await this.notifications.create({
+        userId: doubt.askedBy,
+        type: "BATCH_DOUBT_REPLY",
+        title: `Your doubt will close soon: ${doubt.title}`,
+        body: "Your doubt has been answered. Reply if you still need help, or it will close automatically.",
+        batchId: doubt.batchId,
+      });
+    }
+
+    const closed = await this.db
+      .update(batchDoubts)
+      .set({ status: "CLOSED", updatedAt: now })
+      .where(
+        and(
+          eq(batchDoubts.status, "ANSWERED"),
+          eq(batchDoubts.isDeleted, false),
+          isNotNull(batchDoubts.answeredAt),
+          lte(batchDoubts.answeredAt, closeCutoff),
         ),
       )
       .returning({ doubtId: batchDoubts.doubtId });
@@ -536,12 +574,14 @@ export class BatchEngagementService implements OnModuleInit {
     viewer: SignedInViewer,
     filters: { mine?: boolean; status?: string; anchorId?: string },
   ) {
-    await this.access.require(batchId, viewer, "READ");
+    const { isStaff } = await this.access.require(batchId, viewer, "READ");
     const conditions = [
       eq(batchDoubts.batchId, batchId),
       eq(batchDoubts.isDeleted, false),
     ];
-    if (filters.mine) {
+    if (!isStaff) {
+      conditions.push(eq(batchDoubts.askedBy, viewer.userId));
+    } else if (filters.mine) {
       conditions.push(eq(batchDoubts.askedBy, viewer.userId));
     }
     if (filters.status) {
@@ -569,8 +609,8 @@ export class BatchEngagementService implements OnModuleInit {
     }));
   }
 
-  async getDoubt(batchId: string, doubtId: string, viewer: Viewer) {
-    await this.access.require(batchId, viewer, "READ");
+  async getDoubt(batchId: string, doubtId: string, viewer: SignedInViewer) {
+    const { isStaff } = await this.access.require(batchId, viewer, "READ");
     const [row] = await this.db
       .select({ doubt: batchDoubts, author: AUTHOR_COLUMNS })
       .from(batchDoubts)
@@ -584,6 +624,9 @@ export class BatchEngagementService implements OnModuleInit {
       )
       .limit(1);
     if (!row) throw new NotFoundException("Doubt not found");
+    if (!isStaff && row.doubt.askedBy !== viewer.userId) {
+      throw new NotFoundException("Doubt not found");
+    }
 
     const replies = await this.db
       .select({ reply: batchDoubtReplies, author: AUTHOR_COLUMNS })
@@ -728,12 +771,25 @@ export class BatchEngagementService implements OnModuleInit {
     );
     const doubt = await this.requireDoubt(batchId, doubtId);
 
+    const richDoc =
+      dto.bodyRich !== undefined && isRichDocument(dto.bodyRich)
+        ? dto.bodyRich
+        : null;
+    const plainBody = richDoc
+      ? richDocumentToPlainText(richDoc)
+      : (dto.body ?? "");
+
+    if (!plainBody && !richDoc) {
+      throw new BadRequestException("Reply body is required");
+    }
+
     const [reply] = await this.db
       .insert(batchDoubtReplies)
       .values({
         doubtId,
         authorId: viewer.userId,
-        body: dto.body,
+        body: plainBody,
+        bodyRich: richDoc ?? undefined,
         attachments: dto.attachments ?? [],
         isOfficial: isStaff,
       })
@@ -745,6 +801,7 @@ export class BatchEngagementService implements OnModuleInit {
         replyCount: sql`${batchDoubts.replyCount} + 1`,
         status: nextStatusAfterReply(doubt.status, isStaff),
         answeredAt: isStaff ? this.clock.now() : null,
+        staleWarnedAt: null,
         updatedAt: this.clock.now(),
       })
       .where(eq(batchDoubts.doubtId, doubtId));
@@ -756,7 +813,7 @@ export class BatchEngagementService implements OnModuleInit {
         title: isStaff
           ? `Your doubt was answered: ${doubt.title}`
           : `New reply on: ${doubt.title}`,
-        body: dto.body.slice(0, 200),
+        body: plainBody.slice(0, 200),
         link: `/batches/${batch.slug}/doubts/${doubtId}`,
         batchId,
       });

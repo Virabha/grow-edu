@@ -50,6 +50,7 @@ export interface Batch {
   skills: string[];
   faq: CourseFaqEntry[];
   estimatedDurationMinutes: number | null;
+  awardsCertificate: boolean;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;

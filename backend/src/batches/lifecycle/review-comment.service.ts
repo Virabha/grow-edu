@@ -64,6 +64,7 @@ export class ReviewCommentService {
       subjectName: row.subjectName,
       lessonId: row.comment.lessonId,
       lessonTitle: row.lessonTitle,
+      fieldName: row.comment.fieldName,
       body: row.comment.body,
       authorId: row.comment.authorId,
       authorName:
@@ -91,6 +92,7 @@ export class ReviewCommentService {
         batchId,
         subjectId: dto.subjectId ?? null,
         lessonId: dto.lessonId ?? null,
+        fieldName: dto.fieldName ?? null,
         body: dto.body.trim(),
         authorId: actor.userId,
         createdAt: now,

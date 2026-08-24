@@ -449,11 +449,13 @@ export interface QuizQuestion {
   order: number;
   type: QuizQuestionType;
   prompt: string;
+  promptRich?: RichDocument | null;
   options: QuizOption[];
   correctAnswer: QuizCorrectAnswer;
   allowPartialCredit: boolean;
   marks: string;
   explanation: string | null;
+  explanationRich?: RichDocument | null;
   createdAt: string;
 }
 
@@ -523,11 +525,13 @@ export interface CreateQuizQuestionDto {
   order: number;
   type: QuizQuestionType;
   prompt: string;
+  promptRich?: RichDocument;
   options?: QuizOption[];
   correctAnswer: QuizCorrectAnswer;
   allowPartialCredit?: boolean;
   marks: number;
   explanation?: string;
+  explanationRich?: RichDocument;
 }
 
 export type UpdateQuizQuestionDto = Partial<CreateQuizQuestionDto>;

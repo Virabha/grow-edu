@@ -93,6 +93,69 @@ export class AppConfigService {
     });
   }
 
+  get jaasEnabled(): boolean {
+    return this.configService.get("JAAS_ENABLED", { infer: true });
+  }
+
+  get jitsiProsodyWebhookSecret(): string | undefined {
+    return this.configService.get("JITSI_PROSODY_WEBHOOK_SECRET", {
+      infer: true,
+    });
+  }
+
+  get jibriEnabled(): boolean {
+    return this.configService.get("JIBRI_ENABLED", { infer: true });
+  }
+
+  get jibriBootstrapSecret(): string | undefined {
+    return this.configService.get("JIBRI_BOOTSTRAP_SECRET", { infer: true });
+  }
+
+  get jibriMaxConcurrent(): number {
+    return this.configService.get("JIBRI_MAX_CONCURRENT", { infer: true });
+  }
+
+  get jibriBootLeadMinutes(): number {
+    return this.configService.get("JIBRI_BOOT_LEAD_MINUTES", { infer: true });
+  }
+
+  get jibriIdleTimeoutMinutes(): number {
+    return this.configService.get("JIBRI_IDLE_TIMEOUT_MINUTES", {
+      infer: true,
+    });
+  }
+
+  get jibriLifetimeGraceMinutes(): number {
+    return this.configService.get("JIBRI_LIFETIME_GRACE_MINUTES", {
+      infer: true,
+    });
+  }
+
+  get hetznerApiToken(): string | undefined {
+    return this.configService.get("HETZNER_API_TOKEN", { infer: true });
+  }
+
+  get hetznerSnapshotId(): string | undefined {
+    return this.configService.get("HETZNER_SNAPSHOT_ID", { infer: true });
+  }
+
+  get hetznerServerType(): string {
+    return this.configService.get("HETZNER_SERVER_TYPE", { infer: true });
+  }
+
+  get hetznerLocation(): string {
+    return this.configService.get("HETZNER_LOCATION", { infer: true });
+  }
+
+  get hetznerSshKeyIds(): string[] {
+    const raw = this.configService.get("HETZNER_SSH_KEY_IDS", { infer: true });
+    if (!raw) return [];
+    return raw
+      .split(",")
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+  }
+
   get bunnyStorageZoneName(): string | undefined {
     return this.configService.get("BUNNY_STORAGE_ZONE_NAME", { infer: true });
   }

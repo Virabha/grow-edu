@@ -1,10 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Plus, Pencil, Trash2, ListChecks } from "lucide-react";
+import {
+  AlertCircle,
+  ListChecks,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Form,
@@ -25,6 +32,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { cn } from "@/lib/utils";
+import { queryKeys } from "@/lib/query-keys";
 import { getApiError } from "@/lib/api/errors";
 import {
   useBatchQuizzes,
@@ -33,8 +42,16 @@ import {
   useUpdateBatchQuiz,
   useDeleteQuizQuestion,
 } from "@/features/batches/hooks/use-batches";
+import { batchesApi } from "@/features/batches/api/batches.api";
 import { QuestionFormDialog } from "@/features/batches/components/question-form-dialog";
-import type { QuizQuestion, QuizQuestionType } from "@/features/batches/types";
+import type {
+  BatchQuizDetail,
+  QuizFillBlankKey,
+  QuizQuestion,
+  QuizQuestionType,
+  QuizShortAnswerKey,
+} from "@/features/batches/types";
+import { SortableHandle, reorder, useSortableIndex } from "../../sortable-list";
 import type { ItemFieldsProps } from "./shared";
 
 const QUESTION_TYPE_LABELS: Record<QuizQuestionType, string> = {
@@ -351,14 +368,110 @@ function QuizSettings({
   );
 }
 
+function AnswerPreview({ question }: { question: QuizQuestion }) {
+  const { type, options, correctAnswer } = question;
+
+  if (type === "MCQ_SINGLE" || type === "MCQ_MULTI") {
+    const correctIds =
+      type === "MCQ_MULTI"
+        ? (correctAnswer as string[])
+        : [correctAnswer as string];
+    return (
+      <div className="mt-1 space-y-0.5 border-l-2 border-border pl-3">
+        {options.map((opt) => {
+          const isCorrect = correctIds.includes(opt.id);
+          return (
+            <div
+              key={opt.id}
+              className={cn(
+                "flex items-center gap-1.5 py-0.5 text-xs",
+                isCorrect
+                  ? "font-medium text-emerald-600 dark:text-emerald-400"
+                  : "text-muted-foreground",
+              )}
+            >
+              <span className="w-3 shrink-0 text-center">
+                {isCorrect ? "✓" : ""}
+              </span>
+              {opt.text}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (type === "TRUE_FALSE") {
+    const answer = correctAnswer as boolean;
+    return (
+      <p className="mt-1 pl-3 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+        ✓ {answer ? "True" : "False"}
+      </p>
+    );
+  }
+
+  if (type === "NUMERICAL") {
+    const num = correctAnswer as { value: number; tolerance?: number };
+    return (
+      <p className="mt-1 pl-3 text-xs text-emerald-600 dark:text-emerald-400">
+        {num.value}
+        {num.tolerance ? ` ± ${num.tolerance}` : ""}
+      </p>
+    );
+  }
+
+  if (type === "SHORT_ANSWER") {
+    const key = correctAnswer as QuizShortAnswerKey;
+    return (
+      <div className="mt-1 pl-3 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">Accepted: </span>
+        {key.accepted.join(", ")}
+        {key.pattern && (
+          <span className="ml-1">
+            · pattern: <code className="font-mono">{key.pattern}</code>
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  if (type === "FILL_BLANK") {
+    const key = correctAnswer as QuizFillBlankKey;
+    return (
+      <div className="mt-1 space-y-0.5 pl-3">
+        {key.gaps.map((gap, i) => (
+          <p key={i} className="text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">Gap {i + 1}: </span>
+            {gap.accepted.join(", ")}
+          </p>
+        ))}
+      </div>
+    );
+  }
+
+  return null;
+}
+
+interface QuizRowSortable {
+  over: number | null;
+  rowProps: (index: number) => React.HTMLAttributes<HTMLDivElement>;
+  handleProps: (index: number) => React.HTMLAttributes<HTMLButtonElement>;
+}
+
 function QuestionRow({
   question,
+  index,
   batchId,
   quizId,
+  editable,
+  sortable,
 }: {
   question: QuizQuestion;
+  index: number;
   batchId: string;
   quizId: string;
+  editable: boolean;
+  sortable: QuizRowSortable | null;
 }) {
   const deleteMutation = useDeleteQuizQuestion(batchId, quizId);
   const [editing, setEditing] = useState(false);
@@ -366,60 +479,115 @@ function QuestionRow({
 
   return (
     <>
-      <div className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs">
+      <div
+        {...(sortable ? sortable.rowProps(index) : {})}
+        className={cn(
+          "flex items-start gap-2 rounded-md border border-border px-3 py-2 text-xs",
+          sortable?.over === index && "ring-2 ring-primary",
+        )}
+      >
+        {editable && sortable && (
+          <SortableHandle
+            label={`Move question ${index + 1}`}
+            className="mt-0.5 size-6"
+            {...sortable.handleProps(index)}
+          />
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{question.prompt}</p>
           <p className="text-muted-foreground">
             {QUESTION_TYPE_LABELS[question.type]} &middot;{" "}
             {question.marks} mark{Number(question.marks) !== 1 ? "s" : ""}
           </p>
+          {!editable && <AnswerPreview question={question} />}
         </div>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="size-9 shrink-0"
-          aria-label="Edit question"
-          onClick={() => setEditing(true)}
-        >
-          <Pencil />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="size-9 shrink-0 text-destructive"
-          aria-label="Delete question"
-          onClick={() => setConfirmDelete(true)}
-          disabled={deleteMutation.isLoading}
-        >
-          <Trash2 />
-        </Button>
+        {editable && (
+          <>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-9 shrink-0"
+              aria-label="Edit question"
+              onClick={() => setEditing(true)}
+            >
+              <Pencil />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-9 shrink-0 text-destructive"
+              aria-label="Delete question"
+              onClick={() => setConfirmDelete(true)}
+              disabled={deleteMutation.isLoading}
+            >
+              <Trash2 />
+            </Button>
+          </>
+        )}
       </div>
-      <QuestionFormDialog
-        batchId={batchId}
-        quizId={quizId}
-        open={editing}
-        onOpenChange={setEditing}
-        question={question}
-      />
-      <ConfirmDialog
-        open={confirmDelete}
-        onOpenChange={setConfirmDelete}
-        title="Delete question"
-        description="This question will be permanently removed from the quiz."
-        confirmText="Delete"
-        variant="destructive"
-        onConfirm={() => deleteMutation.mutate(question.questionId)}
-      />
+      {editable && (
+        <>
+          <QuestionFormDialog
+            batchId={batchId}
+            quizId={quizId}
+            open={editing}
+            onOpenChange={setEditing}
+            question={question}
+          />
+          <ConfirmDialog
+            open={confirmDelete}
+            onOpenChange={setConfirmDelete}
+            title="Delete question"
+            description="This question will be permanently removed from the quiz."
+            confirmText="Delete"
+            variant="destructive"
+            onConfirm={() => deleteMutation.mutate(question.questionId)}
+          />
+        </>
+      )}
     </>
   );
 }
 
-export function QuizItemFields({ batchId, lesson, commit }: ItemFieldsProps) {
+export function QuizItemFields({ batchId, lesson, editable, commit }: ItemFieldsProps) {
+  const qc = useQueryClient();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const { data: quiz, isLoading: quizLoading } = useBatchQuiz(
     batchId,
     lesson.quizId ?? null,
   );
+
+  function handleReorder(from: number, to: number) {
+    if (!quiz) return;
+    const current = quiz.questions;
+    const next = reorder(current, from, to).map((q, i) => ({ ...q, order: i }));
+
+    qc.setQueryData(
+      queryKeys.batches.quiz(batchId, quiz.quizId),
+      (old: BatchQuizDetail | undefined): BatchQuizDetail | undefined =>
+        old ? { ...old, questions: next } : undefined,
+    );
+
+    const changed = next.filter((q) => {
+      const original = current.find((c) => c.questionId === q.questionId);
+      return original && original.order !== q.order;
+    });
+
+    Promise.all(
+      changed.map((q) =>
+        batchesApi.updateQuizQuestion(batchId, quiz.quizId, q.questionId, {
+          order: q.order,
+        }),
+      ),
+    ).catch(() => {
+      toast.error("Could not save question order");
+      qc.invalidateQueries({
+        queryKey: queryKeys.batches.quiz(batchId, quiz.quizId),
+      });
+    });
+  }
+
+  const sortable = useSortableIndex(handleReorder);
 
   function handleCreated(quizId: string) {
     commit({ quizId });
@@ -480,53 +648,77 @@ export function QuizItemFields({ batchId, lesson, commit }: ItemFieldsProps) {
   return (
     <div className="space-y-3">
       <p className={LABEL_CLS}>Quiz — {quiz.title}</p>
-      <QuizSettings
-        batchId={batchId}
-        quizId={quiz.quizId}
-        durationMinutes={quiz.durationMinutes}
-        maxAttempts={quiz.maxAttempts}
-        passingPercent={quiz.passingPercent}
-      />
+      {editable && (
+        <QuizSettings
+          batchId={batchId}
+          quizId={quiz.quizId}
+          durationMinutes={quiz.durationMinutes}
+          maxAttempts={quiz.maxAttempts}
+          passingPercent={quiz.passingPercent}
+        />
+      )}
+      {!editable && (
+        <div className="rounded-md border border-border p-2.5 text-xs text-muted-foreground">
+          {quiz.durationMinutes} min · {quiz.maxAttempts} attempt
+          {quiz.maxAttempts !== 1 ? "s" : ""} · pass {quiz.passingPercent}%
+        </div>
+      )}
       <Separator />
       <div className="flex items-center justify-between gap-2">
-        <p className={LABEL_CLS}>Questions ({questions.length})</p>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="size-9 shrink-0"
-          aria-label="Add question"
-          title="Add question"
-          onClick={() => setAddDialogOpen(true)}
-        >
-          <Plus />
-        </Button>
+        <p className={LABEL_CLS}>
+          Questions ({questions.length})
+          {!editable && (
+            <span className="ml-1 font-normal text-muted-foreground">
+              — review mode, read-only
+            </span>
+          )}
+        </p>
+        {editable && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-9 shrink-0"
+            aria-label="Add question"
+            title="Add question"
+            onClick={() => setAddDialogOpen(true)}
+          >
+            <Plus />
+          </Button>
+        )}
       </div>
       {questions.length === 0 ? (
         <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3">
           <ListChecks className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
           <p className="text-xs text-muted-foreground">
-            No questions yet. Use + to add the first one.
+            {editable
+              ? "No questions yet. Use + to add the first one."
+              : "No questions in this quiz."}
           </p>
         </div>
       ) : (
         <div className="space-y-1.5">
-          {questions.map((q) => (
+          {questions.map((q, i) => (
             <QuestionRow
               key={q.questionId}
               question={q}
+              index={i}
               batchId={batchId}
               quizId={quiz.quizId}
+              editable={editable}
+              sortable={editable ? sortable : null}
             />
           ))}
         </div>
       )}
-      <QuestionFormDialog
-        batchId={batchId}
-        quizId={quiz.quizId}
-        open={addDialogOpen}
-        onOpenChange={setAddDialogOpen}
-        nextOrder={questions.length}
-      />
+      {editable && (
+        <QuestionFormDialog
+          batchId={batchId}
+          quizId={quiz.quizId}
+          open={addDialogOpen}
+          onOpenChange={setAddDialogOpen}
+          nextOrder={questions.length}
+        />
+      )}
     </div>
   );
 }

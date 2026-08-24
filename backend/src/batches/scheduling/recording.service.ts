@@ -13,6 +13,7 @@ import { RECORDING_PROVIDER, RecordingProvider } from "./recording-provider";
 
 export const RECORDING_RECONCILE_JOB = "batch.recording.reconcile";
 const REPEAT_INTERVAL_MS = 15 * 60 * 1000;
+const MAX_RECON_ATTEMPTS = 5;
 
 @Injectable()
 export class RecordingService implements OnModuleInit {
@@ -55,6 +56,7 @@ export class RecordingService implements OnModuleInit {
           eq(batchSessions.isDeleted, false),
           ne(batchSessions.status, "CANCELLED"),
           isNull(batchSessions.recordingVideoId),
+          eq(batchSessions.recordingGivenUp, false),
           lte(batchSessions.scheduledEndAt, now),
         ),
       );
@@ -77,20 +79,93 @@ export class RecordingService implements OnModuleInit {
         continue;
       }
 
-      await this.auditLog.record({
-        action: "session.recording.pending",
-        targetType: "batchSession",
-        targetId: session.sessionId,
-        after: {
-          batchId: session.batchId,
-          scheduledEndAt: session.scheduledEndAt
-            ? session.scheduledEndAt.toISOString()
-            : null,
-        },
-      });
+      const nextAttempts = session.recordingReconAttempts + 1;
+
+      if (nextAttempts >= MAX_RECON_ATTEMPTS) {
+        await this.db
+          .update(batchSessions)
+          .set({
+            recordingReconAttempts: nextAttempts,
+            recordingGivenUp: true,
+            updatedAt: now,
+          })
+          .where(eq(batchSessions.sessionId, session.sessionId));
+
+        await this.auditLog.record({
+          action: "session.recording.abandoned",
+          targetType: "batchSession",
+          targetId: session.sessionId,
+          after: {
+            batchId: session.batchId,
+            attempts: nextAttempts,
+            scheduledEndAt: session.scheduledEndAt
+              ? session.scheduledEndAt.toISOString()
+              : null,
+          },
+        });
+      } else {
+        await this.db
+          .update(batchSessions)
+          .set({ recordingReconAttempts: nextAttempts, updatedAt: now })
+          .where(eq(batchSessions.sessionId, session.sessionId));
+
+        await this.auditLog.record({
+          action: "session.recording.pending",
+          targetType: "batchSession",
+          targetId: session.sessionId,
+          after: {
+            batchId: session.batchId,
+            attempts: nextAttempts,
+            scheduledEndAt: session.scheduledEndAt
+              ? session.scheduledEndAt.toISOString()
+              : null,
+          },
+        });
+      }
     }
 
     return { polled: sessions.length, attached };
+  }
+
+  async deleteRecording(
+    batchId: string,
+    sessionId: string,
+  ): Promise<{ success: boolean }> {
+    const [session] = await this.db
+      .select()
+      .from(batchSessions)
+      .where(
+        and(
+          eq(batchSessions.sessionId, sessionId),
+          eq(batchSessions.batchId, batchId),
+          eq(batchSessions.isDeleted, false),
+        ),
+      )
+      .limit(1);
+
+    if (!session) throw new NotFoundException("Session not found");
+
+    const now = this.clock.now();
+
+    await this.db
+      .update(batchSessions)
+      .set({
+        recordingVideoId: null,
+        recordingThumbnail: null,
+        recordingDurationSeconds: null,
+        updatedAt: now,
+      })
+      .where(eq(batchSessions.sessionId, sessionId));
+
+    await this.auditLog.record({
+      action: "session.recording.deleted",
+      targetType: "batchSession",
+      targetId: sessionId,
+      before: { videoId: session.recordingVideoId },
+      after: { batchId },
+    });
+
+    return { success: true };
   }
 
   private async pollFor(session: typeof batchSessions.$inferSelect & { batchId: string }) {

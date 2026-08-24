@@ -781,8 +781,13 @@ function PasswordSection() {
         newPassword: values.newPassword,
       },
       {
-        onSuccess: () => {
-          toast.success("Password updated");
+        onSuccess: (result) => {
+          const ended = result.otherSessionsEnded ?? 0;
+          toast.success(
+            ended > 0
+              ? `Password updated. ${ended} other ${ended === 1 ? "device was" : "devices were"} signed out.`
+              : "Password updated",
+          );
           reset();
         },
         onError: (err) => {

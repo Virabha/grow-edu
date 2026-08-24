@@ -1,3 +1,4 @@
+import type { RichNode } from "@/lib/rich-document";
 import { apiClient } from "../client";
 
 export type ProblemKind = "FRONTEND" | "ALGORITHMIC";
@@ -59,7 +60,9 @@ export interface LearnerAssertion {
 
 export interface ProblemDetail extends ProblemSummary {
   statement: ContentBlock[];
+  statementRich: RichNode[] | null;
   constraints: ContentBlock[];
+  constraintsRich: RichNode[] | null;
   languages: LanguageEntry[];
   cases: LearnerCase[];
   hiddenCaseCount: number;
@@ -102,6 +105,7 @@ export interface PastResult {
 export interface EditorialResponse {
   problemId: string;
   body: ContentBlock[];
+  bodyRich: RichNode[] | null;
   modelSolution: string;
   modelSolutionLanguage: string;
   timeComplexity: string;

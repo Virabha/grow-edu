@@ -80,11 +80,18 @@ export function useUpdateProfile() {
 }
 
 export function useChangePassword() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: { currentPassword: string; newPassword: string }) =>
       apiClient
-        .post<{ message: string }>("/users/me/password", data)
+        .post<{ message: string; otherSessionsEnded: number }>(
+          "/users/me/password",
+          data,
+        )
         .then((r) => r.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.profile.devices() });
+    },
   });
 }
 

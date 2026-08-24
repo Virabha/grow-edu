@@ -186,7 +186,7 @@ export default function InstructorDashboardPage() {
                 <ArrowUpRight className="size-4" />
               </Link>
               <Link
-                href="/instructor/batches"
+                href="/instructor/courses"
                 className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
               >
                 <span className="flex items-center gap-3">
@@ -194,7 +194,7 @@ export default function InstructorDashboardPage() {
                     <PlusCircle className="size-4" />
                   </span>
                   <span className="text-sm font-medium text-foreground">
-                    Batch content
+                    Courses
                   </span>
                 </span>
                 <ArrowUpRight className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />

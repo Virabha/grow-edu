@@ -38,8 +38,12 @@ export class CompositeMeetingProvider implements MeetingProvider {
     return this.delegateFor(request.provider).reschedule(request, externalRef);
   }
 
-  cancel(provider: LiveProvider, externalRef: string): Promise<void> {
-    return this.delegateFor(provider).cancel(provider, externalRef);
+  cancel(
+    provider: LiveProvider,
+    externalRef: string,
+    hostUserId: string | null,
+  ): Promise<void> {
+    return this.delegateFor(provider).cancel(provider, externalRef, hostUserId);
   }
 
   private delegateFor(provider: LiveProvider): MeetingProvider {

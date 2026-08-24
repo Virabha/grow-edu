@@ -68,6 +68,21 @@ describe('authoring capability and instructor batch scope', () => {
       expect(response.status).toBe(200);
       expect(response.body.batchId).toBe(batchId);
     });
+
+    it('returns 404 for an unassigned instructor even on a published batch', async () => {
+      const publishedId = await createBatch(database, admin.userId, '0', {
+        status: 'ONGOING' as never,
+        isActive: true,
+        publishedAt: new Date('2026-08-01T00:00:00.000Z'),
+        visibility: 'PUBLIC' as never,
+      });
+
+      const response = await request(app.getHttpServer())
+        .get(`/batches/${publishedId}`)
+        .set(...authHeader(app, unassigned));
+
+      expect(response.status).toBe(404);
+    });
   });
 
   describe('updating a batch', () => {

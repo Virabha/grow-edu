@@ -49,6 +49,15 @@ export function readinessOf(input: PublishableInput): Readiness {
     });
   }
 
+  if (!batch.categoryId?.trim()) {
+    missing.push({
+      field: "categoryId",
+      step: "basic",
+      message: "Choose a category for the course",
+      blocksSubmission: true,
+    });
+  }
+
   if (!batch.description?.trim() && !batch.shortDescription?.trim()) {
     missing.push({
       field: "description",

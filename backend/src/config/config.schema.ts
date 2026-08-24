@@ -56,6 +56,44 @@ export const configSchema = z
       .transform(Number)
       .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
       .default("5368709120"),
+    JAAS_ENABLED: z
+      .string()
+      .transform((value) => value === "true" || value === "1")
+      .default("false"),
+
+    JITSI_PROSODY_WEBHOOK_SECRET: z.string().min(16).optional(),
+
+    JIBRI_ENABLED: z
+      .string()
+      .transform((value) => value === "true" || value === "1")
+      .default("false"),
+    JIBRI_BOOTSTRAP_SECRET: z.string().min(32).optional(),
+    JIBRI_MAX_CONCURRENT: z
+      .string()
+      .transform(Number)
+      .pipe(z.number().int().min(1).max(100))
+      .default("3"),
+    JIBRI_BOOT_LEAD_MINUTES: z
+      .string()
+      .transform(Number)
+      .pipe(z.number().int().min(1).max(60))
+      .default("5"),
+    JIBRI_IDLE_TIMEOUT_MINUTES: z
+      .string()
+      .transform(Number)
+      .pipe(z.number().int().min(1).max(120))
+      .default("15"),
+    JIBRI_LIFETIME_GRACE_MINUTES: z
+      .string()
+      .transform(Number)
+      .pipe(z.number().int().min(5).max(360))
+      .default("60"),
+
+    HETZNER_API_TOKEN: z.string().min(1).optional(),
+    HETZNER_SNAPSHOT_ID: z.string().min(1).optional(),
+    HETZNER_SERVER_TYPE: z.string().min(1).default("cpx31"),
+    HETZNER_LOCATION: z.string().min(1).default("nbg1"),
+    HETZNER_SSH_KEY_IDS: z.string().optional(),
     BUNNY_STORAGE_ZONE_NAME: z.string().min(1).optional(),
     BUNNY_STORAGE_API_KEY: z.string().min(1).optional(),
     BUNNY_STORAGE_REGION: z.string().optional(),
@@ -104,6 +142,34 @@ export const configSchema = z
         code: z.ZodIssueCode.custom,
         message: "SENDGRID_API_KEY is required when EMAIL_PROVIDER=sendgrid",
         path: ["SENDGRID_API_KEY"],
+      });
+    }
+
+    if (data.JIBRI_ENABLED) {
+      const required = [
+        ["HETZNER_API_TOKEN", data.HETZNER_API_TOKEN],
+        ["HETZNER_SNAPSHOT_ID", data.HETZNER_SNAPSHOT_ID],
+        ["JIBRI_BOOTSTRAP_SECRET", data.JIBRI_BOOTSTRAP_SECRET],
+        ["BUNNY_STREAM_LIBRARY_ID", data.BUNNY_STREAM_LIBRARY_ID],
+        ["BUNNY_STREAM_API_KEY", data.BUNNY_STREAM_API_KEY],
+      ] as const;
+      for (const [key, value] of required) {
+        if (!value) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `${key} is required when JIBRI_ENABLED=true, or recordings cannot be provisioned or preserved`,
+            path: [key],
+          });
+        }
+      }
+    }
+
+    if (data.JITSI_DOMAIN && !data.JAAS_ENABLED && !data.JITSI_APP_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "JITSI_APP_SECRET is required for a self-hosted Jitsi deployment. It is a secret you generate and paste into Prosody, not an 8x8 credential.",
+        path: ["JITSI_APP_SECRET"],
       });
     }
 

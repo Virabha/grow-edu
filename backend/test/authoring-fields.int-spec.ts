@@ -61,6 +61,28 @@ describe('course authoring fields', () => {
       .set(...authHeader(app, admin));
   }
 
+  describe('description projection from descriptionRich', () => {
+    it('derives description from descriptionRich when only descriptionRich is patched', async () => {
+      const richDoc = [
+        { type: 'p', children: [{ text: 'Hello world.' }] },
+      ];
+
+      await patch({ descriptionRich: richDoc }).expect(200);
+
+      const { body } = await read().expect(200);
+
+      expect(body.description).toBe('Hello world.');
+    });
+
+    it('does not overwrite description when only description is patched', async () => {
+      await patch({ description: 'plain text only' }).expect(200);
+
+      const { body } = await read().expect(200);
+
+      expect(body.description).toBe('plain text only');
+    });
+  });
+
   describe('scalar fields', () => {
     it('round-trips level, promo video, target exam and estimated duration', async () => {
       await patch({

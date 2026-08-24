@@ -79,10 +79,11 @@ export class CreateBatchDto {
   @IsOptional()
   bannerImage?: string;
 
-  @ApiProperty({ default: 0 })
+  @ApiProperty({ default: 0, required: false })
   @IsNumber()
   @Min(0)
-  price: number;
+  @IsOptional()
+  price?: number;
 
   @ApiProperty({ required: false })
   @IsNumber()

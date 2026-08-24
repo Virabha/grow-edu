@@ -20,6 +20,7 @@ interface RichEditorProps {
   /** Override default responsive max-height (toolbar + content). */
   maxHeightClassName?: string;
   className?: string;
+  enableInlineQuestion?: boolean;
 }
 
 export function RichEditor({
@@ -30,6 +31,7 @@ export function RichEditor({
   onChange,
   maxHeightClassName = DEFAULT_MAX_HEIGHT,
   className,
+  enableInlineQuestion,
 }: RichEditorProps) {
   const initialValue = useMemo<Value>(() => {
     if (!value || value.length === 0) return EMPTY_RICH_DOCUMENT as Value;
@@ -61,7 +63,11 @@ export function RichEditor({
       <Plate editor={editor} onChange={handleChange} readOnly={disabled}>
         <div className="flex min-h-0 flex-1 flex-col">
           {!disabled && (
-            <RichEditorToolbar editor={editor} uploadImage={uploadImage} />
+            <RichEditorToolbar
+              editor={editor}
+              uploadImage={uploadImage}
+              enableInlineQuestion={enableInlineQuestion}
+            />
           )}
           <div className="min-h-0 flex-1 overflow-y-auto">
             <PlateContent

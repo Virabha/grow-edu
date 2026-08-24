@@ -4,7 +4,6 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { Roles, UserRole } from "../../auth/decorators/roles.decorator";
 import { RequirePermissions } from "../../auth/decorators/require-permissions.decorator";
-import { RejectSubmissionDto } from "../dto/reject-submission.dto";
 import {
   SchedulePublicationDto,
   SetUnlockRuleDto,
@@ -28,43 +27,8 @@ export class ApprovalsController {
   ) {}
 
   @Roles(UserRole.PLATFORM_ADMIN)
-  @RequirePermissions('courses:read')
-  @ApiOperation({
-    summary: "Everything waiting for approval, whatever batch it belongs to",
-  })
-  @Get("admin/approvals")
-  queue() {
-    return this.approvals.queue();
-  }
-
-  @Roles(UserRole.PLATFORM_ADMIN)
   @RequirePermissions('courses:publish')
-  @ApiOperation({ summary: "Approve an item and publish it to students" })
-  @Post("admin/approvals/lessons/:lessonId/approve")
-  approve(
-    @Param("lessonId") lessonId: string,
-    @CurrentUser() user: AuthedUser,
-  ) {
-    return this.approvals.approve(lessonId, user);
-  }
-
-  @Roles(UserRole.PLATFORM_ADMIN)
-  @RequirePermissions('courses:publish')
-  @ApiOperation({ summary: "Send an item back to its author with a comment" })
-  @Post("admin/approvals/lessons/:lessonId/reject")
-  reject(
-    @Param("lessonId") lessonId: string,
-    @Body() dto: RejectSubmissionDto,
-    @CurrentUser() user: AuthedUser,
-  ) {
-    return this.approvals.reject(lessonId, dto, user);
-  }
-
-  @Roles(UserRole.PLATFORM_ADMIN)
-  @RequirePermissions('courses:publish')
-  @ApiOperation({
-    summary: "Approve an item now but publish it at a chosen time",
-  })
+  @ApiOperation({ summary: "Approve an item now but publish it at a chosen time" })
   @Post("admin/approvals/lessons/:lessonId/schedule")
   schedule(
     @Param("lessonId") lessonId: string,
@@ -100,8 +64,10 @@ export class ApprovalsController {
   }
 
   @Roles(UserRole.INSTRUCTOR, UserRole.PLATFORM_ADMIN)
+  @RequirePermissions("courses:read")
   @ApiOperation({
-    summary: "Your own submissions and any comment left on them",
+    summary:
+      "Your submitted courses and their current review state",
   })
   @Get("instructor/submissions")
   mine(@CurrentUser() user: AuthedUser) {

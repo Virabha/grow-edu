@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +40,8 @@ export function StepBasicInfo({
   const [slug, setSlug] = useState(batch.slug ?? "");
   const slugTouched = useRef((batch.slug ?? "").trim().length > 0);
 
+  const [parentCatId, setParentCatId] = useState<string>(NO_SELECTION);
+
   const commit = useCallback(
     (patch: Record<string, unknown>) => {
       autosave.set(patch);
@@ -53,6 +55,45 @@ export function StepBasicInfo({
       autosave.set(patch);
     },
     [applyLocally, autosave],
+  );
+
+  useEffect(() => {
+    if (categories.length === 0 || !batch.categoryId) return;
+    if (parentCatId !== NO_SELECTION) return;
+    const cat = categories.find((c) => c.categoryId === batch.categoryId);
+    if (!cat) return;
+    setParentCatId(cat.parentCategoryId ?? cat.categoryId);
+  }, [categories, batch.categoryId, parentCatId]);
+
+  const topLevelCategories = useMemo(
+    () => categories.filter((c) => !c.parentCategoryId),
+    [categories],
+  );
+
+  const childCategories = useMemo(
+    () => categories.filter((c) => c.parentCategoryId === parentCatId),
+    [categories, parentCatId],
+  );
+
+  const selectedChildId = useMemo(() => {
+    if (parentCatId === NO_SELECTION || childCategories.length === 0)
+      return NO_SELECTION;
+    const cat = categories.find((c) => c.categoryId === batch.categoryId);
+    if (cat?.parentCategoryId === parentCatId) return batch.categoryId ?? NO_SELECTION;
+    return NO_SELECTION;
+  }, [childCategories, batch.categoryId, categories, parentCatId]);
+
+  const onParentCatChange = useCallback(
+    (value: string) => {
+      setParentCatId(value);
+      const children = categories.filter((c) => c.parentCategoryId === value);
+      if (children.length === 0) {
+        commitAndRender({ categoryId: value === NO_SELECTION ? "" : value });
+      } else {
+        commitAndRender({ categoryId: "" });
+      }
+    },
+    [categories, commitAndRender],
   );
 
   const commitSchedule = useCallback(
@@ -193,25 +234,44 @@ export function StepBasicInfo({
           <Label className="text-xs font-medium">Category</Label>
           <Select
             disabled={!editable}
-            value={batch.categoryId ?? NO_SELECTION}
-            onValueChange={(value) =>
-              commitAndRender({
-                categoryId: value === NO_SELECTION ? "" : value,
-              })
-            }
+            value={parentCatId}
+            onValueChange={onParentCatChange}
           >
             <SelectTrigger className="h-9">
               <SelectValue placeholder="Choose a category" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={NO_SELECTION}>No category</SelectItem>
-              {categories.map((category) => (
-                <SelectItem key={category.categoryId} value={category.categoryId}>
-                  {category.name}
+              {topLevelCategories.map((cat) => (
+                <SelectItem key={cat.categoryId} value={cat.categoryId}>
+                  {cat.name}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          {childCategories.length > 0 && (
+            <Select
+              disabled={!editable}
+              value={selectedChildId}
+              onValueChange={(value) =>
+                commitAndRender({
+                  categoryId: value === NO_SELECTION ? "" : value,
+                })
+              }
+            >
+              <SelectTrigger className="h-9">
+                <SelectValue placeholder="Choose a subcategory" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_SELECTION}>No subcategory</SelectItem>
+                {childCategories.map((cat) => (
+                  <SelectItem key={cat.categoryId} value={cat.categoryId}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         <div className="space-y-1.5">

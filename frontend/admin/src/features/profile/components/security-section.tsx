@@ -30,6 +30,7 @@ import {
   useConfirmSetup,
   useSecondFactorStatus,
 } from "../hooks/use-security";
+import { DeviceList } from "./device-list";
 
 type Flow = "setup" | "rotate";
 
@@ -90,7 +91,12 @@ function ChangeAuthenticatorDialog({
 
   function close() {
     if (step.kind === "scan" && step.flow === "rotate") {
-      cancel.mutate();
+      cancel.mutate(undefined, {
+        onError: () =>
+          toast.error(
+            "We could not undo the device change. Reopen it to finish or cancel.",
+          ),
+      });
     }
     reset();
     setStep({ kind: "closed" });
@@ -464,8 +470,13 @@ function PasswordCard() {
     changePassword.mutate(
       { currentPassword: form.current, newPassword: form.next },
       {
-        onSuccess: () => {
-          toast.success("Password updated");
+        onSuccess: (result) => {
+          const ended = result.otherSessionsEnded ?? 0;
+          toast.success(
+            ended > 0
+              ? `Password updated. ${ended} other ${ended === 1 ? "device was" : "devices were"} signed out.`
+              : "Password updated",
+          );
           setForm({ current: "", next: "", confirm: "" });
         },
         onError: (err) =>
@@ -513,6 +524,9 @@ function PasswordCard() {
               disabled={changePassword.isPending}
             />
           </div>
+          <p className="text-xs text-muted-foreground">
+            Use at least 8 characters. Changing it signs out your other devices.
+          </p>
           <Button
             type="submit"
             disabled={
@@ -541,6 +555,9 @@ export function SecuritySection() {
     <div className="grid max-w-3xl gap-4 md:grid-cols-2">
       <PasswordCard />
       <TwoFactorCard />
+      <div className="md:col-span-2">
+        <DeviceList />
+      </div>
     </div>
   );
 }

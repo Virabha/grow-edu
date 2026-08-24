@@ -11,6 +11,8 @@ import { TestClock } from './support/test-clock';
 import {
   assignInstructor,
   createBatch,
+  createLesson,
+  createSubject,
   createUser,
   enrol,
 } from './support/factories';
@@ -177,12 +179,70 @@ describe('doubts as conversations', () => {
       const doubtId = await ask();
       expect(await statusOf(doubtId, instructor)).toBe('OPEN');
     });
+
+    it('hides a doubt from an enrolled peer who did not ask it', async () => {
+      const doubtId = await ask(learner);
+
+      await request(app.getHttpServer())
+        .get(`/batches/${batchId}/doubts/${doubtId}`)
+        .set(...authHeader(app, other))
+        .expect(404);
+    });
+
+    it('lets the author see their own doubt', async () => {
+      const doubtId = await ask(learner);
+      expect(await statusOf(doubtId, learner)).toBe('OPEN');
+    });
+
+    it('hides another learner doubt from the list returned to a peer', async () => {
+      await ask(learner);
+      await ask(other);
+
+      const { body } = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/doubts`)
+        .set(...authHeader(app, learner))
+        .expect(200);
+
+      expect(body).toHaveLength(1);
+      expect(body[0].askedBy).toBe(learner.userId);
+    });
+
+    it('lets the instructor see all doubts in the batch', async () => {
+      await ask(learner);
+      await ask(other);
+
+      const { body } = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/doubts`)
+        .set(...authHeader(app, instructor))
+        .expect(200);
+
+      expect(body).toHaveLength(2);
+    });
+
+    it('lets admin see all doubts in the batch', async () => {
+      await ask(learner);
+      await ask(other);
+
+      const { body } = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/doubts`)
+        .set(...authHeader(app, admin))
+        .expect(200);
+
+      expect(body).toHaveLength(2);
+    });
   });
 
   describe('the instructor inbox', () => {
-    function inbox(actor: TestActor, query: Record<string, string> = {}) {
+    function inboxCount(actor: TestActor, query: Record<string, string> = {}) {
       return request(app.getHttpServer())
         .get('/instructor/doubts/unanswered-count')
+        .query(query)
+        .set(...authHeader(app, actor));
+    }
+
+    function inboxList(actor: TestActor, query: Record<string, string> = {}) {
+      return request(app.getHttpServer())
+        .get('/instructor/doubts')
         .query(query)
         .set(...authHeader(app, actor));
     }
@@ -191,7 +251,7 @@ describe('doubts as conversations', () => {
       await ask();
       await ask();
 
-      const { body } = await inbox(instructor).expect(200);
+      const { body } = await inboxCount(instructor).expect(200);
       expect(body.unansweredCount).toBe(2);
     });
 
@@ -199,7 +259,7 @@ describe('doubts as conversations', () => {
       const doubtId = await ask();
       await reply(doubtId, instructor, 'Answered').expect(201);
 
-      const { body } = await inbox(instructor).expect(200);
+      const { body } = await inboxCount(instructor).expect(200);
       expect(body.unansweredCount).toBe(0);
     });
 
@@ -208,7 +268,7 @@ describe('doubts as conversations', () => {
       await reply(doubtId, instructor, 'Answered').expect(201);
       await reply(doubtId, learner, 'Still stuck').expect(201);
 
-      const { body } = await inbox(instructor).expect(200);
+      const { body } = await inboxCount(instructor).expect(200);
       expect(body.unansweredCount).toBe(1);
     });
 
@@ -216,8 +276,52 @@ describe('doubts as conversations', () => {
       await ask();
       const outsider = await createUser(database, 'INSTRUCTOR');
 
-      const { body } = await inbox(outsider).expect(200);
+      const { body } = await inboxCount(outsider).expect(200);
       expect(body.unansweredCount).toBe(0);
+    });
+
+    it('filters inbox by batchId', async () => {
+      await ask(learner);
+
+      const otherBatch = await createBatch(database, admin.userId);
+      const otherInstructor = await createUser(database, 'INSTRUCTOR');
+      await assignInstructor(database, otherBatch, otherInstructor.userId);
+      const otherLearner = await createUser(database, 'LEARNER');
+      await enrol(database, otherBatch, otherLearner.userId);
+
+      await request(app.getHttpServer())
+        .post(`/batches/${otherBatch}/doubts`)
+        .set(...authHeader(app, otherLearner))
+        .send({ title: 'Other batch doubt', body: 'Details.' })
+        .expect(201);
+
+      const { body: mine } = await inboxList(instructor, { batchId }).expect(200);
+      expect(mine).toHaveLength(1);
+      expect(mine[0].batchId).toBe(batchId);
+    });
+
+    it('returns empty when filtering to a batch the instructor does not teach', async () => {
+      await ask(learner);
+
+      const { body } = await inboxList(instructor, { batchId: 'non-existent-batch' }).expect(200);
+      expect(body).toHaveLength(0);
+    });
+
+    it('filters inbox by lessonId', async () => {
+      const subjectId = await createSubject(database, batchId);
+      const lessonId = await createLesson(database, subjectId, { title: 'Lesson 1', status: 'READY' });
+
+      await request(app.getHttpServer())
+        .post(`/batches/${batchId}/doubts`)
+        .set(...authHeader(app, learner))
+        .send({ title: 'Lesson doubt', body: 'Stuck.', anchorType: 'LESSON', anchorId: lessonId })
+        .expect(201);
+
+      await ask(other);
+
+      const { body: filtered } = await inboxList(instructor, { lessonId }).expect(200);
+      expect(filtered).toHaveLength(1);
+      expect(filtered[0].anchorId).toBe(lessonId);
     });
   });
 
@@ -265,6 +369,41 @@ describe('doubts as conversations', () => {
       await queue.enqueue(CLOSE_STALE_DOUBTS_JOB, undefined);
 
       expect(await statusOf(doubtId)).toBe('OPEN');
+    });
+
+    it('sends the learner a warning before closing', async () => {
+      await answered();
+
+      clock.set('2026-08-30T09:00:00.000Z');
+      await queue.enqueue(CLOSE_STALE_DOUBTS_JOB, undefined);
+
+      const { body: notifications } = await request(app.getHttpServer())
+        .get('/notifications')
+        .set(...authHeader(app, learner))
+        .expect(200);
+
+      const warning = (notifications.data as Array<{ type: string; title: string }>).find(
+        (n) => n.type === 'BATCH_DOUBT_REPLY' && n.title.includes('will close soon'),
+      );
+      expect(warning).toBeDefined();
+    });
+
+    it('does not send duplicate warnings on subsequent job runs', async () => {
+      await answered();
+
+      clock.set('2026-08-30T09:00:00.000Z');
+      await queue.enqueue(CLOSE_STALE_DOUBTS_JOB, undefined);
+      await queue.enqueue(CLOSE_STALE_DOUBTS_JOB, undefined);
+
+      const { body: notifications } = await request(app.getHttpServer())
+        .get('/notifications')
+        .set(...authHeader(app, learner))
+        .expect(200);
+
+      const warnings = (notifications.data as Array<{ type: string; title: string }>).filter(
+        (n) => n.type === 'BATCH_DOUBT_REPLY' && n.title.includes('will close soon'),
+      );
+      expect(warnings).toHaveLength(1);
     });
   });
 });

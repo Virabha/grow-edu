@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -48,6 +49,8 @@ const createSchema = z.object({
   submissionType: z.enum(["FILE", "TEXT", "LINK"]),
   maxMarks: z.coerce.number().int().min(1, "At least 1 mark"),
   passMarks: z.coerce.number().int().min(0, "Cannot be negative"),
+  instructions: z.string().optional(),
+  dueAt: z.string().optional(),
 });
 
 type CreateValues = z.infer<typeof createSchema>;
@@ -57,6 +60,8 @@ const settingsSchema = z.object({
   submissionType: z.enum(["FILE", "TEXT", "LINK"]),
   maxMarks: z.coerce.number().int().min(1, "At least 1 mark"),
   passMarks: z.coerce.number().int().min(0, "Cannot be negative"),
+  instructions: z.string().optional(),
+  dueAt: z.string().optional(),
 });
 
 type SettingsValues = z.infer<typeof settingsSchema>;
@@ -78,12 +83,19 @@ function CreateAssignmentForm({
       submissionType: "FILE",
       maxMarks: 100,
       passMarks: 40,
+      instructions: "",
+      dueAt: "",
     },
   });
 
   async function onSubmit(values: CreateValues) {
     try {
-      const assignment = await createMutation.mutateAsync({ ...values, batchId });
+      const assignment = await createMutation.mutateAsync({
+        ...values,
+        batchId,
+        instructions: values.instructions || undefined,
+        dueAt: values.dueAt || undefined,
+      });
       onCreated(assignment.id);
     } catch (err) {
       toast.error(getApiError(err).message);
@@ -156,6 +168,43 @@ function CreateAssignmentForm({
             )}
           />
         </div>
+        <FormField
+          control={form.control}
+          name="dueAt"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={LABEL_CLS}>Due date</FormLabel>
+              <FormControl>
+                <Input
+                  type="date"
+                  {...field}
+                  value={field.value ?? ""}
+                  className={FIELD_CLS}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="instructions"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={LABEL_CLS}>Brief (instructions)</FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  value={field.value ?? ""}
+                  rows={3}
+                  placeholder="What learners need to submit and how they will be graded…"
+                  className="text-xs"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <Button
           type="submit"
           className="h-9 w-full"
@@ -219,26 +268,54 @@ function AssignmentSettings({
   submissionType,
   maxMarks,
   passMarks,
+  instructions,
+  dueAt,
 }: {
   assignmentId: string;
   title: string;
   submissionType: AssignmentSubmissionType;
   maxMarks: number;
   passMarks: number;
+  instructions: string | null;
+  dueAt: string | null;
 }) {
   const updateMutation = useUpdateAssignment();
   const form = useForm<SettingsValues>({
     resolver: zodResolver(settingsSchema),
-    defaultValues: { title, submissionType, maxMarks, passMarks },
+    defaultValues: {
+      title,
+      submissionType,
+      maxMarks,
+      passMarks,
+      instructions: instructions ?? "",
+      dueAt: dueAt ? dueAt.split("T")[0] : "",
+    },
   });
 
   useEffect(() => {
-    form.reset({ title, submissionType, maxMarks, passMarks });
-  }, [form, title, submissionType, maxMarks, passMarks]);
+    form.reset({
+      title,
+      submissionType,
+      maxMarks,
+      passMarks,
+      instructions: instructions ?? "",
+      dueAt: dueAt ? dueAt.split("T")[0] : "",
+    });
+  }, [form, title, submissionType, maxMarks, passMarks, instructions, dueAt]);
 
   async function onSubmit(values: SettingsValues) {
     try {
-      await updateMutation.mutateAsync({ id: assignmentId, dto: values });
+      await updateMutation.mutateAsync({
+        id: assignmentId,
+        dto: {
+          title: values.title,
+          submissionType: values.submissionType,
+          maxMarks: values.maxMarks,
+          passMarks: values.passMarks,
+          instructions: values.instructions || undefined,
+          dueAt: values.dueAt || null,
+        },
+      });
     } catch (err) {
       toast.error(getApiError(err).message);
     }
@@ -310,6 +387,43 @@ function AssignmentSettings({
             )}
           />
         </div>
+        <FormField
+          control={form.control}
+          name="dueAt"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={LABEL_CLS}>Due date</FormLabel>
+              <FormControl>
+                <Input
+                  type="date"
+                  {...field}
+                  value={field.value ?? ""}
+                  className={FIELD_CLS}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="instructions"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className={LABEL_CLS}>Brief (instructions)</FormLabel>
+              <FormControl>
+                <Textarea
+                  {...field}
+                  value={field.value ?? ""}
+                  rows={3}
+                  placeholder="What learners need to submit and how they will be graded…"
+                  className="text-xs"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         {form.formState.isDirty && (
           <Button
             type="submit"
@@ -407,6 +521,8 @@ export function AssignmentItemFields({
           submissionType={assignment.submissionType}
           maxMarks={assignment.maxMarks}
           passMarks={assignment.passMarks}
+          instructions={assignment.instructions}
+          dueAt={assignment.dueAt}
         />
       ) : (
         <div className="space-y-1 rounded-lg border border-border p-3 text-xs">
@@ -418,6 +534,11 @@ export function AssignmentItemFields({
           {assignment.dueAt && (
             <p className="text-muted-foreground">
               Due {new Date(assignment.dueAt).toLocaleDateString()}
+            </p>
+          )}
+          {assignment.instructions && (
+            <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+              {assignment.instructions}
             </p>
           )}
         </div>

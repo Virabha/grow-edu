@@ -96,10 +96,10 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'Password changed' })
   @Post('me/password')
   async changePassword(
-    @CurrentUser() user: { userId: string },
+    @CurrentUser() user: { userId: string; deviceId?: string },
     @Body() dto: ChangePasswordDto,
   ) {
-    return this.usersService.changePassword(user.userId, dto.currentPassword, dto.newPassword);
+    return this.usersService.changePassword(user.userId, dto.currentPassword, dto.newPassword, user.deviceId);
   }
 
   @Authenticated()

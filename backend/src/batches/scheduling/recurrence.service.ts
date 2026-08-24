@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   OnModuleInit,
 } from "@nestjs/common";
@@ -18,6 +19,7 @@ import { NotificationsService } from "../../notifications/notifications.service"
 import { BatchAccessService } from "../access/batch-access.service";
 import { CreateRecurrenceSeriesDto } from "../dto/create-recurrence-series.dto";
 import { RescheduleSessionDto } from "../dto/reschedule-session.dto";
+import { MEETING_PROVIDER, MeetingProvider } from "./meeting-provider";
 
 const GENERATE_JOB = "batch.recurrence.generate";
 const REPEAT_INTERVAL_MS = 60 * 60 * 1000;
@@ -32,6 +34,8 @@ interface Occurrence {
 
 @Injectable()
 export class RecurrenceService implements OnModuleInit {
+  private readonly logger = new Logger(RecurrenceService.name);
+
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
@@ -40,6 +44,7 @@ export class RecurrenceService implements OnModuleInit {
     private readonly auditLog: AuditLogService,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
+    @Inject(MEETING_PROVIDER) private readonly meetings: MeetingProvider,
   ) {}
 
   onModuleInit(): void {
@@ -195,6 +200,34 @@ export class RecurrenceService implements OnModuleInit {
       .where(eq(batchSessions.sessionId, sessionId))
       .returning();
 
+    if (
+      session.liveProvider !== null &&
+      session.externalMeetingRef !== null &&
+      this.meetings.supports(session.liveProvider)
+    ) {
+      try {
+        await this.meetings.reschedule(
+          {
+            provider: session.liveProvider,
+            batchId: session.batchId,
+            sessionId: session.sessionId,
+            title: session.title,
+            hostUserId: session.teacherId,
+            startsAt: newStart,
+            endsAt: newEnd,
+            autoRecord: session.autoRecord,
+          },
+          session.externalMeetingRef,
+        );
+      } catch (err) {
+        this.logger.warn(
+          `Could not update ${session.liveProvider} meeting for session ${sessionId}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
+
     await this.auditLog.record({
       action: "session.rescheduled",
       targetType: "batchSession",
@@ -238,6 +271,26 @@ export class RecurrenceService implements OnModuleInit {
       .update(batchSessions)
       .set({ status: "CANCELLED", updatedAt: now })
       .where(eq(batchSessions.sessionId, sessionId));
+
+    if (
+      session.liveProvider !== null &&
+      session.externalMeetingRef !== null &&
+      this.meetings.supports(session.liveProvider)
+    ) {
+      try {
+        await this.meetings.cancel(
+          session.liveProvider,
+          session.externalMeetingRef,
+          session.teacherId,
+        );
+      } catch (err) {
+        this.logger.warn(
+          `Could not cancel ${session.liveProvider} meeting for session ${sessionId}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
 
     await this.auditLog.record({
       action: "session.cancelled",

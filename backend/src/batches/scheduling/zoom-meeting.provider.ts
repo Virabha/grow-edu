@@ -73,12 +73,12 @@ export class ZoomMeetingProvider implements MeetingProvider {
     };
   }
 
-  async cancel(provider: LiveProvider, externalRef: string): Promise<void> {
+  async cancel(
+    provider: LiveProvider,
+    externalRef: string,
+    hostUserId: string | null,
+  ): Promise<void> {
     if (!this.supports(provider)) return;
-    return;
-  }
-
-  async cancelFor(hostUserId: string | null, externalRef: string) {
     const accessToken = await this.tokenFor(hostUserId);
     if (accessToken === null) return;
     await this.zoom.deleteMeeting(accessToken, externalRef);

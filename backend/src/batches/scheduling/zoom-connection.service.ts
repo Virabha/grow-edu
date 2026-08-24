@@ -3,27 +3,40 @@ import {
   Inject,
   Injectable,
   Logger,
+  OnModuleInit,
 } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { CLOCK, Clock } from "../../common/clock";
 import { AppConfigService } from "../../config";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
-import { instructorMeetingCredentials } from "../../database/schema";
+import { batchSessions, instructorMeetingCredentials } from "../../database/schema";
+import { JOB_QUEUE, JobQueue, registerAndRepeat } from "../../jobs/job-queue";
 import { ZOOM_API, ZoomApi, ZoomNotConfiguredError } from "./zoom-api";
 
 const REFRESH_MARGIN_SECONDS = 120;
+const EXPIRING_SOON_SECONDS = 24 * 60 * 60;
+const PREFLIGHT_LOOKAHEAD_MS = 48 * 60 * 60 * 1000;
+const PREFLIGHT_REPEAT_MS = 60 * 60 * 1000;
+export const ZOOM_PREFLIGHT_JOB = "zoom.token.preflight";
+
+export type ZoomHealthStatus =
+  | "NOT_CONNECTED"
+  | "HEALTHY"
+  | "EXPIRING_SOON"
+  | "EXPIRED";
 
 export interface ZoomConnectionView {
   connected: boolean;
   accountId: string | null;
   expiresAt: string | null;
+  healthStatus: ZoomHealthStatus;
 }
 
 @Injectable()
-export class ZoomConnectionService {
+export class ZoomConnectionService implements OnModuleInit {
   private readonly logger = new Logger(ZoomConnectionService.name);
 
   constructor(
@@ -32,7 +45,64 @@ export class ZoomConnectionService {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ZOOM_API) private readonly zoom: ZoomApi,
     private readonly config: AppConfigService,
+    @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
   ) {}
+
+  onModuleInit(): void {
+    registerAndRepeat(
+      this.jobs,
+      ZOOM_PREFLIGHT_JOB,
+      async () => {
+        await this.preflightRefresh();
+      },
+      PREFLIGHT_REPEAT_MS,
+      (err) =>
+        this.logger.error(
+          `Could not schedule ${ZOOM_PREFLIGHT_JOB}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        ),
+    );
+  }
+
+  async preflightRefresh(): Promise<void> {
+    const now = this.clock.now();
+    const lookaheadEnd = new Date(now.getTime() + PREFLIGHT_LOOKAHEAD_MS);
+
+    const sessions = await this.db
+      .select({ teacherId: batchSessions.teacherId })
+      .from(batchSessions)
+      .where(
+        and(
+          eq(batchSessions.liveProvider, "ZOOM"),
+          eq(batchSessions.isDeleted, false),
+          isNotNull(batchSessions.teacherId),
+          gte(batchSessions.scheduledStartAt, now),
+          lte(batchSessions.scheduledStartAt, lookaheadEnd),
+        ),
+      );
+
+    const uniqueTeachers = [
+      ...new Set(
+        sessions
+          .map((s) => s.teacherId)
+          .filter((id): id is string => id !== null),
+      ),
+    ];
+
+    for (const teacherId of uniqueTeachers) {
+      try {
+        await this.accessTokenFor(teacherId);
+      } catch (err) {
+        if (err instanceof ZoomNotConfiguredError) continue;
+        this.logger.warn(
+          `Zoom token preflight failed for instructor ${teacherId}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
+  }
 
   authorizeUrl(state: string): string {
     const clientId = this.config.zoomClientId;
@@ -91,11 +161,29 @@ export class ZoomConnectionService {
       .where(eq(instructorMeetingCredentials.userId, userId))
       .limit(1);
 
+    const connected = !!row?.accessToken;
+    const expiresAt = row?.expiresAt ?? null;
+    const healthStatus = this.computeHealthStatus(connected, expiresAt);
+
     return {
-      connected: !!row?.accessToken,
+      connected,
       accountId: row?.accountId ?? null,
-      expiresAt: row?.expiresAt?.toISOString() ?? null,
+      expiresAt: expiresAt?.toISOString() ?? null,
+      healthStatus,
     };
+  }
+
+  private computeHealthStatus(
+    connected: boolean,
+    expiresAt: Date | null,
+  ): ZoomHealthStatus {
+    if (!connected) return "NOT_CONNECTED";
+    if (expiresAt === null) return "HEALTHY";
+    const now = this.clock.now();
+    const secsUntilExpiry = (expiresAt.getTime() - now.getTime()) / 1000;
+    if (secsUntilExpiry <= 0) return "EXPIRED";
+    if (secsUntilExpiry <= EXPIRING_SOON_SECONDS) return "EXPIRING_SOON";
+    return "HEALTHY";
   }
 
   async disconnect(userId: string): Promise<ZoomConnectionView> {

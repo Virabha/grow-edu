@@ -46,7 +46,10 @@ const schema = z.object({
   slug: z
     .string()
     .min(1, "Slug is required")
-    .regex(/^[a-z0-9-]+$/, "Slug must be lowercase letters, numbers and hyphens only"),
+    .regex(
+      /^[a-z0-9-]+$/,
+      "Slug must be lowercase letters, numbers and hyphens only",
+    ),
   kind: z.enum(["FRONTEND", "ALGORITHMIC"]),
   difficulty: z.string(),
 });
@@ -61,13 +64,18 @@ function slugify(s: string): string {
     .replace(/[^a-z0-9-]/g, "");
 }
 
-export function CreateProblemForm() {
+export function CreateProblemForm({
+  onCreated,
+}: {
+  onCreated?: (problemId: string) => void;
+}) {
   const router = useRouter();
   const create = useCreateProblem();
   const [tab, setTab] = useState("details");
 
   const [statement, setStatement] = useState<RichNode[]>(EMPTY_RICH_DOCUMENT);
-  const [constraints, setConstraints] = useState<RichNode[]>(EMPTY_RICH_DOCUMENT);
+  const [constraints, setConstraints] =
+    useState<RichNode[]>(EMPTY_RICH_DOCUMENT);
   const [statementError, setStatementError] = useState<string | null>(null);
 
   const form = useForm<Values>({
@@ -107,11 +115,15 @@ export function CreateProblemForm() {
         slug: values.slug.trim(),
         kind: values.kind as ProblemKind,
         difficulty: difficultyNum,
-        statement: nonEmptyStatement,
-        constraints: filterNonEmptyBlocks(constraints),
+        statement,
+        constraints: isEmptyRichDocument(constraints) ? [] : constraints,
       });
       toast.success("Problem created");
-      router.push(`/admin/coding/${problem.problemId}/edit`);
+      if (onCreated) {
+        onCreated(problem.problemId);
+      } else {
+        router.push(`/admin/coding/${problem.problemId}/edit`);
+      }
     } catch (err) {
       const apiError = getApiError(err, "Failed to create problem");
       for (const [field, message] of Object.entries(apiError.fieldErrors)) {
@@ -144,11 +156,11 @@ export function CreateProblemForm() {
                 <Alert>
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
-                    <strong>Code execution not configured.</strong> Validation and
-                    publishing require CODE_EXECUTION_URL and CODE_EXECUTION_TOKEN in
-                    backend/.env — run bash infra/judge0-up.sh (needs Docker) for
-                    Judge0, or build services/executor with
-                    CODE_EXECUTION_PROVIDER=http.
+                    <strong>Code execution not configured.</strong> Validation
+                    and publishing require CODE_EXECUTION_URL and
+                    CODE_EXECUTION_TOKEN in backend/.env — run bash
+                    infra/judge0-up.sh (needs Docker) for Judge0, or build
+                    services/executor with CODE_EXECUTION_PROVIDER=http.
                   </AlertDescription>
                 </Alert>
               )}
@@ -159,7 +171,11 @@ export function CreateProblemForm() {
                   <FormItem>
                     <FormLabel className={LABEL_CLS}>Title</FormLabel>
                     <FormControl>
-                      <Input {...field} className={FIELD_CLS} placeholder="Two Sum" />
+                      <Input
+                        {...field}
+                        className={FIELD_CLS}
+                        placeholder="Two Sum"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -172,7 +188,11 @@ export function CreateProblemForm() {
                   <FormItem>
                     <FormLabel className={LABEL_CLS}>Slug</FormLabel>
                     <FormControl>
-                      <Input {...field} className={FIELD_CLS} placeholder="two-sum" />
+                      <Input
+                        {...field}
+                        className={FIELD_CLS}
+                        placeholder="two-sum"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -185,7 +205,10 @@ export function CreateProblemForm() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className={LABEL_CLS}>Kind</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <FormControl>
                           <SelectTrigger className={FIELD_CLS}>
                             <SelectValue />
@@ -193,7 +216,9 @@ export function CreateProblemForm() {
                         </FormControl>
                         <SelectContent>
                           <SelectItem value="FRONTEND">Frontend</SelectItem>
-                          <SelectItem value="ALGORITHMIC">Algorithmic</SelectItem>
+                          <SelectItem value="ALGORITHMIC">
+                            Algorithmic
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -205,15 +230,22 @@ export function CreateProblemForm() {
                   name="difficulty"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={LABEL_CLS}>Difficulty (1–10)</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <FormLabel className={LABEL_CLS}>
+                        Difficulty (1–10)
+                      </FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <FormControl>
                           <SelectTrigger className={FIELD_CLS}>
                             <SelectValue placeholder="None" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value={DIFFICULTY_SENTINEL}>None</SelectItem>
+                          <SelectItem value={DIFFICULTY_SENTINEL}>
+                            None
+                          </SelectItem>
                           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                             <SelectItem key={n} value={String(n)}>
                               {n}
@@ -229,24 +261,30 @@ export function CreateProblemForm() {
             </TabsContent>
 
             <TabsContent value="statement" className="mt-0 space-y-4">
-              <BlockEditor
+              <RichEditor
                 value={statement}
-                onChange={(blocks) => {
-                  setStatement(blocks);
+                placeholder="What the learner has to build or work out, with any worked examples."
+                disabled={create.isLoading}
+                uploadImage={(file) => uploadFile(file, "misc")}
+                onChange={(next) => {
+                  setStatement(next);
                   setStatementError(null);
                 }}
-                disabled={create.isLoading}
               />
               {statementError !== null && (
-                <p className="text-xs text-destructive">{statementError}</p>
+                <p role="alert" className="text-xs text-destructive">
+                  {statementError}
+                </p>
               )}
             </TabsContent>
 
             <TabsContent value="constraints" className="mt-0 space-y-4">
-              <BlockEditor
+              <RichEditor
                 value={constraints}
-                onChange={setConstraints}
+                placeholder="Input ranges, time and memory limits, and anything the solution may not use."
                 disabled={create.isLoading}
+                uploadImage={(file) => uploadFile(file, "misc")}
+                onChange={setConstraints}
               />
             </TabsContent>
           </div>

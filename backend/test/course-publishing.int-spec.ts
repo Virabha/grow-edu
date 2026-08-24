@@ -12,6 +12,7 @@ import { TestClock } from './support/test-clock';
 import {
   assignInstructor,
   createBatch,
+  createCategory,
   createLesson,
   createSubject,
   createUser,
@@ -60,6 +61,7 @@ describe('course publishing, review decisions and certificates', () => {
   });
 
   async function makePublishable() {
+    const categoryId = await createCategory(database);
     await request(app.getHttpServer())
       .patch(`/batches/${batchId}`)
       .set(...authHeader(app, admin))
@@ -67,6 +69,7 @@ describe('course publishing, review decisions and certificates', () => {
         description: 'A course about something worth learning.',
         thumbnail: 'files/thumb.png',
         outcomes: ['Build a thing'],
+        categoryId,
       })
       .expect(200);
 

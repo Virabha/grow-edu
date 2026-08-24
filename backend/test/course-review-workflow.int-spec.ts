@@ -11,6 +11,7 @@ import { TestClock } from './support/test-clock';
 import {
   assignInstructor,
   createBatch,
+  createCategory,
   createLesson,
   createSubject,
   createUser,
@@ -48,11 +49,13 @@ describe('course review, publication and activation', () => {
     teacher = await createUser(database, 'INSTRUCTOR');
     stranger = await createUser(database, 'INSTRUCTOR');
     learner = await createUser(database, 'LEARNER');
+    const categoryId = await createCategory(database);
     batchId = await createBatch(database, teacher.userId, '0', {
       status: 'DRAFT' as never,
       description: 'A full description of the course',
       thumbnail: 'files/thumb.png',
       outcomes: ['Understand the material'],
+      categoryId,
       startDate: new Date('2026-09-01T00:00:00.000Z'),
       endDate: new Date('2027-06-30T00:00:00.000Z'),
     });
@@ -224,11 +227,13 @@ describe('course review, publication and activation', () => {
   });
 
   it('publishes a course whose start date has already passed as ONGOING', async () => {
+    const runningCategoryId = await createCategory(database);
     const running = await createBatch(database, teacher.userId, '0', {
       status: 'DRAFT' as never,
       description: 'Already running',
       thumbnail: 'files/thumb.png',
       outcomes: ['Keep up'],
+      categoryId: runningCategoryId,
       startDate: new Date('2026-07-01T00:00:00.000Z'),
       endDate: new Date('2027-06-30T00:00:00.000Z'),
     });
@@ -365,11 +370,55 @@ describe('course review, publication and activation', () => {
     expect(body.every((row: { actorName: unknown }) => row.actorName)).toBe(true);
   });
 
-  it('keeps a learner out of the review endpoints entirely', async () => {
+  it('refuses a submission from a course with no category', async () => {
+    const bare = await createBatch(database, teacher.userId, '0', {
+      status: 'DRAFT' as never,
+      description: 'Described',
+      thumbnail: 'files/thumb.png',
+      outcomes: ['Something'],
+      startDate: new Date('2026-09-01T00:00:00.000Z'),
+      endDate: new Date('2027-06-30T00:00:00.000Z'),
+    });
+    await assignInstructor(database, bare, teacher.userId);
+    const bareSubject = await createSubject(database, bare);
+    await createLesson(database, bareSubject, { type: 'TEXT', order: 1 });
+
+    const { body } = await server()
+      .post(`/admin/courses/${bare}/submit-for-review`)
+      .set(...authHeader(app, admin))
+      .send({})
+      .expect(400);
+    expect(JSON.stringify(body.missing)).toMatch(/category/i);
+  });
+
+  it('returns a badge count of courses waiting for review', async () => {
+    const before = await server()
+      .get('/admin/courses/review-queue/count')
+      .set(...authHeader(app, admin))
+      .expect(200);
+    expect(before.body.count).toBe(0);
+
+    await submit(teacher).expect(201);
+
+    const after = await server()
+      .get('/admin/courses/review-queue/count')
+      .set(...authHeader(app, admin))
+      .expect(200);
+    expect(after.body.count).toBe(1);
+  });
+
+  it('blocks a learner from admin review endpoints with a role refusal; an admin querying outside assigned scope sees absent courses rather than a refusal', async () => {
     await server()
       .get('/admin/courses/review-queue')
       .set(...authHeader(app, learner))
       .expect(403);
     await submit(learner).expect(403);
+
+    await submit(teacher, { reviewerIds: [reviewer.userId] }).expect(201);
+    const unassigned = await server()
+      .get('/admin/courses/review-queue?mine=true')
+      .set(...authHeader(app, otherAdmin))
+      .expect(200);
+    expect(unassigned.body).toHaveLength(0);
   });
 });

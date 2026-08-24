@@ -157,6 +157,11 @@ export class ReorderLessonDto {
   @IsInt()
   @Min(0)
   order: number;
+
+  @ApiPropertyOptional({ description: "Move lesson into this subject when present" })
+  @IsOptional()
+  @IsString()
+  subjectId?: string;
 }
 
 export class ReorderLessonsDto {

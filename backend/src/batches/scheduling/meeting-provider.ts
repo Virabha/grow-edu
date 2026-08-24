@@ -33,7 +33,11 @@ export interface MeetingProvider {
     request: MeetingRequest,
     externalRef: string,
   ): Promise<ProvisionedMeeting>;
-  cancel(provider: LiveProvider, externalRef: string): Promise<void>;
+  cancel(
+    provider: LiveProvider,
+    externalRef: string,
+    hostUserId: string | null,
+  ): Promise<void>;
   canRecord(provider: LiveProvider): boolean;
 }
 
@@ -58,7 +62,11 @@ export class ManualMeetingProvider implements MeetingProvider {
     return UNPROVISIONED;
   }
 
-  async cancel(): Promise<void> {
+  async cancel(
+    _provider: LiveProvider,
+    _externalRef: string,
+    _hostUserId: string | null,
+  ): Promise<void> {
     return;
   }
 

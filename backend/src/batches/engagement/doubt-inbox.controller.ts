@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Post } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Body, Controller, Delete, Get, Param, Post, Query } from "@nestjs/common";
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from "@nestjs/swagger";
 
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { Roles, UserRole } from "../../auth/decorators/roles.decorator";
@@ -22,9 +22,15 @@ export class DoubtInboxController {
   @ApiOperation({
     summary: "Every unanswered doubt across the batches you teach, oldest first",
   })
+  @ApiQuery({ name: "batchId", required: false, description: "Limit to one batch (silently empty if not your batch)" })
+  @ApiQuery({ name: "lessonId", required: false, description: "Limit to doubts anchored to a specific lesson" })
   @Get("instructor/doubts")
-  mine(@CurrentUser() user: AuthedUser) {
-    return this.inbox.inbox(user);
+  mine(
+    @CurrentUser() user: AuthedUser,
+    @Query("batchId") batchId?: string,
+    @Query("lessonId") lessonId?: string,
+  ) {
+    return this.inbox.inbox(user, { batchId, lessonId });
   }
 
   @ApiOperation({ summary: "How many doubts are waiting for an answer" })

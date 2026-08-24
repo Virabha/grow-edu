@@ -17,6 +17,7 @@ import { TestClock } from './support/test-clock';
 import {
   assignInstructor,
   createBatch,
+  createCategory,
   createLesson,
   createSubject,
   createUser,
@@ -54,11 +55,13 @@ describe('course approval end to end: instructor -> reviewer -> learner', () => 
     teacher = await createUser(database, 'INSTRUCTOR');
     learner = await createUser(database, 'LEARNER');
 
+    const categoryId = await createCategory(database);
     batchId = await createBatch(database, teacher.userId, '0', {
       status: 'DRAFT' as never,
       description: 'A complete description of the course',
       thumbnail: 'files/thumb.png',
       outcomes: ['Finish the course'],
+      categoryId,
       startDate: new Date('2026-07-01T00:00:00.000Z'),
       endDate: new Date('2027-06-30T00:00:00.000Z'),
     });
@@ -224,6 +227,94 @@ describe('course approval end to end: instructor -> reviewer -> learner', () => 
     await server()
       .get(`/admin/courses/${batchId}/comments`)
       .set(...authHeader(app, learner))
+      .expect(403);
+  });
+
+  it('anchors a comment to a field and round-trips it in the list', async () => {
+    await server()
+      .post(`/admin/courses/${batchId}/submit-for-review`)
+      .set(...authHeader(app, teacher))
+      .send({})
+      .expect(201);
+
+    const created = await server()
+      .post(`/admin/courses/${batchId}/comments`)
+      .set(...authHeader(app, admin))
+      .send({
+        subjectId: subjectA,
+        lessonId: lessonA,
+        fieldName: 'title',
+        body: 'The title of this lesson is unclear',
+      })
+      .expect(201);
+
+    expect(created.body.fieldName).toBe('title');
+    expect(created.body.subjectId).toBe(subjectA);
+    expect(created.body.lessonId).toBe(lessonA);
+
+    const listed = await server()
+      .get(`/admin/courses/${batchId}/comments`)
+      .set(...authHeader(app, teacher))
+      .expect(200);
+
+    const comment = listed.body.find(
+      (c: { fieldName: string | null }) => c.fieldName === 'title',
+    );
+    expect(comment).toBeDefined();
+    expect(comment.body).toBe('The title of this lesson is unclear');
+  });
+
+  it('field-anchored comment survives resubmission', async () => {
+    await server()
+      .post(`/admin/courses/${batchId}/submit-for-review`)
+      .set(...authHeader(app, teacher))
+      .send({})
+      .expect(201);
+
+    await server()
+      .post(`/admin/courses/${batchId}/comments`)
+      .set(...authHeader(app, admin))
+      .send({
+        subjectId: subjectA,
+        fieldName: 'description',
+        body: 'Missing a proper description',
+      })
+      .expect(201);
+
+    await server()
+      .post(`/admin/courses/${batchId}/review-decision`)
+      .set(...authHeader(app, admin))
+      .send({ decision: 'REQUEST_CHANGES', notes: 'See the field comments' })
+      .expect(201);
+
+    await server()
+      .post(`/admin/courses/${batchId}/submit-for-review`)
+      .set(...authHeader(app, teacher))
+      .send({ notes: 'Addressed' })
+      .expect(201);
+
+    const listed = await server()
+      .get(`/admin/courses/${batchId}/comments`)
+      .set(...authHeader(app, admin))
+      .expect(200);
+
+    const survived = listed.body.find(
+      (c: { fieldName: string | null }) => c.fieldName === 'description',
+    );
+    expect(survived).toBeDefined();
+  });
+
+  it('blocks an instructor from authoring a review comment', async () => {
+    await server()
+      .post(`/admin/courses/${batchId}/submit-for-review`)
+      .set(...authHeader(app, teacher))
+      .send({})
+      .expect(201);
+
+    await server()
+      .post(`/admin/courses/${batchId}/comments`)
+      .set(...authHeader(app, teacher))
+      .send({ body: 'Instructors cannot post review comments', fieldName: 'title' })
       .expect(403);
   });
 });

@@ -22,6 +22,7 @@ import {
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { CLOCK, Clock } from "../../common/clock";
+import { contentBlocksToRichDocument } from "../../common/rich-document/from-content-blocks";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import {
@@ -557,6 +558,7 @@ export class RunService implements OnModuleInit {
     return {
       problemId: editorial.problemId,
       body: editorial.body,
+      bodyRich: editorial.bodyRich ?? contentBlocksToRichDocument(editorial.body),
       modelSolution: editorial.modelSolution,
       modelSolutionLanguage: editorial.modelSolutionLanguage,
       timeComplexity: editorial.timeComplexity,

@@ -54,11 +54,13 @@ import {
   versionOf,
 } from "./authoring-write-gate";
 import { BatchMediaService } from "../batch-media.service";
+import { richDocumentToPlainText } from "../../common/rich-document/rich-document";
 import { CreateBatchDto } from "../dto/create-batch.dto";
 import { UpdateBatchDto } from "../dto/update-batch.dto";
 import { FilterBatchesDto } from "../dto/filter-batches.dto";
 import {
   CreateBatchSubjectDto,
+  ReorderSubjectsDto,
   UpdateBatchSubjectDto,
 } from "../dto/batch-subject.dto";
 import {
@@ -142,6 +144,7 @@ export class BatchCatalogueService {
     if (isPublic) {
       conditions.push(eq(batches.isActive, true));
       conditions.push(isNotNull(batches.publishedAt));
+      conditions.push(eq(batches.visibility, "PUBLIC"));
     }
     if (filters.reviewState) {
       conditions.push(eq(batches.reviewState, filters.reviewState));
@@ -247,6 +250,9 @@ export class BatchCatalogueService {
         (await this.access.taughtBatchIds(viewer.userId)).includes(
           batch.batchId,
         ));
+    if (viewer.role === "INSTRUCTOR" && !isStaff) {
+      throw new NotFoundException("Batch not found");
+    }
     if (!isStaff && !isEnrolled && (!batch.isActive || !batch.publishedAt)) {
       throw new NotFoundException("Batch not found");
     }
@@ -291,14 +297,11 @@ export class BatchCatalogueService {
     };
   }
 
-  async create(dto: CreateBatchDto, createdBy: string, creatorRole?: string) {
+  async create(dto: CreateBatchDto, createdBy: string) {
     assertScheduleOrder(dto.startDate, dto.endDate);
     await this.assertSlugFree(dto.slug);
 
-    const isInstructorCreated = creatorRole === "INSTRUCTOR";
-    const effectiveStatus = isInstructorCreated
-      ? "DRAFT"
-      : (dto.status ?? "DRAFT");
+    const effectiveStatus = dto.status ?? "DRAFT";
 
     const created = await this.db.transaction(async (tx) => {
       const [batch] = await tx
@@ -313,7 +316,7 @@ export class BatchCatalogueService {
           language: dto.language ?? "English",
           thumbnail: dto.thumbnail,
           bannerImage: dto.bannerImage,
-          price: dto.price.toString(),
+          price: (dto.price ?? 0).toString(),
           compareAtPrice:
             dto.compareAtPrice != null
               ? dto.compareAtPrice.toString()
@@ -345,18 +348,7 @@ export class BatchCatalogueService {
         })
         .returning();
 
-      if (isInstructorCreated) {
-        await tx.insert(batchInstructors).values({
-          batchId: batch.batchId,
-          instructorId: createdBy,
-          role: "LEAD",
-          assignedBy: createdBy,
-        });
-      }
-
-      const dtoInstructors = (dto.instructors ?? []).filter(
-        (i) => !isInstructorCreated || i.instructorId !== createdBy,
-      );
+      const dtoInstructors = dto.instructors ?? [];
 
       if (dtoInstructors.length > 0) {
         await tx.insert(batchInstructors).values(
@@ -404,9 +396,12 @@ export class BatchCatalogueService {
         }),
         ...(dto.title !== undefined && { title: dto.title }),
         ...(dto.slug !== undefined && { slug: dto.slug }),
-        ...(dto.description !== undefined && { description: dto.description }),
         ...(dto.descriptionRich !== undefined && {
           descriptionRich: dto.descriptionRich,
+          description: richDocumentToPlainText(dto.descriptionRich),
+        }),
+        ...(dto.description !== undefined && dto.descriptionRich === undefined && {
+          description: dto.description,
         }),
         ...(dto.shortDescription !== undefined && {
           shortDescription: dto.shortDescription,
@@ -618,6 +613,38 @@ export class BatchCatalogueService {
       .set({ isDeleted: true, updatedAt: new Date() })
       .where(eq(batchSubjects.subjectId, subjectId));
     return { success: true };
+  }
+
+  async reorderSubjects(batchId: string, dto: ReorderSubjectsDto) {
+    await this.access.requireBatch(batchId);
+    const existing = await this.db
+      .select({ subjectId: batchSubjects.subjectId })
+      .from(batchSubjects)
+      .where(
+        and(
+          eq(batchSubjects.batchId, batchId),
+          eq(batchSubjects.isDeleted, false),
+          inArray(
+            batchSubjects.subjectId,
+            dto.subjects.map((s) => s.subjectId),
+          ),
+        ),
+      );
+    if (existing.length !== dto.subjects.length) {
+      throw new NotFoundException("Subject not found in this batch");
+    }
+
+    const now = this.clock.now();
+    await this.db.transaction(async (tx) => {
+      for (const { subjectId, displayOrder } of dto.subjects) {
+        await tx
+          .update(batchSubjects)
+          .set({ displayOrder, updatedAt: now })
+          .where(eq(batchSubjects.subjectId, subjectId));
+      }
+    });
+
+    return this.listSubjects(batchId);
   }
 
   async listContent(batchId: string, viewer: Viewer) {
@@ -1105,20 +1132,104 @@ export class BatchCatalogueService {
       throw new NotFoundException("Lesson not found in this batch");
     }
 
+    const movingEntries = dto.lessons.filter((l) => l.subjectId !== undefined);
+    if (movingEntries.length > 0) {
+      const targetIds = [...new Set(movingEntries.map((l) => l.subjectId as string))];
+      const invalid = targetIds.filter((s) => !subjectIds.includes(s));
+      if (invalid.length > 0) {
+        throw new NotFoundException("Subject not found in this batch");
+      }
+    }
+
     await this.db.transaction(async (tx) => {
-      for (const { lessonId, order } of dto.lessons) {
-        await tx
-          .update(subjectLessons)
-          .set({ order })
-          .where(
-            and(
-              eq(subjectLessons.lessonId, lessonId),
-              inArray(subjectLessons.subjectId, subjectIds),
-            ),
-          );
+      for (const item of dto.lessons) {
+        if (item.subjectId !== undefined) {
+          await tx
+            .update(subjectLessons)
+            .set({ order: item.order, subjectId: item.subjectId })
+            .where(
+              and(
+                eq(subjectLessons.lessonId, item.lessonId),
+                inArray(subjectLessons.subjectId, subjectIds),
+              ),
+            );
+          await tx
+            .update(lessons)
+            .set({ subjectId: item.subjectId })
+            .where(eq(lessons.lessonId, item.lessonId));
+        } else {
+          await tx
+            .update(subjectLessons)
+            .set({ order: item.order })
+            .where(
+              and(
+                eq(subjectLessons.lessonId, item.lessonId),
+                inArray(subjectLessons.subjectId, subjectIds),
+              ),
+            );
+        }
       }
     });
     return { success: true };
+  }
+
+  async duplicateLesson(batchId: string, lessonId: string, viewer: Viewer) {
+    const original = await this.requireLesson(batchId, lessonId);
+
+    const [placement] = await this.db
+      .select()
+      .from(subjectLessons)
+      .where(
+        and(
+          eq(subjectLessons.lessonId, lessonId),
+          eq(subjectLessons.isDeleted, false),
+        ),
+      )
+      .limit(1);
+    if (!placement) throw new NotFoundException("Lesson placement not found");
+
+    const [copy] = await this.db
+      .insert(lessons)
+      .values({
+        subjectId: original.subjectId,
+        title: `${original.title} (copy)`,
+        description: original.description ?? undefined,
+        type: original.type,
+        videoUrl: original.videoUrl ?? undefined,
+        textContent: original.textContent ?? undefined,
+        resources: original.resources ?? undefined,
+        duration: original.duration ?? undefined,
+        audioUrl: original.audioUrl ?? undefined,
+        audioDuration: original.audioDuration ?? undefined,
+        documentFileKey: original.documentFileKey ?? undefined,
+        documentPageCount: original.documentPageCount ?? undefined,
+        sessionId: original.sessionId ?? undefined,
+        quizId: original.quizId ?? undefined,
+        problemId: original.problemId ?? undefined,
+        assignmentId: original.assignmentId ?? undefined,
+        isFreePreview: original.isFreePreview,
+        status: "DRAFT",
+        order: placement.order + 1,
+        createdBy: viewer.userId ?? null,
+      })
+      .returning();
+
+    await this.db.insert(subjectLessons).values({
+      subjectId: original.subjectId,
+      lessonId: copy.lessonId,
+      order: placement.order + 1,
+    });
+
+    return copy;
+  }
+
+  async checkSlugAvailable(slug: string): Promise<{ available: boolean }> {
+    const [conflict] = await this.db
+      .select({ batchId: batches.batchId })
+      .from(batches)
+      .where(eq(batches.slug, slug))
+      .limit(1);
+    return { available: !conflict };
   }
 
   private async subjectIdsFor(batchId: string): Promise<string[]> {

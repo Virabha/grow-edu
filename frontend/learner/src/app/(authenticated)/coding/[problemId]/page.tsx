@@ -272,7 +272,7 @@ export default function CodingProblemPage(props: {
             <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
               Problem
             </h2>
-            <ContentBlockList blocks={problem.statement} />
+            <ContentBlockList blocks={problem.statement} rich={problem.statementRich} />
           </section>
 
           {problem.constraints.length > 0 && (
@@ -280,7 +280,7 @@ export default function CodingProblemPage(props: {
               <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
                 Constraints
               </h2>
-              <ContentBlockList blocks={problem.constraints} />
+              <ContentBlockList blocks={problem.constraints} rich={problem.constraintsRich} />
             </section>
           )}
 
@@ -338,7 +338,7 @@ export default function CodingProblemPage(props: {
               </button>
               {editorialOpen && editorial && (
                 <div className="mt-2.5">
-                  <ContentBlockList blocks={editorial.body} />
+                  <ContentBlockList blocks={editorial.body} rich={editorial.bodyRich} />
                 </div>
               )}
               {editorialOpen && editorial === undefined && (

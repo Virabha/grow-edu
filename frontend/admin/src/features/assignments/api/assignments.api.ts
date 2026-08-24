@@ -47,6 +47,8 @@ export interface CreateAssignmentDto {
   submissionType: AssignmentSubmissionType;
   maxMarks: number;
   passMarks: number;
+  instructions?: string;
+  dueAt?: string | null;
 }
 
 export interface UpdateAssignmentDto {
@@ -54,6 +56,8 @@ export interface UpdateAssignmentDto {
   submissionType?: AssignmentSubmissionType;
   maxMarks?: number;
   passMarks?: number;
+  instructions?: string;
+  dueAt?: string | null;
 }
 
 export const assignmentsApi = {

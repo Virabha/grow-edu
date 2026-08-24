@@ -11,8 +11,8 @@ export default function InstructorEditBatchPage(props: {
   return (
     <CourseEditorPage
       batchId={batchId}
-      backHref="/instructor/batches"
-      backLabel="My batches"
+      backHref="/instructor/courses"
+      backLabel="My courses"
       classesHref={`/instructor/classes?batchId=${batchId}`}
     />
   );

@@ -20,6 +20,8 @@ import {
 } from "@nestjs/swagger";
 import { Authenticated } from '../auth/decorators/authenticated.decorator';
 
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+
 interface MulterFile {
   fieldname: string;
   originalname: string;
@@ -71,7 +73,12 @@ export class StorageController {
 
   @Authenticated()
   @Post("upload")
-  @UseInterceptors(FileInterceptor("file"))
+  // Multer buffers the whole file in memory and defaults to no size limit, so a
+  // single large upload could exhaust the process. Cap it; long-form video
+  // belongs in the Bunny Stream pipeline, not here.
+  @UseInterceptors(
+    FileInterceptor("file", { limits: { fileSize: MAX_UPLOAD_BYTES } }),
+  )
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Upload file to Bunny Storage" })

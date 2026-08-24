@@ -27,6 +27,42 @@ interface AuthResponse {
   };
 }
 
+export interface SignedInDevice {
+  deviceId: string;
+  browser: string;
+  os: string;
+  deviceType: "desktop" | "mobile" | "tablet";
+  ipAddress: string;
+  lastActiveAt: string;
+}
+
+export interface DeviceLimitRefusal {
+  code: "DEVICE_LIMIT_REACHED";
+  message: string;
+  limit: number;
+  devices: SignedInDevice[];
+  evictionToken: string;
+}
+
+export function deviceLimitFrom(err: unknown): DeviceLimitRefusal | null {
+  const body = (err as { response?: { data?: unknown } })?.response?.data;
+  if (typeof body !== "object" || body === null) return null;
+  const refusal = body as Partial<DeviceLimitRefusal>;
+  if (refusal.code !== "DEVICE_LIMIT_REACHED") return null;
+  if (!refusal.evictionToken || !Array.isArray(refusal.devices)) return null;
+  return refusal as DeviceLimitRefusal;
+}
+
+function goToRequestedPage() {
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("redirect");
+  const isSameOrigin =
+    requested !== null &&
+    requested.startsWith("/") &&
+    !requested.startsWith("//");
+  window.location.href = isSameOrigin ? requested : "/";
+}
+
 export function useLogin() {
   const { login } = useAuthStore();
 
@@ -47,13 +83,29 @@ export function useLogin() {
     },
     onSuccess: (data) => {
       login(data.user, data.access_token);
-      const params = new URLSearchParams(window.location.search);
-      const requested = params.get("redirect");
-      const isSameOrigin =
-        requested !== null &&
-        requested.startsWith("/") &&
-        !requested.startsWith("//");
-      window.location.href = isSameOrigin ? requested : "/";
+      goToRequestedPage();
+    },
+  });
+}
+
+export function useSignOutOtherDeviceAndContinue() {
+  const { login } = useAuthStore();
+
+  return useMutation({
+    mutationKey: ["login", "evict-devices"],
+    mutationFn: async (dto: {
+      evictionToken: string;
+      deviceIds: string[];
+    }): Promise<AuthResponse> => {
+      const { data } = await apiClient.post<AuthResponse>(
+        "/auth/devices/evict",
+        dto,
+      );
+      return data;
+    },
+    onSuccess: (data) => {
+      login(data.user, data.access_token);
+      goToRequestedPage();
     },
   });
 }
@@ -66,7 +118,7 @@ export function useRegister() {
     mutationFn: async (dto: RegisterDto): Promise<AuthResponse> => {
       const { data } = await apiClient.post<AuthResponse>(
         "/auth/register",
-        dto
+        dto,
       );
       return data;
     },

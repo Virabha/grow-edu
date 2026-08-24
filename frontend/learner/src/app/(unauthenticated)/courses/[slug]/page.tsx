@@ -86,15 +86,21 @@ function buildCTA(
     }
     return { href: `/batches/${slug}/checkout`, label: "Complete payment" };
   }
+  const checkout = `/batches/${slug}/checkout`;
   const dest = isLoggedIn
-    ? `/batches/${slug}/checkout`
-    : `/login?redirect=${encodeURIComponent(`/courses/${slug}`)}`;
+    ? checkout
+    : `/login?redirect=${encodeURIComponent(checkout)}`;
   if (batch.price === 0) {
-    return { href: dest, label: "Enroll for free" };
+    return {
+      href: dest,
+      label: isLoggedIn ? "Enroll for free" : "Sign in to enroll for free",
+    };
   }
   return {
     href: dest,
-    label: `Enroll — ${batch.currency} ${batch.price.toFixed(0)}`,
+    label: isLoggedIn
+      ? `Enroll — ${batch.currency} ${batch.price.toFixed(0)}`
+      : `Sign in to enroll — ${batch.currency} ${batch.price.toFixed(0)}`,
   };
 }
 

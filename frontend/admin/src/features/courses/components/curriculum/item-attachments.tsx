@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
-import { uploadFile } from "@/lib/api/upload";
-import { getApiError } from "@/lib/api/errors";
+import { uploadFileWithKey } from "@/lib/api/upload";
+import { explain } from "@/lib/api/explain";
 
 interface Attachment {
   resourceId: string;
@@ -48,17 +48,18 @@ export function ItemAttachments({
   async function add(file: File) {
     setBusy(true);
     try {
-      const url = await uploadFile(file, "item-attachments");
+      const uploaded = await uploadFileWithKey(file, "documents");
       await apiClient.post(`/batches/${batchId}/resources`, {
-        title: file.name,
+        title: file.name.slice(0, 160),
         type: "REFERENCE",
-        fileKey: url,
+        fileKey: uploaded.key,
+        fileSize: file.size,
         attachedToLessonId: lessonId,
       });
       await refresh();
       toast.success("Attachment added");
     } catch (error) {
-      toast.error(getApiError(error, "That file could not be attached").message);
+      toast.error(explain(error, "That file could not be attached"));
     } finally {
       setBusy(false);
     }
@@ -69,7 +70,7 @@ export function ItemAttachments({
       await apiClient.delete(`/batches/${batchId}/resources/${resourceId}`);
       await refresh();
     } catch (error) {
-      toast.error(getApiError(error, "Could not remove that").message);
+      toast.error(explain(error, "Could not remove that attachment"));
     }
   }
 

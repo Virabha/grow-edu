@@ -306,6 +306,7 @@ export class BatchCatalogueService {
           certificateDesignId: dto.certificateDesignId,
           awardsCertificate: dto.awardsCertificate ?? false,
           level: dto.level,
+          levelId: dto.levelId,
           promoVideoId: dto.promoVideoId,
           outcomes: dto.outcomes ?? [],
           requirements: dto.requirements ?? [],
@@ -393,6 +394,7 @@ export class BatchCatalogueService {
           endDate: dto.endDate === null ? null : new Date(dto.endDate),
         }),
         ...(dto.level !== undefined && { level: dto.level }),
+        ...(dto.levelId !== undefined && { levelId: dto.levelId }),
         ...(dto.promoVideoId !== undefined && {
           promoVideoId: dto.promoVideoId,
         }),

@@ -20,6 +20,7 @@ export function StepMoreInfo({
   editable,
   autosave,
   applyLocally,
+  validity,
 }: CourseStepProps) {
   const commit = useCallback(
     (patch: Record<string, unknown>) => {
@@ -62,7 +63,7 @@ export function StepMoreInfo({
           value={batch.descriptionRich}
           disabled={!editable}
           placeholder="What the course covers, how it is taught, and what makes it worth the time."
-          uploadImage={(file) => uploadFile(file, "course-descriptions")}
+          uploadImage={(file) => uploadFile(file, "misc")}
           onChange={(next) =>
             commit({
               descriptionRich: next,
@@ -125,22 +126,22 @@ export function StepMoreInfo({
         <AutosavedField
           name="estimatedDurationMinutes"
           label="Estimated duration (minutes)"
+          initialValue={String(batch.estimatedDurationMinutes ?? "")}
           hint="Total time to complete. Helps learners judge the commitment."
+          parse={(raw) => (raw === "" ? undefined : Number(raw))}
           onCommit={commit}
+          onValidity={validity.report}
         >
-          {({ id, invalid, onValueChange }) => (
+          {({ id, value, invalid, onChange, onBlur }) => (
             <Input
               id={id}
               type="number"
               min={0}
-              defaultValue={batch.estimatedDurationMinutes ?? ""}
+              value={value}
               disabled={!editable}
               aria-invalid={invalid}
-              onChange={(e) =>
-                onValueChange(
-                  e.target.value === "" ? undefined : Number(e.target.value),
-                )
-              }
+              onChange={(e) => onChange(e.target.value)}
+              onBlur={onBlur}
             />
           )}
         </AutosavedField>
@@ -148,17 +149,20 @@ export function StepMoreInfo({
         <AutosavedField
           name="targetExam"
           label="Target exam"
+          initialValue={batch.targetExam ?? ""}
           hint="Optional. For exam-preparation courses."
           onCommit={commit}
+          onValidity={validity.report}
         >
-          {({ id, invalid, onValueChange }) => (
+          {({ id, value, invalid, onChange, onBlur }) => (
             <Input
               id={id}
-              defaultValue={batch.targetExam ?? ""}
+              value={value}
               disabled={!editable}
               aria-invalid={invalid}
               placeholder="e.g. NEET 2027"
-              onChange={(e) => onValueChange(e.target.value)}
+              onChange={(e) => onChange(e.target.value)}
+              onBlur={onBlur}
             />
           )}
         </AutosavedField>

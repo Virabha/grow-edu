@@ -56,6 +56,7 @@ export interface Batch {
   visibility: BatchVisibility;
   descriptionRich: RichDocument | null;
   level: CourseLevel | null;
+  levelId: string | null;
   promoVideoId: string | null;
   outcomes: string[];
   requirements: string[];
@@ -224,6 +225,7 @@ export interface CreateBatchDto {
   awardsCertificate?: boolean;
   descriptionRich?: RichDocument;
   level?: CourseLevel;
+  levelId?: string;
   promoVideoId?: string;
   outcomes?: string[];
   requirements?: string[];

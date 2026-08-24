@@ -164,6 +164,14 @@ export class CreateBatchDto {
   @IsOptional()
   level?: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
 
+  @ApiProperty({
+    required: false,
+    description: "The admin-managed course level this course is pitched at",
+  })
+  @IsString()
+  @IsOptional()
+  levelId?: string;
+
   @ApiProperty({ required: false, description: "Bunny Stream video id" })
   @IsString()
   @IsOptional()

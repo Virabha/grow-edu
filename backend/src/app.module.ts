@@ -15,6 +15,7 @@ import { AdminRbacModule } from "./admin-rbac/admin-rbac.module";
 import { SystemModule } from "./system/system.module";
 import { TeacherApplicationsModule } from "./teacher-applications/teacher-applications.module";
 import { CourseLanguagesModule } from "./course-languages/course-languages.module";
+import { CourseLevelsModule } from "./course-levels/course-levels.module";
 import { AdminResourcesModule } from "./admin-resources/admin-resources.module";
 import { CertificateTemplateModule } from "./certificate-template/certificate-template.module";
 import { BlogModule } from "./blog/blog.module";
@@ -150,6 +151,7 @@ import { ProblemSetsModule } from "./problem-sets/problem-sets.module";
     SystemModule,
     TeacherApplicationsModule,
     CourseLanguagesModule,
+    CourseLevelsModule,
   ],
   controllers: [AppController],
   providers: [

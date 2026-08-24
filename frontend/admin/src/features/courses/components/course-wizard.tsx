@@ -17,6 +17,7 @@ import {
   NO_CAPABILITIES,
 } from "../hooks/use-course-capabilities";
 import { partitionCourseDraft } from "../lib/draft-schema";
+import { useStepValidity } from "../hooks/use-step-validity";
 import { AutosaveIndicator } from "./autosave-indicator";
 import { ReopenForEditingBanner } from "./reopen-for-editing-banner";
 import { ReviewDecisionBar } from "./review-decision-bar";
@@ -96,6 +97,8 @@ export function CourseWizard({
     save,
   });
 
+  const validity = useStepValidity();
+
   const applyLocally = useCallback((patch: Partial<Batch>) => {
     setBatch((current) => ({ ...current, ...patch }));
   }, []);
@@ -114,8 +117,9 @@ export function CourseWizard({
       capabilities,
       autosave,
       applyLocally,
+      validity,
     }),
-    [batch, editable, capabilities, autosave, applyLocally],
+    [batch, editable, capabilities, autosave, applyLocally, validity],
   );
 
   return (
@@ -143,7 +147,11 @@ export function CourseWizard({
                   )}
                   <button
                     type="button"
-                    onClick={() => setStep(s.id)}
+                    disabled={validity.hasErrors && s.id !== step}
+                    onClick={() => {
+                      validity.clear();
+                      setStep(s.id);
+                    }}
                     className={cn(
                       "flex shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isCurrent && "bg-muted text-foreground",
@@ -240,16 +248,25 @@ export function CourseWizard({
         >
           Back
         </Button>
-        <Button
-          size="sm"
-          disabled={step === 4}
-          onClick={() => {
-            autosave.flush();
-            setStep((s) => Math.min(4, s + 1) as StepId);
-          }}
-        >
-          Continue
-        </Button>
+        <div className="flex items-center gap-3">
+          {validity.hasErrors && (
+            <span className="text-xs text-destructive">
+              Fix the {Object.keys(validity.errors).length} highlighted field
+              {Object.keys(validity.errors).length === 1 ? "" : "s"} to continue
+            </span>
+          )}
+          <Button
+            size="sm"
+            disabled={step === 4 || validity.hasErrors}
+            onClick={() => {
+              autosave.flush();
+              validity.clear();
+              setStep((s) => Math.min(4, s + 1) as StepId);
+            }}
+          >
+            Continue
+          </Button>
+        </div>
       </div>
     </div>
   );

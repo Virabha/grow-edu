@@ -1,10 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { draftFieldError } from "../lib/draft-schema";
+
+interface AutosavedFieldRenderProps {
+  id: string;
+  value: string;
+  invalid: boolean;
+  onChange: (next: string) => void;
+  onBlur: () => void;
+}
 
 interface AutosavedFieldProps {
   name: string;
@@ -12,12 +20,12 @@ interface AutosavedFieldProps {
   hint?: string;
   required?: boolean;
   className?: string;
-  children: (props: {
-    id: string;
-    invalid: boolean;
-    onValueChange: (value: unknown) => void;
-  }) => React.ReactNode;
+  initialValue: string;
+  disabled?: boolean;
+  parse?: (raw: string) => unknown;
   onCommit: (patch: Record<string, unknown>) => void;
+  onValidity?: (field: string, message: string | null) => void;
+  children: (props: AutosavedFieldRenderProps) => React.ReactNode;
 }
 
 export function AutosavedField({
@@ -26,17 +34,52 @@ export function AutosavedField({
   hint,
   required,
   className,
-  children,
+  initialValue,
+  parse,
   onCommit,
+  onValidity,
+  children,
 }: AutosavedFieldProps) {
+  const id = `${useId()}-${name}`;
+  const [value, setValue] = useState(initialValue);
   const [error, setError] = useState<string | null>(null);
-  const id = useRef(`field-${name}`).current;
+  const commitRef = useRef(onCommit);
+  const validityRef = useRef(onValidity);
 
-  function onValueChange(value: unknown) {
-    const message = draftFieldError(name, value);
+  commitRef.current = onCommit;
+  validityRef.current = onValidity;
+
+  useEffect(() => {
+    setValue(initialValue);
+  }, [initialValue]);
+
+  const change = useCallback(
+    (next: string) => {
+      setValue(next);
+
+      const parsed = parse ? parse(next) : next;
+      const message =
+        required && next.trim().length === 0
+          ? `${label} is required`
+          : draftFieldError(name, parsed);
+
+      setError(message);
+      validityRef.current?.(name, message);
+
+      if (message === null) commitRef.current({ [name]: parsed });
+    },
+    [label, name, parse, required],
+  );
+
+  const blur = useCallback(() => {
+    const parsed = parse ? parse(value) : value;
+    const message =
+      required && value.trim().length === 0
+        ? `${label} is required`
+        : draftFieldError(name, parsed);
     setError(message);
-    onCommit({ [name]: value });
-  }
+    validityRef.current?.(name, message);
+  }, [label, name, parse, required, value]);
 
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -45,15 +88,15 @@ export function AutosavedField({
         {required && <span className="ml-0.5 text-destructive">*</span>}
       </Label>
 
-      {children({ id, invalid: error !== null, onValueChange })}
+      {children({ id, value, invalid: error !== null, onChange: change, onBlur: blur })}
 
       {error ? (
         <p
           role="alert"
           className="flex items-center gap-1 text-xs text-destructive"
         >
-          <AlertCircle className="size-3" />
-          {error} — not saved
+          <AlertCircle className="size-3 shrink-0" />
+          {error}
         </p>
       ) : (
         hint && <p className="text-xs text-muted-foreground">{hint}</p>

@@ -30,6 +30,7 @@ import {
   batchReviewStateEnum,
   batchReviewEventEnum,
   courseLevelEnum,
+  courseRatingStatusEnum,
 } from "./enums";
 import { organizationId } from "./organizations";
 import type { RichDocument } from "../../common/rich-document/rich-document";
@@ -66,6 +67,7 @@ export const batches = pgTable(
     endDate: timestamp("end_date"),
     descriptionRich: jsonb("description_rich").$type<RichDocument>(),
     level: courseLevelEnum("level"),
+    levelId: text("level_id"),
     promoVideoId: text("promo_video_id"),
     outcomes: jsonb("outcomes").$type<string[]>().notNull().default([]),
     requirements: jsonb("requirements").$type<string[]>().notNull().default([]),
@@ -792,4 +794,40 @@ export const batchCertificates = pgTable(
       table.userId
     ),
   })
+);
+
+export const courseRatings = pgTable(
+  "course_ratings",
+  {
+    organizationId: organizationId(),
+    ratingId: text("rating_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    batchId: text("batch_id").notNull(),
+    userId: text("user_id").notNull(),
+    rating: integer("rating").notNull(),
+    title: text("title"),
+    body: text("body"),
+    status: courseRatingStatusEnum("status").notNull().default("PUBLISHED"),
+    hiddenBy: text("hidden_by"),
+    hiddenReason: text("hidden_reason"),
+    instructorReply: text("instructor_reply"),
+    repliedBy: text("replied_by"),
+    repliedAt: timestamp("replied_at"),
+    isDeleted: boolean("is_deleted").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    onePerLearner: unique("course_ratings_batch_user_unique").on(
+      table.batchId,
+      table.userId,
+    ),
+    batchIdx: index("course_ratings_batch_idx").on(
+      table.batchId,
+      table.status,
+      table.createdAt,
+    ),
+    ratingIdx: index("course_ratings_rating_idx").on(table.rating),
+  }),
 );

@@ -337,7 +337,9 @@ export class BatchEngagementService implements OnModuleInit {
       })
       .returning();
 
-    const linked = await this.mirrorResourceToLesson(created, uploadedBy);
+    const linked = dto.attachedToLessonId
+      ? created
+      : await this.mirrorResourceToLesson(created, uploadedBy);
 
     if (!dto.publishAt || new Date(dto.publishAt) <= this.clock.now()) {
       const label =

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { FileText, Loader2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { uploadFile } from "@/lib/api/upload";
-import { getApiError } from "@/lib/api/errors";
+import { uploadFileWithKey } from "@/lib/api/upload";
+import { explain } from "@/lib/api/explain";
 import type { ItemFieldsProps } from "./shared";
 
 export function DocumentItemFields({
@@ -18,13 +18,11 @@ export function DocumentItemFields({
   async function pick(file: File) {
     setBusy(true);
     try {
-      const url = await uploadFile(file, "course-documents");
-      commit({ documentFileKey: url });
+      const uploaded = await uploadFileWithKey(file, "documents");
+      commit({ documentFileKey: uploaded.key });
       toast.success("Document uploaded");
     } catch (error) {
-      toast.error(
-        getApiError(error, "That document could not be uploaded").message,
-      );
+      toast.error(explain(error, "That document could not be uploaded"));
     } finally {
       setBusy(false);
     }

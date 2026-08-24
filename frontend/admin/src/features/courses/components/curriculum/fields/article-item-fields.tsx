@@ -68,7 +68,7 @@ export function ArticleItemFields({
         value={value}
         disabled={!editable}
         placeholder="Write the lesson. Headings, lists, code and images all work."
-        uploadImage={(file) => uploadFile(file, "lesson-articles")}
+        uploadImage={(file) => uploadFile(file, "misc")}
         onChange={(next) => void save(next)}
       />
     </div>

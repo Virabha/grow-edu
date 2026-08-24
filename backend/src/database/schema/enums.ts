@@ -329,6 +329,11 @@ export const courseLevelEnum = pgEnum("course_level", [
   "ALL_LEVELS",
 ]);
 
+export const courseRatingStatusEnum = pgEnum("course_rating_status", [
+  "PUBLISHED",
+  "HIDDEN",
+]);
+
 export const batchReviewStateEnum = pgEnum("batch_review_state", [
   "DRAFT",
   "PENDING_REVIEW",

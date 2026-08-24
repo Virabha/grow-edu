@@ -5,7 +5,7 @@ import { Loader2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { uploadFile } from "@/lib/api/upload";
-import { getApiError } from "@/lib/api/errors";
+import { explain } from "@/lib/api/explain";
 import type { ItemFieldsProps } from "./shared";
 
 export function AudioItemFields({ lesson, editable, commit }: ItemFieldsProps) {
@@ -14,11 +14,11 @@ export function AudioItemFields({ lesson, editable, commit }: ItemFieldsProps) {
   async function pick(file: File) {
     setBusy(true);
     try {
-      const url = await uploadFile(file, "course-audio");
+      const url = await uploadFile(file, "lesson");
       commit({ audioUrl: url });
       toast.success("Audio uploaded");
     } catch (error) {
-      toast.error(getApiError(error, "That audio could not be uploaded").message);
+      toast.error(explain(error, "That audio could not be uploaded"));
     } finally {
       setBusy(false);
     }

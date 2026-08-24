@@ -5,7 +5,7 @@ import { Loader2, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { UserPicker, type PickableUser } from "@/components/ui/user-picker";
 import {
   Select,
   SelectContent,
@@ -29,7 +29,7 @@ export function CourseInstructors({
   canAssign,
 }: CourseInstructorsProps) {
   const [teachers, setTeachers] = useState<BatchTeacher[]>([]);
-  const [instructorId, setInstructorId] = useState("");
+  const [chosen, setChosen] = useState<PickableUser | null>(null);
   const [role, setRole] = useState<BatchInstructorRole>("SUBJECT");
   const [busy, setBusy] = useState(false);
 
@@ -49,15 +49,14 @@ export function CourseInstructors({
   }, [refresh]);
 
   async function assign() {
-    const id = instructorId.trim();
-    if (id.length === 0) return;
+    if (!chosen) return;
     setBusy(true);
     try {
       await apiClient.post(`/batches/${batchId}/instructors`, {
-        instructorId: id,
+        instructorId: chosen.userId,
         role,
       });
-      setInstructorId("");
+      setChosen(null);
       await refresh();
       toast.success("Instructor assigned");
     } catch (error) {
@@ -129,14 +128,14 @@ export function CourseInstructors({
       {canAssign && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1 space-y-1.5">
-            <label htmlFor="instructor-id" className="text-xs font-medium">
-              Instructor user id
-            </label>
-            <Input
-              id="instructor-id"
-              value={instructorId}
-              placeholder="Paste the instructor's user id"
-              onChange={(e) => setInstructorId(e.target.value)}
+            <label className="text-xs font-medium">Instructor</label>
+            <UserPicker
+              role="INSTRUCTOR"
+              value={chosen}
+              placeholder="Search instructors by name or email…"
+              emptyMessage="No instructor matches that."
+              excludeIds={teachers.map((teacher) => teacher.userId)}
+              onSelect={setChosen}
             />
           </div>
           <Select
@@ -154,7 +153,7 @@ export function CourseInstructors({
               ))}
             </SelectContent>
           </Select>
-          <Button size="sm" variant="outline" disabled={busy} onClick={assign}>
+          <Button size="sm" variant="outline" disabled={busy || !chosen} onClick={assign}>
             {busy ? (
               <Loader2 className="mr-1.5 size-3.5 animate-spin" />
             ) : (

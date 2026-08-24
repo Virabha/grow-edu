@@ -234,6 +234,29 @@ describe('curriculum items: nine types, attachments and drip rules', () => {
       expect(body).toHaveLength(2);
     });
 
+    it('does not add a phantom curriculum item for an attachment', async () => {
+      const lesson = await addLesson({ title: 'One', type: 'VIDEO', order: 1 });
+      const before = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/content`)
+        .set(...authHeader(app, admin))
+        .expect(200);
+      const countBefore = before.body.flatMap(
+        (subject: { lessons: unknown[] }) => subject.lessons,
+      ).length;
+
+      await attachTo(lesson.body.lessonId, 'slides');
+
+      const after = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/content`)
+        .set(...authHeader(app, admin))
+        .expect(200);
+      const countAfter = after.body.flatMap(
+        (subject: { lessons: unknown[] }) => subject.lessons,
+      ).length;
+
+      expect(countAfter).toBe(countBefore);
+    });
+
     it('hides attachments from someone who cannot see the batch', async () => {
       const stranger = await createUser(database, 'LEARNER');
 

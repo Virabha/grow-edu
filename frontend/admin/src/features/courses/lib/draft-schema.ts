@@ -14,6 +14,7 @@ export const courseDraftFieldSchemas = {
   targetExam: z.string().max(120),
   language: nonEmpty.max(60),
   level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL_LEVELS"]),
+  levelId: z.string(),
   thumbnail: z.string(),
   promoVideoId: z.string(),
   categoryId: z.string(),

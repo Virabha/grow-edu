@@ -12,6 +12,8 @@ import { JitsiMeetingProvider } from "./scheduling/jitsi-meeting.provider";
 import { ZoomMeetingProvider } from "./scheduling/zoom-meeting.provider";
 import { ZoomConnectionService } from "./scheduling/zoom-connection.service";
 import { ZoomRecordingProvider } from "./scheduling/zoom-recording.provider";
+import { CourseRatingService } from "./engagement/course-rating.service";
+import { CourseRatingController } from "./engagement/course-rating.controller";
 import { ZoomConnectionController } from "./scheduling/zoom-connection.controller";
 import { CompositeMeetingProvider } from "./scheduling/composite-meeting.provider";
 import { HttpZoomApi } from "./scheduling/http-zoom-api";
@@ -106,6 +108,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     BatchCatalogueController,
     CloneBatchController,
     ZoomConnectionController,
+    CourseRatingController,
     CorporateReportController,
   ],
   providers: [
@@ -128,6 +131,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     PublicationService,
     BatchSchedulingService,
     RecordingService,
+    CourseRatingService,
     ZoomRecordingProvider,
     { provide: RECORDING_PROVIDER, useExisting: ZoomRecordingProvider },
     JitsiMeetingProvider,

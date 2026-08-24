@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useBatch } from "@/features/batches/hooks/use-batches";
-import { CourseCertificateCard } from "@/features/certificates/components/course-certificate-card";
 import { InstructorReviewNotes } from "@/features/course-review/components/instructor-review-notes";
 import { CourseWizard, type CourseWizardMode } from "./course-wizard";
 
@@ -85,10 +84,6 @@ export function CourseEditorPage({
           <CourseWizard initialBatch={batch} initialStep={1} mode={mode} />
         </div>
         <div className="space-y-4">
-          <CourseCertificateCard
-            batchId={batchId}
-            currentDesignId={batch.certificateDesignId ?? null}
-          />
           <InstructorReviewNotes batchId={batchId} />
         </div>
       </div>

@@ -151,6 +151,7 @@ export class JibriWorkerService implements OnModuleInit {
           eq(batchSessions.liveProvider, "JITSI"),
           eq(batches.selfHostedMeetings, true),
           isNull(batchSessions.recordingVideoId),
+          isNull(batchSessions.recordingSkippedReason),
           isNull(jibriWorkers.workerId),
           lte(batchSessions.scheduledStartAt, horizon),
           gt(batchSessions.scheduledEndAt, now),

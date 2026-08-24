@@ -228,7 +228,7 @@ export class BatchSchedulingService {
     await this.consent.requireAcknowledged(
       batchId,
       viewer.userId,
-      session.autoRecord && batch.selfHostedMeetings,
+      !isStaff && session.autoRecord && batch.selfHostedMeetings,
     );
 
     const [profile] = await this.db

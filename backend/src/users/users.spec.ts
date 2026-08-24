@@ -150,16 +150,11 @@ describe('UsersService › revokeOtherDevices — returns correct count', () => 
     ];
 
     const dbMock = {
-      select: jest.fn().mockImplementation(() => {
-        return {
-          from: jest.fn().mockReturnValue({
-            where: jest.fn().mockResolvedValue(activeDevices),
-          }),
-        };
-      }),
       update: jest.fn().mockReturnValue({
         set: jest.fn().mockReturnValue({
-          where: jest.fn().mockResolvedValue([]),
+          where: jest.fn().mockReturnValue({
+            returning: jest.fn().mockResolvedValue(activeDevices),
+          }),
         }),
       }),
       delete: jest.fn().mockReturnValue({
@@ -178,12 +173,14 @@ describe('UsersService › revokeOtherDevices — returns correct count', () => 
 
   it('returns removed: 0 when no other devices are active', async () => {
     const dbMock = {
-      select: jest.fn().mockReturnValue({
-        from: jest.fn().mockReturnValue({
-          where: jest.fn().mockResolvedValue([]),
+      update: jest.fn().mockReturnValue({
+        set: jest.fn().mockReturnValue({
+          where: jest.fn().mockReturnValue({
+            returning: jest.fn().mockResolvedValue([]),
+          }),
         }),
       }),
-      update: jest.fn(),
+      delete: jest.fn(),
     };
 
     const service = await buildService(dbMock);
@@ -191,5 +188,6 @@ describe('UsersService › revokeOtherDevices — returns correct count', () => 
     const result = await service.revokeOtherDevices('user-1', 'dev-current');
 
     expect(result.removed).toBe(0);
+    expect(dbMock.delete).not.toHaveBeenCalled();
   });
 });

@@ -30,6 +30,8 @@ export const configSchema = z
       .default("3"),
 
     // Bunny.net Storage
+    ZOOM_CLIENT_ID: z.string().min(1).optional(),
+    ZOOM_CLIENT_SECRET: z.string().min(1).optional(),
     JITSI_DOMAIN: z.string().min(1).optional(),
     JITSI_APP_ID: z.string().min(1).optional(),
     JITSI_APP_SECRET: z.string().min(1).optional(),

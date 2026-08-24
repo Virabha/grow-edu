@@ -7,6 +7,8 @@ export interface EndedSession {
   batchId: string;
   liveProvider: string | null;
   joinUrl: string | null;
+  externalMeetingRef: string | null;
+  hostUserId: string | null;
   scheduledEndAt: Date | null;
 }
 

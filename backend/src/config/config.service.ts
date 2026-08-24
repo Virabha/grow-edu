@@ -50,6 +50,14 @@ export class AppConfigService {
   }
 
   // Bunny Storage
+  get zoomClientId(): string | undefined {
+    return this.configService.get("ZOOM_CLIENT_ID", { infer: true });
+  }
+
+  get zoomClientSecret(): string | undefined {
+    return this.configService.get("ZOOM_CLIENT_SECRET", { infer: true });
+  }
+
   get jitsiDomain(): string | undefined {
     return this.configService.get("JITSI_DOMAIN", { infer: true });
   }

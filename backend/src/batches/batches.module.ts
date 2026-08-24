@@ -9,6 +9,13 @@ import { FilesModule } from "../files/files.module";
 import { PaymentModule } from "../payment/payment.module";
 import { BatchAccessService } from "./access/batch-access.service";
 import { JitsiMeetingProvider } from "./scheduling/jitsi-meeting.provider";
+import { ZoomMeetingProvider } from "./scheduling/zoom-meeting.provider";
+import { ZoomConnectionService } from "./scheduling/zoom-connection.service";
+import { ZoomRecordingProvider } from "./scheduling/zoom-recording.provider";
+import { ZoomConnectionController } from "./scheduling/zoom-connection.controller";
+import { CompositeMeetingProvider } from "./scheduling/composite-meeting.provider";
+import { HttpZoomApi } from "./scheduling/http-zoom-api";
+import { ZOOM_API } from "./scheduling/zoom-api";
 import { MEETING_PROVIDER } from "./scheduling/meeting-provider";
 import { AuthoringCapabilityService } from "./access/authoring-capability.service";
 import { BatchCapacityService } from "./access/batch-capacity.service";
@@ -62,7 +69,6 @@ import { VideoEncodingModule } from "../video-encoding/video-encoding.module";
 import { BatchSchedulingController } from "./scheduling/batch-scheduling.controller";
 import { BatchSchedulingService } from "./scheduling/batch-scheduling.service";
 import {
-  NoRecordingProvider,
   RECORDING_PROVIDER,
 } from "./scheduling/recording-provider";
 import { RecordingService } from "./scheduling/recording.service";
@@ -99,6 +105,7 @@ import { TimetableService } from "./scheduling/timetable.service";
     CompletionCriteriaController,
     BatchCatalogueController,
     CloneBatchController,
+    ZoomConnectionController,
     CorporateReportController,
   ],
   providers: [
@@ -121,9 +128,14 @@ import { TimetableService } from "./scheduling/timetable.service";
     PublicationService,
     BatchSchedulingService,
     RecordingService,
-    { provide: RECORDING_PROVIDER, useClass: NoRecordingProvider },
+    ZoomRecordingProvider,
+    { provide: RECORDING_PROVIDER, useExisting: ZoomRecordingProvider },
     JitsiMeetingProvider,
-    { provide: MEETING_PROVIDER, useExisting: JitsiMeetingProvider },
+    ZoomMeetingProvider,
+    ZoomConnectionService,
+    { provide: ZOOM_API, useClass: HttpZoomApi },
+    CompositeMeetingProvider,
+    { provide: MEETING_PROVIDER, useExisting: CompositeMeetingProvider },
     ReminderService,
     TimetableService,
     RecurrenceService,

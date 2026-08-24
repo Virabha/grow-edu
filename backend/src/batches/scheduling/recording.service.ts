@@ -100,6 +100,8 @@ export class RecordingService implements OnModuleInit {
         batchId: session.batchId,
         liveProvider: session.liveProvider,
         joinUrl: session.joinUrl,
+        externalMeetingRef: session.externalMeetingRef,
+        hostUserId: session.teacherId,
         scheduledEndAt: session.scheduledEndAt,
       });
     } catch (err) {

@@ -35,7 +35,7 @@ import {
 import type { QuizCorrectAnswer, QuizQuestion } from "../types";
 import { getApiError } from "@/lib/api/errors";
 
-const FIELD_CLS = "h-8 text-xs";
+const FIELD_CLS = "h-9 text-sm";
 const LABEL_CLS = "text-xs font-medium";
 
 const optionSchema = z.object({
@@ -194,8 +194,22 @@ export function QuestionFormDialog(props: {
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "options",
+    keyName: "key",
   });
   const type = form.watch("type");
+
+  function removeOption(index: number) {
+    if (fields.length <= 2) return;
+    const removedId = form.getValues(`options.${index}.id`);
+    remove(index);
+    if (form.getValues("correctSingle") === removedId) {
+      form.setValue("correctSingle", undefined);
+    }
+    form.setValue(
+      "correctMulti",
+      (form.getValues("correctMulti") ?? []).filter((id) => id !== removedId),
+    );
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -253,7 +267,7 @@ export function QuestionFormDialog(props: {
     }
   }, [open, question, nextOrder, form]);
 
-  const isPending = create.isPending || update.isPending;
+  const isPending = create.isLoading || update.isLoading;
 
   async function onSubmit(values: Values) {
     try {
@@ -401,51 +415,69 @@ export function QuestionFormDialog(props: {
               name="options"
               render={() => (
                 <FormItem>
-                  <FormLabel className={LABEL_CLS}>
-                    Options{" "}
-                    <span className="font-normal text-muted-foreground">
-                      (mark correct
-                      {type === "MCQ_MULTI" ? "s" : ""})
-                    </span>
-                  </FormLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FormLabel className={LABEL_CLS}>
+                      Options{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (mark correct
+                        {type === "MCQ_MULTI" ? "s" : ""})
+                      </span>
+                    </FormLabel>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="size-9 shrink-0"
+                      aria-label="Add option"
+                      title="Add option"
+                      onClick={() => append({ id: makeId(), text: "" })}
+                    >
+                      <Plus />
+                    </Button>
+                  </div>
                   <div className="space-y-1.5">
                     {type === "MCQ_SINGLE" ? (
                       <FormField
                         control={form.control}
                         name="correctSingle"
                         render={({ field: correctField }) => (
-                          <RadioGroup
-                            value={correctField.value}
-                            onValueChange={correctField.onChange}
-                            className="space-y-1.5"
-                          >
-                            {fields.map((opt, idx) => (
-                              <div
-                                key={opt.id}
-                                className="flex items-center gap-2"
-                              >
-                                <RadioGroupItem
-                                  value={opt.id}
-                                  id={`opt-${opt.id}`}
-                                />
-                                <Input
-                                  className={FIELD_CLS}
-                                  placeholder={`Option ${idx + 1}`}
-                                  {...form.register(`options.${idx}.text`)}
-                                />
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 text-destructive"
-                                  onClick={() => fields.length > 2 && remove(idx)}
-                                  disabled={fields.length <= 2}
+                          <>
+                            <RadioGroup
+                              value={correctField.value ?? ""}
+                              onValueChange={correctField.onChange}
+                              className="space-y-1.5"
+                            >
+                              {fields.map((opt, idx) => (
+                                <div
+                                  key={opt.key}
+                                  className="flex items-center gap-2"
                                 >
-                                  <Trash2 className="size-3.5" />
-                                </Button>
-                              </div>
-                            ))}
-                          </RadioGroup>
+                                  <RadioGroupItem
+                                    value={opt.id}
+                                    id={`opt-${opt.key}`}
+                                    aria-label={`Mark option ${idx + 1} correct`}
+                                  />
+                                  <Input
+                                    className={FIELD_CLS}
+                                    placeholder={`Option ${idx + 1}`}
+                                    {...form.register(`options.${idx}.text`)}
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-9 shrink-0 text-destructive"
+                                    aria-label={`Remove option ${idx + 1}`}
+                                    onClick={() => removeOption(idx)}
+                                    disabled={fields.length <= 2}
+                                  >
+                                    <Trash2 />
+                                  </Button>
+                                </div>
+                              ))}
+                            </RadioGroup>
+                            <FormMessage />
+                          </>
                         )}
                       />
                     ) : (
@@ -456,13 +488,14 @@ export function QuestionFormDialog(props: {
                           <div className="space-y-1.5">
                             {fields.map((opt, idx) => (
                               <div
-                                key={opt.id}
+                                key={opt.key}
                                 className="flex items-center gap-2"
                               >
                                 <Checkbox
                                   checked={
                                     correctField.value?.includes(opt.id) ?? false
                                   }
+                                  aria-label={`Mark option ${idx + 1} correct`}
                                   onCheckedChange={(checked) => {
                                     const current = correctField.value ?? [];
                                     correctField.onChange(
@@ -480,29 +513,21 @@ export function QuestionFormDialog(props: {
                                 <Button
                                   type="button"
                                   variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 text-destructive"
-                                  onClick={() => fields.length > 2 && remove(idx)}
+                                  size="icon"
+                                  className="size-9 shrink-0 text-destructive"
+                                  aria-label={`Remove option ${idx + 1}`}
+                                  onClick={() => removeOption(idx)}
                                   disabled={fields.length <= 2}
                                 >
-                                  <Trash2 className="size-3.5" />
+                                  <Trash2 />
                                 </Button>
                               </div>
                             ))}
+                            <FormMessage />
                           </div>
                         )}
                       />
                     )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-8 w-full text-xs"
-                      onClick={() => append({ id: makeId(), text: "" })}
-                    >
-                      <Plus className="size-3.5 mr-1.5" />
-                      Add option
-                    </Button>
                   </div>
                   <FormMessage />
                 </FormItem>
@@ -624,7 +649,25 @@ export function QuestionFormDialog(props: {
               name="gaps"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={LABEL_CLS}>Gaps</FormLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FormLabel className={LABEL_CLS}>Gaps</FormLabel>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="size-9 shrink-0"
+                      aria-label="Add a gap"
+                      title="Add a gap"
+                      onClick={() =>
+                        field.onChange([
+                          ...(field.value ?? []),
+                          { accepted: "" },
+                        ])
+                      }
+                    >
+                      <Plus />
+                    </Button>
+                  </div>
                   <div className="space-y-2">
                     {(field.value ?? []).map((gap, index) => (
                       <div key={index} className="flex items-start gap-1.5">
@@ -646,6 +689,7 @@ export function QuestionFormDialog(props: {
                           type="button"
                           size="icon"
                           variant="ghost"
+                          className="size-9 shrink-0"
                           aria-label={`Remove gap ${index + 1}`}
                           onClick={() =>
                             field.onChange(
@@ -655,22 +699,11 @@ export function QuestionFormDialog(props: {
                             )
                           }
                         >
-                          <Trash2 className="size-3.5 text-destructive" />
+                          <Trash2 className="text-destructive" />
                         </Button>
                       </div>
                     ))}
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      field.onChange([...(field.value ?? []), { accepted: "" }])
-                    }
-                  >
-                    <Plus className="mr-1.5 size-3.5" />
-                    Add a gap
-                  </Button>
                   <p className="text-[11px] text-muted-foreground">
                     One gap per blank, in order. Each gap scores separately.
                   </p>
@@ -678,7 +711,7 @@ export function QuestionFormDialog(props: {
                 </FormItem>
               )}
             />
-          ) : (
+          ) : type === "NUMERICAL" ? (
             <div className="grid grid-cols-2 gap-2">
               <FormField
                 control={form.control}
@@ -720,7 +753,7 @@ export function QuestionFormDialog(props: {
                 )}
               />
             </div>
-          )}
+          ) : null}
 
           <FormField
             control={form.control}

@@ -24,6 +24,9 @@ interface PageLayoutProps {
   containerClassName?: string;
 
   enableTransition?: boolean;
+
+  /** When false, children fill the viewport and manage their own scroll regions. */
+  scrollable?: boolean;
 }
 
 function isPageFiltersElement(child: ReactNode): boolean {
@@ -72,6 +75,8 @@ export function PageLayout({
   className,
 
   containerClassName,
+
+  scrollable = true,
 }: PageLayoutProps) {
   const hasHeader = header || description || actions;
 
@@ -144,17 +149,27 @@ export function PageLayout({
         </div>
       )}
 
-      {/* Single scroll region — ScrollArea (html/body stay overflow:hidden via DashboardLayout) */}
-      <ScrollArea className="min-h-0 flex-1">
+      {scrollable ? (
+        <ScrollArea className="min-h-0 flex-1">
+          <div
+            className={cn(
+              "px-3 sm:px-4 md:px-5 py-2.5 space-y-2 sm:space-y-2.5 w-full max-w-full",
+              className,
+            )}
+          >
+            {content}
+          </div>
+        </ScrollArea>
+      ) : (
         <div
           className={cn(
-            "px-3 sm:px-4 md:px-5 py-2.5 space-y-2 sm:space-y-2.5 w-full max-w-full",
+            "flex min-h-0 flex-1 flex-col overflow-hidden px-3 sm:px-4 md:px-5 py-2.5 w-full max-w-full",
             className,
           )}
         >
           {content}
         </div>
-      </ScrollArea>
+      )}
     </div>
   );
 }

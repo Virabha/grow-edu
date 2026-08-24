@@ -1,12 +1,10 @@
 "use client";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DataTable } from "@/components/ui/data-table";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Plus, MoreHorizontal, Pencil, Trash2, HelpCircle } from "lucide-react";
 import { useState, useCallback } from "react";
@@ -14,6 +12,41 @@ import { useFaqsAdmin, useDeleteFaq } from "@/features/cms/hooks/use-cms";
 import { FaqFormDialog } from "@/features/cms/components/faq-form-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import type { Faq } from "@/features/cms/types";
+
+const columns: DataTableColumn<Faq>[] = [
+  {
+    key: "question",
+    header: "Question",
+    headerClassName: "max-w-[300px]",
+    className: "font-medium max-w-[300px] truncate",
+    cell: (faq) => faq.question,
+  },
+  {
+    key: "answer",
+    header: "Answer",
+    headerClassName: "max-w-[300px]",
+    className: "max-w-[300px] truncate text-muted-foreground",
+    hideBelow: "md",
+    cell: (faq) => faq.answer,
+  },
+  {
+    key: "displayOrder",
+    header: "Order",
+    width: "80px",
+    cell: (faq) => faq.displayOrder,
+  },
+  {
+    key: "isActive",
+    header: "Status",
+    width: "80px",
+    cell: (faq) =>
+      faq.isActive ? (
+        <Badge className="bg-green-500">Active</Badge>
+      ) : (
+        <Badge variant="secondary">Inactive</Badge>
+      ),
+  },
+];
 
 export default function AdminFaqsPage() {
   const [formOpen, setFormOpen] = useState(false);
@@ -55,71 +88,37 @@ export default function AdminFaqsPage() {
         </div>
       }
     >
-      {isLoading ? (
-        <DataTableSkeleton columnCount={5} rowCount={5} />
-      ) : faqs.length === 0 ? (
-        <EmptyState
-          title="No FAQs found"
-          description="Add your first FAQ to help learners."
-          icon={<HelpCircle className="h-12 w-12" />}
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="max-w-[300px]">Question</TableHead>
-                  <TableHead className="max-w-[300px] hidden md:table-cell">Answer</TableHead>
-                  <TableHead className="w-[80px]">Order</TableHead>
-                  <TableHead className="w-[80px]">Status</TableHead>
-                  <TableHead className="w-[80px]">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {faqs.map((faq) => (
-                  <TableRow key={faq.faqId}>
-                    <TableCell className="font-medium max-w-[300px] truncate">
-                      {faq.question}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell max-w-[300px] truncate text-muted-foreground">
-                      {faq.answer}
-                    </TableCell>
-                    <TableCell>{faq.displayOrder}</TableCell>
-                    <TableCell>
-                      {faq.isActive ? (
-                        <Badge className="bg-green-500">Active</Badge>
-                      ) : (
-                        <Badge variant="secondary">Inactive</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEdit(faq)}>
-                            <Pencil className="h-4 w-4 mr-2" /> Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => handleDelete(faq)}
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+      <DataTable
+        data={faqs}
+        columns={columns}
+        rowKey={(faq) => faq.faqId}
+        isLoading={isLoading}
+        empty={{
+          title: "No FAQs found",
+          description: "Add your first FAQ to help learners.",
+          icon: <HelpCircle className="h-12 w-12" />,
+        }}
+        rowActions={(faq) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleEdit(faq)}>
+                <Pencil className="h-4 w-4 mr-2" /> Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => handleDelete(faq)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" /> Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      />
 
       <FaqFormDialog open={formOpen} onOpenChange={setFormOpen} faq={editing} />
       <ConfirmDialog

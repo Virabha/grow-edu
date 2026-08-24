@@ -118,7 +118,7 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-sm font-medium tracking-tight text-foreground">
@@ -157,7 +157,7 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
               key={section.subjectId}
               className="overflow-hidden rounded-lg border border-border"
             >
-              <div className="flex items-center gap-1 bg-muted/40 px-2 py-1.5">
+              <div className="flex flex-wrap items-center gap-1 bg-muted/40 px-1.5 py-1.5 sm:px-2">
                 <Button
                   type="button"
                   size="icon"
@@ -326,7 +326,7 @@ function SectionLessons({
           <div
             key={lesson.lessonId}
             className={cn(
-              "flex items-center gap-1.5 px-2 py-1.5 hover:bg-muted/40",
+              "flex min-w-0 flex-wrap items-center gap-1 px-1.5 py-1.5 hover:bg-muted/40 sm:gap-1.5 sm:px-2",
               sortable.over === index && "bg-primary/5",
             )}
             {...sortable.rowProps(index)}
@@ -341,7 +341,7 @@ function SectionLessons({
             <button
               type="button"
               onClick={() => onEdit(lesson)}
-              className="min-w-0 flex-1 truncate text-left text-xs hover:underline"
+              className="min-w-0 flex-1 truncate text-left text-xs hover:underline sm:max-w-none"
             >
               {lesson.title}
             </button>
@@ -357,7 +357,7 @@ function SectionLessons({
                 className="flex shrink-0 items-center gap-1 text-[10px] text-destructive"
               >
                 <AlertCircle className="size-3" />
-                Incomplete
+                <span className="hidden min-[420px]:inline">Incomplete</span>
               </span>
             )}
 

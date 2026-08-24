@@ -91,6 +91,52 @@ describe('course autosave write contract', () => {
     });
   });
 
+  describe('rich documents', () => {
+    const document = [
+      {
+        type: 'p',
+        children: [{ text: 'Plain ' }, { text: 'bold', bold: true }],
+      },
+      {
+        type: 'img',
+        url: 'https://cdn.example.test/diagram.png',
+        children: [{ text: '' }],
+      },
+    ];
+
+    it('stores every node of a rich description rather than emptying them', async () => {
+      await patch({
+        descriptionRich: document,
+        description: 'Plain bold',
+      }).expect(200);
+
+      const { body } = await read().expect(200);
+      expect(body.descriptionRich).toEqual(document);
+      expect(body.description).toBe('Plain bold');
+    });
+
+    it('keeps nested marks and attributes on each node', async () => {
+      await patch({ descriptionRich: document }).expect(200);
+
+      const { body } = await read().expect(200);
+      expect(body.descriptionRich[0].children[1]).toEqual({
+        text: 'bold',
+        bold: true,
+      });
+      expect(body.descriptionRich[1].url).toBe(
+        'https://cdn.example.test/diagram.png',
+      );
+    });
+
+    it('leaves the rich description alone when a write does not mention it', async () => {
+      await patch({ descriptionRich: document }).expect(200);
+      await patch({ title: 'Renamed' }).expect(200);
+
+      const { body } = await read().expect(200);
+      expect(body.descriptionRich).toEqual(document);
+    });
+  });
+
   describe('optimistic concurrency', () => {
     it('exposes a version token on read', async () => {
       const { body } = await read().expect(200);

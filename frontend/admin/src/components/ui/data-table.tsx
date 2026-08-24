@@ -34,6 +34,7 @@ export interface DataTableEmpty {
   title: string;
   description?: string;
   icon?: React.ReactNode;
+  illustration?: string;
   action?: { label: string; onClick: () => void };
 }
 
@@ -114,6 +115,7 @@ export function DataTable<T>({
         title={empty?.title ?? "Nothing here yet"}
         description={empty?.description}
         icon={empty?.icon}
+        illustration={empty?.illustration}
         action={empty?.action}
       />
     );

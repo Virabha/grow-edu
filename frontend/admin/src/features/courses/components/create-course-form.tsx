@@ -53,7 +53,7 @@ export function CreateCourseForm() {
   }
 
   return (
-    <div className="space-y-5 p-5 sm:p-6">
+    <div className="space-y-5 p-4 sm:p-5 md:p-6">
       <header className="space-y-1">
         <h2 className="font-display text-lg font-medium tracking-tight text-foreground">
           Start with a title

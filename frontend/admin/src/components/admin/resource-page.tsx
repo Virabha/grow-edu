@@ -10,8 +10,6 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormSheet } from "@/components/ui/form-sheet";
-import { Pagination } from "@/components/ui/pagination";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -19,14 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import {
   ResourceField,
   type FieldSpec,
@@ -44,7 +35,6 @@ import { getApiError } from "@/lib/api/errors";
 export interface ColumnSpec {
   key: string;
   header: string;
-  /** Render the cell however this column needs. */
   render?: (row: ResourceRow) => React.ReactNode;
   className?: string;
 }
@@ -56,9 +46,7 @@ export interface FilterSpec {
 }
 
 export interface ResourcePageProps {
-  /** REST path, e.g. "badges" or "blog/posts". */
   path: string;
-  /** Field the API uses as the primary key. */
   idKey: string;
   title: string;
   description?: string;
@@ -66,13 +54,9 @@ export interface ResourcePageProps {
   fields: FieldSpec[];
   filters?: FilterSpec[];
   searchPlaceholder?: string;
-  /** Singular noun used in buttons and messages, e.g. "badge". */
   noun: string;
-  /** Values applied to a new record before the form opens. */
   defaults?: ResourceRow;
-  /** Rendered next to the "New" button. */
   extraActions?: React.ReactNode;
-  /** Per-row actions rendered before edit/delete. */
   rowActions?: (row: ResourceRow) => React.ReactNode;
   canCreate?: boolean;
   canEdit?: boolean;
@@ -132,8 +116,6 @@ export function ResourcePage({
   const pagination = data?.pagination;
   const formFields = fields.filter((f) => !f.formHidden);
 
-  // A column backed by a select field shows the option's label, not its raw
-  // stored value — so a table reads "Average rating", never "RATING".
   const labelFor = React.useCallback(
     (key: string, value: unknown): string | undefined => {
       const field = fields.find((f) => f.key === key);
@@ -142,7 +124,8 @@ export function ResourcePage({
     },
     [fields],
   );
-  const saving = createItem.isPending || updateItem.isPending;
+
+  const saving = createItem.isLoading || updateItem.isLoading;
 
   function openCreate() {
     setEditing(null);
@@ -262,12 +245,73 @@ export function ResourcePage({
         toast.success(`${capitalise(noun)} deleted`);
         setPendingDelete(null);
       },
-      onError: (err) => toast.error(getApiError(err, `Could not delete the ${noun}`).message),
+      onError: (err) =>
+        toast.error(getApiError(err, `Could not delete the ${noun}`).message),
     });
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setFilterValues(Object.fromEntries(filters.map((f) => [f.key, "all"])));
+    setPage(1);
   }
 
   const filtersActive =
     !!debounced || Object.values(filterValues).some((v) => v !== "all");
+
+  const tableColumns: DataTableColumn<ResourceRow>[] = columns.map((column) => ({
+    key: column.key,
+    header: column.header,
+    className: column.className,
+    cell: (row) =>
+      column.render
+        ? column.render(row)
+        : formatCell(row[column.key], labelFor(column.key, row[column.key])),
+  }));
+
+  const hasActions = canEdit || canDelete || Boolean(rowActions);
+
+  const tableRowActions = hasActions
+    ? (row: ResourceRow) => (
+        <>
+          {rowActions?.(row)}
+          {canEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9"
+              onClick={() => openEdit(row)}
+              aria-label={`Edit ${noun}`}
+            >
+              <Pencil />
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9 text-destructive hover:text-destructive"
+              onClick={() => setPendingDelete(row)}
+              aria-label={`Delete ${noun}`}
+            >
+              <Trash2 />
+            </Button>
+          )}
+        </>
+      )
+    : undefined;
+
+  const emptyConfig = {
+    title: filtersActive ? `No ${noun}s match those filters` : `No ${noun}s yet`,
+    description: filtersActive
+      ? "Try a different search term or clear the filters."
+      : `Create your first ${noun} to get started.`,
+    action: filtersActive
+      ? { label: "Clear filters", onClick: clearFilters }
+      : canCreate
+        ? { label: `New ${noun}`, onClick: openCreate }
+        : undefined,
+  };
 
   return (
     <PageLayout
@@ -324,113 +368,31 @@ export function ResourcePage({
         </PageFilters>
       }
     >
-      <div className="space-y-3">
-        {isError ? (
-          <EmptyState
-            title={`We could not load ${noun}s`}
-            description={getApiError(error, "Please try again.").message}
-            action={{ label: "Try again", onClick: () => void refetch() }}
-          />
-        ) : isLoading ? (
-          <div className="space-y-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full rounded-md" />
-            ))}
-          </div>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            title={filtersActive ? `No ${noun}s match those filters` : `No ${noun}s yet`}
-            description={
-              filtersActive
-                ? "Try a different search term or clear the filters."
-                : `Create your first ${noun} to get started.`
-            }
-            action={
-              filtersActive
-                ? {
-                    label: "Clear filters",
-                    onClick: () => {
-                      setSearch("");
-                      setFilterValues(
-                        Object.fromEntries(filters.map((f) => [f.key, "all"])),
-                      );
-                      setPage(1);
-                    },
-                  }
-                : canCreate
-                  ? { label: `New ${noun}`, onClick: openCreate }
-                  : undefined
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {columns.map((column) => (
-                    <TableHead key={column.key} className={column.className}>
-                      {column.header}
-                    </TableHead>
-                  ))}
-                  {(canEdit || canDelete || rowActions) && (
-                    <TableHead className="w-[1%] text-right">Actions</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={String(row[idKey])}>
-                    {columns.map((column) => (
-                      <TableCell key={column.key} className={column.className}>
-                        {column.render
-                          ? column.render(row)
-                          : formatCell(row[column.key], labelFor(column.key, row[column.key]))}
-                      </TableCell>
-                    ))}
-                    {(canEdit || canDelete || rowActions) && (
-                      <TableCell className="text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
-                          {rowActions?.(row)}
-                          {canEdit && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-9"
-                              onClick={() => openEdit(row)}
-                              aria-label={`Edit ${noun}`}
-                            >
-                              <Pencil />
-                            </Button>
-                          )}
-                          {canDelete && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-9 text-destructive hover:text-destructive"
-                              onClick={() => setPendingDelete(row)}
-                              aria-label={`Delete ${noun}`}
-                            >
-                              <Trash2 />
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-
-        {pagination && pagination.totalPages > 1 && (
-          <Pagination
-            currentPage={pagination.page}
-            totalPages={pagination.totalPages}
-            onPageChange={setPage}
-          />
-        )}
-      </div>
+      {isError ? (
+        <EmptyState
+          title={`We could not load ${noun}s`}
+          description={getApiError(error, "Please try again.").message}
+          action={{ label: "Try again", onClick: () => void refetch() }}
+        />
+      ) : (
+        <DataTable
+          data={rows}
+          columns={tableColumns}
+          rowKey={(row) => String(row[idKey])}
+          isLoading={isLoading}
+          empty={emptyConfig}
+          rowActions={tableRowActions}
+          pagination={
+            pagination
+              ? {
+                  page: pagination.page,
+                  totalPages: pagination.totalPages,
+                  onPageChange: setPage,
+                }
+              : undefined
+          }
+        />
+      )}
 
       <FormSheet
         open={formOpen}
@@ -472,8 +434,6 @@ export function ResourcePage({
     </PageLayout>
   );
 }
-
-/* ------------------------------------------------------------- helpers */
 
 function capitalise(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);

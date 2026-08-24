@@ -66,7 +66,7 @@ export function RichEditorToolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b border-border bg-muted/30 px-1.5 py-1">
+    <div className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-border bg-muted/30 px-1.5 py-1">
       <ToolbarButton label="Bold" onClick={() => toggleMark("bold")}>
         <Bold className="size-3.5" />
       </ToolbarButton>

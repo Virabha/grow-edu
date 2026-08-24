@@ -1,7 +1,22 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsBoolean, IsEnum, IsOptional, IsString } from "class-validator";
+import {
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsOptional,
+  IsString,
+} from "class-validator";
 import { PaginationDto } from "../../common/dto/pagination.dto";
+
+export const BATCH_ORDER_BY_VALUES = [
+  "newest",
+  "oldest",
+  "title_asc",
+  "title_desc",
+] as const;
+
+export type BatchOrderBy = (typeof BATCH_ORDER_BY_VALUES)[number];
 
 export class FilterBatchesDto extends PaginationDto {
   @ApiProperty({ required: false })
@@ -54,4 +69,19 @@ export class FilterBatchesDto extends PaginationDto {
   })
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiProperty({ required: false, description: "YYYY-MM-DD inclusive lower bound on createdAt (UTC date comparison)" })
+  @IsDateString()
+  @IsOptional()
+  createdFrom?: string;
+
+  @ApiProperty({ required: false, description: "YYYY-MM-DD inclusive upper bound on createdAt (UTC date comparison)" })
+  @IsDateString()
+  @IsOptional()
+  createdTo?: string;
+
+  @ApiProperty({ enum: BATCH_ORDER_BY_VALUES, required: false })
+  @IsEnum(BATCH_ORDER_BY_VALUES)
+  @IsOptional()
+  orderBy?: BatchOrderBy;
 }

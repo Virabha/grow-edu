@@ -20,8 +20,10 @@ export default function NewCoursePage() {
         </Button>
       }
     >
-      <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <CreateCourseForm />
+      <div className="mx-auto w-full max-w-lg min-w-0">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <CreateCourseForm />
+        </div>
       </div>
     </PageLayout>
   );

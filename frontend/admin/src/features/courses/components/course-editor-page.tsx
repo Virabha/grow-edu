@@ -57,27 +57,29 @@ export function CourseEditorPage({
       actions={
         <div className="flex items-center gap-2">
           {isPublished && (
-            <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-8">
               <Link
                 href={`/courses/${batch.slug}`}
                 target="_blank"
                 rel="noreferrer"
               >
-                <ExternalLink className="size-3.5" />
-                View course
+                <ExternalLink className="size-3.5 shrink-0" />
+                <span className="hidden sm:inline">View course</span>
+                <span className="sm:hidden">View</span>
               </Link>
             </Button>
           )}
-          <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-8">
             <Link href={backHref}>
-              <ArrowLeft className="size-3.5" />
-              {backLabel}
+              <ArrowLeft className="size-3.5 shrink-0" />
+              <span className="hidden sm:inline">{backLabel}</span>
+              <span className="sm:hidden">Back</span>
             </Link>
           </Button>
         </div>
       }
     >
-      <div className="mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col gap-4 [&>*]:min-w-0">
+      <div className="mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col gap-3 sm:gap-4 [&>*]:min-w-0">
         <InstructorReviewNotes batchId={batchId} />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card">
           <CourseWizard initialBatch={batch} initialStep={1} mode={mode} />

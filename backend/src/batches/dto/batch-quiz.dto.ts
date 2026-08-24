@@ -144,6 +144,7 @@ export class CreateQuizQuestionDto {
   @ApiProperty({ required: false, description: "Rich document for the stem" })
   @IsArray()
   @IsOptional()
+  @Type(() => Object)
   promptRich?: RichDocument;
 
   @ApiProperty({
@@ -152,6 +153,7 @@ export class CreateQuizQuestionDto {
   })
   @IsArray()
   @IsOptional()
+  @Type(() => Object)
   explanationRich?: RichDocument;
 }
 

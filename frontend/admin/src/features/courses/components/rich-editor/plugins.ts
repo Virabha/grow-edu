@@ -22,6 +22,7 @@ import {
 import { EquationPlugin, InlineEquationPlugin } from "@platejs/math/react";
 import { ImagePlugin } from "@platejs/media/react";
 import { TablePlugin } from "@platejs/table/react";
+import { ImageElement } from "./image-element";
 
 export const richEditorPlugins = [
   BoldPlugin,
@@ -40,7 +41,7 @@ export const richEditorPlugins = [
   LinkPlugin,
   CodeBlockPlugin,
   TablePlugin,
-  ImagePlugin,
+  ImagePlugin.withComponent(ImageElement),
   EquationPlugin,
   InlineEquationPlugin,
 ];

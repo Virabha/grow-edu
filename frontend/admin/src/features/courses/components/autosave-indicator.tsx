@@ -18,6 +18,8 @@ interface AutosaveIndicatorProps {
   heldBack: string[];
   onReload: () => void;
   onOverwrite: () => void;
+  /** Tighter spacing for inline placement beside status badges. */
+  compact?: boolean;
   className?: string;
 }
 
@@ -35,6 +37,7 @@ export function AutosaveIndicator({
   heldBack,
   onReload,
   onOverwrite,
+  compact = false,
   className,
 }: AutosaveIndicatorProps) {
   const [, forceRender] = useState(0);
@@ -58,11 +61,11 @@ export function AutosaveIndicator({
         <span className="text-foreground">
           Someone else changed this course since you opened it.
         </span>
-        <div className="ml-auto flex items-center gap-1.5">
-          <Button size="sm" variant="outline" onClick={onReload}>
+        <div className="flex w-full flex-col gap-1.5 sm:ml-auto sm:w-auto sm:flex-row sm:items-center">
+          <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={onReload}>
             Reload
           </Button>
-          <Button size="sm" variant="ghost" onClick={onOverwrite}>
+          <Button size="sm" variant="ghost" className="w-full sm:w-auto" onClick={onOverwrite}>
             Overwrite
           </Button>
         </div>
@@ -70,47 +73,56 @@ export function AutosaveIndicator({
     );
   }
 
+  const iconClass = compact ? "size-3 shrink-0" : "size-3.5 shrink-0";
+
   return (
     <div
-      className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", className)}
+      className={cn(
+        "flex flex-wrap items-center",
+        compact ? "gap-x-1.5 gap-y-0.5" : "gap-x-3 gap-y-1",
+        className,
+      )}
     >
       <span
         aria-live="polite"
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+        className={cn(
+          "flex items-center gap-1 text-muted-foreground",
+          compact ? "text-[11px] leading-none" : "gap-1.5 text-xs",
+        )}
       >
         {status.kind === "saving" && (
           <>
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader2 className={cn(iconClass, "animate-spin")} />
             Saving…
           </>
         )}
         {status.kind === "saved" && (
           <>
-            <Check className="size-3.5 text-primary" />
+            <Check className={cn(iconClass, "text-primary")} />
             Saved {agoLabel(status.at)}
           </>
         )}
         {status.kind === "retrying" && (
           <>
-            <RefreshCw className="size-3.5 animate-spin text-primary" />
+            <RefreshCw className={cn(iconClass, "animate-spin text-primary")} />
             Retrying… (attempt {status.attempt})
           </>
         )}
         {status.kind === "offline" && (
           <>
-            <CloudOff className="size-3.5 text-destructive" />
+            <CloudOff className={cn(iconClass, "text-destructive")} />
             Offline — we&apos;ll save when you reconnect
           </>
         )}
         {status.kind === "readOnly" && (
           <>
-            <Lock className="size-3.5" />
+            <Lock className={iconClass} />
             {status.reason}
           </>
         )}
         {status.kind === "idle" && (
           <>
-            <Check className="size-3.5 opacity-40" />
+            <Check className={cn(iconClass, "opacity-40")} />
             All changes saved
           </>
         )}
@@ -119,9 +131,14 @@ export function AutosaveIndicator({
       {heldBack.length > 0 && (
         <span
           role="status"
-          className="flex items-center gap-1.5 rounded-md bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive"
+          className={cn(
+            "flex items-center rounded-md bg-destructive/10 font-medium text-destructive",
+            compact
+              ? "gap-1 px-1.5 py-0.5 text-[10px] leading-none"
+              : "gap-1.5 px-2 py-0.5 text-xs",
+          )}
         >
-          <AlertTriangle className="size-3.5" />
+          <AlertTriangle className={iconClass} />
           {heldBack.length === 1
             ? "1 field not saved"
             : `${heldBack.length} fields not saved`}

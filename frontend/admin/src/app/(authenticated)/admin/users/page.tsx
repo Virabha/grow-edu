@@ -6,8 +6,6 @@ import { toast } from "sonner";
 import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
 import {
   Select,
   SelectContent,
@@ -15,23 +13,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useUsers } from "@/features/users/hooks/use-users";
-import type { User } from "@/features/users/types";
+import type { User, UserWithDates } from "@/features/users/types";
 import { EditUserDialog } from "@/features/users/components/edit-user-dialog";
 
 const ROLE_STYLES: Record<string, string> = {
-  PLATFORM_ADMIN:
-    "border-primary/40 bg-primary/10 text-primary",
+  PLATFORM_ADMIN: "border-primary/40 bg-primary/10 text-primary",
   INSTRUCTOR:
     "border-blue-300/40 bg-blue-50 text-blue-800 dark:bg-blue-950/30 dark:text-blue-200",
   CORPORATE_ADMIN:
@@ -59,6 +49,47 @@ function RoleBadge({ role }: { role: string }) {
   );
 }
 
+const USER_COLUMNS: DataTableColumn<UserWithDates>[] = [
+  {
+    key: "name",
+    header: "Name",
+    cell: (user) =>
+      [user.firstName, user.lastName].filter(Boolean).join(" ") || "—",
+    className: "font-medium text-foreground",
+  },
+  {
+    key: "email",
+    header: "Email",
+    cell: (user) => user.email,
+    className: "max-w-[260px] truncate text-sm text-muted-foreground",
+  },
+  {
+    key: "role",
+    header: "Role",
+    cell: (user) => <RoleBadge role={user.role} />,
+  },
+  {
+    key: "status",
+    header: "Status",
+    cell: (user) =>
+      user.emailVerified ? (
+        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          Verified
+        </span>
+      ) : (
+        <span className="text-xs text-muted-foreground">Unverified</span>
+      ),
+  },
+  {
+    key: "created",
+    header: "Created",
+    hideBelow: "md",
+    cell: (user) =>
+      user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "—",
+    className: "text-xs text-muted-foreground",
+  },
+];
+
 export default function AdminUserManagementPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 500);
@@ -80,7 +111,6 @@ export default function AdminUserManagementPage() {
 
   const users = data?.data ?? [];
   const totalPages = data?.pagination?.totalPages ?? 1;
-  const currentPage = data?.pagination?.page ?? 1;
 
   return (
     <PageLayout
@@ -125,120 +155,42 @@ export default function AdminUserManagementPage() {
         </PageFilters>
       }
     >
-      {isLoading && !isFetching ? (
-        <DataTableSkeleton columnCount={6} rowCount={10} />
-      ) : users.length === 0 ? (
-        <EmptyState
-          title="No users found"
-          description="Users land here once they register."
-          illustration="/illustrations/engineering_team.svg"
-        />
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div
-            className={cn(
-              "overflow-x-auto",
-              isFetching && "pointer-events-none opacity-50",
-            )}
+      <DataTable
+        data={users}
+        columns={USER_COLUMNS}
+        rowKey={(user) => String(user.id)}
+        isLoading={isLoading && !isFetching}
+        empty={{
+          title: "No users found",
+          description: "Users land here once they register.",
+          icon: (
+            <img
+              src="/illustrations/engineering_team.svg"
+              alt=""
+              className="h-32 w-32"
+            />
+          ),
+        }}
+        onRowClick={(user) => {
+          setEditingUser(user);
+          setIsEditOpen(true);
+        }}
+        rowActions={(user) => (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setEditingUser(user);
+              setIsEditOpen(true);
+            }}
           >
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b-border/70">
-                  <TableHead className="font-display text-xs">Name</TableHead>
-                  <TableHead className="font-display text-xs">Email</TableHead>
-                  <TableHead className="font-display text-xs">Role</TableHead>
-                  <TableHead className="font-display text-xs">Status</TableHead>
-                  <TableHead className="hidden font-display text-xs md:table-cell">
-                    Created
-                  </TableHead>
-                  <TableHead className="text-right font-display text-xs">
-                    Action
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {users.map((user: User) => (
-                  <TableRow
-                    key={user.id}
-                    className="cursor-pointer border-b-border/60 transition-colors hover:bg-muted/40"
-                    onClick={() => {
-                      setEditingUser(user);
-                      setIsEditOpen(true);
-                    }}
-                  >
-                    <TableCell className="font-medium text-foreground">
-                      {[user.firstName, user.lastName]
-                        .filter(Boolean)
-                        .join(" ") || "—"}
-                    </TableCell>
-                    <TableCell className="max-w-[260px] truncate text-sm text-muted-foreground">
-                      {user.email}
-                    </TableCell>
-                    <TableCell>
-                      <RoleBadge role={user.role} />
-                    </TableCell>
-                    <TableCell>
-                      {user.emailVerified ? (
-                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                          Verified
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          Unverified
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
-                      {user.createdAt
-                        ? new Date(user.createdAt).toLocaleDateString()
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setEditingUser(user);
-                          setIsEditOpen(true);
-                        }}
-                      >
-                        Edit
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-
-          {totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-border px-4 py-3">
-              <p className="text-xs text-muted-foreground">
-                Page <span className="text-foreground">{currentPage}</span> of{" "}
-                <span className="text-foreground">{totalPages}</span>
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1 || isFetching}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages || isFetching}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      )}
+            Edit
+          </Button>
+        )}
+        actionsHeader="Action"
+        pagination={{ page, totalPages, onPageChange: setPage }}
+        className={isFetching ? "pointer-events-none opacity-50" : undefined}
+      />
 
       <EditUserDialog
         open={isEditOpen}

@@ -109,7 +109,7 @@ export function ItemEditorSheet({
       >
         {draft && (
           <>
-            <SheetHeader className="border-b border-border px-5 py-3.5">
+            <SheetHeader className="border-b border-border px-3 py-3 sm:px-5 sm:py-3.5">
               <SheetTitle className="flex items-center gap-2">
                 {LESSON_TYPE_LABELS[draft.type]}
                 {saving && (
@@ -124,7 +124,7 @@ export function ItemEditorSheet({
               </SheetDescription>
             </SheetHeader>
 
-            <SheetBody className="space-y-5">
+            <SheetBody className="min-w-0 space-y-5">
               <div className="space-y-1.5">
                 <Label htmlFor="item-title" className="text-xs font-medium">
                   Title<span className="ml-0.5 text-destructive">*</span>
@@ -194,8 +194,8 @@ export function ItemEditorSheet({
               />
             </SheetBody>
 
-            <SheetFooter>
-              <Button variant="outline" className="h-9" onClick={onClose}>
+            <SheetFooter className="px-3 sm:px-5">
+              <Button variant="outline" className="h-9 w-full" onClick={onClose}>
                 Done
               </Button>
             </SheetFooter>

@@ -343,8 +343,72 @@ export default function AdminCoursesPage() {
           icon={<BookOpen className="h-12 w-12" />}
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="overflow-x-auto">
+        <>
+          <div className="space-y-3 md:hidden">
+            {items.map((course) => {
+              const published = !!course.publishedAt;
+              return (
+                <article
+                  key={course.batchId}
+                  className="overflow-hidden rounded-2xl border border-border bg-card p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/admin/courses/${course.batchId}/edit`}
+                        className="line-clamp-2 font-medium hover:underline"
+                      >
+                        {course.title}
+                      </Link>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                        <span>{DELIVERY_LABEL[course.deliveryMode]}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate">
+                          {course.targetExam ?? course.language}
+                        </span>
+                      </p>
+                    </div>
+                    <CourseActionsMenu
+                      course={course}
+                      isAdmin={isAdmin}
+                      published={published}
+                      onSubmit={() => setSubmitting(course)}
+                      onPending={setPending}
+                    />
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <ReviewStateBadge state={course.reviewState} />
+                    <LiveStateBadge
+                      publishedAt={course.publishedAt}
+                      isActive={course.isActive}
+                    />
+                    <span className="inline-flex items-center text-xs capitalize text-muted-foreground">
+                      <span
+                        className={`mr-1.5 inline-block size-2 rounded-full ${STATUS_TONE[course.status]}`}
+                        aria-hidden="true"
+                      />
+                      {course.status.toLowerCase()}
+                    </span>
+                  </div>
+
+                  {course.reviewState === "CHANGES_REQUESTED" &&
+                    course.reviewNotes && (
+                      <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                        {course.reviewNotes}
+                      </p>
+                    )}
+
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Published {formatDate(course.publishedAt)}
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
+            <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="border-b-border/70">
@@ -407,120 +471,13 @@ export default function AdminCoursesPage() {
                         {formatDate(course.publishedAt)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-8"
-                              aria-label={`Actions for ${course.title}`}
-                            >
-                              <MoreHorizontal className="size-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-56">
-                            <DropdownMenuItem asChild>
-                              <Link
-                                href={`/admin/courses/${course.batchId}/edit`}
-                              >
-                                <Pencil className="mr-2 size-3.5" />
-                                Edit course
-                              </Link>
-                            </DropdownMenuItem>
-
-                            {course.deliveryMode !== "RECORDED" && (
-                              <DropdownMenuItem asChild>
-                                <Link href={`/admin/batches/${course.batchId}`}>
-                                  <Radio className="mr-2 size-3.5" />
-                                  Run the batch
-                                </Link>
-                              </DropdownMenuItem>
-                            )}
-
-                            {course.reviewState === "PENDING_REVIEW" ? (
-                              <>
-                                <DropdownMenuItem asChild>
-                                  <Link
-                                    href={`/admin/courses/review/${course.batchId}`}
-                                  >
-                                    <Eye className="mr-2 size-3.5" />
-                                    Open review
-                                  </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() =>
-                                    setPending({ kind: "withdraw", course })
-                                  }
-                                >
-                                  <Undo2 className="mr-2 size-3.5" />
-                                  Withdraw from review
-                                </DropdownMenuItem>
-                              </>
-                            ) : (
-                              <DropdownMenuItem
-                                onClick={() => setSubmitting(course)}
-                              >
-                                <Send className="mr-2 size-3.5" />
-                                Send for review
-                              </DropdownMenuItem>
-                            )}
-
-                            {isAdmin && (
-                              <>
-                                <DropdownMenuSeparator />
-                                {!published ? (
-                                  <DropdownMenuItem
-                                    disabled={course.reviewState !== "APPROVED"}
-                                    onClick={() =>
-                                      setPending({ kind: "publish", course })
-                                    }
-                                  >
-                                    <Upload className="mr-2 size-3.5" />
-                                    {course.reviewState === "APPROVED"
-                                      ? "Publish"
-                                      : "Publish (needs approval)"}
-                                  </DropdownMenuItem>
-                                ) : (
-                                  <>
-                                    {course.isActive ? (
-                                      <DropdownMenuItem
-                                        onClick={() =>
-                                          setPending({
-                                            kind: "deactivate",
-                                            course,
-                                          })
-                                        }
-                                      >
-                                        <PowerOff className="mr-2 size-3.5" />
-                                        Make inactive
-                                      </DropdownMenuItem>
-                                    ) : (
-                                      <DropdownMenuItem
-                                        onClick={() =>
-                                          setPending({
-                                            kind: "activate",
-                                            course,
-                                          })
-                                        }
-                                      >
-                                        <Power className="mr-2 size-3.5" />
-                                        Make active
-                                      </DropdownMenuItem>
-                                    )}
-                                    <DropdownMenuItem
-                                      onClick={() =>
-                                        setPending({ kind: "unpublish", course })
-                                      }
-                                    >
-                                      <Undo2 className="mr-2 size-3.5" />
-                                      Unpublish
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <CourseActionsMenu
+                          course={course}
+                          isAdmin={isAdmin}
+                          published={published}
+                          onSubmit={() => setSubmitting(course)}
+                          onPending={setPending}
+                        />
                       </TableCell>
                     </TableRow>
                   );
@@ -529,6 +486,7 @@ export default function AdminCoursesPage() {
             </Table>
           </div>
         </div>
+        </>
       )}
 
       <SubmitForReviewDialog
@@ -556,5 +514,116 @@ export default function AdminCoursesPage() {
         onConfirm={runPending}
       />
     </PageLayout>
+  );
+}
+
+function CourseActionsMenu({
+  course,
+  isAdmin,
+  published,
+  onSubmit,
+  onPending,
+}: {
+  course: Batch;
+  isAdmin: boolean;
+  published: boolean;
+  onSubmit: () => void;
+  onPending: (action: PendingAction) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-9 shrink-0"
+          aria-label={`Actions for ${course.title}`}
+        >
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem asChild>
+          <Link href={`/admin/courses/${course.batchId}/edit`}>
+            <Pencil className="mr-2 size-3.5" />
+            Edit course
+          </Link>
+        </DropdownMenuItem>
+
+        {course.deliveryMode !== "RECORDED" && (
+          <DropdownMenuItem asChild>
+            <Link href={`/admin/batches/${course.batchId}`}>
+              <Radio className="mr-2 size-3.5" />
+              Run the batch
+            </Link>
+          </DropdownMenuItem>
+        )}
+
+        {course.reviewState === "PENDING_REVIEW" ? (
+          <>
+            <DropdownMenuItem asChild>
+              <Link href={`/admin/courses/review/${course.batchId}`}>
+                <Eye className="mr-2 size-3.5" />
+                Open review
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onPending({ kind: "withdraw", course })}
+            >
+              <Undo2 className="mr-2 size-3.5" />
+              Withdraw from review
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <DropdownMenuItem onClick={onSubmit}>
+            <Send className="mr-2 size-3.5" />
+            Send for review
+          </DropdownMenuItem>
+        )}
+
+        {isAdmin && (
+          <>
+            <DropdownMenuSeparator />
+            {!published ? (
+              <DropdownMenuItem
+                disabled={course.reviewState !== "APPROVED"}
+                onClick={() => onPending({ kind: "publish", course })}
+              >
+                <Upload className="mr-2 size-3.5" />
+                {course.reviewState === "APPROVED"
+                  ? "Publish"
+                  : "Publish (needs approval)"}
+              </DropdownMenuItem>
+            ) : (
+              <>
+                {course.isActive ? (
+                  <DropdownMenuItem
+                    onClick={() =>
+                      onPending({ kind: "deactivate", course })
+                    }
+                  >
+                    <PowerOff className="mr-2 size-3.5" />
+                    Make inactive
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    onClick={() => onPending({ kind: "activate", course })}
+                  >
+                    <Power className="mr-2 size-3.5" />
+                    Make active
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  onClick={() => onPending({ kind: "unpublish", course })}
+                >
+                  <Undo2 className="mr-2 size-3.5" />
+                  Unpublish
+                </DropdownMenuItem>
+              </>
+            )}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

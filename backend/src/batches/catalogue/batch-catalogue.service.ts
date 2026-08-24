@@ -17,6 +17,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -167,6 +168,25 @@ export class BatchCatalogueService {
       conditions.push(inArray(batches.batchId, taught));
     }
 
+    if (filters.createdFrom) {
+      conditions.push(
+        sql`${batches.createdAt}::date >= ${filters.createdFrom}::date`,
+      );
+    }
+    if (filters.createdTo) {
+      conditions.push(
+        sql`${batches.createdAt}::date <= ${filters.createdTo}::date`,
+      );
+    }
+
+    const orderByClause: SQL = (() => {
+      if (filters.orderBy === "oldest") return asc(batches.createdAt);
+      if (filters.orderBy === "title_asc") return asc(batches.title);
+      if (filters.orderBy === "title_desc") return desc(batches.title);
+      if (filters.orderBy === "newest") return desc(batches.createdAt);
+      return sql`${batches.startDate} DESC NULLS LAST`;
+    })();
+
     const where = and(...conditions);
 
     const [rows, [{ count }]] = await Promise.all([
@@ -174,7 +194,7 @@ export class BatchCatalogueService {
         .select()
         .from(batches)
         .where(where)
-        .orderBy(sql`${batches.startDate} DESC NULLS LAST`)
+        .orderBy(orderByClause)
         .limit(limit)
         .offset(offset),
       this.db
@@ -286,6 +306,7 @@ export class BatchCatalogueService {
           title: dto.title,
           slug: dto.slug,
           description: dto.description,
+          descriptionRich: dto.descriptionRich,
           shortDescription: dto.shortDescription,
           targetExam: dto.targetExam,
           language: dto.language ?? "English",
@@ -373,6 +394,9 @@ export class BatchCatalogueService {
         ...(dto.title !== undefined && { title: dto.title }),
         ...(dto.slug !== undefined && { slug: dto.slug }),
         ...(dto.description !== undefined && { description: dto.description }),
+        ...(dto.descriptionRich !== undefined && {
+          descriptionRich: dto.descriptionRich,
+        }),
         ...(dto.shortDescription !== undefined && {
           shortDescription: dto.shortDescription,
         }),

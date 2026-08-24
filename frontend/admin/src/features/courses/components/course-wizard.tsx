@@ -30,10 +30,10 @@ import { VideoEncodingMonitor } from "./video-encoding-monitor";
 import { useCourseReadiness } from "../hooks/use-course-readiness";
 
 const STEPS = [
-  { id: 1, label: "Basic info", icon: BookOpen },
-  { id: 2, label: "More info", icon: Sparkles },
-  { id: 3, label: "Curriculum", icon: Layers },
-  { id: 4, label: "Publish", icon: Rocket },
+  { id: 1, label: "Basic info", shortLabel: "Basic", icon: BookOpen },
+  { id: 2, label: "More info", shortLabel: "More", icon: Sparkles },
+  { id: 3, label: "Curriculum", shortLabel: "Items", icon: Layers },
+  { id: 4, label: "Publish", shortLabel: "Publish", icon: Rocket },
 ] as const;
 
 type StepId = (typeof STEPS)[number]["id"];
@@ -154,11 +154,11 @@ export function CourseWizard({
     <div className="flex h-full min-h-0 flex-col">
       <VideoEncodingMonitor />
 
-      <div className="shrink-0 flex flex-col gap-2.5 border-b border-border px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-3">
+      <div className="shrink-0 flex flex-col gap-2.5 border-b border-border px-3 py-3 sm:px-4 md:px-5">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <nav
             aria-label="Course setup steps"
-            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-hide"
+            className="-mx-1 flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-1 scrollbar-hide sm:gap-1"
           >
             {STEPS.map((s, idx) => {
               const Icon = s.icon;
@@ -185,7 +185,7 @@ export function CourseWizard({
                       setStep(s.id);
                     }}
                     className={cn(
-                      "flex shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-2 sm:px-2",
                       isCurrent && "bg-muted text-foreground",
                       !isCurrent &&
                         "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -206,7 +206,10 @@ export function CourseWizard({
                         <Icon className="size-3.5" />
                       )}
                     </span>
-                    <span className="hidden text-xs font-medium sm:inline">
+                    <span className="truncate text-[10px] font-medium sm:hidden">
+                      {s.shortLabel}
+                    </span>
+                    <span className="hidden truncate text-xs font-medium sm:inline">
                       {s.label}
                     </span>
                   </button>
@@ -215,10 +218,16 @@ export function CourseWizard({
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Badge variant="outline" className="font-mono text-[10px]">
-              {batch.batchId.slice(0, 8)}
-            </Badge>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1 self-end sm:self-auto">
+            {mode === "author" && autosave.status.kind !== "conflict" && (
+              <AutosaveIndicator
+                compact
+                status={autosave.status}
+                heldBack={autosave.heldBack}
+                onReload={onReloaded}
+                onOverwrite={autosave.overwrite}
+              />
+            )}
             <Badge
               variant="outline"
               className={
@@ -232,7 +241,7 @@ export function CourseWizard({
           </div>
         </div>
 
-        {mode === "author" && (
+        {mode === "author" && autosave.status.kind === "conflict" && (
           <AutosaveIndicator
             status={autosave.status}
             heldBack={autosave.heldBack}
@@ -252,7 +261,7 @@ export function CourseWizard({
       )}
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="p-4 sm:p-5">
+        <div className="min-w-0 p-3 sm:p-4 md:p-5">
           {step === 1 && <StepBasicInfo {...stepProps} />}
           {step === 2 && <StepMoreInfo {...stepProps} />}
           {step === 3 && (
@@ -278,7 +287,7 @@ export function CourseWizard({
         </div>
       ) : null}
 
-      <div className="shrink-0 grid grid-cols-2 gap-2 border-t border-border bg-card px-4 py-3 sm:px-5">
+      <div className="shrink-0 grid grid-cols-2 gap-2 border-t border-border bg-card px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 md:px-5">
         <Button
           variant="outline"
           className="h-9 w-full"

@@ -94,7 +94,7 @@ export function StepBasicInfo({
     readinessRequirements.find((r) => r.field === "schedule")?.message ?? null;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <section className="space-y-3">
         <header className="space-y-0.5">
           <h2 className="text-sm font-medium tracking-tight text-foreground">

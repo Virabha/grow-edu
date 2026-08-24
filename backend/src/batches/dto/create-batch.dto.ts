@@ -15,6 +15,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import { AssignInstructorDto } from "./batch-content.dto";
+import type { RichDocument } from "../../database/schema/batches";
 
 export class CourseFaqEntryDto {
   @ApiProperty()
@@ -43,6 +44,15 @@ export class CreateBatchDto {
   @IsString()
   @IsOptional()
   description?: string;
+
+  @ApiProperty({
+    required: false,
+    description: "Rich document for the course description",
+  })
+  @IsArray()
+  @IsOptional()
+  @Type(() => Object)
+  descriptionRich?: RichDocument;
 
   @ApiProperty({ required: false })
   @IsString()

@@ -75,7 +75,7 @@ export function StepPublish({
       .then((r) => r.data);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <section className="space-y-3">
         <header className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-medium tracking-tight text-foreground">
@@ -86,11 +86,11 @@ export function StepPublish({
 
         <ReadinessChecklist batchId={batch.batchId} onGoToStep={onGoToStep} />
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {(batch.reviewState === "DRAFT" ||
             batch.reviewState === "CHANGES_REQUESTED") && (
             <Button
-              className="h-9"
+              className="h-9 w-full sm:w-auto"
               disabled={working !== null}
               onClick={() => act("Sent for review", () => post("submit-for-review"))}
             >
@@ -106,7 +106,7 @@ export function StepPublish({
           {batch.reviewState === "PENDING_REVIEW" && (
             <Button
               variant="outline"
-              className="h-9"
+              className="h-9 w-full sm:w-auto"
               disabled={working !== null}
               onClick={() => act("Withdrawn", () => post("withdraw-review"))}
             >
@@ -116,7 +116,7 @@ export function StepPublish({
 
           {batch.reviewState === "APPROVED" && !batch.publishedAt && isAdmin && (
             <Button
-              className="h-9"
+              className="h-9 w-full sm:w-auto"
               disabled={working !== null}
               onClick={() => act("Published", () => post("publish"))}
             >
@@ -156,7 +156,7 @@ export function StepPublish({
           onValueChange={(value) =>
             commit(value === "FREE" ? { price: 0 } : { price: 999 })
           }
-          className="flex gap-4"
+          className="flex flex-col gap-3 sm:flex-row sm:gap-4"
         >
           <div className="flex items-center gap-1.5">
             <RadioGroupItem value="PAID" id="price-paid" />
@@ -239,7 +239,7 @@ export function StepPublish({
           disabled={!commercialsEditable}
           onValueChange={(value) => commit({ visibility: value })}
         >
-          <SelectTrigger className="h-9 sm:w-72">
+          <SelectTrigger className="h-9 w-full sm:w-72">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -314,7 +314,7 @@ export function StepPublish({
             {batch.scheduledPublishAt ? (
               <Button
                 variant="outline"
-                className="h-9"
+                className="h-9 w-full sm:w-auto"
                 disabled={working !== null}
                 onClick={() =>
                   act("Schedule cancelled", () =>
@@ -329,8 +329,8 @@ export function StepPublish({
                 Cancel the schedule
               </Button>
             ) : (
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-[220px] flex-1 space-y-1.5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+                <div className="min-w-0 flex-1 space-y-1.5 sm:min-w-[220px]">
                   <Label htmlFor="publish-at" className="text-xs font-medium">
                     Publish at
                   </Label>
@@ -344,7 +344,7 @@ export function StepPublish({
                 </div>
                 <Button
                   variant="outline"
-                  className="h-9"
+                  className="h-9 w-full sm:w-auto"
                   disabled={working !== null || !publishAt}
                   onClick={() =>
                     act("Scheduled", () =>

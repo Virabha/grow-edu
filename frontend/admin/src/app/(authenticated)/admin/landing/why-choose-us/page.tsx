@@ -1,12 +1,10 @@
 "use client";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DataTable } from "@/components/ui/data-table";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Plus, MoreHorizontal, Pencil, Trash2, Award } from "lucide-react";
 import { useState, useCallback } from "react";
@@ -14,6 +12,45 @@ import { useWhyChooseUsAdmin, useDeleteWhyChooseUs } from "@/features/cms/hooks/
 import { WhyChooseFormDialog } from "@/features/cms/components/why-choose-form-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import type { WhyChooseUs } from "@/features/cms/types";
+
+const columns: DataTableColumn<WhyChooseUs>[] = [
+  {
+    key: "iconName",
+    header: "Icon",
+    className: "font-mono text-sm",
+    cell: (item) => item.iconName,
+  },
+  {
+    key: "title",
+    header: "Title",
+    className: "font-medium",
+    cell: (item) => item.title,
+  },
+  {
+    key: "description",
+    header: "Description",
+    hideBelow: "md",
+    className: "max-w-[250px] truncate text-muted-foreground",
+    cell: (item) => item.description || "-",
+  },
+  {
+    key: "displayOrder",
+    header: "Order",
+    width: "80px",
+    cell: (item) => item.displayOrder,
+  },
+  {
+    key: "isActive",
+    header: "Status",
+    width: "80px",
+    cell: (item) =>
+      item.isActive ? (
+        <Badge className="bg-green-500">Active</Badge>
+      ) : (
+        <Badge variant="secondary">Inactive</Badge>
+      ),
+  },
+];
 
 export default function AdminWhyChooseUsPage() {
   const [formOpen, setFormOpen] = useState(false);
@@ -55,71 +92,37 @@ export default function AdminWhyChooseUsPage() {
         </div>
       }
     >
-      {isLoading ? (
-        <DataTableSkeleton columnCount={5} rowCount={5} />
-      ) : items.length === 0 ? (
-        <EmptyState
-          title="No items found"
-          description="Add your first trust point."
-          icon={<Award className="h-12 w-12" />}
-        />
-      ) : (
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Icon</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead className="hidden md:table-cell max-w-[250px]">Description</TableHead>
-                  <TableHead className="w-[80px]">Order</TableHead>
-                  <TableHead className="w-[80px]">Status</TableHead>
-                  <TableHead className="w-[80px]">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-mono text-sm">{item.iconName}</TableCell>
-                    <TableCell className="font-medium">{item.title}</TableCell>
-                    <TableCell className="hidden md:table-cell max-w-[250px] truncate text-muted-foreground">
-                      {item.description || "-"}
-                    </TableCell>
-                    <TableCell>{item.displayOrder}</TableCell>
-                    <TableCell>
-                      {item.isActive ? (
-                        <Badge className="bg-green-500">Active</Badge>
-                      ) : (
-                        <Badge variant="secondary">Inactive</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEdit(item)}>
-                            <Pencil className="h-4 w-4 mr-2" /> Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => handleDelete(item)}
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+      <DataTable
+        data={items}
+        columns={columns}
+        rowKey={(item) => item.id}
+        isLoading={isLoading}
+        empty={{
+          title: "No items found",
+          description: "Add your first trust point.",
+          icon: <Award className="h-12 w-12" />,
+        }}
+        rowActions={(item) => (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleEdit(item)}>
+                <Pencil className="h-4 w-4 mr-2" /> Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => handleDelete(item)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" /> Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      />
 
       <WhyChooseFormDialog open={formOpen} onOpenChange={setFormOpen} item={editing} />
       <ConfirmDialog

@@ -60,13 +60,13 @@ export function ReviewDecisionBar({
 
   return (
     <>
-      <div className="sticky bottom-0 z-10 space-y-2 border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:px-6">
+      <div className="sticky bottom-0 z-10 space-y-2 border-t border-border bg-card/95 px-3 py-3 backdrop-blur sm:px-4 md:px-5">
         <ReadinessChecklist batchId={batch.batchId} onGoToStep={onGoToStep} />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <Button
             variant="outline"
-            className="h-9"
+            className="h-9 w-full sm:w-auto"
             disabled={!pending || working}
             onClick={() => setAsking(true)}
           >
@@ -74,7 +74,7 @@ export function ReviewDecisionBar({
             Request changes
           </Button>
           <Button
-            className="h-9"
+            className="h-9 w-full sm:w-auto"
             disabled={!pending || working}
             onClick={() => void decide("APPROVE")}
           >

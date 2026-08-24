@@ -44,9 +44,11 @@ export function StepMoreInfo({
   const outcomesError =
     readinessRequirements.find((r) => r.field === "outcomes")?.message ?? null;
 
+  const faqEntries = batch.faq ?? [];
+
   const editFaq = useCallback(
     (index: number, patch: Partial<CourseFaqEntry>) => {
-      const next = batch.faq.map((entry, i) =>
+      const next = (batch.faq ?? []).map((entry, i) =>
         i === index ? { ...entry, ...patch } : entry,
       );
       commit({ faq: next.filter((e) => e.question.trim() && e.answer.trim()) });
@@ -56,7 +58,7 @@ export function StepMoreInfo({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <section className="space-y-3">
         <header className="space-y-0.5">
           <h2 className="text-sm font-medium tracking-tight text-foreground">
@@ -211,7 +213,7 @@ export function StepMoreInfo({
             title="Add a question"
             onClick={() =>
               applyLocally({
-                faq: [...batch.faq, { question: "", answer: "" }],
+                faq: [...faqEntries, { question: "", answer: "" }],
               })
             }
           >
@@ -220,10 +222,10 @@ export function StepMoreInfo({
         </header>
 
         <div className="space-y-3">
-          {batch.faq.map((entry, index) => (
+          {faqEntries.map((entry, index) => (
             <div
               key={index}
-              className="space-y-2 rounded-lg border border-border p-3"
+              className="min-w-0 space-y-2 overflow-hidden rounded-lg border border-border p-3"
             >
               <div className="flex items-center gap-2">
                 <Label className="text-xs font-medium">
@@ -238,7 +240,7 @@ export function StepMoreInfo({
                   aria-label={`Remove question ${index + 1}`}
                   onClick={() =>
                     commitNow({
-                      faq: batch.faq.filter((_, i) => i !== index),
+                      faq: faqEntries.filter((_, i) => i !== index),
                     })
                   }
                 >

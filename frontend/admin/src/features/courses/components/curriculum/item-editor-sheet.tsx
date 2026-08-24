@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import {
   Sheet,
   SheetContent,
@@ -16,7 +15,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { explain } from "@/lib/api/explain";
 import { useUpdateLesson } from "../../hooks/use-courses";
 import {
   LESSON_TYPE_LABELS,
@@ -63,8 +61,6 @@ export function ItemEditorSheet({
         { lessonId: lesson.lessonId, dto: patch },
         {
           onSuccess: (updated) => setDraft(updated),
-          onError: (error: unknown) =>
-            toast.error(explain(error, "Could not save this item")),
           onSettled: () => setSaving(false),
         },
       );
@@ -96,20 +92,7 @@ export function ItemEditorSheet({
       case "LIVE_SESSION":
         return <LiveSessionItemFields {...shared} />;
       case "TEXT":
-        return (
-          <div className="space-y-1.5">
-            <Label htmlFor="item-text" className="text-xs font-medium">
-              Text
-            </Label>
-            <Textarea
-              id="item-text"
-              rows={6}
-              defaultValue={draft.textContent ?? ""}
-              disabled={!editable}
-              onChange={(e) => debounced({ textContent: e.target.value })}
-            />
-          </div>
-        );
+        return <ArticleItemFields {...shared} />;
       default:
         return null;
     }

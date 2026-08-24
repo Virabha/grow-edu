@@ -799,12 +799,7 @@ export class BatchCatalogueService {
       "sessionId" | "quizId" | "problemId" | "assignmentId"
     >,
   ): Promise<void> {
-    if (type === "CODING") {
-      if (!dto.problemId) {
-        throw new BadRequestException(
-          "A coding lesson must name the problem it resolves to",
-        );
-      }
+    if (type === "CODING" && dto.problemId) {
       const [problem] = await this.db
         .select({ status: codingProblems.status })
         .from(codingProblems)
@@ -823,12 +818,7 @@ export class BatchCatalogueService {
         );
       }
     }
-    if (type === "ASSIGNMENT") {
-      if (!dto.assignmentId) {
-        throw new BadRequestException(
-          "An assignment lesson must name the assignment it resolves to",
-        );
-      }
+    if (type === "ASSIGNMENT" && dto.assignmentId) {
       const [assignment] = await this.db
         .select({ id: assignments.id })
         .from(assignments)
@@ -842,12 +832,7 @@ export class BatchCatalogueService {
         throw new NotFoundException("No such assignment in this batch");
       }
     }
-    if (type === "LIVE_SESSION") {
-      if (!dto.sessionId) {
-        throw new BadRequestException(
-          "A live-session lesson must name the batch session it resolves to",
-        );
-      }
+    if (type === "LIVE_SESSION" && dto.sessionId) {
       const [session] = await this.db
         .select({ sessionId: batchSessions.sessionId })
         .from(batchSessions)

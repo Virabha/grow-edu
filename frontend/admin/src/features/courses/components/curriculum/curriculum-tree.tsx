@@ -9,13 +9,11 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getApiError } from "@/lib/api/errors";
 import {
   useCreateBatchSubject,
   useDeleteBatchSubject,
@@ -94,10 +92,6 @@ export function CurriculumTree({ batchId, editable }: CurriculumTreeProps) {
           setAddingTo(null);
           setEditing(created);
         },
-        onError: (error: unknown) =>
-          toast.error(
-            getApiError(error, "Could not add that item").message,
-          ),
       },
     );
   }

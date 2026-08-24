@@ -137,6 +137,27 @@ describe('curriculum items: nine types, attachments and drip rules', () => {
       expect(created.body.type).toBe(type);
     });
 
+    it('lets an item be created before its target is chosen', async () => {
+      for (const type of ['CODING', 'LIVE_SESSION', 'ASSIGNMENT', 'QUIZ']) {
+        const created = await addLesson({
+          title: `Unlinked ${type}`,
+          type,
+          order: 1,
+        });
+        expect(created.status).toBe(201);
+        expect(created.body.type).toBe(type);
+      }
+    });
+
+    it('still refuses a target that does not exist', async () => {
+      await addLesson({
+        title: 'Bad link',
+        type: 'CODING',
+        order: 1,
+        problemId: 'no-such-problem',
+      }).expect(404);
+    });
+
     it('refuses a type that does not exist', async () => {
       await addLesson({ title: 'Nope', type: 'HOLOGRAM', order: 1 }).expect(400);
     });

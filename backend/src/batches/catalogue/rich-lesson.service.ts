@@ -29,6 +29,8 @@ import {
 import { inlineQuestionIds, parseRichBlocks } from "./rich-content";
 import { contentBlocksToRichDocument } from "../../common/rich-document/from-content-blocks";
 
+const CARRIES_RICH_CONTENT = new Set(["RICH", "TEXT"]);
+
 @Injectable()
 export class RichLessonService {
   constructor(
@@ -83,8 +85,8 @@ export class RichLessonService {
       "READ",
       batchId,
     );
-    if (lesson.type !== "RICH") {
-      throw new NotFoundException("That lesson is not a rich lesson");
+    if (!CARRIES_RICH_CONTENT.has(lesson.type)) {
+      throw new NotFoundException("That lesson does not carry written content");
     }
     const [stored] = await this.db
       .select()
@@ -277,9 +279,9 @@ export class RichLessonService {
       "MANAGE",
       batchId,
     );
-    if (lesson.type !== "RICH") {
+    if (!CARRIES_RICH_CONTENT.has(lesson.type)) {
       throw new BadRequestException(
-        "Only a rich lesson can carry structured content",
+        "Only a written lesson can carry structured content",
       );
     }
     return lesson;

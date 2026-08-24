@@ -1,3 +1,5 @@
+import type { CourseReviewState } from "@/features/batches/types";
+
 export type LessonType =
   | "VIDEO"
   | "TEXT"
@@ -79,29 +81,13 @@ export interface VideoEncodingJobStatus {
   batchId: string;
 }
 
-export interface LessonSubmission {
-  itemId: string;
-  title: string;
-  status: LessonStatus;
+export interface CourseSubmission {
   batchId: string;
-  batchTitle: string;
-  subjectId: string;
-  comment: string | null;
-  reviewedAt: string | null;
-}
-
-export interface ApprovalQueueItem {
-  kind: "LESSON";
-  itemId: string;
   title: string;
-  batchId: string;
-  batchTitle: string;
-  subjectId: string;
-  subjectName: string;
-  submittedBy: string | null;
-  submittedByName: string | null;
+  reviewState: CourseReviewState;
+  reviewNotes: string | null;
   submittedAt: string | null;
-  previousComment: string | null;
+  reviewedAt: string | null;
 }
 
 export interface CreateLessonPayload {

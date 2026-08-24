@@ -1,10 +1,9 @@
 import { apiClient } from "@/lib/api/client";
 import type {
-  ApprovalQueueItem,
   CourseLesson,
   CourseSubject,
   CreateLessonPayload,
-  LessonSubmission,
+  CourseSubmission,
   PendingEncodingJob,
   ReorderLessonsPayload,
   ReorderSubjectsPayload,
@@ -80,28 +79,7 @@ export const coursesApi = {
 
   getMySubmissions: () =>
     apiClient
-      .get<LessonSubmission[]>("/instructor/submissions")
-      .then((r) => r.data),
-
-  getApprovalQueue: () =>
-    apiClient
-      .get<ApprovalQueueItem[]>("/admin/approvals")
-      .then((r) => r.data),
-
-  approveLesson: (lessonId: string) =>
-    apiClient
-      .post<{ success: boolean }>(
-        `/admin/approvals/lessons/${lessonId}/approve`,
-        {},
-      )
-      .then((r) => r.data),
-
-  rejectLesson: (lessonId: string, comment: string) =>
-    apiClient
-      .post<{ success: boolean }>(
-        `/admin/approvals/lessons/${lessonId}/reject`,
-        { comment },
-      )
+      .get<CourseSubmission[]>("/instructor/submissions")
       .then((r) => r.data),
 
   submitLessonForApproval: (

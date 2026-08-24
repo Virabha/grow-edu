@@ -14,6 +14,9 @@ process.env.JITSI_APP_SECRET =
   process.env.JITSI_APP_SECRET ?? "test-jitsi-signing-secret";
 process.env.JITSI_JAAS_WEBHOOK_SECRET =
   process.env.JITSI_JAAS_WEBHOOK_SECRET ?? "test-jaas-webhook-secret";
+process.env.JAAS_ENABLED = process.env.JAAS_ENABLED ?? "true";
+process.env.JITSI_PROSODY_WEBHOOK_SECRET =
+  process.env.JITSI_PROSODY_WEBHOOK_SECRET ?? "test-prosody-webhook-secret";
 
 export const TEST_BUNNY_LIBRARY_ID = "9999";
 export const TEST_WEBHOOK_SECRET = "test-webhook-secret";

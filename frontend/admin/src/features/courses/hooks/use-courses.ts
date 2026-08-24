@@ -6,11 +6,10 @@ import { getApiError } from "@/lib/api/errors";
 import { coursesApi } from "../api/courses.api";
 import { readinessKeys } from "./use-course-readiness";
 import type {
-  ApprovalQueueItem,
   CourseLesson,
   CourseSubject,
   CreateLessonPayload,
-  LessonSubmission,
+  CourseSubmission,
   ReorderLessonsPayload,
   ReorderSubjectsPayload,
   UnlockRule,
@@ -21,7 +20,6 @@ import type {
 export const courseKeys = {
   curriculum: (batchId: string) => ["courses", "curriculum", batchId] as const,
   submissions: () => ["courses", "submissions"] as const,
-  approvalQueue: () => ["courses", "approvalQueue"] as const,
   videoStatus: (jobId: string) => ["courses", "videoStatus", jobId] as const,
   pendingJobs: (batchId: string) => ["courses", "pendingJobs", batchId] as const,
   unlockRule: (batchId: string, lessonId: string) =>
@@ -216,45 +214,12 @@ export function useVideoStatus(jobId: string | null, enabled = true) {
 }
 
 export function useMySubmissions() {
-  return useQuery<LessonSubmission[]>({
+  return useQuery<CourseSubmission[]>({
     queryKey: keys.submissions(),
     queryFn: () => coursesApi.getMySubmissions(),
   });
 }
 
-export function useApprovalQueue() {
-  return useQuery<ApprovalQueueItem[]>({
-    queryKey: keys.approvalQueue(),
-    queryFn: () => coursesApi.getApprovalQueue(),
-  });
-}
-
-export function useApproveLesson() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (lessonId: string) => coursesApi.approveLesson(lessonId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.approvalQueue() });
-      toast.success("Lesson approved");
-    },
-    onError: (err: unknown) =>
-      toast.error(getApiError(err, "Failed to approve").message),
-  });
-}
-
-export function useRejectLesson() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ lessonId, comment }: { lessonId: string; comment: string }) =>
-      coursesApi.rejectLesson(lessonId, comment),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.approvalQueue() });
-      toast.success("Lesson rejected");
-    },
-    onError: (err: unknown) =>
-      toast.error(getApiError(err, "Failed to reject").message),
-  });
-}
 
 export function useSubmitLessonForApproval(batchId: string) {
   const qc = useQueryClient();

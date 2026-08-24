@@ -8,6 +8,10 @@ import type { BatchDetail, BatchSession } from "@/lib/api/services/batches";
 import { formatDate, formatDateTime, sessionIsJoinable } from "./batch-helpers";
 import { batchRowClass, batchSectionLabelClass } from "./batch-ui";
 
+function liveFormatLabel(provider: BatchSession["liveProvider"]): string {
+  return provider === "YOUTUBE_LIVE" ? "Live stream" : "Hosted meeting";
+}
+
 export function BatchTodayTab({
   liveJoinable,
   liveUpcoming,
@@ -75,7 +79,9 @@ export function BatchTodayTab({
                       {formatDateTime(s.scheduledStartAt)}
                     </p>
                   </div>
-                  <Badge variant="outline">{s.liveProvider?.replace("_", " ")}</Badge>
+                  <Badge variant="outline">
+                    {liveFormatLabel(s.liveProvider)}
+                  </Badge>
                 </article>
               ))}
             </section>

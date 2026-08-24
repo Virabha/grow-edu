@@ -721,7 +721,25 @@ export class BatchCatalogueService {
       .select()
       .from(batchSessions)
       .where(eq(batchSessions.sessionId, lesson.sessionId));
-    return { ...lesson, playbackUrl, session: session ?? null };
+    const sessionPlaybackUrl = this.signedSessionPlaybackFor(
+      session?.recordingVideoId ?? null,
+    );
+    return {
+      ...lesson,
+      playbackUrl: sessionPlaybackUrl,
+      session: session
+        ? { ...session, playbackUrl: sessionPlaybackUrl }
+        : null,
+    };
+  }
+
+  private signedSessionPlaybackFor(videoId: string | null): string | null {
+    if (!videoId) return null;
+    try {
+      return this.cdn.getSignedEmbedUrl(videoId);
+    } catch {
+      return null;
+    }
   }
 
   private async signedPlaybackFor(

@@ -5,9 +5,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Users,
   GraduationCap,
-  IndianRupee,
   PlusCircle,
   ArrowUpRight,
+  ClipboardList,
+  Code2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -17,13 +18,6 @@ import { StatCard } from "@/components/ui/stat-card";
 import { StatsCardSkeleton } from "@/components/cards/stats-card-skeleton";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useProfile } from "@/features/profile/hooks/use-profile";
-
-function formatINR(n: number): string {
-  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(1)}Cr`;
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000) return `₹${(n / 1_000).toFixed(1)}K`;
-  return `₹${n.toLocaleString("en-IN")}`;
-}
 
 function formatCompact(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -39,7 +33,6 @@ export default function InstructorDashboardPage() {
   const firstName = profile?.firstName || user?.firstName || "Instructor";
   const totalStudents = stats?.totalStudents ?? 0;
   const totalBatches = stats?.totalBatches ?? 0;
-  const totalRevenue = stats?.totalRevenue ?? 0;
 
   return (
     <PageLayout
@@ -76,13 +69,12 @@ export default function InstructorDashboardPage() {
             Your numbers
           </header>
           {isLoading ? (
-            <div className="grid gap-3 md:grid-cols-3">
-              <StatsCardSkeleton />
+            <div className="grid gap-3 md:grid-cols-2">
               <StatsCardSkeleton />
               <StatsCardSkeleton />
             </div>
           ) : (
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2">
               <StatCard
                 title="Total students"
                 description="Across all batches"
@@ -94,12 +86,6 @@ export default function InstructorDashboardPage() {
                 description="Active & draft"
                 value={formatCompact(totalBatches)}
                 icon={GraduationCap}
-              />
-              <StatCard
-                title="Total revenue"
-                description="Lifetime earnings"
-                value={formatINR(totalRevenue)}
-                icon={IndianRupee}
               />
             </div>
           )}
@@ -155,7 +141,7 @@ export default function InstructorDashboardPage() {
                       </div>
                       <div className="flex shrink-0 gap-2">
                         <Button variant="outline" size="sm" asChild>
-                          <Link href={`/instructor/courses/${batch.batchId}/edit`}>
+                          <Link href={`/instructor/batches/${batch.batchId}/edit`}>
                             Open
                           </Link>
                         </Button>
@@ -187,7 +173,7 @@ export default function InstructorDashboardPage() {
             </header>
             <div className="space-y-2">
               <Link
-                href="/instructor/courses"
+                href="/instructor/batches"
                 className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-foreground px-4 py-3 text-background transition-all hover:bg-foreground/90"
               >
                 <span className="flex items-center gap-3">
@@ -199,15 +185,29 @@ export default function InstructorDashboardPage() {
                 <ArrowUpRight className="size-4" />
               </Link>
               <Link
-                href="/instructor/videos"
+                href="/admin/coding"
                 className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
               >
                 <span className="flex items-center gap-3">
                   <span className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-primary">
-                    <GraduationCap className="size-4" />
+                    <Code2 className="size-4" />
                   </span>
                   <span className="text-sm font-medium text-foreground">
-                    Video library
+                    Coding questions
+                  </span>
+                </span>
+                <ArrowUpRight className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />
+              </Link>
+              <Link
+                href="/instructor/assignments"
+                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-primary">
+                    <ClipboardList className="size-4" />
+                  </span>
+                  <span className="text-sm font-medium text-foreground">
+                    Assignments
                   </span>
                 </span>
                 <ArrowUpRight className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />

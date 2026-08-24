@@ -38,6 +38,34 @@ export function useSecondFactorStatus() {
   });
 }
 
+export function useBeginSetup() {
+  return useMutation({
+    mutationFn: async () => {
+      const res = await axiosPost<SecondFactorSetup>(
+        "auth/second-factor/setup",
+        {},
+      );
+      return res.data;
+    },
+  });
+}
+
+export function useConfirmSetup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const res = await axiosPost<{
+        enrolled: boolean;
+        recoveryCodes: string[];
+      }>("auth/second-factor/confirm", { code });
+      return res.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: SECOND_FACTOR_KEY });
+    },
+  });
+}
+
 export function useBeginRotation() {
   return useMutation({
     mutationFn: async (dto: BeginRotationDto) => {
@@ -54,10 +82,10 @@ export function useConfirmRotation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (code: string) => {
-      const res = await axiosPost<{ enrolled: boolean; recoveryCodes: string[] }>(
-        "auth/second-factor/rotate/confirm",
-        { code },
-      );
+      const res = await axiosPost<{
+        enrolled: boolean;
+        recoveryCodes: string[];
+      }>("auth/second-factor/rotate/confirm", { code });
       return res.data;
     },
     onSuccess: () => {
@@ -85,7 +113,10 @@ export function useCancelRotation() {
 export function useChangePassword() {
   return useMutation({
     mutationFn: async (dto: ChangePasswordDto) => {
-      const res = await axiosPost<{ message: string }>("users/me/password", dto);
+      const res = await axiosPost<{ message: string }>(
+        "users/me/password",
+        dto,
+      );
       return res.data;
     },
   });

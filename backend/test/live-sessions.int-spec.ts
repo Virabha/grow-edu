@@ -8,7 +8,13 @@ import {
 } from './support/test-database';
 import { createTestApp, authHeader, TestActor } from './support/test-app';
 import { TestClock } from './support/test-clock';
-import { createUser, createBatch, enrol } from './support/factories';
+import {
+  createUser,
+  createBatch,
+  createLesson,
+  createSubject,
+  enrol,
+} from './support/factories';
 import { JOB_QUEUE } from '../src/jobs/job-queue';
 import { InlineJobQueue } from '../src/jobs/inline-job-queue';
 import { SESSION_REMINDER_JOB } from '../src/batches/scheduling/reminder.service';
@@ -459,6 +465,30 @@ describe('live sessions (09 + 10 + 11)', () => {
       const item = items.find((i) => i.id === sessionId);
       expect(item).toBeDefined();
       expect(item?.recordingVideoId).toBe('bunny-vid-playback');
+    });
+
+    it('plays an attached live-session recording from the course lesson', async () => {
+      const { body: session } = await createLiveSession().expect(201);
+      const sessionId = (session as { sessionId: string }).sessionId;
+      const subjectId = await createSubject(database, batchId);
+      const lessonId = await createLesson(database, subjectId, {
+        type: 'LIVE_SESSION',
+        sessionId,
+      });
+
+      await request(app.getHttpServer())
+        .post(`/batches/${batchId}/sessions/${sessionId}/recording`)
+        .set(...authHeader(app, admin))
+        .send({ videoId: 'bunny-live-lesson' })
+        .expect(201);
+
+      const { body } = await request(app.getHttpServer())
+        .get(`/batches/${batchId}/lessons/${lessonId}`)
+        .set(...authHeader(app, student))
+        .expect(200);
+
+      expect(body.playbackUrl).toContain('bunny-live-lesson');
+      expect(body.session.playbackUrl).toBe(body.playbackUrl);
     });
   });
 

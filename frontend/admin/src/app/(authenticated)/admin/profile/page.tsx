@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Camera, Loader2, Trash2, User } from "lucide-react";
@@ -27,18 +28,29 @@ interface Profile {
   profileImage?: string | null;
 }
 
-export default function AdminProfilePage() {
+function AdminProfileView() {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
+  const searchParams = useSearchParams();
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [preview, setPreview] = React.useState<string | null>(null);
+  const requestedTab =
+    searchParams.get("tab") === "security" ? "security" : "profile";
+  const [tab, setTab] = React.useState(requestedTab);
+
+  React.useEffect(() => {
+    setTab(requestedTab);
+  }, [requestedTab]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["users", "me"],
     queryFn: () => apiClient.get<Profile>("/users/me").then((r) => r.data),
   });
 
-  const [form, setForm] = React.useState<{ firstName: string; lastName: string } | null>(null);
+  const [form, setForm] = React.useState<{
+    firstName: string;
+    lastName: string;
+  } | null>(null);
 
   const current = form ?? {
     firstName: data?.firstName ?? "",
@@ -60,8 +72,7 @@ export default function AdminProfilePage() {
       toast.success("Profile updated");
       setForm(null);
     },
-    onError: (err) =>
-      toast.error(getApiError(err, "Could not save").message),
+    onError: (err) => toast.error(getApiError(err, "Could not save").message),
   });
 
   const upload = useMutation({
@@ -111,10 +122,10 @@ export default function AdminProfilePage() {
       header="Admin profile"
       description="Your own details and sign-in credentials."
     >
-      <Tabs defaultValue="profile">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
+          <TabsTrigger value="security">Sign-in and security</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-3">
@@ -127,9 +138,16 @@ export default function AdminProfilePage() {
                 <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-muted">
                   {image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={image} alt="Your profile photo" className="h-full w-full object-cover" />
+                    <img
+                      src={image}
+                      alt="Your profile photo"
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
-                    <User className="h-12 w-12 text-muted-foreground/50" aria-hidden="true" />
+                    <User
+                      className="h-12 w-12 text-muted-foreground/50"
+                      aria-hidden="true"
+                    />
                   )}
                   <button
                     type="button"
@@ -145,7 +163,13 @@ export default function AdminProfilePage() {
                     )}
                   </button>
                 </div>
-                <input ref={fileRef} type="file" accept="image/*" onChange={onPick} className="hidden" />
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={onPick}
+                  className="hidden"
+                />
                 {image && (
                   <Button
                     variant="ghost"
@@ -181,7 +205,9 @@ export default function AdminProfilePage() {
                       <Input
                         id="admin-first"
                         value={current.firstName}
-                        onChange={(e) => setForm({ ...current, firstName: e.target.value })}
+                        onChange={(e) =>
+                          setForm({ ...current, firstName: e.target.value })
+                        }
                       />
                     </div>
                     <div className="space-y-1.5">
@@ -189,15 +215,23 @@ export default function AdminProfilePage() {
                       <Input
                         id="admin-last"
                         value={current.lastName}
-                        onChange={(e) => setForm({ ...current, lastName: e.target.value })}
+                        onChange={(e) =>
+                          setForm({ ...current, lastName: e.target.value })
+                        }
                       />
                     </div>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="admin-email">Email</Label>
-                    <Input id="admin-email" value={data?.email ?? ""} readOnly className="bg-muted" />
+                    <Input
+                      id="admin-email"
+                      value={data?.email ?? ""}
+                      readOnly
+                      className="bg-muted"
+                    />
                     <p className="text-xs text-muted-foreground">
-                      Signed in as {user?.role?.replace(/_/g, " ").toLowerCase() ?? "admin"}.
+                      Signed in as{" "}
+                      {user?.role?.replace(/_/g, " ").toLowerCase() ?? "admin"}.
                     </p>
                   </div>
                   <Button type="submit" disabled={!form || save.isLoading}>
@@ -214,5 +248,19 @@ export default function AdminProfilePage() {
         </TabsContent>
       </Tabs>
     </PageLayout>
+  );
+}
+
+export default function AdminProfilePage() {
+  return (
+    <React.Suspense
+      fallback={
+        <PageLayout header="Admin profile">
+          <Skeleton className="h-72 w-full max-w-3xl rounded-lg" />
+        </PageLayout>
+      }
+    >
+      <AdminProfileView />
+    </React.Suspense>
   );
 }

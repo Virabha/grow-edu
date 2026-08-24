@@ -190,6 +190,19 @@ export function QuizContent({
 }
 
 export function LiveSessionContent({ lesson }: { lesson: LessonDetail }) {
+  if (lesson.playbackUrl) {
+    return (
+      <div className={playerStageClass}>
+        <div className={cn(playerGoldEdgeClass, "hidden sm:block")} aria-hidden />
+        <SecureVideoPlayer
+          lessonId={lesson.lessonId}
+          playbackUrl={lesson.playbackUrl}
+          className="w-full rounded-none"
+        />
+      </div>
+    );
+  }
+
   const session = lesson.session;
   const joinUrl = session?.joinUrl ?? null;
   const start = session?.scheduledStartAt

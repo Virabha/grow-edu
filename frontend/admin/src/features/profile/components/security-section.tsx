@@ -23,17 +23,21 @@ import { getApiError } from "@/lib/api/errors";
 import {
   SecondFactorSetup,
   useBeginRotation,
+  useBeginSetup,
   useCancelRotation,
   useChangePassword,
   useConfirmRotation,
+  useConfirmSetup,
   useSecondFactorStatus,
 } from "../hooks/use-security";
+
+type Flow = "setup" | "rotate";
 
 type RotationStep =
   | { kind: "closed" }
   | { kind: "verify" }
-  | { kind: "scan"; setup: SecondFactorSetup }
-  | { kind: "done"; recoveryCodes: string[] };
+  | { kind: "scan"; flow: Flow; setup: SecondFactorSetup }
+  | { kind: "done"; flow: Flow; recoveryCodes: string[] };
 
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = React.useState(false);
@@ -72,7 +76,11 @@ function ChangeAuthenticatorDialog({
 
   const begin = useBeginRotation();
   const confirm = useConfirmRotation();
+  const confirmSetup = useConfirmSetup();
   const cancel = useCancelRotation();
+
+  const flow = step.kind === "scan" || step.kind === "done" ? step.flow : null;
+  const confirming = flow === "setup" ? confirmSetup : confirm;
 
   function reset() {
     setPassword("");
@@ -81,7 +89,7 @@ function ChangeAuthenticatorDialog({
   }
 
   function close() {
-    if (step.kind === "scan") {
+    if (step.kind === "scan" && step.flow === "rotate") {
       cancel.mutate();
     }
     reset();
@@ -96,7 +104,7 @@ function ChangeAuthenticatorDialog({
         onSuccess: (setup) => {
           setPassword("");
           setCurrentCode("");
-          setStep({ kind: "scan", setup });
+          setStep({ kind: "scan", flow: "rotate", setup });
         },
         onError: (err) =>
           toast.error(getApiError(err, "Could not start the change").message),
@@ -106,11 +114,21 @@ function ChangeAuthenticatorDialog({
 
   function onConfirm(e: React.FormEvent) {
     e.preventDefault();
-    confirm.mutate(newCode.trim(), {
+    if (step.kind !== "scan") return;
+    const isSetup = step.flow === "setup";
+    confirming.mutate(newCode.trim(), {
       onSuccess: (result) => {
         setNewCode("");
-        setStep({ kind: "done", recoveryCodes: result.recoveryCodes });
-        toast.success("Two-factor moved to your new device");
+        setStep({
+          kind: "done",
+          flow: step.flow,
+          recoveryCodes: result.recoveryCodes,
+        });
+        toast.success(
+          isSetup
+            ? "Two-factor is on for this account"
+            : "Two-factor moved to your new device",
+        );
       },
       onError: (err) =>
         toast.error(getApiError(err, "That code was not accepted").message),
@@ -197,10 +215,15 @@ function ChangeAuthenticatorDialog({
         {step.kind === "scan" && (
           <form onSubmit={onConfirm}>
             <DialogHeader>
-              <DialogTitle>Scan this on your new device</DialogTitle>
+              <DialogTitle>
+                {step.flow === "setup"
+                  ? "Scan this in your authenticator app"
+                  : "Scan this on your new device"}
+              </DialogTitle>
               <DialogDescription>
-                Add it to the authenticator app on your new phone, then type the
-                code it shows.
+                {step.flow === "setup"
+                  ? "Add it to an authenticator app such as Google Authenticator, then type the code it shows."
+                  : "Add it to the authenticator app on your new phone, then type the code it shows."}
               </DialogDescription>
             </DialogHeader>
 
@@ -225,7 +248,9 @@ function ChangeAuthenticatorDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="rotate-new-code">
-                  6-digit code from the new device
+                  {step.flow === "setup"
+                    ? "6-digit code from the app"
+                    : "6-digit code from the new device"}
                 </Label>
                 <Input
                   id="rotate-new-code"
@@ -234,7 +259,7 @@ function ChangeAuthenticatorDialog({
                   placeholder="000000"
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value)}
-                  disabled={confirm.isPending}
+                  disabled={confirming.isPending}
                 />
               </div>
             </div>
@@ -244,19 +269,21 @@ function ChangeAuthenticatorDialog({
                 type="button"
                 variant="ghost"
                 onClick={close}
-                disabled={confirm.isPending}
+                disabled={confirming.isPending}
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                disabled={confirm.isPending || newCode.trim().length < 6}
+                disabled={confirming.isPending || newCode.trim().length < 6}
               >
-                {confirm.isPending ? (
+                {confirming.isPending ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Confirming…
                   </>
+                ) : step.flow === "setup" ? (
+                  "Turn on two-factor"
                 ) : (
                   "Confirm new device"
                 )}
@@ -268,10 +295,15 @@ function ChangeAuthenticatorDialog({
         {step.kind === "done" && (
           <>
             <DialogHeader>
-              <DialogTitle>New device confirmed</DialogTitle>
+              <DialogTitle>
+                {step.flow === "setup"
+                  ? "Two-factor is on"
+                  : "New device confirmed"}
+              </DialogTitle>
               <DialogDescription>
-                Your old authenticator no longer works. Save these recovery
-                codes — they replace the previous set and are shown once.
+                {step.flow === "setup"
+                  ? "Save these recovery codes somewhere safe. They are shown once, and each one gets you in if you lose the app."
+                  : "Your old authenticator no longer works. Save these recovery codes — they replace the previous set and are shown once."}
               </DialogDescription>
             </DialogHeader>
 
@@ -315,7 +347,16 @@ function ChangeAuthenticatorDialog({
 function TwoFactorCard() {
   const { data, isLoading } = useSecondFactorStatus();
   const cancel = useCancelRotation();
+  const beginSetup = useBeginSetup();
   const [step, setStep] = React.useState<RotationStep>({ kind: "closed" });
+
+  function startSetup() {
+    beginSetup.mutate(undefined, {
+      onSuccess: (setup) => setStep({ kind: "scan", flow: "setup", setup }),
+      onError: (err) =>
+        toast.error(getApiError(err, "Could not start the setup").message),
+    });
+  }
 
   if (isLoading) {
     return <Skeleton className="h-40 w-full rounded-lg" />;
@@ -339,9 +380,7 @@ function TwoFactorCard() {
               <p className="text-xs text-muted-foreground">
                 {data.recoveryCodesRemaining} recovery{" "}
                 {data.recoveryCodesRemaining === 1 ? "code" : "codes"} left.
-                {data.required
-                  ? " Staff accounts cannot turn this off."
-                  : ""}
+                {data.required ? " Staff accounts cannot turn this off." : ""}
               </p>
             </div>
 
@@ -371,11 +410,30 @@ function TwoFactorCard() {
             </Button>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {data?.required
-              ? "You will be asked to set this up the next time you sign in."
-              : "Not set up on this account."}
-          </p>
+          <>
+            <p className="text-sm text-muted-foreground">
+              {data?.required
+                ? "Off. Staff accounts need this, so you will be asked for it at your next sign-in — set it up here instead."
+                : "Not set up on this account."}
+            </p>
+            <Button
+              variant="outline"
+              onClick={startSetup}
+              disabled={beginSetup.isPending}
+            >
+              {beginSetup.isPending ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Starting…
+                </>
+              ) : (
+                <>
+                  <Smartphone className="mr-2 size-4" />
+                  Set up two-factor
+                </>
+              )}
+            </Button>
+          </>
         )}
       </CardContent>
 
@@ -411,7 +469,9 @@ function PasswordCard() {
           setForm({ current: "", next: "", confirm: "" });
         },
         onError: (err) =>
-          toast.error(getApiError(err, "Could not change your password").message),
+          toast.error(
+            getApiError(err, "Could not change your password").message,
+          ),
       },
     );
   }

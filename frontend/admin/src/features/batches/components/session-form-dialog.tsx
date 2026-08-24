@@ -83,7 +83,7 @@ const schema = z
           path: ["liveProvider"],
           message: "Pick a provider",
         });
-      if (v.liveProvider && v.liveProvider !== "GOOGLE_MEET" && !v.joinUrl) {
+      if (v.liveProvider && v.liveProvider !== "JITSI" && !v.joinUrl) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["joinUrl"],
@@ -107,7 +107,7 @@ const defaults: Values = {
   description: "",
   type: "LIVE",
   subjectId: "",
-  liveProvider: "GOOGLE_MEET",
+  liveProvider: "JITSI",
   joinUrl: "",
   meetingId: "",
   meetingPasscode: "",
@@ -177,9 +177,10 @@ export function SessionFormDialog(props: {
         ...(values.type === "LIVE"
           ? {
               liveProvider: values.liveProvider,
-              joinUrl: values.joinUrl?.trim() || undefined,
-              meetingId: values.meetingId?.trim() || undefined,
-              meetingPasscode: values.meetingPasscode?.trim() || undefined,
+              autoRecord: values.liveProvider === "JITSI",
+              ...(values.liveProvider === "JITSI"
+                ? {}
+                : { joinUrl: values.joinUrl?.trim() || undefined }),
               scheduledStartAt: values.scheduledStartAt
                 ? new Date(values.scheduledStartAt).toISOString()
                 : undefined,
@@ -366,7 +367,7 @@ export function SessionFormDialog(props: {
                 name="liveProvider"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className={LABEL_CLS}>Provider</FormLabel>
+                    <FormLabel className={LABEL_CLS}>Live format</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger className={FIELD_CLS}>
@@ -374,71 +375,43 @@ export function SessionFormDialog(props: {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="GOOGLE_MEET">Google Meet</SelectItem>
-                        <SelectItem value="ZOOM">Zoom</SelectItem>
-                        <SelectItem value="JITSI">Jitsi</SelectItem>
-                        <SelectItem value="YOUTUBE_LIVE">YouTube Live</SelectItem>
-                        <SelectItem value="CUSTOM_URL">Custom URL</SelectItem>
+                        <SelectItem value="JITSI">
+                          Hosted meeting — private room created for you
+                        </SelectItem>
+                        <SelectItem value="YOUTUBE_LIVE">
+                          Live stream — use your broadcast link
+                        </SelectItem>
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-muted-foreground">
+                      {provider === "JITSI"
+                        ? "The platform creates the meeting room and requests recording automatically."
+                        : "Learners watch through the stream URL you provide."}
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="joinUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className={LABEL_CLS}>
-                      Join URL
-                      {provider === "GOOGLE_MEET" && (
-                        <span className="ml-1 font-normal text-muted-foreground">
-                          (optional — auto-generated if blank)
-                        </span>
-                      )}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        className={FIELD_CLS}
-                        placeholder="https://meet.google.com/abc-defg-hij"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {provider !== "JITSI" && (
                 <FormField
                   control={form.control}
-                  name="meetingId"
+                  name="joinUrl"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={LABEL_CLS}>Meeting ID</FormLabel>
+                      <FormLabel className={LABEL_CLS}>Stream URL</FormLabel>
                       <FormControl>
-                        <Input {...field} className={FIELD_CLS} />
+                        <Input
+                          {...field}
+                          className={FIELD_CLS}
+                          placeholder="https://youtube.com/live/…"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="meetingPasscode"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className={LABEL_CLS}>Passcode</FormLabel>
-                      <FormControl>
-                        <Input {...field} className={FIELD_CLS} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              )}
             </>
           ) : (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

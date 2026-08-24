@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, AlertTriangle, ExternalLink, Loader2, Radio } from "lucide-react";
+import { AlertCircle, ExternalLink, Loader2, Radio } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -23,23 +22,12 @@ import type {
 } from "@/features/batches/types";
 import type { ItemFieldsProps } from "./shared";
 
-const PROVISIONS: BatchLiveProvider[] = ["JITSI", "ZOOM"];
+const HOSTED_MEETING: BatchLiveProvider = "JITSI";
+const LIVE_STREAM: BatchLiveProvider = "YOUTUBE_LIVE";
 
-const RECORDS: Record<BatchLiveProvider, boolean> = {
-  JITSI: false,
-  ZOOM: true,
-  GOOGLE_MEET: false,
-  YOUTUBE_LIVE: false,
-  CUSTOM_URL: false,
-};
-
-const PROVIDER_LABEL: Record<BatchLiveProvider, string> = {
-  JITSI: "Jitsi — a room is created for you",
-  ZOOM: "Zoom — needs a connected account",
-  GOOGLE_MEET: "Google Meet — paste a link",
-  YOUTUBE_LIVE: "YouTube Live — paste a link",
-  CUSTOM_URL: "Something else — paste a link",
-};
+function liveFormatLabel(provider: BatchLiveProvider | null): string {
+  return provider === LIVE_STREAM ? "Live stream" : "Hosted meeting";
+}
 
 export function LiveSessionItemFields({
   batchId,
@@ -48,8 +36,8 @@ export function LiveSessionItemFields({
   commit,
 }: ItemFieldsProps) {
   const [session, setSession] = useState<BatchSession | null>(null);
-  const [provider, setProvider] = useState<BatchLiveProvider>("JITSI");
-  const [autoRecord, setAutoRecord] = useState(false);
+  const [provider, setProvider] =
+    useState<BatchLiveProvider>(HOSTED_MEETING);
   const [joinUrl, setJoinUrl] = useState("");
   const [startsAt, setStartsAt] = useState<Date | undefined>();
   const [endsAt, setEndsAt] = useState<Date | undefined>();
@@ -73,8 +61,7 @@ export function LiveSessionItemFields({
     void load();
   }, [load]);
 
-  const provisions = PROVISIONS.includes(provider);
-  const records = RECORDS[provider];
+  const isHostedMeeting = provider === HOSTED_MEETING;
 
   async function schedule() {
     setBusy(true);
@@ -85,8 +72,8 @@ export function LiveSessionItemFields({
           title: lesson.title,
           type: "LIVE",
           liveProvider: provider,
-          autoRecord,
-          ...(provisions ? {} : { joinUrl }),
+          autoRecord: isHostedMeeting,
+          ...(isHostedMeeting ? {} : { joinUrl }),
           scheduledStartAt: startsAt!.toISOString(),
           scheduledEndAt: endsAt!.toISOString(),
         },
@@ -110,7 +97,7 @@ export function LiveSessionItemFields({
         <div className="space-y-1.5 rounded-lg border border-border p-3 text-xs">
           <p className="font-medium">{session.title}</p>
           <p className="text-muted-foreground">
-            {session.liveProvider} ·{" "}
+            {liveFormatLabel(session.liveProvider)} ·{" "}
             {session.scheduledStartAt
               ? new Date(session.scheduledStartAt).toLocaleString()
               : "no time set"}
@@ -127,9 +114,11 @@ export function LiveSessionItemFields({
             </a>
           )}
           <p className="text-muted-foreground">
-            {session.autoRecord
-              ? "This class records automatically."
-              : "This class is not recorded automatically — upload a recording afterwards."}
+            {session.recordingVideoId
+              ? "The recording is attached to this lesson."
+              : session.autoRecord
+                ? "The recording will attach to this lesson after the class ends."
+                : "The recording will appear here when the hosted recorder finishes."}
           </p>
         </div>
       </div>
@@ -148,41 +137,32 @@ export function LiveSessionItemFields({
       )}
 
       <div className="space-y-1.5">
-        <Label className="text-xs font-medium">How it runs</Label>
+        <Label className="text-xs font-medium">Live format</Label>
         <Select
           value={provider}
           disabled={!editable}
-          onValueChange={(value) => {
-            const next = value as BatchLiveProvider;
-            setProvider(next);
-            if (!RECORDS[next]) setAutoRecord(false);
-          }}
+          onValueChange={(value) => setProvider(value as BatchLiveProvider)}
         >
           <SelectTrigger className="h-9">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {(Object.keys(PROVIDER_LABEL) as BatchLiveProvider[]).map(
-              (option) => (
-                <SelectItem key={option} value={option}>
-                  {PROVIDER_LABEL[option]}
-                </SelectItem>
-              ),
-            )}
+            <SelectItem value={HOSTED_MEETING}>
+              Hosted meeting — private room created for you
+            </SelectItem>
+            <SelectItem value={LIVE_STREAM}>
+              Live stream — broadcast using your stream link
+            </SelectItem>
           </SelectContent>
         </Select>
-
-        {!records && (
-          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-            <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-            {provider === "JITSI"
-              ? "Jitsi cannot record without extra server infrastructure we do not run. Upload a recording afterwards instead."
-              : "This provider does not record for you. Upload a recording afterwards instead."}
-          </p>
-        )}
+        <p className="text-xs text-muted-foreground">
+          {isHostedMeeting
+            ? "The platform creates the room and requests recording automatically. The attached recording stays with this lesson when the batch becomes a completed course."
+            : "Paste the learner-facing broadcast URL. The stream recording stays organized with this batch once attached."}
+        </p>
       </div>
 
-      {!provisions && (
+      {!isHostedMeeting && (
         <div className="space-y-1.5">
           <Label htmlFor="join-url" className="text-xs font-medium">
             Join link
@@ -227,27 +207,11 @@ export function LiveSessionItemFields({
         </div>
       </div>
 
-      {records && (
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <Label className="text-xs font-medium">Record automatically</Label>
-            <p className="text-xs text-muted-foreground">
-              Attaches after the class ends.
-            </p>
-          </div>
-          <Switch
-            checked={autoRecord}
-            disabled={!editable}
-            onCheckedChange={setAutoRecord}
-          />
-        </div>
-      )}
-
       <Button
         className="h-9"
         disabled={
           !editable || busy || !startsAt || !endsAt ||
-          (!provisions && joinUrl.trim() === "")
+          (!isHostedMeeting && joinUrl.trim() === "")
         }
         onClick={schedule}
       >

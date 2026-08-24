@@ -58,10 +58,13 @@ describe('live session provisioning and joining', () => {
     await enrol(database, batchId, learner.userId);
   });
 
-  function createSession(body: Record<string, unknown> = {}) {
+  function createSession(
+    body: Record<string, unknown> = {},
+    actor: TestActor = admin,
+  ) {
     return request(app.getHttpServer())
       .post(`/batches/${batchId}/sessions`)
-      .set(...authHeader(app, admin))
+      .set(...authHeader(app, actor))
       .send({
         title: 'Week one live class',
         type: 'LIVE',
@@ -84,6 +87,12 @@ describe('live session provisioning and joining', () => {
 
       expect(body.joinUrl).toBeTruthy();
       expect(body.externalMeetingRef).toBeTruthy();
+    });
+
+    it('makes the assigned instructor the host when they schedule the class', async () => {
+      const { body } = await createSession({}, instructor).expect(201);
+
+      expect(body.teacherId).toBe(instructor.userId);
     });
 
     it('leaves a pasted link alone', async () => {

@@ -50,13 +50,9 @@ export default function CorporateSettingsPage() {
             });
         }
     };
-    if (isLoading) {
-        return (<PageLayout header="Loading...">
-        <Skeleton className="h-64 w-full"/>
-      </PageLayout>);
-    }
+    const loadingCompany = isLoading && !!user?.companyId;
     return (<PageLayout header="Corporate Settings" description="Manage your company account information and preferences.">
-      <Card>
+      {loadingCompany ? (<Skeleton className="h-64 w-full"/>) : (<Card>
         <CardHeader>
           <CardTitle>Company Information</CardTitle>
           <CardDescription>Update your company details</CardDescription>
@@ -80,7 +76,7 @@ export default function CorporateSettingsPage() {
             </Button>
           </form>
         </CardContent>
-      </Card>
+      </Card>)}
 
       <div className="mt-4">
         <h2 className="mb-3 text-sm font-medium text-foreground">Your sign-in and security</h2>

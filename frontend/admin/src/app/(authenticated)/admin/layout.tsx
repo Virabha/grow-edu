@@ -1,5 +1,6 @@
 "use client";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { INSTRUCTOR_NAV_ITEMS } from "@/components/layout/instructor-navigation";
 import {
   LayoutDashboard,
   Users,
@@ -9,15 +10,14 @@ import {
   Code2,
   CreditCard,
   Shield,
+  ShieldCheck,
   Settings,
   Layers,
   Layout,
   FileText,
   GraduationCap,
-  Video,
   User,
   Award,
-  Banknote,
   BarChart3,
   Blocks,
   Languages,
@@ -238,45 +238,17 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
         href: "/admin/moderation",
         icon: <Shield className="h-4 w-4" />,
       },
+      {
+        label: "My profile",
+        href: "/admin/profile",
+        icon: <User className="h-4 w-4" />,
+      },
+      {
+        label: "Sign-in and security",
+        href: "/admin/profile?tab=security",
+        icon: <ShieldCheck className="h-4 w-4" />,
+      },
     ],
-  },
-];
-
-const INSTRUCTOR_NAV: NavItem[] = [
-  {
-    label: "Dashboard",
-    href: "/instructor/dashboard",
-    icon: <LayoutDashboard className="h-4 w-4" />,
-  },
-  {
-    label: "Create course",
-    href: "/admin/courses/new",
-    icon: <PlayCircle className="h-4 w-4" />,
-  },
-  {
-    label: "My Courses",
-    href: "/instructor/courses",
-    icon: <GraduationCap className="h-4 w-4" />,
-  },
-  {
-    label: "My Videos",
-    href: "/instructor/videos",
-    icon: <Video className="h-4 w-4" />,
-  },
-  {
-    label: "My sales",
-    href: "/instructor/sales",
-    icon: <Banknote className="h-4 w-4" />,
-  },
-  {
-    label: "Live settings",
-    href: "/instructor/settings/live",
-    icon: <Video className="h-4 w-4" />,
-  },
-  {
-    label: "Profile",
-    href: "/instructor/profile",
-    icon: <User className="h-4 w-4" />,
   },
 ];
 
@@ -293,7 +265,7 @@ export default function AdminLayout({
   return (
     <DashboardLayout
       showSidebar
-      sidebarItems={isInstructor ? INSTRUCTOR_NAV : []}
+      sidebarItems={isInstructor ? INSTRUCTOR_NAV_ITEMS : []}
       sidebarGroups={isInstructor ? undefined : ADMIN_NAV_GROUPS}
       showNavbar={false}
     >

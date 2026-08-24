@@ -18,6 +18,7 @@ import {
   Shield,
   ShieldCheck,
   Smartphone,
+  User,
   Users,
   Wrench,
 } from "lucide-react";
@@ -38,6 +39,13 @@ interface SettingGroup {
 }
 
 const GROUPS: SettingGroup[] = [
+  {
+    title: "Your account",
+    items: [
+      { href: "/admin/profile", label: "My profile", description: "Your name, email and photo.", icon: <User className="h-4 w-4" /> },
+      { href: "/admin/profile?tab=security", label: "Password and two-factor", description: "Change your password, or move your authenticator to a new phone.", icon: <ShieldCheck className="h-4 w-4" /> },
+    ],
+  },
   {
     title: "Platform",
     items: [

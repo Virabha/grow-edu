@@ -13,7 +13,7 @@ const AUTH_ROUTES = [
 const OPEN_ROUTES = ["/unauthorized"];
 
 const roleBasedRoutes: Record<string, string[]> = {
-  INSTRUCTOR: ["/instructor", "/admin/batches"],
+  INSTRUCTOR: ["/instructor", "/admin/batches", "/admin/coding"],
   CORPORATE_ADMIN: ["/corporate"],
   PLATFORM_ADMIN: ["/admin", "/instructor"],
 };

@@ -98,7 +98,11 @@ export class BatchSchedulingService {
     };
   }
 
-  async create(batchId: string, dto: CreateBatchSessionDto) {
+  async create(
+    batchId: string,
+    dto: CreateBatchSessionDto,
+    actor: { userId: string; role: string },
+  ) {
     const batch = await this.access.requireBatch(batchId);
     this.validateSessionShape(dto);
 
@@ -113,7 +117,9 @@ export class BatchSchedulingService {
       .values({
         batchId,
         subjectId: dto.subjectId,
-        teacherId: dto.teacherId,
+        teacherId:
+          dto.teacherId ??
+          (actor.role === "INSTRUCTOR" ? actor.userId : undefined),
         title: dto.title,
         description: dto.description,
         type: dto.type,

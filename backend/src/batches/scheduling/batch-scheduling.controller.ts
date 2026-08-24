@@ -84,8 +84,9 @@ export class BatchSchedulingController {
   create(
     @Param("batchId") batchId: string,
     @Body() dto: CreateBatchSessionDto,
+    @CurrentUser() user: AuthedUser,
   ) {
-    return this.scheduling.create(batchId, dto);
+    return this.scheduling.create(batchId, dto, user);
   }
 
   @BatchAccess("MANAGE")

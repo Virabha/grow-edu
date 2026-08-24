@@ -69,6 +69,7 @@ export interface LessonDetail extends Omit<ContentLesson, "order"> {
     scheduledStartAt: string | null;
     scheduledEndAt: string | null;
     status: string;
+    playbackUrl: string | null;
   } | null;
 }
 

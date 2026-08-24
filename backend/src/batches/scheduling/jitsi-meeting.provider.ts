@@ -22,6 +22,7 @@ export interface JitsiIdentity {
   name: string;
   email: string;
   moderator: boolean;
+  hidden?: boolean;
 }
 
 export interface JitsiClientConfig {
@@ -66,7 +67,9 @@ export class JitsiMeetingProvider implements MeetingProvider {
   }
 
   canRecord(): boolean {
-    return this.isJaas();
+    return this.isJaas()
+      ? Boolean(this.config.jaasEnabled)
+      : Boolean(this.config.jibriEnabled);
   }
 
   async tokenFor(
@@ -109,11 +112,6 @@ export class JitsiMeetingProvider implements MeetingProvider {
       );
     }
 
-    // docker-jitsi-meet's stock JWT authentication promotes authenticated
-    // users to room owners. Learners therefore join through its guest domain,
-    // while staff receive the authenticated moderator token below.
-    if (!identity.moderator) return null;
-
     return signHs256(
       {
         iss: appId,
@@ -121,6 +119,7 @@ export class JitsiMeetingProvider implements MeetingProvider {
         sub: this.baseUrl().hostname,
         room,
         iat: issuedAt,
+        nbf: issuedAt - 10,
         exp: issuedAt + TOKEN_LIFETIME_SECONDS,
         context: {
           user: {
@@ -128,8 +127,14 @@ export class JitsiMeetingProvider implements MeetingProvider {
             name: identity.name,
             email: identity.email,
             moderator: identity.moderator,
+            ...(identity.hidden ? { "hidden-from-recorder": true } : {}),
           },
-          features: { recording: false, livestreaming: false },
+          features: {
+            recording: identity.moderator,
+            livestreaming: false,
+            transcription: false,
+            "outbound-call": false,
+          },
         },
       },
       this.appSecret(),
@@ -161,6 +166,11 @@ export class JitsiMeetingProvider implements MeetingProvider {
     }
 
     if (this.isJaas()) {
+      if (!this.config.jaasEnabled) {
+        throw this.configurationError(
+          "JITSI_DOMAIN points at 8x8 JaaS but JAAS_ENABLED is false. Set JITSI_DOMAIN to your own Jitsi host, or set JAAS_ENABLED=true to use the hosted 8x8 path.",
+        );
+      }
       const keyId = this.config.jitsiApiKeyId;
       const privateKey = this.config.jitsiPrivateKey;
       if (!keyId || !privateKey) {
@@ -203,8 +213,21 @@ export class JitsiMeetingProvider implements MeetingProvider {
 
     if (!this.config.jitsiAppSecret) {
       throw this.configurationError(
-        "JITSI_APP_SECRET is required for a self-hosted Jitsi deployment.",
+        "JITSI_APP_SECRET is required for a self-hosted Jitsi deployment. Generate it yourself and paste the same value into Prosody; it is not an 8x8 credential.",
       );
+    }
+
+    if (this.config.jibriEnabled) {
+      if (!this.config.bunnyStreamLibraryId || !this.config.bunnyStreamApiKey) {
+        throw this.configurationError(
+          "BUNNY_STREAM_LIBRARY_ID and BUNNY_STREAM_API_KEY are required to preserve self-hosted class recordings.",
+        );
+      }
+      if (!this.config.jibriBootstrapSecret) {
+        throw this.configurationError(
+          "JIBRI_BOOTSTRAP_SECRET is required before ephemeral recorders can be provisioned.",
+        );
+      }
     }
   }
 

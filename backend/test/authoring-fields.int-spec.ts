@@ -250,6 +250,7 @@ describe('course authoring fields', () => {
 
     it('lets a self-paced recorded course be submitted for review without dates', async () => {
       const instructor = await createUser(database, 'INSTRUCTOR');
+      const categoryId = '00000000-0000-0000-0000-000000000099';
       const selfPaced = await request(app.getHttpServer())
         .post('/batches')
         .set(...authHeader(app, admin))
@@ -261,6 +262,7 @@ describe('course authoring fields', () => {
           description: 'A course that runs whenever you like.',
           thumbnail: 'files/thumb.png',
           outcomes: ['Learn at your own pace'],
+          categoryId,
         })
         .expect(201);
 

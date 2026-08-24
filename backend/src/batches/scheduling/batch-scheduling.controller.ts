@@ -26,6 +26,8 @@ import {
   UpdateBatchSessionDto,
 } from "../dto/batch-session.dto";
 import { BatchSchedulingService } from "./batch-scheduling.service";
+import { RecordingArchiveService } from "./recording-archive.service";
+import { RecordingConsentService } from "./recording-consent.service";
 import { RecordingService } from "./recording.service";
 import { TimetableService } from "./timetable.service";
 
@@ -43,7 +45,52 @@ export class BatchSchedulingController {
     private readonly timetableService: TimetableService,
     private readonly recordingService: RecordingService,
     private readonly videoEncoding: VideoEncodingService,
+    private readonly archive: RecordingArchiveService,
+    private readonly consent: RecordingConsentService,
   ) {}
+
+  @BatchAccess("READ")
+  @ApiOperation({
+    summary: "List recordings for this batch and earlier batches of the course",
+  })
+  @Get(":batchId/recordings/archive")
+  archiveFor(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.archive.listForBatch(batchId, user);
+  }
+
+  @ApiOperation({
+    summary: "Signed playback for an archived class the viewer is entitled to",
+  })
+  @Get("recordings/:sessionId/playback")
+  archivedPlayback(
+    @Param("sessionId") sessionId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.archive.playbackUrlFor(sessionId, user);
+  }
+
+  @BatchAccess("READ")
+  @ApiOperation({ summary: "Whether this learner has accepted the recording notice" })
+  @Get(":batchId/recording-consent")
+  async consentStatus(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.consent.statusFor(batchId, user.userId, true);
+  }
+
+  @BatchAccess("READ")
+  @ApiOperation({ summary: "Accept the recording notice for this batch" })
+  @Post(":batchId/recording-consent")
+  acknowledgeConsent(
+    @Param("batchId") batchId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.consent.acknowledge(batchId, user.userId);
+  }
 
   @BatchAccess("READ")
   @ApiOperation({ summary: "What is on today and next for this batch" })

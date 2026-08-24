@@ -16,6 +16,8 @@ import {
   JitsiMeetingProvider,
   type JitsiClientConfig,
 } from "./jitsi-meeting.provider";
+import { JibriWorkerService } from "./jibri-worker.service";
+import { RecordingConsentService } from "./recording-consent.service";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import { batchAttendance, batchSessions, users } from "../../database/schema";
@@ -49,6 +51,8 @@ export class BatchSchedulingService {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(MEETING_PROVIDER) private readonly meetings: MeetingProvider,
     private readonly jitsi: JitsiMeetingProvider,
+    private readonly recorders: JibriWorkerService,
+    private readonly consent: RecordingConsentService,
   ) {}
 
   private readonly logger = new Logger(BatchSchedulingService.name);
@@ -109,6 +113,18 @@ export class BatchSchedulingService {
     if (dto.type === "LIVE" && batch.deliveryMode === "RECORDED") {
       throw new BadRequestException(
         "This batch is recorded-only. Change its delivery mode to schedule live classes.",
+      );
+    }
+
+    if (
+      dto.type === "LIVE" &&
+      batch.selfHostedMeetings &&
+      dto.scheduledStartAt &&
+      dto.scheduledEndAt
+    ) {
+      await this.recorders.assertCapacityFor(
+        new Date(dto.scheduledStartAt),
+        new Date(dto.scheduledEndAt),
       );
     }
 
@@ -184,6 +200,7 @@ export class BatchSchedulingService {
     jitsi: JitsiClientConfig | null;
   }> {
     const { isStaff } = await this.access.require(batchId, viewer, "READ");
+    const batch = await this.access.requireBatch(batchId);
     const session = await this.requireSession(batchId, sessionId);
 
     if (session.status === "CANCELLED") {
@@ -207,6 +224,12 @@ export class BatchSchedulingService {
         jitsi: null,
       };
     }
+
+    await this.consent.requireAcknowledged(
+      batchId,
+      viewer.userId,
+      session.autoRecord && batch.selfHostedMeetings,
+    );
 
     const [profile] = await this.db
       .select({

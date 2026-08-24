@@ -71,16 +71,56 @@ describe("JitsiMeetingProvider self-hosted compatibility", () => {
     });
   });
 
-  it("does not authenticate a self-hosted learner as a room owner", async () => {
+  it("issues a self-hosted learner a non-moderator token so guests can stay disabled", async () => {
     const provider = new JitsiMeetingProvider(config, clock);
+    const token = await provider.tokenFor("groedu-session-1", {
+      userId: "learner-1",
+      name: "Learner",
+      email: "learner@example.test",
+      moderator: false,
+    });
 
-    await expect(
-      provider.tokenFor("groedu-session-1", {
-        userId: "learner-1",
-        name: "Learner",
-        email: "learner@example.test",
-        moderator: false,
-      }),
-    ).resolves.toBeNull();
+    expect(token).not.toBeNull();
+    if (!token) throw new Error("Expected a self-hosted learner token");
+
+    const payload = decodePart(token, 1) as {
+      context: { user: Record<string, unknown>; features: Record<string, unknown> };
+    };
+    expect(payload.context.user).toMatchObject({
+      id: "learner-1",
+      moderator: false,
+    });
+    expect(payload.context.features).toMatchObject({ recording: false });
+  });
+
+  it("marks the recorder identity hidden and lets it start recording", async () => {
+    const provider = new JitsiMeetingProvider(config, clock);
+    const token = await provider.tokenFor("groedu-session-1", {
+      userId: "groedu-recorder-worker-1",
+      name: "Groedu Recorder",
+      email: "",
+      moderator: true,
+      hidden: true,
+    });
+
+    expect(token).not.toBeNull();
+    if (!token) throw new Error("Expected a recorder token");
+
+    const payload = decodePart(token, 1) as {
+      context: { user: Record<string, unknown>; features: Record<string, unknown> };
+    };
+    expect(payload.context.user["hidden-from-recorder"]).toBe(true);
+    expect(payload.context.features).toMatchObject({ recording: true });
+  });
+
+  it("refuses an 8x8 domain while the JaaS path is dormant", () => {
+    const jaasConfig = {
+      ...config,
+      jitsiDomain: "https://8x8.vc",
+      jaasEnabled: false,
+    } as unknown as AppConfigService;
+    const provider = new JitsiMeetingProvider(jaasConfig, clock);
+
+    expect(() => provider.assertConfigured()).toThrow(/JAAS_ENABLED is false/);
   });
 });

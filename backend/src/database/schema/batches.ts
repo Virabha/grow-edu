@@ -84,6 +84,7 @@ export const batches = pgTable(
     selfHostedMeetings: boolean("self_hosted_meetings")
       .notNull()
       .default(false),
+    courseFamilyId: text("course_family_id"),
     categoryId: text("category_id"),
     status: batchStatusEnum("status").notNull().default("DRAFT"),
     visibility: batchVisibilityEnum("visibility").notNull().default("PUBLIC"),
@@ -116,6 +117,9 @@ export const batches = pgTable(
     statusIdx: index("batches_status_idx").on(table.status),
     startDateIdx: index("batches_start_date_idx").on(table.startDate),
     deliveryModeIdx: index("batches_delivery_mode_idx").on(table.deliveryMode),
+    courseFamilyIdx: index("batches_course_family_idx").on(
+      table.courseFamilyId,
+    ),
   }),
 );
 

@@ -79,6 +79,14 @@ import { ReminderService } from "./scheduling/reminder.service";
 import { TimetableService } from "./scheduling/timetable.service";
 import { JaasRecordingWebhookController } from "./scheduling/jaas-recording-webhook.controller";
 import { JaasRecordingIngestService } from "./scheduling/jaas-recording-ingest.service";
+import { HETZNER_CLIENT, HttpHetznerClient } from "./scheduling/hetzner-client";
+import { JibriWorkerService } from "./scheduling/jibri-worker.service";
+import { JibriBootstrapService } from "./scheduling/jibri-bootstrap.service";
+import { JibriBootstrapController } from "./scheduling/jibri-bootstrap.controller";
+import { ProsodyAttendanceService } from "./scheduling/prosody-attendance.service";
+import { ProsodyAttendanceController } from "./scheduling/prosody-attendance.controller";
+import { RecordingConsentService } from "./scheduling/recording-consent.service";
+import { RecordingArchiveService } from "./scheduling/recording-archive.service";
 
 @Module({
   imports: [
@@ -114,6 +122,8 @@ import { JaasRecordingIngestService } from "./scheduling/jaas-recording-ingest.s
     CourseRatingController,
     CorporateReportController,
     JaasRecordingWebhookController,
+    JibriBootstrapController,
+    ProsodyAttendanceController,
   ],
   providers: [
     CourseReviewService,
@@ -162,6 +172,12 @@ import { JaasRecordingIngestService } from "./scheduling/jaas-recording-ingest.s
     CorporateReportService,
     ExportJobService,
     JaasRecordingIngestService,
+    { provide: HETZNER_CLIENT, useClass: HttpHetznerClient },
+    JibriWorkerService,
+    JibriBootstrapService,
+    ProsodyAttendanceService,
+    RecordingConsentService,
+    RecordingArchiveService,
   ],
   exports: [
     BatchAccessService,

@@ -5,6 +5,8 @@ import { toast } from "sonner";
 
 import { getApiError } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/query-keys";
+import { courseNotReadyToastMessage } from "@/features/courses/lib/course-not-ready";
+import { readinessKeys } from "@/features/courses/hooks/use-course-readiness";
 import { courseReviewApi } from "../api/course-review.api";
 import type {
   CreateCommentPayload,
@@ -26,8 +28,10 @@ function useRefresh() {
   return (batchId?: string) => {
     qc.invalidateQueries({ queryKey: ["course-review"] });
     qc.invalidateQueries({ queryKey: queryKeys.batches.all() });
+    qc.invalidateQueries({ queryKey: readinessKeys.all });
     if (batchId) {
       qc.invalidateQueries({ queryKey: queryKeys.batches.detail(batchId) });
+      qc.invalidateQueries({ queryKey: readinessKeys.detail(batchId) });
     }
   };
 }
@@ -137,7 +141,12 @@ export function useSubmitForReview() {
       toast.success("Sent for review");
     },
     onError: (err) =>
-      toast.error(getApiError(err, "Could not send for review").message),
+      toast.error(
+        courseNotReadyToastMessage(
+          err,
+          getApiError(err, "Could not send for review").message,
+        ),
+      ),
   });
 }
 

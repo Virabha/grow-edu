@@ -146,6 +146,7 @@ export const userDevices = pgTable(
     userAgent: text("user_agent"),
     ipAddress: text("ip_address"),
     lastSeenAt: timestamp("last_seen_at").notNull().defaultNow(),
+    expiresAt: timestamp("expires_at").notNull(),
     revokedAt: timestamp("revoked_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -154,6 +155,10 @@ export const userDevices = pgTable(
     userLastSeenIdx: index("user_devices_user_last_seen_idx").on(
       table.userId,
       table.lastSeenAt,
+    ),
+    userLiveIdx: index("user_devices_user_live_idx").on(
+      table.userId,
+      table.expiresAt,
     ),
   }),
 );
@@ -171,6 +176,9 @@ export const userSecondFactors = pgTable(
     lastUsedAt: timestamp("last_used_at"),
     lastUsedCode: text("last_used_code"),
     recoveryCodes: jsonb("recovery_codes").$type<string[]>().notNull(),
+    pendingSecret: text("pending_secret"),
+    pendingRecoveryCodes: jsonb("pending_recovery_codes").$type<string[]>(),
+    pendingStartedAt: timestamp("pending_started_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

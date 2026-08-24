@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
 import { coursesApi } from "../api/courses.api";
+import { readinessKeys } from "./use-course-readiness";
 import type {
   ApprovalQueueItem,
   CreateLessonPayload,
@@ -23,6 +24,14 @@ export const courseKeys = {
 
 const keys = courseKeys;
 
+function invalidateCurriculumAndReadiness(
+  qc: ReturnType<typeof useQueryClient>,
+  batchId: string,
+) {
+  qc.invalidateQueries({ queryKey: keys.curriculum(batchId) });
+  qc.invalidateQueries({ queryKey: readinessKeys.detail(batchId) });
+}
+
 export function useCurriculum(batchId: string | null) {
   return useQuery({
     queryKey: keys.curriculum(batchId ?? ""),
@@ -37,7 +46,7 @@ export function useCreateLesson(batchId: string) {
     mutationFn: (dto: CreateLessonPayload) =>
       coursesApi.createLesson(batchId, dto),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.curriculum(batchId) });
+      invalidateCurriculumAndReadiness(qc, batchId);
       toast.success("Lesson added");
     },
     onError: (err: unknown) =>
@@ -56,7 +65,7 @@ export function useUpdateLesson(batchId: string) {
       dto: UpdateLessonPayload;
     }) => coursesApi.updateLesson(batchId, lessonId, dto),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.curriculum(batchId) });
+      invalidateCurriculumAndReadiness(qc, batchId);
     },
     onError: (err: unknown) =>
       toast.error(getApiError(err, "Failed to update lesson").message),
@@ -69,7 +78,7 @@ export function useDeleteLesson(batchId: string) {
     mutationFn: (lessonId: string) =>
       coursesApi.deleteLesson(batchId, lessonId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.curriculum(batchId) });
+      invalidateCurriculumAndReadiness(qc, batchId);
       toast.success("Lesson removed");
     },
     onError: (err: unknown) =>
@@ -83,7 +92,7 @@ export function useReorderLessons(batchId: string) {
     mutationFn: (payload: ReorderLessonsPayload) =>
       coursesApi.reorderLessons(batchId, payload),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.curriculum(batchId) });
+      invalidateCurriculumAndReadiness(qc, batchId);
     },
     onError: (err: unknown) =>
       toast.error(getApiError(err, "Failed to reorder lessons").message),
@@ -150,7 +159,7 @@ export function useSubmitLessonForApproval(batchId: string) {
     mutationFn: (lessonId: string) =>
       coursesApi.submitLessonForApproval(batchId, lessonId),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: keys.curriculum(batchId) });
+      invalidateCurriculumAndReadiness(qc, batchId);
       qc.invalidateQueries({ queryKey: keys.submissions() });
       toast.success("Submitted for approval");
     },

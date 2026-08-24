@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Trash2, UserPlus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import {
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
 import type { BatchInstructorRole, BatchTeacher } from "@/features/batches/types";
+import { readinessKeys } from "../hooks/use-course-readiness";
 
 interface CourseInstructorsProps {
   batchId: string;
@@ -28,6 +30,7 @@ export function CourseInstructors({
   batchId,
   canAssign,
 }: CourseInstructorsProps) {
+  const queryClient = useQueryClient();
   const [teachers, setTeachers] = useState<BatchTeacher[]>([]);
   const [chosen, setChosen] = useState<PickableUser | null>(null);
   const [role, setRole] = useState<BatchInstructorRole>("SUBJECT");
@@ -44,6 +47,12 @@ export function CourseInstructors({
     }
   }, [batchId]);
 
+  const refreshReadiness = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: readinessKeys.detail(batchId),
+    });
+  }, [batchId, queryClient]);
+
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -58,6 +67,7 @@ export function CourseInstructors({
       });
       setChosen(null);
       await refresh();
+      refreshReadiness();
       toast.success("Instructor assigned");
     } catch (error) {
       toast.error(
@@ -72,6 +82,7 @@ export function CourseInstructors({
     try {
       await apiClient.delete(`/batches/${batchId}/instructors/${userId}`);
       await refresh();
+      refreshReadiness();
       toast.success("Instructor removed — they lose access to this course");
     } catch (error) {
       toast.error(getApiError(error, "Could not remove them").message);

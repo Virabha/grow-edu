@@ -1,5 +1,15 @@
 import { z } from "zod";
 
+import { durationToMs } from "./duration";
+
+function isDuration(value: string): boolean {
+  try {
+    return durationToMs(value) > 0;
+  } catch {
+    return false;
+  }
+}
+
 export const configSchema = z
   .object({
     NODE_ENV: z
@@ -21,7 +31,10 @@ export const configSchema = z
     JWT_SECRET: z
       .string({ required_error: "JWT_SECRET is required" })
       .min(8, "JWT_SECRET must be at least 8 characters"),
-    JWT_EXPIRES_IN: z.string().default("7d"),
+    JWT_EXPIRES_IN: z
+      .string()
+      .default("7d")
+      .refine(isDuration, "JWT_EXPIRES_IN must look like 7d, 12h, 30m or 3600"),
 
     AUTH_MAX_DEVICES_PER_USER: z
       .string()

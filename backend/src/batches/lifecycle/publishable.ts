@@ -24,7 +24,11 @@ export interface PublishableInput {
 }
 
 export function readinessOf(input: PublishableInput): Readiness {
-  const { batch, instructorCount, sectionCount, items } = input;
+  const { batch, sectionCount, items } = input;
+  const instructorCount = Number(input.instructorCount) || 0;
+  const outcomes = (batch.outcomes ?? []).filter(
+    (outcome) => typeof outcome === "string" && outcome.trim().length > 0,
+  );
   const missing: MissingRequirement[] = [];
 
   if (!batch.title?.trim()) {
@@ -54,7 +58,7 @@ export function readinessOf(input: PublishableInput): Readiness {
     });
   }
 
-  if (batch.outcomes.length === 0) {
+  if (outcomes.length === 0) {
     missing.push({
       field: "outcomes",
       step: "more",

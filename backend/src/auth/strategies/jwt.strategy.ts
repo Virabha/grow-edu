@@ -1,6 +1,6 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { AppConfigService } from '../../config';
@@ -14,6 +14,7 @@ interface JwtPayload {
   role: string;
   deviceId?: string;
   impersonatorId?: string;
+  purpose?: string;
 }
 
 export interface UserFromJwt {
@@ -40,6 +41,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload): Promise<UserFromJwt> {
+    if (payload.purpose) {
+      throw new UnauthorizedException('That token cannot be used to sign in');
+    }
+
     let permissions: string[] | null = null;
 
     if (payload.role === 'PLATFORM_ADMIN') {

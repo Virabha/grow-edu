@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +19,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { useUsers } from "@/features/users/hooks/use-users";
 import type { Batch } from "@/features/batches/types";
+import { ReadinessChecklist } from "@/features/courses/components/readiness-checklist";
+import { useCourseReadiness } from "@/features/courses/hooks/use-course-readiness";
 import { useSubmitForReview } from "../hooks/use-course-review";
 
 export function SubmitForReviewDialog({
@@ -30,6 +33,9 @@ export function SubmitForReviewDialog({
   const [notes, setNotes] = useState("");
   const [reviewerIds, setReviewerIds] = useState<string[]>([]);
   const submit = useSubmitForReview();
+  const { data: readiness, isLoading: readinessLoading } = useCourseReadiness(
+    course?.batchId ?? null,
+  );
 
   const { data: admins, isLoading } = useUsers({
     enabled: course !== null,
@@ -52,7 +58,7 @@ export function SubmitForReviewDialog({
   }
 
   function onSubmit() {
-    if (!course) return;
+    if (!course || readiness?.submittable === false) return;
     submit.mutate(
       {
         batchId: course.batchId,
@@ -66,6 +72,7 @@ export function SubmitForReviewDialog({
   }
 
   const reviewers = admins?.data ?? [];
+  const canSubmit = readiness?.submittable === true;
 
   return (
     <Dialog open={course !== null} onOpenChange={(open) => !open && onClose()}>
@@ -79,6 +86,20 @@ export function SubmitForReviewDialog({
         </DialogHeader>
 
         <div className="space-y-4">
+          {course && (
+            <div className="space-y-2 rounded-lg border border-border p-3">
+              <ReadinessChecklist batchId={course.batchId} />
+              {!readinessLoading && !canSubmit && (
+                <Button variant="outline" size="sm" className="h-8" asChild>
+                  <Link href={`/admin/courses/${course.batchId}/edit`}>
+                    <ExternalLink className="size-3.5" />
+                    Open course editor
+                  </Link>
+                </Button>
+              )}
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <Label htmlFor="review-notes">Note for the reviewer</Label>
             <Textarea
@@ -87,6 +108,7 @@ export function SubmitForReviewDialog({
               placeholder="What changed, and anything they should look at first."
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
+              disabled={!canSubmit}
             />
           </div>
 
@@ -118,6 +140,7 @@ export function SubmitForReviewDialog({
                       >
                         <Checkbox
                           checked={reviewerIds.includes(reviewer.id)}
+                          disabled={!canSubmit}
                           onCheckedChange={() => toggle(reviewer.id)}
                         />
                         <span className="text-sm">
@@ -141,7 +164,12 @@ export function SubmitForReviewDialog({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={onSubmit} disabled={submit.isLoading}>
+          <Button
+            onClick={onSubmit}
+            disabled={
+              submit.isLoading || readinessLoading || !canSubmit
+            }
+          >
             {submit.isLoading ? "Sending…" : "Send for review"}
           </Button>
         </DialogFooter>

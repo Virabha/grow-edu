@@ -27,7 +27,7 @@ import { StepMoreInfo } from "./step-more-info";
 import { CurriculumTree } from "./curriculum/curriculum-tree";
 import { StepPublish } from "./step-publish";
 import { VideoEncodingMonitor } from "./video-encoding-monitor";
-import { useCourseReadiness } from "../hooks/use-course-readiness";
+import { useCourseReadiness, readinessKeys } from "../hooks/use-course-readiness";
 
 const STEPS = [
   { id: 1, label: "Basic info", shortLabel: "Basic", icon: BookOpen },
@@ -98,6 +98,11 @@ export function CourseWizard({
         : readOnlyReasonFor(batch.reviewState),
     partition: partitionCourseDraft,
     save,
+    onSaved: () => {
+      void queryClient.invalidateQueries({
+        queryKey: readinessKeys.detail(batch.batchId),
+      });
+    },
   });
 
   const validity = useStepValidity();

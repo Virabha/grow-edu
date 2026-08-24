@@ -10,6 +10,7 @@ import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { PerEmailThrottlerGuard } from './guards/per-email-throttler.guard';
+import { EvictDevicesDto } from './dto/evict-devices.dto';
 import { SecondFactorChallengeDto } from './dto/second-factor.dto';
 import {
   SecondFactorService,
@@ -121,6 +122,30 @@ export class AuthController {
       dto.code,
     );
     const user = await this.authService.payloadFor(userId);
+    const deviceId = await this.authService.upsertDevice(
+      user,
+      req.headers['user-agent'] ?? null,
+      req.ip ?? null,
+    );
+    return this.authService.login(user, deviceId);
+  }
+
+  @ApiOperation({
+    summary: 'Sign out other devices and finish a sign-in that hit the limit',
+  })
+  @ApiResponse({ status: 200, description: 'Sign-in complete' })
+  @ApiResponse({ status: 401, description: 'Eviction token expired' })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @Post('devices/evict')
+  @HttpCode(HttpStatus.OK)
+  async evictDevices(
+    @Body() dto: EvictDevicesDto,
+    @Request() req: { headers: Record<string, string>; ip?: string },
+  ) {
+    const user = await this.authService.evictDevices(
+      dto.evictionToken,
+      dto.deviceIds,
+    );
     const deviceId = await this.authService.upsertDevice(
       user,
       req.headers['user-agent'] ?? null,

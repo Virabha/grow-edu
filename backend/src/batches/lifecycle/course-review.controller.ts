@@ -146,11 +146,9 @@ export class CourseReviewController {
     return this.review.decide(batchId, dto, user);
   }
 
-  @ApiOperation({ summary: "Publish an approved course to the catalogue" })
-  @Roles(UserRole.PLATFORM_ADMIN)
-
   @ApiOperation({ summary: "What a course still needs before review" })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @RequirePermissions("courses:read")
   @Get("admin/courses/:batchId/readiness")
   readiness(@Param("batchId") batchId: string) {
     return this.review.readinessFor(batchId);

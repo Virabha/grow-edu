@@ -22,9 +22,13 @@ import { getApiError } from "@/lib/api/errors";
 import type { Batch } from "@/features/batches/types";
 import { ReviewStateBadge } from "@/features/course-review/components/review-state-badge";
 import { CourseCertificateCard } from "@/features/certificates/components/course-certificate-card";
+import { courseNotReadyToastMessage } from "../lib/course-not-ready";
+import {
+  useCourseReadiness,
+  type ReadinessStep,
+} from "../hooks/use-course-readiness";
 import { ReadinessChecklist } from "./readiness-checklist";
 import { CourseInstructors } from "./course-instructors";
-import type { ReadinessStep } from "../hooks/use-course-readiness";
 import type { CourseStepProps } from "./step-props";
 
 interface StepPublishProps extends CourseStepProps {
@@ -43,9 +47,11 @@ export function StepPublish({
 }: StepPublishProps) {
   const [working, setWorking] = useState<string | null>(null);
   const [publishAt, setPublishAt] = useState<Date | undefined>();
+  const { data: readiness } = useCourseReadiness(batch.batchId);
 
   const isAdmin = capabilities.canEditCommercials;
   const commercialsEditable = editable && isAdmin;
+  const canSendForReview = readiness?.submittable === true;
 
   const commit = useCallback(
     (patch: Record<string, unknown>) => {
@@ -58,12 +64,12 @@ export function StepPublish({
   async function act(label: string, run: () => Promise<Batch>) {
     setWorking(label);
     try {
+      autosave.flush();
       onBatchChanged(await run());
       toast.success(label);
     } catch (error) {
       const api = getApiError(error, `Could not ${label.toLowerCase()}`);
-      const missing = missingFrom(error);
-      toast.error(missing.length > 0 ? missing.join(" · ") : api.message);
+      toast.error(courseNotReadyToastMessage(error, api.message));
     } finally {
       setWorking(null);
     }
@@ -91,8 +97,15 @@ export function StepPublish({
             batch.reviewState === "CHANGES_REQUESTED") && (
             <Button
               className="h-9 w-full sm:w-auto"
-              disabled={working !== null}
-              onClick={() => act("Sent for review", () => post("submit-for-review"))}
+              disabled={working !== null || !canSendForReview}
+              title={
+                canSendForReview
+                  ? undefined
+                  : "Finish the checklist items before sending for review"
+              }
+              onClick={() =>
+                act("Sent for review", () => post("submit-for-review"))
+              }
             >
               {working === "Sent for review" ? (
                 <Loader2 className="animate-spin" />
@@ -364,19 +377,4 @@ export function StepPublish({
       )}
     </div>
   );
-}
-
-function missingFrom(error: unknown): string[] {
-  if (typeof error !== "object" || error === null) return [];
-  const data = (error as { response?: { data?: unknown } }).response?.data;
-  if (typeof data !== "object" || data === null) return [];
-  const missing = (data as { missing?: unknown }).missing;
-  if (!Array.isArray(missing)) return [];
-  return missing
-    .map((entry) =>
-      typeof entry === "object" && entry !== null && "message" in entry
-        ? String((entry as { message: unknown }).message)
-        : "",
-    )
-    .filter((message) => message.length > 0);
 }

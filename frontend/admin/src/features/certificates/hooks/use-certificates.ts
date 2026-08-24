@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { getApiError } from "@/lib/api/errors";
+import { readinessKeys } from "@/features/courses/hooks/use-course-readiness";
 import { certificatesApi } from "../api/certificates.api";
 import type { CertificateDesign } from "../types";
 
@@ -137,6 +138,7 @@ export function useAssignCertificateToCourse() {
     }) => certificatesApi.assignToCourse(batchId, designId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["batches"] });
+      qc.invalidateQueries({ queryKey: readinessKeys.all });
       toast.success("Certificate template attached");
     },
     onError: (err) =>

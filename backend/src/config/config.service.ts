@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService as NestConfigService } from "@nestjs/config";
 import { ConfigSchema } from "./config.schema";
+import { durationToMs } from "./duration";
 
 @Injectable()
 export class AppConfigService {
@@ -43,6 +44,10 @@ export class AppConfigService {
 
   get jwtExpiresIn(): string {
     return this.configService.get("JWT_EXPIRES_IN", { infer: true });
+  }
+
+  get sessionLifetimeMs(): number {
+    return durationToMs(this.jwtExpiresIn);
   }
 
   get maxDevicesPerUser(): number {

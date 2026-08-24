@@ -3,13 +3,14 @@ import {
   ConflictException,
   BadRequestException,
   ForbiddenException,
+  NotFoundException,
   UnauthorizedException,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Inject } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import { userDevices, users } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -19,6 +20,7 @@ import { EmailService } from '../email/email.service';
 import { TokenService } from './token.service';
 import { AppConfigService } from '../config';
 import { DeviceRevocationService } from './device-revocation.service';
+import { DescribedDevice, describeDevice } from './device-description';
 import { IdentityService } from './identity.service';
 import { GoalService } from '../discovery/goal.service';
 
@@ -50,6 +52,14 @@ const userPublicColumns = {
 
 export const DEVICE_LIMIT_REACHED = 'DEVICE_LIMIT_REACHED';
 export const ACCOUNT_SUSPENDED = 'ACCOUNT_SUSPENDED';
+
+export const DEVICE_EVICTION_PURPOSE = 'device-eviction';
+const DEVICE_EVICTION_TTL = '5m';
+
+interface DeviceEvictionClaims {
+  sub: string;
+  purpose: string;
+}
 
 // Pre-computed bcrypt hash used to keep forgot-password response time
 // constant whether the email exists or not (prevents enumeration).
@@ -248,35 +258,37 @@ export class AuthService {
     ipAddress: string | null,
   ): Promise<string> {
     const userId = user.id;
-    const conditions = [
-      eq(userDevices.userId, userId),
-      isNull(userDevices.revokedAt),
-      userAgent !== null
-        ? eq(userDevices.userAgent, userAgent)
-        : isNull(userDevices.userAgent),
-    ];
+    const now = new Date();
+    const expiresAt = this.sessionExpiryFrom(now);
 
     const [existing] = await this.db
       .select({ deviceId: userDevices.deviceId })
       .from(userDevices)
-      .where(and(...conditions))
+      .where(
+        and(
+          ...this.liveDeviceConditions(userId, now),
+          userAgent !== null
+            ? eq(userDevices.userAgent, userAgent)
+            : isNull(userDevices.userAgent),
+        ),
+      )
       .limit(1);
 
     if (existing) {
       await this.db
         .update(userDevices)
-        .set({ lastSeenAt: new Date(), ipAddress })
+        .set({ lastSeenAt: now, expiresAt, ipAddress })
         .where(eq(userDevices.deviceId, existing.deviceId));
       return existing.deviceId;
     }
 
-    await this.assertDeviceSlotAvailable(user);
+    await this.assertDeviceSlotAvailable(user, now);
 
     const label = userAgent ? this.extractBrowserLabel(userAgent) : null;
 
     const [created] = await this.db
       .insert(userDevices)
-      .values({ userId, userAgent, ipAddress, label })
+      .values({ userId, userAgent, ipAddress, label, expiresAt })
       .returning({ deviceId: userDevices.deviceId });
 
     return created.deviceId;
@@ -298,18 +310,93 @@ export class AuthService {
     return { success: true };
   }
 
-  private async assertDeviceSlotAvailable(user: UserPayload): Promise<void> {
+  async evictDevices(
+    evictionToken: string,
+    deviceIds: string[],
+  ): Promise<UserPayload> {
+    let claims: DeviceEvictionClaims;
+    try {
+      claims = this.jwtService.verify<DeviceEvictionClaims>(evictionToken);
+    } catch {
+      throw new UnauthorizedException(
+        'That sign-in attempt has expired. Sign in again.',
+      );
+    }
+
+    if (claims.purpose !== DEVICE_EVICTION_PURPOSE) {
+      throw new UnauthorizedException(
+        'That sign-in attempt has expired. Sign in again.',
+      );
+    }
+
+    const now = new Date();
+    const wanted = [...new Set(deviceIds)];
+    const owned = await this.db
+      .select({ deviceId: userDevices.deviceId })
+      .from(userDevices)
+      .where(
+        and(
+          ...this.liveDeviceConditions(claims.sub, now),
+          inArray(userDevices.deviceId, wanted),
+        ),
+      );
+
+    if (owned.length !== wanted.length) {
+      throw new NotFoundException(
+        'One of those devices is already signed out. Try again.',
+      );
+    }
+
+    await this.db
+      .update(userDevices)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          eq(userDevices.userId, claims.sub),
+          inArray(userDevices.deviceId, wanted),
+        ),
+      );
+
+    for (const device of owned) {
+      this.deviceRevocation.forget(device.deviceId);
+    }
+
+    return this.payloadFor(claims.sub);
+  }
+
+  private liveDeviceConditions(userId: string, now: Date) {
+    return [
+      eq(userDevices.userId, userId),
+      isNull(userDevices.revokedAt),
+      gt(userDevices.expiresAt, now),
+    ];
+  }
+
+  private sessionExpiryFrom(now: Date): Date {
+    return new Date(now.getTime() + this.configService.sessionLifetimeMs);
+  }
+
+  private async assertDeviceSlotAvailable(
+    user: UserPayload,
+    now: Date,
+  ): Promise<void> {
     if (user.role !== 'LEARNER') return;
 
     const limit = this.configService.maxDevicesPerUser;
-    const [{ active }] = await this.db
-      .select({ active: count() })
+    const active = await this.db
+      .select({
+        deviceId: userDevices.deviceId,
+        userAgent: userDevices.userAgent,
+        ipAddress: userDevices.ipAddress,
+        lastSeenAt: userDevices.lastSeenAt,
+      })
       .from(userDevices)
-      .where(
-        and(eq(userDevices.userId, user.id), isNull(userDevices.revokedAt)),
-      );
+      .where(and(...this.liveDeviceConditions(user.id, now)))
+      .orderBy(desc(userDevices.lastSeenAt));
 
-    if (active < limit) return;
+    if (active.length < limit) return;
+
+    const devices: DescribedDevice[] = active.map(describeDevice);
 
     throw new ForbiddenException({
       code: DEVICE_LIMIT_REACHED,
@@ -317,8 +404,13 @@ export class AuthService {
         `This account is already signed in on ${limit} ${
           limit === 1 ? 'device' : 'devices'
         }. ` +
-        `Sign out of one of them from Settings, then sign in again.`,
+        `Choose one to sign out to carry on here.`,
       limit,
+      devices,
+      evictionToken: this.jwtService.sign(
+        { sub: user.id, purpose: DEVICE_EVICTION_PURPOSE },
+        { expiresIn: DEVICE_EVICTION_TTL },
+      ),
     });
   }
 

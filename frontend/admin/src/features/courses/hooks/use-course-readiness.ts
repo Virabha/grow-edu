@@ -18,6 +18,11 @@ export interface Readiness {
   missing: MissingRequirement[];
 }
 
+export const readinessKeys = {
+  all: ["courses", "readiness"] as const,
+  detail: (batchId: string) => ["courses", "readiness", batchId] as const,
+};
+
 export const STEP_INDEX: Record<ReadinessStep, number> = {
   basic: 1,
   more: 2,
@@ -34,7 +39,7 @@ export const STEP_LABEL: Record<ReadinessStep, string> = {
 
 export function useCourseReadiness(batchId: string | null) {
   return useQuery({
-    queryKey: ["courses", "readiness", batchId],
+    queryKey: readinessKeys.detail(batchId ?? ""),
     queryFn: () =>
       apiClient
         .get<Readiness>(`/admin/courses/${batchId}/readiness`)

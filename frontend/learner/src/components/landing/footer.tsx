@@ -16,7 +16,7 @@ const COLUMN_HEADINGS: Record<string, string> = {
 function FooterColumn({ heading, items }: { heading: string; items: SiteMenuItem[] }) {
   if (items.length === 0) return null;
   return (
-    <div className="min-w-0">
+    <>
       <h4 className="font-display text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
         {heading}
       </h4>
@@ -35,7 +35,7 @@ function FooterColumn({ heading, items }: { heading: string; items: SiteMenuItem
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }
 
@@ -69,8 +69,13 @@ export async function Footer() {
       />
 
       <div className="relative container mx-auto px-4 pt-8 pb-3 sm:px-6 sm:pt-9 sm:pb-4 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-x-8">
-          <div className="min-w-0 lg:col-span-5">
+        {/*
+          Flat 12-col grid: brand + each link group are siblings.
+          Avoids nested grid / arbitrary grid-cols that failed to lay out in Chrome.
+          lg: brand 5 cols, each link group 2 cols → LEARN | COMPANY | SUPPORT in one row.
+        */}
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-12 lg:items-start lg:gap-x-8">
+          <div className="min-w-0 sm:col-span-2 lg:col-span-5">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <Image
                 src={logo.lightLogo?.startsWith("http") ? logo.lightLogo : "/logo.png"}
@@ -147,13 +152,11 @@ export async function Footer() {
             )}
           </div>
 
-          {columns.length > 0 && (
-            <div className="grid w-full min-w-0 grid-cols-1 gap-x-8 gap-y-6 min-[480px]:grid-cols-2 sm:grid-cols-[repeat(3,minmax(9rem,1fr))] sm:gap-x-10 lg:col-[6/-1] lg:gap-x-12">
-              {columns.map((c) => (
-                <FooterColumn key={c.key} heading={c.heading} items={c.items} />
-              ))}
+          {columns.map((c) => (
+            <div key={c.key} className="min-w-0 lg:col-span-2">
+              <FooterColumn heading={c.heading} items={c.items} />
             </div>
-          )}
+          ))}
         </div>
 
         <div className="mt-5 flex flex-col items-start justify-between gap-2 border-t border-white/10 pt-2.5 text-xs text-background/50 sm:flex-row sm:items-center">

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Eye, Rocket, UserRound, Users } from "lucide-react";
+import { ArrowUpRight, UserRound, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
@@ -53,23 +53,23 @@ interface AboutLeadership {
 
 const INSTRUCTOR_PREVIEW_COUNT = 4;
 
-function isFilledEmployee(e: AboutEmployee | null | undefined): e is AboutEmployee {
+function isFilledEmployee(
+  e: AboutEmployee | null | undefined,
+): e is AboutEmployee {
   return !!e && !!(e.designation?.trim() || e.name?.trim());
 }
 
-function isFilledDirector(d: AboutDirector | null | undefined): d is AboutDirector {
+function isFilledDirector(
+  d: AboutDirector | null | undefined,
+): d is AboutDirector {
   return (
     !!d &&
-    !!(d.name?.trim() || d.designation?.trim() || d.bio?.trim() || d.photoUrl?.trim())
-  );
-}
-
-function SectionEyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-      <span className="inline-block h-px w-8 bg-border" />
-      {children}
-    </div>
+    !!(
+      d.name?.trim() ||
+      d.designation?.trim() ||
+      d.bio?.trim() ||
+      d.photoUrl?.trim()
+    )
   );
 }
 
@@ -85,43 +85,20 @@ export default function AboutUsPage() {
     | AboutLeadership
     | undefined;
 
-  const rawHeroTitle = aboutHero?.title?.trim() || "About grotutor";
-  const heroSubtitle =
-    aboutHero?.subtitle?.trim() ||
-    "A learning house for serious people — bridging the gap between aspiration and achievement through technology, mentorship, and expert-led education.";
-
-  const heroTitleNode = (() => {
-    if (/^about\s+us$/i.test(rawHeroTitle)) {
-      return "About Us";
-    }
-    if (/^about\s+grotutor$/i.test(rawHeroTitle)) {
-      return (
-        <>
-          About <span className="text-primary">grotutor</span>
-        </>
-      );
-    }
-    return rawHeroTitle;
-  })();
-
   const visionMissionCards = [
     {
       key: "vision",
-      Icon: getLucideIcon(aboutVisionMission?.visionIcon || "Eye", Eye),
-      title: aboutVisionMission?.visionTitle?.trim() || "Our Vision",
-      text:
-        aboutVisionMission?.visionText?.trim() ||
-        "To be the most trusted platform for learning and growth, helping learners across India progress confidently in a rapidly evolving world.",
+      iconName: aboutVisionMission?.visionIcon?.trim(),
+      title: aboutVisionMission?.visionTitle?.trim(),
+      text: aboutVisionMission?.visionText?.trim(),
     },
     {
       key: "mission",
-      Icon: getLucideIcon(aboutVisionMission?.missionIcon || "Rocket", Rocket),
-      title: aboutVisionMission?.missionTitle?.trim() || "Our Mission",
-      text:
-        aboutVisionMission?.missionText?.trim() ||
-        "Deliver accessible, high-quality, industry-relevant education by pairing expert instructors with a platform built for real progress.",
+      iconName: aboutVisionMission?.missionIcon?.trim(),
+      title: aboutVisionMission?.missionTitle?.trim(),
+      text: aboutVisionMission?.missionText?.trim(),
     },
-  ];
+  ].filter((card) => card.title || card.text);
 
   const directors = useMemo(
     () => (aboutLeadership?.importantDirectors ?? []).filter(isFilledDirector),
@@ -133,48 +110,60 @@ export default function AboutUsPage() {
   );
   const hasLeadership = directors.length > 0 || employees.length > 0;
 
-  const instructorPreview = (instructors ?? []).slice(0, INSTRUCTOR_PREVIEW_COUNT);
+  const instructorPreview = (instructors ?? []).slice(
+    0,
+    INSTRUCTOR_PREVIEW_COUNT,
+  );
 
   return (
     <main className="bg-background">
       <CatalogHero
-        eyebrow="Who we are"
-        title={heroTitleNode}
-        subtitle={heroSubtitle}
+        title={aboutHero?.title?.trim()}
+        subtitle={aboutHero?.subtitle?.trim()}
       />
 
-      <section className={catalogSectionClass}>
-        <div className={catalogContainerClass}>
-          <div className="grid gap-4 md:grid-cols-2">
-            {visionMissionCards.map(({ key, Icon, title, text }, i) => (
-              <motion.div
-                key={key}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: i * 0.06 }}
-                className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
-              >
-                <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10">
-                  <Icon className="size-5 text-primary" />
-                </div>
-                <h2 className="font-display mt-3 text-lg font-medium text-foreground">
-                  {title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {text}
-                </p>
-              </motion.div>
-            ))}
+      {visionMissionCards.length > 0 ? (
+        <section className={catalogSectionClass}>
+          <div className={catalogContainerClass}>
+            <div className="grid gap-4 md:grid-cols-2">
+              {visionMissionCards.map(({ key, iconName, title, text }, i) => {
+                const Icon = iconName ? getLucideIcon(iconName) : null;
+                return (
+                  <motion.div
+                    key={key}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.35, delay: i * 0.06 }}
+                    className="rounded-xl border border-border/70 bg-card p-5 sm:p-6"
+                  >
+                    {Icon ? (
+                      <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10">
+                        <Icon className="size-5 text-primary" />
+                      </div>
+                    ) : null}
+                    {title ? (
+                      <h2 className="font-display mt-3 text-lg font-medium text-foreground">
+                        {title}
+                      </h2>
+                    ) : null}
+                    {text ? (
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {text}
+                      </p>
+                    ) : null}
+                  </motion.div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <section className={cn(catalogSectionClass, "bg-muted/20")}>
         <div className={catalogContainerClass}>
-          <SectionEyebrow>Leadership</SectionEyebrow>
-          <h2 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
-            The people <em className="text-primary">running things.</em>
+          <h2 className="font-display text-2xl font-medium text-foreground sm:text-3xl">
+            Leadership
           </h2>
 
           {!hasLeadership ? (
@@ -261,13 +250,14 @@ export default function AboutUsPage() {
       <section className={catalogSectionClass}>
         <div className={catalogContainerClass}>
           <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between md:mb-5">
-            <div>
-              <SectionEyebrow>Faculty</SectionEyebrow>
-              <h2 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
-                Instructors on <em className="text-primary">grotutor.</em>
-              </h2>
-            </div>
-            <Button asChild variant="outline" className="h-9 gap-1.5 rounded-full">
+            <h2 className="font-display text-2xl font-medium text-foreground sm:text-3xl">
+              Instructors
+            </h2>
+            <Button
+              asChild
+              variant="outline"
+              className="h-9 gap-1.5 rounded-full"
+            >
               <Link href="/instructors">
                 Meet all instructors
                 <ArrowUpRight className="size-3.5" />
@@ -295,7 +285,9 @@ export default function AboutUsPage() {
                     href={`/instructors/${instructor.userId}`}
                     name={instructor.name}
                     specialty={
-                      instructor.expertise?.[0] ?? instructor.experience ?? "Faculty"
+                      instructor.expertise?.[0] ??
+                      instructor.experience ??
+                      "Faculty"
                     }
                     avatarUrl={instructor.avatarUrl}
                   />
@@ -333,7 +325,8 @@ export default function AboutUsPage() {
                   Ready to start your <em className="text-primary">journey?</em>
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-background/78">
-                  Browse our courses or bring your own expertise to the platform.
+                  Browse our courses or bring your own expertise to the
+                  platform.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

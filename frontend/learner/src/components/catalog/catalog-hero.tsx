@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 interface CatalogHeroProps {
-  eyebrow: string;
+  eyebrow?: string;
   title: ReactNode;
   subtitle?: string;
   image?: string;
@@ -66,10 +66,12 @@ export function CatalogHero({
             transition={{ duration: 0.4 }}
             className={cn("w-full", aside && "lg:col-span-7")}
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-background/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-background/80 backdrop-blur-md">
-              <span className="inline-block h-px w-6 bg-background/30" />
-              {eyebrow}
-            </div>
+            {eyebrow ? (
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-background/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-background/80 backdrop-blur-md">
+                <span className="inline-block h-px w-6 bg-background/30" />
+                {eyebrow}
+              </div>
+            ) : null}
             <h1 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight sm:text-4xl md:text-5xl">
               {title}
             </h1>

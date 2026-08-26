@@ -56,15 +56,15 @@ export function CatalogHero({
       <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
         <div
           className={cn(
-            "grid items-end gap-4",
-            aside && "lg:grid-cols-12",
+            "w-full",
+            aside && "grid items-end gap-4 lg:grid-cols-12",
           )}
         >
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className={aside ? "lg:col-span-7" : "max-w-2xl"}
+            className={cn("w-full", aside && "lg:col-span-7")}
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-background/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-background/80 backdrop-blur-md">
               <span className="inline-block h-px w-6 bg-background/30" />
@@ -74,7 +74,7 @@ export function CatalogHero({
               {title}
             </h1>
             {subtitle ? (
-              <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-background/78 sm:text-base">
+              <p className="mt-2.5 w-full text-sm leading-relaxed text-background/78 sm:text-base">
                 {subtitle}
               </p>
             ) : null}

@@ -85,10 +85,24 @@ export default function AboutUsPage() {
     | AboutLeadership
     | undefined;
 
-  const heroTitle = aboutHero?.title?.trim() || "About grotutor";
+  const rawHeroTitle = aboutHero?.title?.trim() || "About grotutor";
   const heroSubtitle =
     aboutHero?.subtitle?.trim() ||
     "A learning house for serious people — bridging the gap between aspiration and achievement through technology, mentorship, and expert-led education.";
+
+  const heroTitleNode = (() => {
+    if (/^about\s+us$/i.test(rawHeroTitle)) {
+      return "About Us";
+    }
+    if (/^about\s+grotutor$/i.test(rawHeroTitle)) {
+      return (
+        <>
+          About <span className="text-primary">grotutor</span>
+        </>
+      );
+    }
+    return rawHeroTitle;
+  })();
 
   const visionMissionCards = [
     {
@@ -125,15 +139,7 @@ export default function AboutUsPage() {
     <main className="bg-background">
       <CatalogHero
         eyebrow="Who we are"
-        title={
-          heroTitle === "About grotutor" ? (
-            <>
-              About <span className="text-primary">grotutor</span>
-            </>
-          ) : (
-            heroTitle
-          )
-        }
+        title={heroTitleNode}
         subtitle={heroSubtitle}
       />
 

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { CalendarDays, GraduationCap, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/ui/pagination";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { CatalogEmpty } from "@/components/catalog/catalog-empty";
 import { CatalogToolbar } from "@/components/catalog/catalog-toolbar";
@@ -67,32 +68,31 @@ function BatchesCatalog() {
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
   const [status, setStatus] = useState<BatchStatus | "all">("all");
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search, 400);
 
   const { data, isLoading, isFetching } = useBatches({
     search: debouncedSearch.trim() || undefined,
     status: status === "all" ? undefined : status,
-    limit: 30,
+    page,
+    limit: 12,
   });
   const batches = data?.data ?? [];
   const total = data?.pagination?.total ?? 0;
+  const totalPages = data?.pagination?.totalPages ?? 1;
   const hasFilters = !!debouncedSearch.trim() || status !== "all";
 
   function resetFilters() {
     setSearch("");
     setStatus("all");
+    setPage(1);
   }
 
   return (
     <>
       <CatalogHero
-        eyebrow="Live cohorts"
-        title={
-          <>
-            Learn live with <em className="text-primary">a cohort.</em>
-          </>
-        }
-        subtitle="Scheduled live classes, recordings, daily practice, and instructor doubt support — all in one batch."
+        title="Batches"
+        subtitle="Live classes, recordings, and practice in one cohort."
       />
 
       <CatalogToolbar
@@ -102,7 +102,10 @@ function BatchesCatalog() {
               <button
                 key={f.value}
                 type="button"
-                onClick={() => setStatus(f.value)}
+                onClick={() => {
+                  setStatus(f.value);
+                  setPage(1);
+                }}
                 className={
                   status === f.value
                     ? catalogPillActiveClass
@@ -128,7 +131,10 @@ function BatchesCatalog() {
               <Input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search batches…"
                 aria-label="Search batches"
                 className={catalogSearchInputClass}
@@ -172,16 +178,28 @@ function BatchesCatalog() {
           {isLoading ? (
             <CatalogCardGridSkeleton />
           ) : batches.length > 0 ? (
-            <div
-              className={cn(
-                catalogGridClass,
-                isFetching && "opacity-70 transition-opacity",
-              )}
-            >
-              {batches.map((b) => (
-                <BatchCard key={b.batchId} batch={b} />
-              ))}
-            </div>
+            <>
+              <div
+                className={cn(
+                  catalogGridClass,
+                  isFetching && "opacity-70 transition-opacity",
+                )}
+              >
+                {batches.map((b) => (
+                  <BatchCard key={b.batchId} batch={b} />
+                ))}
+              </div>
+              {totalPages > 1 ? (
+                <div className="mt-6">
+                  <Pagination
+                    currentPage={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                    disabled={isFetching}
+                  />
+                </div>
+              ) : null}
+            </>
           ) : (
             <CatalogEmpty
               icon={<GraduationCap className="size-5" />}
@@ -197,7 +215,7 @@ function BatchesCatalog() {
                     variant="outline"
                     size="sm"
                     onClick={resetFilters}
-                    className="h-9 rounded-full"
+                    className="h-9 rounded-lg"
                   >
                     Clear filters
                   </Button>
@@ -216,10 +234,10 @@ function BatchCard({ batch }: { batch: Batch }) {
 
   return (
     <CatalogListingCard
+      tone="batch"
       href={`/batches/${batch.slug}`}
       title={batch.title}
       thumbnail={batch.thumbnail}
-      placeholderIcon={GraduationCap}
       eyebrow={batch.targetExam ?? undefined}
       meta={
         <p className={catalogOverlayMetaClass}>

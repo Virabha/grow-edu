@@ -1,5 +1,7 @@
 import type { ContentLesson, ContentSubject, LessonProgressRow } from "@/lib/api/services/course-player";
 
+export type PanelId = "notes" | "qa" | "resources" | "summary";
+
 export interface FlatLesson extends ContentLesson {
   subjectName: string;
 }
@@ -12,6 +14,15 @@ export function flattenLessons(content: ContentSubject[] | undefined): FlatLesso
       subjectName: subject.name,
     })),
   );
+}
+
+export function formatLessonDuration(seconds: number | null | undefined): string {
+  if (seconds == null || seconds <= 0) return "";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  if (m === 0) return `${s}s`;
+  if (s === 0) return `${m}m`;
+  return `${m}m ${s}s`;
 }
 
 export function findResumeLessonId(

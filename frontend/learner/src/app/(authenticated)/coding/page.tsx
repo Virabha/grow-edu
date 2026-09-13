@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Circle, Code2, Lock } from "lucide-react";
 import { toast } from "sonner";
+import { FilterChips } from "@/components/layout/filter-bar";
 import { PageLayout } from "@/components/layout/page-layout";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListRow } from "@/components/ui/list-row";
 import { cn } from "@/lib/utils";
 import { useProblems } from "@/lib/hooks/use-coding";
 import { getApiError } from "@/lib/api/errors";
@@ -12,14 +14,12 @@ import type { ProblemKind } from "@/lib/api/services/coding";
 
 type DifficultyBand = "ALL" | "EASY" | "MEDIUM" | "HARD";
 
-const BAND_LABELS: Record<DifficultyBand, string> = {
-  ALL: "All difficulties",
-  EASY: "Easy (1–3)",
-  MEDIUM: "Medium (4–7)",
-  HARD: "Hard (8–10)",
-};
-
-const DIFFICULTY_BANDS: DifficultyBand[] = ["ALL", "EASY", "MEDIUM", "HARD"];
+const BAND_OPTIONS = [
+  { value: "ALL" as const, label: "All difficulties" },
+  { value: "EASY" as const, label: "Easy (1–3)" },
+  { value: "MEDIUM" as const, label: "Medium (4–7)" },
+  { value: "HARD" as const, label: "Hard (8–10)" },
+];
 
 function difficultyLabel(d: number): string {
   if (d <= 3) return `Easy · ${d}`;
@@ -28,9 +28,9 @@ function difficultyLabel(d: number): string {
 }
 
 function difficultyClass(d: number): string {
-  if (d <= 3) return "bg-emerald-100 text-emerald-800 border-emerald-200";
-  if (d <= 7) return "bg-amber-100 text-amber-800 border-amber-200";
-  return "bg-red-100 text-red-800 border-red-200";
+  if (d <= 3) return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+  if (d <= 7) return "bg-amber-500/15 text-amber-800 dark:text-amber-300";
+  return "bg-red-500/15 text-red-700 dark:text-red-300";
 }
 
 function inBand(difficulty: number, band: DifficultyBand): boolean {
@@ -59,15 +59,9 @@ function KindIndicator({ kind }: { kind: ProblemKind }) {
 
 function ProblemListSkeleton() {
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+    <div className="space-y-2">
       {Array.from({ length: 5 }, (_, i) => (
-        <div key={i} className="flex animate-pulse items-center gap-4 px-4 py-3.5">
-          <div className="h-4 w-7 rounded bg-muted" />
-          <div className="size-4 shrink-0 rounded-full bg-muted" />
-          <div className="h-4 flex-1 rounded bg-muted" />
-          <div className="h-5 w-16 rounded-full bg-muted" />
-          <div className="h-4 w-20 rounded bg-muted" />
-        </div>
+        <div key={i} className="h-14 animate-pulse rounded-md bg-muted" />
       ))}
     </div>
   );
@@ -90,77 +84,65 @@ export default function CodingPage() {
     <PageLayout
       subtitle="Practice"
       header="Coding problems"
-      description="Sharpen your frontend skills with real-world coding challenges."
+      description="Run tests in a split editor. Start a problem, submit when it passes."
+      toolbar={
+        <FilterChips
+          options={BAND_OPTIONS}
+          value={band}
+          onChange={setBand}
+          aria-label="Difficulty"
+        />
+      }
     >
-      <div className="flex flex-wrap items-center gap-2">
-        {DIFFICULTY_BANDS.map((b) => (
-          <button
-            key={b}
-            type="button"
-            onClick={() => setBand(b)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-              band === b
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground",
-            )}
-          >
-            {BAND_LABELS[b]}
-          </button>
-        ))}
-      </div>
-
       {isLoading ? (
         <ProblemListSkeleton />
       ) : filtered.length === 0 ? (
-        <p className="py-12 text-center text-sm text-muted-foreground">
-          No problems match the selected filter.
-        </p>
+        <EmptyState
+          title="No problems match the selected filter"
+          description="Try another difficulty band."
+          icon={<Code2 />}
+          action={
+            band !== "ALL"
+              ? { label: "Show all", onClick: () => setBand("ALL") }
+              : undefined
+          }
+        />
       ) : (
-        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+        <ul className="space-y-2">
           {filtered.map((problem, idx) => {
             const isFrontend = problem.kind === "FRONTEND";
-            const rowContent = (
-              <div
-                className={cn(
-                  "flex items-center gap-4 px-4 py-3.5 transition-colors",
-                  isFrontend ? "hover:bg-muted/30" : "opacity-60",
-                )}
-              >
-                <span className="w-7 shrink-0 text-sm tabular-nums text-muted-foreground">
-                  {idx + 1}
-                </span>
-                <Circle className="size-4 shrink-0 text-muted-foreground/40" />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                  {problem.title}
-                </span>
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium",
-                    difficultyClass(problem.difficulty),
-                  )}
-                >
-                  {difficultyLabel(problem.difficulty)}
-                </span>
-                <KindIndicator kind={problem.kind} />
-              </div>
-            );
-
-            if (!isFrontend) {
-              return <div key={problem.problemId}>{rowContent}</div>;
-            }
-
             return (
-              <Link
-                key={problem.problemId}
-                href={`/coding/${problem.problemId}`}
-                className="block"
-              >
-                {rowContent}
-              </Link>
+              <li key={problem.problemId}>
+                <ListRow
+                  href={isFrontend ? `/coding/${problem.problemId}` : undefined}
+                  disabled={!isFrontend}
+                  leading={
+                    <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-muted-foreground sm:w-7">
+                      {idx + 1}
+                    </span>
+                  }
+                  media={<Circle className="size-4 shrink-0 text-muted-foreground/40" />}
+                  title={problem.title}
+                  trailing={
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-medium",
+                          difficultyClass(problem.difficulty),
+                        )}
+                      >
+                        {difficultyLabel(problem.difficulty)}
+                      </span>
+                      <span className="hidden sm:inline">
+                        <KindIndicator kind={problem.kind} />
+                      </span>
+                    </span>
+                  }
+                />
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </PageLayout>
   );

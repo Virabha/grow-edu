@@ -4,7 +4,6 @@ import { useState, Suspense } from "react";
 import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v3";
-import { motion } from "framer-motion";
 import { Eye, EyeOff, Lock, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useResetPassword } from "@/lib/hooks/use-auth";
 import { getApiError } from "@/lib/api/errors";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const resetSchema = z
   .object({
@@ -100,7 +100,7 @@ function ResetPasswordForm() {
         </p>
         <Button
           asChild
-          className="mt-7 h-12 gap-2 rounded-full bg-foreground px-6 font-medium text-background hover:bg-foreground/90"
+          className="mt-7 h-11 gap-2 rounded-lg px-6 font-semibold"
         >
           <Link href="/login">Sign in</Link>
         </Button>
@@ -195,7 +195,7 @@ function ResetPasswordForm() {
         <Button
           type="submit"
           disabled={loading}
-          className="h-12 w-full gap-2 rounded-full bg-foreground font-medium text-background shadow-lg shadow-foreground/15 transition-all hover:bg-foreground/90"
+          className="h-11 w-full gap-2 rounded-lg font-semibold"
         >
           {loading ? (
             <>
@@ -219,62 +219,40 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="flex min-h-screen bg-background">
-      <aside className="relative hidden w-1/2 overflow-hidden bg-foreground text-background lg:flex lg:flex-col lg:justify-between">
-        <Image
-          src="/images/landing/hero-student.jpg"
-          alt=""
-          fill
-          className="object-cover opacity-40"
-          sizes="50vw"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-foreground/85 via-foreground/65 to-foreground/35" />
-        <div className="absolute inset-0 bg-primary/15 mix-blend-multiply" />
-
-        <div className="relative flex items-center justify-between p-10">
+    <div className="flex min-h-dvh bg-background">
+      <aside className="hidden w-[min(42%,28rem)] flex-col justify-between border-r border-border bg-card p-10 lg:flex">
+        <div className="flex items-center justify-between">
           <Link href="/" className="inline-flex items-center gap-2.5">
             <Image
               src="/logo.png"
               alt="grotutor"
               width={40}
               height={40}
-              className="rounded-lg shadow-md"
+              className="rounded-md"
             />
-            <span className="font-display text-xl font-medium tracking-tight">
-              grotutor
-            </span>
+            <span className="text-lg font-semibold tracking-tight">grotutor</span>
           </Link>
-          <Link
-            href="/"
-            className="text-xs font-medium text-background/70 transition-colors hover:text-background"
-          >
-            ← Back to home
+          <Link href="/" className="font-mono text-xs text-muted-foreground hover:text-foreground">
+            Home
           </Link>
         </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="relative max-w-md p-10"
-        >
-          <p className="font-display text-xs italic tracking-wide text-background/70">
-            — A note on security
+        <div className="max-w-sm">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            Account recovery
           </p>
-          <h2 className="font-display mt-5 text-3xl font-medium leading-tight xl:text-4xl">
-            One new password.{" "}
-            <em className="text-primary">A fresh start.</em>
+          <h2 className="mt-3 text-3xl font-semibold leading-tight">
+            Set a new password for this lab account.
           </h2>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-background/80">
-            We never store passwords in plain text. Pick something you&apos;ll
-            remember.
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Passwords are stored hashed. Pick something you can type again on
+            the next login.
           </p>
-        </motion.div>
+        </div>
+        <p className="font-mono text-[11px] text-muted-foreground">grotutor control surface</p>
       </aside>
 
-      <main className="flex flex-1 flex-col">
-        <div className="flex items-center justify-between px-6 py-4 lg:hidden">
+      <main className="relative flex flex-1 flex-col">
+        <div className="flex items-center justify-between px-4 py-3 lg:hidden">
           <Link href="/" className="flex items-center gap-2">
             <Image
               src="/logo.png"
@@ -283,20 +261,16 @@ export default function ResetPasswordPage() {
               height={36}
               className="rounded-lg"
             />
-            <span className="font-display text-lg font-medium">grotutor</span>
+            <span className="text-lg font-semibold">grotutor</span>
           </Link>
-          <Link href="/" className="text-xs text-muted-foreground">
-            ← Home
-          </Link>
+          <ThemeToggle compact />
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-6 py-12">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-sm"
-          >
+        <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-4 py-6 sm:items-center sm:px-6 sm:py-12">
+          <div className="absolute right-4 top-4 hidden lg:block">
+            <ThemeToggle compact />
+          </div>
+          <div className="w-full max-w-sm">
             <Suspense
               fallback={
                 <div className="flex justify-center py-12">
@@ -306,7 +280,7 @@ export default function ResetPasswordPage() {
             >
               <ResetPasswordForm />
             </Suspense>
-          </motion.div>
+          </div>
         </div>
       </main>
     </div>

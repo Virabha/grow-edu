@@ -507,7 +507,7 @@ export function InstructorClassesPage({
         </Button>
       }
     >
-      <Card className="overflow-hidden border-primary/15 bg-gradient-to-br from-primary/[0.055] via-card to-card">
+      <Card>
         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <CardTitle className="flex items-center gap-2">
@@ -544,9 +544,9 @@ export function InstructorClassesPage({
               type="button"
               disabled={schedulingDisabled}
               onClick={() => schedule("JITSI")}
-              className="group flex min-h-20 items-center gap-3 rounded-xl border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.035] disabled:pointer-events-none disabled:opacity-50"
+              className="group flex min-h-20 items-center gap-3 rounded-md border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform group-hover:scale-105">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                 <Video className="size-5" />
               </span>
               <span>
@@ -562,9 +562,9 @@ export function InstructorClassesPage({
               type="button"
               disabled={schedulingDisabled}
               onClick={() => schedule("YOUTUBE_LIVE")}
-              className="group flex min-h-20 items-center gap-3 rounded-xl border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.035] disabled:pointer-events-none disabled:opacity-50"
+              className="group flex min-h-20 items-center gap-3 rounded-md border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 transition-transform group-hover:scale-105 dark:text-orange-400">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                 <Cast className="size-5" />
               </span>
               <span>
@@ -580,9 +580,9 @@ export function InstructorClassesPage({
               type="button"
               disabled={schedulingDisabled}
               onClick={() => schedule("CUSTOM_URL")}
-              className="group flex min-h-20 items-center gap-3 rounded-xl border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.035] disabled:pointer-events-none disabled:opacity-50"
+              className="group flex min-h-20 items-center gap-3 rounded-md border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/40 disabled:pointer-events-none disabled:opacity-50"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 transition-transform group-hover:scale-105 dark:text-sky-400">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                 <Link2 className="size-5" />
               </span>
               <span>
@@ -621,7 +621,7 @@ export function InstructorClassesPage({
           </Card>
           <Card className="hover:shadow-sm">
             <CardContent className="flex items-center gap-3 p-3">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+              <span className="flex size-9 items-center justify-center rounded-md bg-muted text-foreground">
                 <Clock3 className="size-4" />
               </span>
               <div>
@@ -656,7 +656,7 @@ export function InstructorClassesPage({
           <Skeleton className="h-32 w-full rounded-xl" />
         </div>
       ) : (
-        <Tabs defaultValue="schedule" className="min-w-0">
+        <Tabs id="instructor-classes" defaultValue="schedule" className="min-w-0">
           <TabsList className="grid h-10 w-full grid-cols-2 sm:w-auto sm:min-w-96">
             <TabsTrigger value="schedule">
               Today & upcoming ({activeCount})

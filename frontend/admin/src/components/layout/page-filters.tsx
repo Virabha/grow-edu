@@ -1,13 +1,7 @@
 "use client";
 
 import { Children, ReactNode } from "react";
-import { ListFilter, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +10,7 @@ interface PageFiltersProps {
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
   children?: ReactNode;
-  /** Number of active extra filters, shown on the Filters button. */
+  /** Kept for call-site compatibility; unused now that filters are inline. */
   activeCount?: number;
   className?: string;
 }
@@ -26,21 +20,19 @@ export function PageFilters({
   onSearchChange,
   searchPlaceholder = "Search...",
   children,
-  activeCount = 0,
   className,
 }: PageFiltersProps) {
   const extras = Children.toArray(children).filter(Boolean);
-  const wrapExtras = extras.length > 1;
 
   return (
     <div
       className={cn(
-        "flex w-full items-center gap-2",
+        "flex w-full flex-wrap items-center gap-2",
         className,
       )}
     >
       {onSearchChange !== undefined && (
-        <div className="relative min-w-0 flex-1">
+        <div className="relative min-w-[12rem] flex-1 basis-[14rem]">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder={searchPlaceholder}
@@ -51,35 +43,14 @@ export function PageFilters({
         </div>
       )}
 
-      {extras.length === 0 ? null : wrapExtras ? (
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 shrink-0 gap-1.5"
-            >
-              <ListFilter className="size-3.5" />
-              Filters
-              {activeCount > 0 && (
-                <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
-                  {activeCount}
-                </span>
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 space-y-2.5 p-3">
-            {extras.map((child, index) => (
-              <div key={index} className="w-full [&>*]:w-full">
-                {child}
-              </div>
-            ))}
-          </PopoverContent>
-        </Popover>
-      ) : (
-        <div className="w-[160px] shrink-0 [&>*]:w-full">{extras}</div>
-      )}
+      {extras.map((child, index) => (
+        <div
+          key={index}
+          className="min-w-[8.5rem] shrink-0 grow-0 basis-[9.5rem] [&>*]:w-full"
+        >
+          {child}
+        </div>
+      ))}
     </div>
   );
 }

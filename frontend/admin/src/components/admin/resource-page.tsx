@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { PaginationBar } from "@/components/ui/pagination";
 import {
   ResourceField,
   type FieldSpec,
@@ -347,6 +348,17 @@ export function ResourcePage({
           )}
         </div>
       }
+      pagination={
+        pagination ? (
+          <PaginationBar
+            currentPage={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.total}
+            itemLabel={plural}
+            onPageChange={setPage}
+          />
+        ) : undefined
+      }
       filters={
         <PageFilters
           search={search}
@@ -402,17 +414,6 @@ export function ResourcePage({
           empty={emptyConfig}
           rowActions={tableRowActions}
           fillHeight
-          pagination={
-            pagination
-              ? {
-                  page: pagination.page,
-                  totalPages: pagination.totalPages,
-                  totalItems: pagination.total,
-                  itemLabel: plural,
-                  onPageChange: setPage,
-                }
-              : undefined
-          }
         />
       )}
 

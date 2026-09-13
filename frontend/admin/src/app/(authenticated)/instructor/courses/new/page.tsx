@@ -19,7 +19,7 @@ export default function InstructorNewCoursePage() {
       }
     >
       <div className="mx-auto w-full max-w-lg min-w-0">
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="overflow-hidden rounded-md border border-border bg-card shadow-sm">
           <CreateCourseForm
             editorBaseHref="/instructor/courses"
             recordedOnly

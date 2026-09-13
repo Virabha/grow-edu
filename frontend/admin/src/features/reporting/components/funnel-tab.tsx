@@ -3,11 +3,17 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  DatePicker,
+  formatDateOnly,
+  parseDateOnly,
+} from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFunnel } from "../hooks/use-reporting";
 import type { FunnelFilters, FunnelStage } from "../types";
+import { ReportFilters, ReportPanel } from "./report-panel";
 
 const STAGE_LABELS: Record<string, string> = {
   PAGE_VIEW: "Page view",
@@ -110,11 +116,8 @@ export function FunnelTab() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-card p-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-4">
-          Filters
-        </p>
-        <div className="flex flex-wrap items-end gap-4">
+      <ReportPanel title="Filters">
+        <ReportFilters>
           <div className="space-y-1">
             <Label
               htmlFor="funnel-from"
@@ -122,12 +125,11 @@ export function FunnelTab() {
             >
               From
             </Label>
-            <Input
+            <DatePicker
               id="funnel-from"
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="h-8 w-40 text-xs"
+              value={parseDateOnly(fromDate)}
+              onChange={(date) => setFromDate(date ? formatDateOnly(date) : "")}
+              placeholder="From"
             />
           </div>
           <div className="space-y-1">
@@ -137,12 +139,11 @@ export function FunnelTab() {
             >
               To
             </Label>
-            <Input
+            <DatePicker
               id="funnel-to"
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="h-8 w-40 text-xs"
+              value={parseDateOnly(toDate)}
+              onChange={(date) => setToDate(date ? formatDateOnly(date) : "")}
+              placeholder="To"
             />
           </div>
           <div className="space-y-1">
@@ -158,26 +159,25 @@ export function FunnelTab() {
               placeholder="e.g. google"
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="h-8 w-32 text-xs"
+              className="h-8 text-xs"
             />
           </div>
-          <Button size="sm" onClick={applyFilters} className="mb-0.5">
+          <Button size="sm" onClick={applyFilters} className="h-8">
             Apply
           </Button>
-        </div>
-      </div>
+        </ReportFilters>
+      </ReportPanel>
 
-      <div className="rounded-2xl border border-border bg-card p-5">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Conversion funnel
-          </p>
-          {appliedFilters.source && (
-            <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+      <ReportPanel
+        title="Conversion funnel"
+        actions={
+          appliedFilters.source ? (
+            <span className="rounded-md border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
               {appliedFilters.source}
             </span>
-          )}
-        </div>
+          ) : null
+        }
+      >
 
         {isLoading ? (
           <div className="space-y-4">
@@ -223,7 +223,7 @@ export function FunnelTab() {
             <Loader2 className="mt-2 size-3.5 animate-spin text-muted-foreground" />
           )}
         </div>
-      </div>
+      </ReportPanel>
     </div>
   );
 }

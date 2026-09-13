@@ -2,9 +2,7 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import {
-  ArrowLeft,
   CheckCircle2,
   XCircle,
   Loader2,
@@ -13,6 +11,7 @@ import {
   Send,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BackLink } from "@/components/layout/back-link";
 import { cn } from "@/lib/utils";
 import { getApiError } from "@/lib/api/errors";
 import {
@@ -186,12 +185,7 @@ export default function CodingProblemPage(props: {
     return (
       <div className="flex h-[calc(100dvh-3.5rem)] flex-col items-center justify-center gap-3 bg-background lg:h-[calc(100dvh-4rem)]">
         <p className="text-sm text-muted-foreground">Problem not found.</p>
-        <Link
-          href="/coding"
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Back to problems
-        </Link>
+        <BackLink href="/coding">Back to problems</BackLink>
       </div>
     );
   }
@@ -207,16 +201,10 @@ export default function CodingProblemPage(props: {
   const canSubmit = lastPassedOrdinals !== null && !submitMutation.isPending;
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-background lg:h-[calc(100dvh-4rem)]">
-      <div className="relative flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-border/80 bg-card/85 px-3 py-1.5 backdrop-blur-xl">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+      <div className="relative flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-card px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <div className="flex min-w-0 items-center gap-2">
-          <Link
-            href="/coding"
-            className="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <ArrowLeft className="size-3.5" />
-            Problems
-          </Link>
+          <BackLink href="/coding">Problems</BackLink>
           <span className="h-4 w-px shrink-0 bg-border/60" aria-hidden />
           <span className="truncate text-sm font-semibold text-foreground">
             {problem.title}
@@ -266,8 +254,8 @@ export default function CodingProblemPage(props: {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="flex w-2/5 min-w-0 flex-col gap-5 overflow-y-auto border-r border-border/60 px-5 py-4">
+      <div className="flex min-h-0 flex-1 overflow-hidden max-md:flex-col">
+        <div className="flex min-w-0 flex-col gap-5 overflow-y-auto border-border/60 px-4 py-4 max-md:max-h-[38%] max-md:border-b md:w-2/5 md:border-r md:px-5">
           <section>
             <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
               Problem

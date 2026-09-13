@@ -8,6 +8,7 @@ import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { PaginationBar } from "@/components/ui/pagination";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   useCompanies,
@@ -97,6 +98,16 @@ export default function CompanyManagementPage() {
           searchPlaceholder="Search companies…"
         />
       }
+      pagination={
+        <PaginationBar
+          currentPage={page}
+          totalPages={totalPages}
+          totalItems={data?.pagination?.total}
+          itemLabel="companies"
+          onPageChange={setPage}
+          disabled={isFetching}
+        />
+      }
     >
       <DataTable
         data={companies}
@@ -134,7 +145,6 @@ export default function CompanyManagementPage() {
             </Button>
           </>
         )}
-        pagination={{ page, totalPages, onPageChange: setPage }}
         className={isFetching ? "pointer-events-none opacity-50" : undefined}
       />
 

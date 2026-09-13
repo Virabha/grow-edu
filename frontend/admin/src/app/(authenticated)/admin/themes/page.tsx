@@ -43,7 +43,7 @@ export default function ThemesPage() {
               <div
                 key={String(theme.id)}
                 className={cn(
-                  "overflow-hidden rounded-2xl border bg-card transition-colors",
+                  "overflow-hidden rounded-md border bg-card transition-colors",
                   active ? "border-primary ring-1 ring-primary" : "border-border",
                 )}
               >
@@ -59,7 +59,7 @@ export default function ThemesPage() {
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-medium">{String(theme.name)}</h3>
                     {active && (
-                      <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
                         <Check className="size-3" />
                         Live
                       </span>

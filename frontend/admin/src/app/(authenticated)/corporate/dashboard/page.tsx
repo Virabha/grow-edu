@@ -1,5 +1,4 @@
 "use client";
-import { motion } from "framer-motion";
 import { GraduationCap, Users } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
@@ -27,34 +26,24 @@ export default function CorporateDashboardPage() {
       description="Your team's learning at a glance."
     >
       <div className="space-y-6">
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="relative overflow-hidden rounded-2xl border border-border bg-foreground p-6 text-background sm:p-8"
-        >
-          <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-primary/25 blur-3xl" />
-          <div className="relative">
-            <p className="font-display text-xs italic tracking-wide text-background/65">
-              — Welcome back
-            </p>
-            <h2 className="font-display mt-2 text-2xl font-medium leading-tight sm:text-3xl">
-              Hello, <em className="text-primary">{firstName}.</em>
-            </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-background/80">
-              {users.length > 0
-                ? `${users.length} team member${users.length === 1 ? "" : "s"} in your organisation.`
-                : "No team members yet — invite your first learner to get started."}
-            </p>
-          </div>
-        </motion.section>
+        <section className="rounded-md border border-border bg-card px-4 py-3">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            Welcome back
+          </p>
+          <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
+            Hello, {firstName}.
+          </h2>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+            {users.length > 0
+              ? `${users.length} team member${users.length === 1 ? "" : "s"} in your organisation.`
+              : "No team members yet — invite your first learner to get started."}
+          </p>
+        </section>
 
         <section>
-          <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="font-display text-sm italic text-primary">01</span>
-            <span className="inline-block h-px w-8 bg-border" />
+          <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Your team
-          </header>
+          </h2>
           {usersLoading ? (
             <div className="grid gap-3 md:grid-cols-2">
               <StatsCardSkeleton />
@@ -79,12 +68,10 @@ export default function CorporateDashboardPage() {
         </section>
 
         <section>
-          <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="font-display text-sm italic text-primary">02</span>
-            <span className="inline-block h-px w-8 bg-border" />
+          <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Enrolments
-          </header>
-          <div className="rounded-2xl border border-border bg-card p-5">
+          </h2>
+          <div className="rounded-md border border-border bg-card p-5">
             <p className="text-sm text-muted-foreground">
               Enrolment details are managed per-batch. Navigate to a batch to view or manage your team&apos;s access.
             </p>

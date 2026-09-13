@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { use, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   CheckCircle2,
   Lock,
   MessageCircleQuestion,
   Send,
   ShieldCheck,
 } from "lucide-react";
+import { BackLink } from "@/components/layout/back-link";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -151,12 +150,9 @@ export default function LearnerDoubtPage(props: {
         <p className="mx-auto mb-6 max-w-md text-center text-sm text-muted-foreground">
           It may have been removed or you don&apos;t have access.
         </p>
-        <Button asChild size="sm">
-          <Link href={batch ? `/batches/${slug}` : "/my-batches"}>
-            <ArrowLeft className="size-3.5 mr-1.5" />
-            {batch ? "Back to batch" : "My batches"}
-          </Link>
-        </Button>
+        <BackLink href={batch ? `/batches/${slug}` : "/my-batches"}>
+          {batch ? "Back to batch" : "My batches"}
+        </BackLink>
       </div>
     );
   }
@@ -171,14 +167,9 @@ export default function LearnerDoubtPage(props: {
       description={`Asked by ${nameOf(doubt.author)} · ${formatDateTime(
         doubt.createdAt,
       )}`}
+      back={<BackLink href={`/batches/${slug}`}>Back to batch</BackLink>}
     >
-      <div className="-mt-2 mb-3 flex flex-wrap items-center justify-between gap-2">
-        <Button asChild variant="outline" size="sm" className="h-7 text-xs">
-          <Link href={`/batches/${slug}`}>
-            <ArrowLeft className="size-3 mr-1" />
-            Back to batch
-          </Link>
-        </Button>
+      <div className="-mt-2 mb-3 flex flex-wrap items-center justify-end gap-2">
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium",

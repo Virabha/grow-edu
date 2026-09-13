@@ -21,7 +21,7 @@ import {
   useDeleteWhyChooseUs,
 } from "@/features/cms/hooks/use-cms";
 import { WhyChooseFormDialog } from "@/features/cms/components/why-choose-form-dialog";
-import { BackButton } from "@/components/ui/back-button";
+import { BackLink } from "@/components/layout/back-link";
 import type { WhyChooseUs } from "@/features/cms/types";
 
 const columns: DataTableColumn<WhyChooseUs>[] = [
@@ -92,13 +92,9 @@ export default function AdminWhyChooseUsPage() {
       className="flex min-h-0 flex-1 flex-col gap-2.5"
       header="Why choose us"
       description="Trust points on the landing page."
+      back={<BackLink href="/admin/landing">Landing</BackLink>}
       actions={
         <div className="flex items-center gap-2">
-          <BackButton
-            href="/admin/landing"
-            label="Landing"
-            className="h-9 gap-1.5"
-          />
           <Button size="sm" className="h-9 gap-1.5" onClick={handleCreate}>
             <Plus className="size-3.5" />
             New item

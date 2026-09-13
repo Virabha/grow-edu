@@ -18,7 +18,7 @@ import { Plus, MoreHorizontal, Pencil, Trash2, HelpCircle } from "lucide-react";
 import { useState, useCallback } from "react";
 import { useFaqsAdmin, useDeleteFaq } from "@/features/cms/hooks/use-cms";
 import { FaqFormDialog } from "@/features/cms/components/faq-form-dialog";
-import { BackButton } from "@/components/ui/back-button";
+import { BackLink } from "@/components/layout/back-link";
 import type { Faq } from "@/features/cms/types";
 
 const columns: DataTableColumn<Faq>[] = [
@@ -85,13 +85,9 @@ export default function AdminFaqsPage() {
       className="flex min-h-0 flex-1 flex-col gap-2.5"
       header="FAQs"
       description="Questions answered on the learner site."
+      back={<BackLink href="/admin/landing">Landing</BackLink>}
       actions={
         <div className="flex items-center gap-2">
-          <BackButton
-            href="/admin/landing"
-            label="Landing"
-            className="h-9 gap-1.5"
-          />
           <Button size="sm" className="h-9 gap-1.5" onClick={handleCreate}>
             <Plus className="size-3.5" />
             New FAQ

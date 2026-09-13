@@ -7,6 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Archive, Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { VideoPlayerProps } from "@/components/player/video-player";
 import { batchesApi, type ArchivedRecording } from "@/lib/api/services/batches";
@@ -120,40 +125,39 @@ export function CourseArchiveSection({ batchId }: { batchId: string }) {
       </div>
 
       {playing ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/80 p-4 backdrop-blur-sm"
-          onClick={() => setPlaying(null)}
+        <Dialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setPlaying(null);
+          }}
+          className="overflow-hidden bg-zinc-950"
+          label={playing.title}
         >
-          <div
-            className="relative w-full max-w-4xl overflow-hidden rounded-xl border border-background/20 bg-[var(--canvas-deeper)] shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-background/15 px-4 py-3">
-              <h3 className="font-display line-clamp-1 text-sm font-medium text-background">
-                {playing.title}
-              </h3>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setPlaying(null)}
-                className="text-background/80 hover:bg-background/10 hover:text-background"
-              >
-                Close
-              </Button>
-            </div>
-            <div className="w-full bg-black">
-              {playbackLoading ? (
-                <Skeleton className="aspect-video h-full w-full" />
-              ) : playback?.playbackUrl ? (
-                <VideoPlayer src={playback.playbackUrl} className="rounded-none" />
-              ) : (
-                <div className="flex aspect-video items-center justify-center text-sm text-white/60">
-                  Playback unavailable.
-                </div>
-              )}
-            </div>
+          <DialogHeader className="flex-row items-center justify-between space-y-0 border-b border-background/15 p-4 pb-3">
+            <DialogTitle className="font-display line-clamp-1 text-sm font-medium text-background">
+              {playing.title}
+            </DialogTitle>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setPlaying(null)}
+              className="text-background/80 hover:bg-background/10 hover:text-background"
+            >
+              Close
+            </Button>
+          </DialogHeader>
+          <div className="w-full bg-black">
+            {playbackLoading ? (
+              <Skeleton className="aspect-video h-full w-full" />
+            ) : playback?.playbackUrl ? (
+              <VideoPlayer src={playback.playbackUrl} className="rounded-none" />
+            ) : (
+              <div className="flex aspect-video items-center justify-center text-sm text-white/60">
+                Playback unavailable.
+              </div>
+            )}
           </div>
-        </div>
+        </Dialog>
       ) : null}
     </section>
   );

@@ -28,7 +28,6 @@ import {
   LayoutDashboard,
   Menu,
   X,
-  ArrowUpRight,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -108,7 +107,7 @@ export function Navbar() {
             className="size-8 shrink-0 rounded-lg object-cover"
             priority
           />
-          <span className="font-display text-base font-medium tracking-tight text-foreground sm:text-lg">
+          <span className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
             grotutor
           </span>
         </Link>
@@ -134,17 +133,17 @@ export function Navbar() {
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="size-9 rounded-full border border-border bg-card p-0"
+                  className="size-8 rounded-md border border-border bg-card p-0"
                   aria-label="Account menu"
                 >
-                  <span className="font-display text-xs font-medium text-foreground">
+                  <span className="text-xs font-medium text-foreground">
                     {initials}
                   </span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-60" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal">
-                  <p className="font-display text-sm font-medium text-foreground">
+                  <p className="text-sm font-medium text-foreground">
                     {user.firstName && user.lastName
                       ? `${user.firstName} ${user.lastName}`
                       : "Signed in"}
@@ -184,18 +183,17 @@ export function Navbar() {
                 asChild
                 variant="ghost"
                 size="sm"
-                className="h-9 rounded-full px-4 text-[13px] font-medium"
+                className="h-8 rounded-md px-3 text-[13px] font-medium"
               >
                 <Link href="/login">Sign in</Link>
               </Button>
               <Button
                 asChild
                 size="sm"
-                className="group h-9 gap-1.5 rounded-full bg-foreground px-4 text-[13px] font-medium text-background hover:bg-foreground/90"
+                className="group h-9 gap-1.5 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:opacity-90"
               >
                 <Link href="/signup">
                   Get started
-                  <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </Link>
               </Button>
             </div>
@@ -205,7 +203,7 @@ export function Navbar() {
           <button
             onClick={() => setMenuOpen((v) => !v)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted md:hidden"
+            className="flex size-8 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-muted md:hidden"
           >
             {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -248,7 +246,7 @@ export function Navbar() {
                   <Button
                     asChild
                     size="sm"
-                    className="flex-1 rounded-full bg-foreground text-background hover:bg-foreground/90"
+                    className="flex-1 rounded-md bg-primary text-primary-foreground hover:opacity-90"
                   >
                     <Link href="/signup" onClick={() => setMenuOpen(false)}>
                       Get started

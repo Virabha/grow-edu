@@ -34,6 +34,7 @@ const FOOTER_MENUS: { key: string; name: string; items: { label: string; url: st
     name: "Company",
     items: [
       { label: "Become an instructor", url: "/become-teacher" },
+      { label: "Services", url: "/services" },
       { label: "Privacy policy", url: "/privacy-policy" },
       { label: "Terms of service", url: "/terms" },
     ],
@@ -84,6 +85,8 @@ const HOME_SECTIONS: { key: string; title: string }[] = [
   { key: "testimonials", title: "Testimonials" },
   { key: "workshop", title: "Workshop CTA" },
   { key: "faq", title: "FAQ" },
+  { key: "explore", title: "Explore tiles" },
+  { key: "coding", title: "Coding rail" },
 ];
 
 const PLACEHOLDER_VALUES = new Set(["", "e2e-test", "e2e-test-2"]);
@@ -158,6 +161,7 @@ async function main() {
   console.log(`social links: ${socialCreated} created, ${SOCIAL_LINKS.length - socialCreated} already present`);
 
   let sectionsCreated = 0;
+  let sectionsUpdated = 0;
   for (let i = 0; i < HOME_SECTIONS.length; i++) {
     const section = HOME_SECTIONS[i];
     const [existing] = await db
@@ -165,7 +169,18 @@ async function main() {
       .from(homeSections)
       .where(eq(homeSections.key, section.key))
       .limit(1);
-    if (existing) continue;
+    if (existing) {
+      await db
+        .update(homeSections)
+        .set({
+          title: section.title,
+          displayOrder: i,
+          updatedAt: new Date(),
+        })
+        .where(eq(homeSections.sectionId, existing.sectionId));
+      sectionsUpdated++;
+      continue;
+    }
     await db.insert(homeSections).values({
       key: section.key,
       title: section.title,
@@ -175,7 +190,7 @@ async function main() {
     sectionsCreated++;
   }
   console.log(
-    `home sections: ${sectionsCreated} created, ${HOME_SECTIONS.length - sectionsCreated} already present`,
+    `home sections: ${sectionsCreated} created, ${sectionsUpdated} refreshed`,
   );
 
   for (const [group, desired] of Object.entries(SETTINGS_DEFAULTS)) {

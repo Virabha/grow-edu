@@ -150,7 +150,7 @@ export function FormBuilder({ value, onChange }: FormBuilderProps) {
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-muted/30 p-3">
+    <div className="space-y-3 rounded-md border border-border bg-muted/30 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">Custom application form</span>
         <div className="flex items-center gap-2">
@@ -191,7 +191,7 @@ export function FormBuilder({ value, onChange }: FormBuilderProps) {
           />
 
           {value.sections.map((section) => (
-            <Card key={section.id} className="rounded-2xl border-dashed border-border bg-card">
+            <Card key={section.id} className="rounded-md border-dashed border-border bg-card">
               <CardHeader className="cursor-pointer px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <button

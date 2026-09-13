@@ -401,10 +401,14 @@ export default function AdminCoursesPage() {
           />
         </PageFilters>
       }
+      pagination={
+        !isLoading && items.length > 0 ? (
+          <PaginationBar {...paginationProps} />
+        ) : undefined
+      }
     >
-      {/* Mobile card list */}
       {isLoading ? (
-        <div className="md:hidden">
+        <div className="min-h-0 flex-1 overflow-y-auto md:hidden">
           <DataTableSkeleton columnCount={6} rowCount={6} />
         </div>
       ) : items.length === 0 ? (
@@ -415,13 +419,13 @@ export default function AdminCoursesPage() {
           icon={<BookOpen className="h-12 w-12" />}
         />
       ) : (
-        <div className="space-y-3 md:hidden">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto md:hidden">
           {items.map((course) => {
             const published = !!course.publishedAt;
             return (
               <article
                 key={course.batchId}
-                className="overflow-hidden rounded-2xl border border-border bg-card p-4"
+                className="overflow-hidden rounded-md border border-border bg-card p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
@@ -476,7 +480,6 @@ export default function AdminCoursesPage() {
               </article>
             );
           })}
-          <PaginationBar {...paginationProps} />
         </div>
       )}
 
@@ -501,14 +504,6 @@ export default function AdminCoursesPage() {
               onPending={setPending}
             />
           )}
-          pagination={{
-            page: currentPage,
-            totalPages,
-            totalItems,
-            itemLabel: "courses",
-            onPageChange: setPage,
-            disabled: isFetching,
-          }}
           fillHeight
           className={isFetching ? "pointer-events-none opacity-50" : undefined}
         />

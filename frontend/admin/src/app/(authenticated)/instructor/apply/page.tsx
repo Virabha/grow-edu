@@ -103,7 +103,7 @@ export default function InstructorApplyPage() {
       <PageLayout header="Application received">
         <Card className="max-w-xl">
           <CardContent className="space-y-3 py-8 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
+            <CheckCircle2 className="mx-auto h-10 w-10 text-primary" />
             <h2 className="text-lg font-semibold">Thanks — that is with us</h2>
             <p className="mx-auto max-w-sm text-sm text-muted-foreground">
               The academic team reviews applications every Friday. You will get an

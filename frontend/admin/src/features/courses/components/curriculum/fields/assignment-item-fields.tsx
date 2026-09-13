@@ -25,6 +25,11 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import {
+  DatePicker,
+  formatDateOnly,
+  parseDateOnly,
+} from "@/components/ui/date-picker";
 import { getApiError } from "@/lib/api/errors";
 import {
   useAssignments,
@@ -175,10 +180,12 @@ function CreateAssignmentForm({
             <FormItem>
               <FormLabel className={LABEL_CLS}>Due date</FormLabel>
               <FormControl>
-                <Input
-                  type="date"
-                  {...field}
-                  value={field.value ?? ""}
+                <DatePicker
+                  id={field.name}
+                  value={parseDateOnly(field.value ?? "")}
+                  onChange={(date) =>
+                    field.onChange(date ? formatDateOnly(date) : "")
+                  }
                   className={FIELD_CLS}
                 />
               </FormControl>
@@ -394,10 +401,12 @@ function AssignmentSettings({
             <FormItem>
               <FormLabel className={LABEL_CLS}>Due date</FormLabel>
               <FormControl>
-                <Input
-                  type="date"
-                  {...field}
-                  value={field.value ?? ""}
+                <DatePicker
+                  id={field.name}
+                  value={parseDateOnly(field.value ?? "")}
+                  onChange={(date) =>
+                    field.onChange(date ? formatDateOnly(date) : "")
+                  }
                   className={FIELD_CLS}
                 />
               </FormControl>

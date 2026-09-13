@@ -130,28 +130,43 @@ export function DataTable<T>({
     const detail = getApiError(error, "Could not load this list.");
     const status = detail.statusCode;
     return (
-      <EmptyState
-        title="Could not load this list"
-        description={
-          status === 401 || status === 403
-            ? "Your account does not have permission to view this. Sign out and back in, or ask for platform admin access."
-            : detail.message
-        }
-        icon={<AlertTriangle className="h-12 w-12 text-destructive" />}
-        action={onRetry ? { label: "Try again", onClick: onRetry } : undefined}
-      />
+      <div
+        className={cn(
+          "flex min-h-0 w-full flex-col",
+          fillHeight && "flex-1",
+        )}
+      >
+        <EmptyState
+          fill={fillHeight}
+          title="Could not load this list"
+          description={
+            status === 401 || status === 403
+              ? "Your account does not have permission to view this. Sign out and back in, or ask for platform admin access."
+              : detail.message
+          }
+          icon={<AlertTriangle className="h-12 w-12 text-destructive" />}
+          action={onRetry ? { label: "Try again", onClick: onRetry } : undefined}
+        />
+      </div>
     );
   }
 
   if (data.length === 0) {
     return (
-      <EmptyState
-        title={empty?.title ?? "Nothing here yet"}
-        description={empty?.description}
-        icon={empty?.icon}
-        illustration={empty?.illustration}
-        action={empty?.action}
-      />
+      <div
+        className={cn(
+          "flex min-h-0 w-full flex-col",
+          fillHeight && "flex-1",
+        )}
+      >
+        <EmptyState
+          fill={fillHeight}
+          title={empty?.title ?? "Nothing here yet"}
+          description={empty?.description}
+          icon={empty?.icon}
+          action={empty?.action}
+        />
+      </div>
     );
   }
 
@@ -169,7 +184,7 @@ export function DataTable<T>({
     >
       <div
         className={cn(
-          "flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card",
+          "flex min-h-0 flex-col overflow-hidden rounded-md border border-border bg-card",
           fillHeight && "min-h-0 flex-1",
         )}
       >
@@ -269,18 +284,17 @@ export function DataTable<T>({
             ))}
           </TableBody>
         </Table>
-
-        {showPagination && pagination && (
-          <PaginationBar
-            currentPage={pagination.page}
-            totalPages={pagination.totalPages}
-            onPageChange={pagination.onPageChange}
-            totalItems={pagination.totalItems}
-            itemLabel={pagination.itemLabel}
-            disabled={pagination.disabled}
-          />
-        )}
       </div>
+      {showPagination && pagination ? (
+        <PaginationBar
+          currentPage={pagination.page}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.onPageChange}
+          totalItems={pagination.totalItems}
+          itemLabel={pagination.itemLabel}
+          disabled={pagination.disabled}
+        />
+      ) : null}
     </div>
   );
 }

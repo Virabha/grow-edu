@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useState, useCallback } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { BackButton } from "@/components/ui/back-button";
+import { BackLink } from "@/components/layout/back-link";
 import {
   useBannersAdmin,
   useDeleteBanner,
@@ -95,13 +95,9 @@ export default function AdminBannersPage() {
       className="flex min-h-0 flex-1 flex-col gap-2.5"
       header="Banners"
       description="Hero banners and promos on the learner site."
+      back={<BackLink href="/admin/landing">Landing</BackLink>}
       actions={
         <div className="flex items-center gap-2">
-          <BackButton
-            href="/admin/landing"
-            label="Landing"
-            className="h-9 gap-1.5"
-          />
           <Button
             size="sm"
             className="h-9 gap-1.5"

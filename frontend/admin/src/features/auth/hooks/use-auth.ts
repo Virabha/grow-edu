@@ -13,27 +13,18 @@ import {
     User,
 } from "../types";
 import { env } from "@/lib/env";
+import {
+    dashboardForRole,
+    persistAuthCookie,
+    resolvePostLoginPath,
+} from "@/lib/auth/access";
 
 function getPostLoginDestination(role: string): string {
     if (role === "LEARNER") {
         const base = env.NEXT_PUBLIC_LEARNER_URL.replace(/\/$/, "");
         return `${base}/my-courses`;
     }
-    const roleToPath: Record<string, string> = {
-        PLATFORM_ADMIN: "/admin/dashboard",
-        INSTRUCTOR: "/instructor/dashboard",
-        CORPORATE_ADMIN: "/corporate/dashboard",
-    };
-    return roleToPath[role] || "/admin/dashboard";
-}
-
-function getSafeRedirect(search: string, fallback: string): string {
-    const params = new URLSearchParams(search);
-    const redirect = params.get("redirect");
-    if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
-        return redirect;
-    }
-    return fallback;
+    return dashboardForRole(role);
 }
 
 function applyAuthSuccess(
@@ -42,21 +33,19 @@ function applyAuthSuccess(
     setToken: (token: string | null) => void,
     invalidateQueries: () => void,
 ) {
+    persistAuthCookie(data.access_token);
     setToken(data.access_token);
     setUser(data.user);
-    if (typeof window !== "undefined") {
-        localStorage.setItem("admin-auth-token", data.access_token);
-        const expires = new Date();
-        expires.setDate(expires.getDate() + 7);
-        document.cookie = `admin-auth-token=${data.access_token}; expires=${expires.toUTCString()}; path=/; SameSite=Lax; Secure`;
-    }
     invalidateQueries();
     const defaultDest = getPostLoginDestination(data.user.role);
     const dest =
         data.user.role !== "LEARNER" && typeof window !== "undefined"
-            ? getSafeRedirect(window.location.search, defaultDest)
+            ? resolvePostLoginPath(
+                data.user.role,
+                new URLSearchParams(window.location.search).get("redirect"),
+            )
             : defaultDest;
-    window.location.href = dest;
+    window.location.assign(dest);
 }
 
 export function useLogin() {

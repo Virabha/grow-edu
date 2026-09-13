@@ -205,7 +205,7 @@ export default function CertificateTemplateEditorPage({
             <CardTitle className="text-sm">Design</CardTitle>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="layout">
+            <Tabs id="admin-certificate-design" defaultValue="layout">
               <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="layout" className="text-xs">
                   Layout

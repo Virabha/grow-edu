@@ -44,6 +44,14 @@ export function useSiteSettings(enabled = true) {
   });
 }
 
+export function useServices(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.cms.services(),
+    queryFn: cmsApi.getServices,
+    enabled,
+  });
+}
+
 export function useService(slug: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.cms.service(slug),

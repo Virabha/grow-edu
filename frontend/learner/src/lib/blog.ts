@@ -43,7 +43,7 @@ interface Paginated<T> {
 }
 
 function apiBase(): string {
-  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000").replace(/\/$/, "");
 }
 
 async function fetchBlog<T>(path: string, fallback: T): Promise<T> {

@@ -6,7 +6,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryProvider>
       {children}
-      <Toaster position="top-right" />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          className:
+            "rounded-md border border-border bg-card text-card-foreground shadow-md",
+        }}
+      />
     </QueryProvider>
   );
 }

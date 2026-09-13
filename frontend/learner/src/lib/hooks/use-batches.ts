@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   batchesApi,
+  type BatchDetail,
   type BatchResourceType,
   type BatchSessionType,
   type BatchesListParams,
@@ -11,6 +12,7 @@ import {
   type ListBatchDoubtsParams,
 } from "@/lib/api/services/batches";
 import { queryKeys } from "@/lib/query-keys";
+import { useAuthStore } from "@/lib/store/auth-store";
 
 const LIVE_REFETCH_MS = 60_000;
 const THREAD_REFETCH_MS = 20_000;
@@ -45,8 +47,9 @@ export function useMyBatches(enabled = true) {
 }
 
 export function useBatchBySlug(slug: string | null, enabled = true) {
+  const userId = useAuthStore((s) => s.user?.id ?? null);
   return useQuery({
-    queryKey: queryKeys.batches.bySlug(slug ?? ""),
+    queryKey: [...queryKeys.batches.bySlug(slug ?? ""), userId ?? "guest"],
     queryFn: () => batchesApi.bySlug(slug!),
     enabled: !!slug && enabled,
     ...liveOpts(SLOW_REFETCH_MS),
@@ -207,6 +210,7 @@ export function useRecordAttendance(batchId: string) {
 }
 
 export function useStartBatchCheckout() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
       batchId,
@@ -215,6 +219,23 @@ export function useStartBatchCheckout() {
       batchId: string;
       couponCode?: string;
     }) => batchesApi.startCheckout(batchId, { couponCode }),
+    onSuccess: (res, { batchId }) => {
+      if (res.enrolled) {
+        qc.setQueriesData<BatchDetail>(
+          { queryKey: ["batches", "slug"] },
+          (current) =>
+            current && current.batchId === batchId
+              ? {
+                  ...current,
+                  isEnrolled: true,
+                  pendingPaymentId: null,
+                  pendingPaymentStatus: null,
+                }
+              : current,
+        );
+      }
+      void qc.invalidateQueries({ queryKey: ["batches"] });
+    },
   });
 }
 

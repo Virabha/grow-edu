@@ -105,7 +105,7 @@ export default function AdminProfilePage() {
       header="Admin profile"
       description="Your own details and sign-in credentials."
     >
-      <Tabs defaultValue="profile">
+      <Tabs id="admin-profile" defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="security">Sign-in and security</TabsTrigger>

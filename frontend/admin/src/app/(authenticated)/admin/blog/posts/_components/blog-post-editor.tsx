@@ -10,6 +10,7 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DateTimePicker, parseDateTimeLocal } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -109,7 +110,7 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
       coverImageUrl: p.coverImageUrl ?? "",
       authorName: p.authorName ?? "",
       status: p.status,
-      scheduledAt: p.scheduledAt ? p.scheduledAt.slice(0, 16) : "",
+      scheduledAt: p.scheduledAt ?? "",
       categoryIds: p.categoryIds ?? [],
       tagsText: (p.tags ?? []).join(", "),
       metaTitle: p.metaTitle ?? "",
@@ -326,13 +327,16 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
               {draft.status === "SCHEDULED" && (
                 <div className="space-y-1.5">
                   <Label htmlFor="post-scheduled">Publish at</Label>
-                  <Input
+                  <DateTimePicker
                     id="post-scheduled"
-                    type="datetime-local"
-                    value={draft.scheduledAt}
-                    onChange={(e) =>
-                      setDraft({ ...draft, scheduledAt: e.target.value })
+                    value={parseDateTimeLocal(draft.scheduledAt)}
+                    onChange={(date) =>
+                      setDraft({
+                        ...draft,
+                        scheduledAt: date ? date.toISOString() : "",
+                      })
                     }
+                    placeholder="Publish at"
                   />
                 </div>
               )}

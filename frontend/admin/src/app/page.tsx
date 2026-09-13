@@ -1,163 +1,63 @@
 import type { Metadata } from "next";
-import { LandingPageClient } from "@/components/sections/landing-page-client";
+import Link from "next/link";
+import Image from "next/image";
 import { siteConfig } from "@/lib/site-config";
+import { Button } from "@/components/ui/button";
+import { ModeToggle } from "@/components/theme-toggle";
+
 const siteUrl = siteConfig.url;
 const siteName = siteConfig.name;
+
 export const metadata: Metadata = {
-    title: "grotutor | Learn Smarter. Grow Faster. Lead With Purpose.",
-    description: "Premium online courses for learners, professionals, and organisations. Build real-world skills through expert-led programs designed to help you grow faster and stay future-ready.",
-    keywords: [
-        "online courses",
-        "professional development",
-        "career growth",
-        "upskilling",
-        "reskilling",
-        "business and leadership",
-        "technology and data",
-        "finance and accounting",
-        "creative and design",
-        "project management",
-        "test preparation",
-    ],
-    alternates: {
-        canonical: siteUrl,
-    },
-    openGraph: {
-        title: "grotutor | Unlock Skills That Drive Your Future",
-        description: "Premium, outcomes-driven online learning for learners, professionals, and organisations.",
-        url: siteUrl,
-        siteName: siteName,
-        type: "website",
-        images: [
-            {
-                url: `${siteUrl}/og-image.png`,
-                width: 1200,
-                height: 630,
-                alt: "grotutor - Learn Smarter. Grow Faster. Lead With Purpose.",
-            },
-        ],
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: "grotutor | Unlock Skills That Drive Your Future",
-        description: "Premium, outcomes-driven online learning for learners, professionals, and organisations.",
-        images: [`${siteUrl}/og-image.png`],
-    },
+  title: `${siteName} admin`,
+  description: siteConfig.description,
+  alternates: { canonical: siteUrl },
+  robots: { index: false, follow: false },
 };
+
 export default function HomePage() {
-    const courseListJsonLd = {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        name: "Featured Courses at grotutor",
-        description: "Explore popular, outcomes-driven courses designed to build real-world skills.",
-        itemListElement: [
-            {
-                "@type": "ListItem",
-                position: 1,
-                item: {
-                    "@type": "Course",
-                    name: "Business Strategy and Leadership",
-                    description: "Develop strategic thinking and leadership capabilities for real-world impact.",
-                    provider: {
-                        "@type": "Organization",
-                        name: siteName,
-                        url: siteUrl,
-                    },
-                    educationalLevel: "All levels",
-                    teaches: [
-                        "Strategy",
-                        "Leadership",
-                        "Decision Making",
-                    ],
-                },
-            },
-            {
-                "@type": "ListItem",
-                position: 2,
-                item: {
-                    "@type": "Course",
-                    name: "Python for Data Science",
-                    description: "Build strong foundations and create real projects using Python and data tools.",
-                    provider: {
-                        "@type": "Organization",
-                        name: siteName,
-                        url: siteUrl,
-                    },
-                    educationalLevel: "Beginner to Intermediate",
-                    teaches: [
-                        "Python",
-                        "Data Analysis",
-                        "Projects",
-                    ],
-                },
-            },
-            {
-                "@type": "ListItem",
-                position: 3,
-                item: {
-                    "@type": "Course",
-                    name: "Digital Marketing Essentials",
-                    description: "Master modern marketing channels, tools, and measurement frameworks.",
-                    provider: {
-                        "@type": "Organization",
-                        name: siteName,
-                        url: siteUrl,
-                    },
-                    educationalLevel: "All levels",
-                    teaches: [
-                        "Marketing Channels",
-                        "Content Strategy",
-                        "Analytics",
-                    ],
-                },
-            },
-        ],
-    };
-    const faqJsonLd = {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: [
-            {
-                "@type": "Question",
-                name: "What is grotutor?",
-                acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "grotutor is a premium, outcomes-driven learning platform that blends academic rigor with practical application. Courses are designed to deliver skills you can use immediately.",
-                },
-            },
-            {
-                "@type": "Question",
-                name: "Can I learn at my own pace?",
-                acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "Yes. Learn on your schedule with flexible, on-demand access across desktop, tablet, and mobile.",
-                },
-            },
-            {
-                "@type": "Question",
-                name: "What topics do you cover?",
-                acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "We offer courses across business and leadership, technology and data, finance and accounting, creative and design, professional skills, and academic and test preparation—plus career pathways and certifications.",
-                },
-            },
-            {
-                "@type": "Question",
-                name: "Do you provide certificates?",
-                acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "Yes. Track progress across your learning journey and earn certificates upon completion.",
-                },
-            },
-        ],
-    };
-    return (<>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{
-            __html: JSON.stringify(courseListJsonLd),
-        }}/>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{
-            __html: JSON.stringify(faqJsonLd),
-        }}/>
-      <LandingPageClient />
-    </>);
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="flex items-center justify-between border-b border-border px-[max(1.25rem,env(safe-area-inset-left))] py-3 pr-[max(1.25rem,env(safe-area-inset-right))]">
+        <Link href="/" className="inline-flex items-center gap-2.5">
+          <Image
+            src="/logo.png"
+            alt="grotutor"
+            width={32}
+            height={32}
+            className="rounded-md"
+            priority
+          />
+          <span className="text-sm font-semibold tracking-tight">
+            grotutor / admin
+          </span>
+        </Link>
+        <div className="flex items-center gap-1.5">
+          <ModeToggle />
+          <Button asChild size="sm">
+            <Link href="/login">Sign in</Link>
+          </Button>
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col items-center justify-center px-[max(1.25rem,env(safe-area-inset-left))] py-16 pr-[max(1.25rem,env(safe-area-inset-right))]">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          Staff console
+        </p>
+        <h1 className="mt-2 max-w-md text-center text-2xl font-semibold tracking-tight">
+          Batches, catalogue, and payments from one desk.
+        </h1>
+        <p className="mt-2 max-w-sm text-center text-sm text-muted-foreground">
+          Instructors, corporate admins, and platform staff sign in here.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          <Button asChild>
+            <Link href="/login">Sign in</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/signup">Apply for access</Link>
+          </Button>
+        </div>
+      </main>
+    </div>
+  );
 }

@@ -40,8 +40,20 @@ export interface PublicHomeSection {
   isVisible: boolean;
 }
 
+export interface PublicBanner {
+  bannerId: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string;
+  ctaText: string | null;
+  ctaLink: string | null;
+  secondaryCtaText: string | null;
+  secondaryCtaLink: string | null;
+  badgeText: string | null;
+}
+
 function apiBase(): string {
-  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000").replace(/\/$/, "");
 }
 
 async function fetchPublic<T>(path: string, tag: string, fallback: T): Promise<T> {
@@ -62,6 +74,11 @@ export function getTestimonials(): Promise<PublicTestimonial[]> {
 
 export function getHomeSections(): Promise<PublicHomeSection[]> {
   return fetchPublic<PublicHomeSection[]>("/home-sections/public", HOME_SECTIONS_TAG, []);
+}
+
+export async function getBanners(): Promise<PublicBanner[]> {
+  const data = await fetchPublic<unknown>("/cms/banners", "cms-banners", []);
+  return Array.isArray(data) ? (data as PublicBanner[]) : [];
 }
 
 type ContentBlocks = Record<string, Record<string, unknown>>;

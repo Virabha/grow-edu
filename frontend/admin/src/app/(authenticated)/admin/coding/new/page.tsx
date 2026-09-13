@@ -21,7 +21,7 @@ export default function NewCodingProblemPage() {
       }
     >
       <div className="mx-auto w-full max-w-3xl">
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="overflow-hidden rounded-md border border-border bg-card">
           <CreateProblemForm />
         </div>
       </div>

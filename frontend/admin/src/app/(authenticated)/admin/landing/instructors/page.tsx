@@ -3,7 +3,7 @@
 import { PageLayout } from "@/components/layout/page-layout";
 import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumn } from "@/components/ui/data-table";
-import { BackButton } from "@/components/ui/back-button";
+import { BackLink } from "@/components/layout/back-link";
 import { Users } from "lucide-react";
 import { useInstructors } from "@/features/cms/hooks/use-cms";
 import type { Instructor } from "@/features/cms/types";
@@ -36,13 +36,7 @@ export default function AdminInstructorsPage() {
       className="flex min-h-0 flex-1 flex-col"
       header="Instructors"
       description="Faculty profiles shown on the home page. Managed via user profiles — read-only here."
-      actions={
-        <BackButton
-          href="/admin/landing"
-          label="Landing"
-          className="h-9 gap-1.5"
-        />
-      }
+      back={<BackLink href="/admin/landing">Landing</BackLink>}
     >
       <DataTable
         data={instructors}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { catalogContainerClass } from "@/components/catalog/catalog-ui";
+import { FilterBar } from "@/components/layout/filter-bar";
 
 interface CatalogToolbarProps {
   leading?: ReactNode;
@@ -21,18 +22,7 @@ export function CatalogToolbar({
       )}
     >
       <div className={catalogContainerClass}>
-        <div className="flex flex-col gap-1.5 py-1.5 sm:flex-row sm:items-center sm:gap-2 sm:py-2">
-          {leading ? (
-            <div className="flex min-h-9 min-w-0 items-center overflow-hidden sm:flex-1">
-              {leading}
-            </div>
-          ) : null}
-          {trailing ? (
-            <div className="flex min-h-9 min-w-0 flex-wrap items-center gap-1.5 sm:flex-nowrap sm:shrink-0">
-              {trailing}
-            </div>
-          ) : null}
-        </div>
+        <FilterBar leading={leading} trailing={trailing} />
       </div>
     </section>
   );

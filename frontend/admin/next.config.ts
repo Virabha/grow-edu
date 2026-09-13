@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
     async rewrites() {
         // Prefer 127.0.0.1 — Node fetch rejects port 6000, and on Windows
         // localhost can resolve to ::1 while Nest may only listen on IPv4.
-        const backendBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000")
+        const backendBase = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:6000")
             .replace(/\/$/, "")
             .replace("://localhost", "://127.0.0.1");
         return [

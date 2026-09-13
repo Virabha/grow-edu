@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { BookOpen, PlayCircle } from "lucide-react";
+import { BookOpen } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -50,17 +50,12 @@ export default function MyCoursesPage() {
 function MyCourseCard({ course }: { course: MyBatch }) {
   return (
     <CatalogListingCard
+      tone="course"
       href={`/courses/${course.slug}/learn`}
       title={course.title}
       thumbnail={course.thumbnail}
-      placeholderIcon={BookOpen}
       description={course.shortDescription}
       footerLabel="Continue learning"
-      mediaOverlay={
-        <span className="absolute inset-0 flex items-center justify-center bg-foreground/0 opacity-0 transition-all duration-200 group-hover:bg-foreground/35 group-hover:opacity-100">
-          <PlayCircle className="size-10 text-background" aria-hidden="true" />
-        </span>
-      }
     />
   );
 }

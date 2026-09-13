@@ -28,7 +28,7 @@ import {
   useDeleteTestimonial,
 } from "@/features/cms/hooks/use-cms";
 import { TestimonialFormDialog } from "@/features/cms/components/testimonial-form-dialog";
-import { BackButton } from "@/components/ui/back-button";
+import { BackLink } from "@/components/layout/back-link";
 import type { Testimonial } from "@/features/cms/types";
 
 const columns: DataTableColumn<Testimonial>[] = [
@@ -112,13 +112,9 @@ export default function AdminTestimonialsPage() {
       className="flex min-h-0 flex-1 flex-col gap-2.5"
       header="Testimonials"
       description="Learner quotes on the landing page."
+      back={<BackLink href="/admin/landing">Landing</BackLink>}
       actions={
         <div className="flex items-center gap-2">
-          <BackButton
-            href="/admin/landing"
-            label="Landing"
-            className="h-9 gap-1.5"
-          />
           <Button size="sm" className="h-9 gap-1.5" onClick={handleCreate}>
             <Plus className="size-3.5" />
             New testimonial

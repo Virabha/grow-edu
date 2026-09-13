@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { PaginationBar } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useUsers } from "@/features/users/hooks/use-users";
@@ -156,6 +157,16 @@ export default function AdminUserManagementPage() {
           </Select>
         </PageFilters>
       }
+      pagination={
+        <PaginationBar
+          currentPage={page}
+          totalPages={totalPages}
+          totalItems={data?.pagination?.total}
+          itemLabel="users"
+          onPageChange={setPage}
+          disabled={isFetching}
+        />
+      }
     >
       <DataTable
         data={users}
@@ -190,14 +201,6 @@ export default function AdminUserManagementPage() {
           </Button>
         )}
         actionsHeader="Action"
-        pagination={{
-          page,
-          totalPages,
-          totalItems: data?.pagination?.total,
-          itemLabel: "users",
-          onPageChange: setPage,
-          disabled: isFetching,
-        }}
         className={isFetching ? "pointer-events-none opacity-50" : undefined}
       />
 

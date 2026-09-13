@@ -42,7 +42,7 @@ export function VisibilitySummary({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-2xl border px-3 py-2 text-sm",
+        "flex items-center gap-2 rounded-md border px-3 py-2 text-sm",
         hidden === 0
           ? "border-border bg-muted/40 text-muted-foreground"
           : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",

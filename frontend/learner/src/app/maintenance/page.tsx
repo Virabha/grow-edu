@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 export default async function MaintenancePage() {
-  const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000").replace(/\/$/, "");
   let title = "We'll be back soon";
   let message = "We are currently performing scheduled maintenance. Please check back later.";
   let expectedBack = "";

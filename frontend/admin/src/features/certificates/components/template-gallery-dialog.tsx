@@ -110,6 +110,7 @@ export function TemplateGalleryDialog({
 
         <div className="flex items-center justify-between gap-3 px-5 pt-3">
           <Tabs
+            id="admin-certificate-templates"
             value={category}
             onValueChange={(v) => setCategory(v as typeof category)}
           >

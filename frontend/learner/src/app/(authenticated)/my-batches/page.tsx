@@ -68,10 +68,10 @@ export default function MyBatchesPage() {
 function MyBatchCard({ batch }: { batch: MyBatch }) {
   return (
     <CatalogListingCard
+      tone="batch"
       href={`/batches/${batch.slug}`}
       title={batch.title}
       thumbnail={batch.thumbnail}
-      placeholderIcon={GraduationCap}
       eyebrow={batch.targetExam ?? undefined}
       meta={
         <p className={catalogOverlayMetaClass}>

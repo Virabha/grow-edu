@@ -118,7 +118,7 @@ export function BlocksEditor({
             <li
               key={`${block.kind}-${index}`}
               className={cn(
-                'min-w-0 overflow-hidden rounded-2xl border border-border bg-card',
+                'min-w-0 overflow-hidden rounded-md border border-border bg-card',
                 !block.visible && 'opacity-50',
               )}
             >
@@ -231,7 +231,7 @@ export function BlocksEditor({
                   .map((template) => (
                     <div
                       key={template.id}
-                      className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-border bg-card p-2"
+                      className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-card p-2"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{template.name}</p>

@@ -231,7 +231,7 @@ export function AboutSettingsForm() {
 
   return (
     <div className="max-w-2xl">
-      <Tabs defaultValue="hero" className="w-full">
+      <Tabs id="admin-about-settings" defaultValue="hero" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="hero">Hero</TabsTrigger>
           <TabsTrigger value="vision-mission">Vision & Mission</TabsTrigger>
@@ -402,7 +402,7 @@ export function AboutSettingsForm() {
                   {employeesFieldArray.fields.map((field, idx) => (
                     <div
                       key={field.id}
-                      className="space-y-3 rounded-2xl border border-border bg-card p-3"
+                      className="space-y-3 rounded-md border border-border bg-card p-3"
                     >
                       <div className="grid gap-3 md:grid-cols-2">
                         <FormField
@@ -512,7 +512,7 @@ export function AboutSettingsForm() {
                     return (
                       <div
                         key={field.id}
-                        className="space-y-3 rounded-2xl border border-border bg-card p-3"
+                        className="space-y-3 rounded-md border border-border bg-card p-3"
                       >
                         <div className="grid gap-3 md:grid-cols-2">
                           <FormField

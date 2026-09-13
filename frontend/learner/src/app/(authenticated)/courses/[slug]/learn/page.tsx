@@ -15,8 +15,8 @@ import {
 } from "@/lib/hooks/use-course-player";
 import { getApiError } from "@/lib/api/errors";
 import type { LessonProgressRow } from "@/lib/api/services/course-player";
-import { findResumeLessonId, flattenLessons } from "./_components/learn-helpers";
-import { LearnShell, type PanelId } from "./_components/learn-shell";
+import { findResumeLessonId, flattenLessons, type PanelId } from "./_components/learn-helpers";
+import { LearnShell } from "./_components/learn-shell";
 import { playerShellClass } from "./_components/player-ui";
 
 export default function CourseLearnPage(props: {
@@ -30,7 +30,6 @@ export default function CourseLearnPage(props: {
   const lessonIdFromUrl = searchP.lesson ?? null;
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [activePanel, setActivePanel] = useState<PanelId | null>(null);
 
   const { data: batch, isLoading: batchLoading } = useBatchBySlug(slug);
@@ -66,7 +65,6 @@ export default function CourseLearnPage(props: {
   const navigateToLesson = useCallback(
     (id: string) => {
       router.push(`/courses/${slug}/learn?lesson=${id}`, { scroll: false });
-      setMobileSidebarOpen(false);
     },
     [router, slug],
   );
@@ -190,6 +188,7 @@ export default function CourseLearnPage(props: {
   return (
     <LearnShell
       batchId={batchId ?? ""}
+      courseHref={`/courses/${slug}`}
       courseTitle={batch.title}
       content={content}
       contentLoading={contentLoading}
@@ -203,12 +202,9 @@ export default function CourseLearnPage(props: {
       totalLessons={totalLessons}
       completedCount={completedCount}
       sidebarCollapsed={sidebarCollapsed}
-      mobileSidebarOpen={mobileSidebarOpen}
       activePanel={activePanel}
       isMarkingComplete={recordProgress.isPending}
       onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
-      onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-      onCloseMobileSidebar={() => setMobileSidebarOpen(false)}
       onSelectLesson={navigateToLesson}
       onTogglePanel={(id) => setActivePanel((prev) => (prev === id ? null : id))}
       onClosePanel={() => setActivePanel(null)}

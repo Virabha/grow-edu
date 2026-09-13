@@ -135,7 +135,7 @@ export function CreateProblemForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)}>
-        <Tabs value={tab} onValueChange={setTab} className="w-full">
+        <Tabs id="admin-coding-create" value={tab} onValueChange={setTab} className="w-full">
           <div className="border-b border-border px-4 pt-3 sm:px-5">
             <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
               <TabsTrigger value="details" className="h-9">

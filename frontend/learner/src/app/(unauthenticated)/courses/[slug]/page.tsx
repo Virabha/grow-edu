@@ -2,12 +2,9 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
-  ArrowLeft,
   BookOpen,
   ChevronDown,
-  ChevronRight,
   Clock,
   FileText,
   Globe,
@@ -17,6 +14,8 @@ import {
   User,
   Video,
 } from "lucide-react";
+import { BackLink } from "@/components/layout/back-link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +30,7 @@ import {
   useBatchCurriculum,
 } from "@/lib/hooks/use-batches";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { buildPurchaseCta } from "@/lib/purchase-cta";
 import { cn } from "@/lib/utils";
 import { RichDocumentView } from "@/components/rich-document-view";
 import {
@@ -72,36 +72,22 @@ function teacherInitials(t: BatchTeacher): string {
   return (first + last).toUpperCase() || "?";
 }
 
-function buildCTA(
+function coursePurchaseCta(
   batch: BatchDetail,
   slug: string,
   isLoggedIn: boolean,
-): { href: string; label: string } {
-  if (batch.isEnrolled) {
-    return { href: `/courses/${slug}/learn`, label: "Go to course" };
-  }
-  if (batch.pendingPaymentId) {
-    if (batch.pendingPaymentStatus === "PROOF_UPLOADED") {
-      return { href: `/batches/${slug}/checkout`, label: "View payment status" };
-    }
-    return { href: `/batches/${slug}/checkout`, label: "Complete payment" };
-  }
-  const checkout = `/batches/${slug}/checkout`;
-  const dest = isLoggedIn
-    ? checkout
-    : `/login?redirect=${encodeURIComponent(checkout)}`;
-  if (batch.price === 0) {
-    return {
-      href: dest,
-      label: isLoggedIn ? "Enroll for free" : "Sign in to enroll for free",
-    };
-  }
-  return {
-    href: dest,
-    label: isLoggedIn
-      ? `Enroll — ${batch.currency} ${batch.price.toFixed(0)}`
-      : `Sign in to enroll — ${batch.currency} ${batch.price.toFixed(0)}`,
-  };
+) {
+  return buildPurchaseCta({
+    slug,
+    price: batch.price,
+    currency: batch.currency,
+    isLoggedIn,
+    isEnrolled: batch.isEnrolled,
+    pendingPaymentId: batch.pendingPaymentId,
+    pendingPaymentStatus: batch.pendingPaymentStatus,
+    enrolledHref: `/courses/${slug}/learn`,
+    enrolledLabel: "Go to course",
+  });
 }
 
 export default function CourseDetailPage(props: {
@@ -109,8 +95,8 @@ export default function CourseDetailPage(props: {
 }) {
   const { slug } = use(props.params);
   const { data: batch, isLoading, error } = useBatchBySlug(slug);
-  const { user, isHydrated } = useAuthStore();
-  const isLoggedIn = isHydrated && !!user;
+  const { user } = useAuthStore();
+  const isLoggedIn = !!user;
 
   if (isLoading) {
     return <DetailSkeleton />;
@@ -119,40 +105,29 @@ export default function CourseDetailPage(props: {
   if (!batch || error) {
     return (
       <div className="container mx-auto px-4 py-12 sm:px-6 md:py-14">
-        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-6 py-8 text-center">
-          <div className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground/55">
-            <BookOpen className="size-5" />
-          </div>
-          <h1 className="font-display text-base font-medium">Course not found</h1>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            This course doesn&apos;t exist or may have been removed.
-          </p>
-          <Button asChild variant="outline" size="sm" className="mt-2 h-8 rounded-full">
-            <Link href="/courses">
-              <ArrowLeft className="size-3.5" />
-              Browse courses
-            </Link>
-          </Button>
-        </div>
+        <EmptyState
+          title="Course not found"
+          description="This course doesn't exist or may have been removed."
+          icon={<BookOpen />}
+          action={<BackLink href="/courses">Browse courses</BackLink>}
+        />
       </div>
     );
   }
 
-  const cta = buildCTA(batch, slug, isLoggedIn);
+  const cta = coursePurchaseCta(batch, slug, isLoggedIn);
 
   return (
     <div className="min-h-screen pb-20 lg:pb-0">
-      <HeroSection batch={batch} slug={slug} isLoggedIn={isLoggedIn} />
-
-      <div className="border-b border-border bg-card lg:hidden">
-        <div className="container mx-auto px-4 py-4 sm:px-6">
-          <PurchaseCard batch={batch} slug={slug} isLoggedIn={isLoggedIn} />
-        </div>
-      </div>
-
-      <div className="container mx-auto px-4 py-6 sm:px-6 lg:px-8 md:py-8">
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-          <main className="min-w-0 space-y-8">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <CourseHeader batch={batch} />
+        <div className="grid gap-6 py-5 lg:grid-cols-[minmax(0,1fr)_19.5rem] lg:items-start">
+          <aside className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24">
+            <div className="rounded-lg border border-border bg-card p-4">
+              <PurchaseCard batch={batch} slug={slug} isLoggedIn={isLoggedIn} />
+            </div>
+          </aside>
+          <div className="min-w-0 space-y-8 lg:col-start-1 lg:row-start-1">
             <WhatYoullLearnSection
               subjects={batch.subjects}
               outcomes={batch.outcomes ?? []}
@@ -170,18 +145,16 @@ export default function CourseDetailPage(props: {
             <SkillsSection skills={batch.skills ?? []} />
             <FaqSection faq={batch.faq ?? []} />
             <InstructorsSection teachers={batch.teachers} />
-          </main>
-
-          <aside className="hidden lg:block">
-            <div className="sticky top-24">
-              <PurchaseCard batch={batch} slug={slug} isLoggedIn={isLoggedIn} />
-            </div>
-          </aside>
+          </div>
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border/80 bg-card/95 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <Button asChild className="h-11 w-full gap-2 font-semibold" size="lg">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <Button
+          asChild
+          className="h-11 w-full gap-2 bg-signal font-semibold text-signal-foreground hover:bg-signal/90"
+          size="lg"
+        >
           <Link href={cta.href}>{cta.label}</Link>
         </Button>
       </div>
@@ -189,177 +162,64 @@ export default function CourseDetailPage(props: {
   );
 }
 
-function HeroSection({
-  batch,
-  slug,
-  isLoggedIn,
-}: {
-  batch: BatchDetail;
-  slug: string;
-  isLoggedIn: boolean;
-}) {
-  const compareAt = batch.compareAtPrice;
-  const discount =
-    compareAt && compareAt > batch.price
-      ? Math.round(((compareAt - batch.price) / compareAt) * 100)
-      : null;
-
+function CourseHeader({ batch }: { batch: BatchDetail }) {
   const leadTeachers = batch.teachers.filter(
     (t) => t.role === "LEAD" || t.role === "SUBJECT",
   );
 
   return (
-    <section className="bg-[var(--canvas-deep)] text-[oklch(0.96_0.008_75)]">
-      <div className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 md:py-14">
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="space-y-4"
-          >
-            <nav aria-label="Breadcrumb">
-              <ol className="flex flex-wrap items-center gap-1.5 text-[11px] text-[oklch(0.72_0.015_70)]">
-                <li>
-                  <Link
-                    href="/"
-                    className="hover:text-[oklch(0.96_0.008_75)] transition-colors"
-                  >
-                    Home
-                  </Link>
-                </li>
-                <li aria-hidden="true">
-                  <ChevronRight className="size-3" />
-                </li>
-                <li>
-                  <Link
-                    href="/courses"
-                    className="hover:text-[oklch(0.96_0.008_75)] transition-colors"
-                  >
-                    Courses
-                  </Link>
-                </li>
-                <li aria-hidden="true">
-                  <ChevronRight className="size-3" />
-                </li>
-                <li
-                  aria-current="page"
-                  className="max-w-[200px] truncate text-[oklch(0.96_0.008_75)]"
-                >
-                  {batch.title}
-                </li>
-              </ol>
-            </nav>
-
-            {batch.targetExam && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-background/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-background/80 backdrop-blur-md">
-                <span className="inline-block h-px w-6 bg-background/30" />
-                {batch.targetExam}
-              </div>
-            )}
-
-            <h1 className="font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl lg:text-4xl">
-              {batch.title}
-            </h1>
-
-            {batch.shortDescription && (
-              <p className="max-w-2xl text-sm leading-relaxed text-[oklch(0.8_0.01_70)] sm:text-base">
-                {batch.shortDescription}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[oklch(0.72_0.015_70)]">
-              <span className="inline-flex items-center gap-1">
-                <Globe className="size-3.5" />
-                {batch.language}
-              </span>
-              {batch.subjects.length > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <BookOpen className="size-3.5" />
-                    {batch.subjects.length} subject
-                    {batch.subjects.length === 1 ? "" : "s"}
-                  </span>
-                </>
-              )}
-              {batch.updatedAt && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>Updated {formatDate(batch.updatedAt)}</span>
-                </>
-              )}
-            </div>
-
-            {leadTeachers.length > 0 && (
-              <p className="text-xs text-[oklch(0.72_0.015_70)]">
-                Taught by{" "}
-                {leadTeachers.map((t, i) => (
-                  <span key={t.userId}>
-                    <span className="font-medium text-[oklch(0.9_0.012_75)]">
-                      {teacherDisplayName(t)}
-                    </span>
-                    {i < leadTeachers.length - 1 && ", "}
-                  </span>
-                ))}
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3 pt-1 lg:hidden">
-              <div className="flex items-baseline gap-2">
-                {batch.price === 0 ? (
-                  <span className="font-display text-2xl font-semibold text-emerald-400">
-                    Free
-                  </span>
-                ) : (
-                  <>
-                    <span className="font-display text-2xl font-semibold">
-                      {batch.currency} {batch.price.toFixed(0)}
-                    </span>
-                    {compareAt && compareAt > batch.price && (
-                      <span className="text-sm text-[oklch(0.6_0.01_70)] line-through">
-                        {batch.currency} {compareAt.toFixed(0)}
-                      </span>
-                    )}
-                    {discount !== null && discount > 0 && (
-                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                        −{discount}%
-                      </span>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-            className="hidden lg:block"
-          >
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-card shadow-2xl">
-              {(batch.bannerImage ?? batch.thumbnail) && (
-                <div className="aspect-video w-full overflow-hidden bg-muted">
-                  <SecureImage
-                    src={batch.bannerImage ?? batch.thumbnail ?? ""}
-                    alt={batch.title}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              )}
-              <div className="p-5">
-                <PurchaseCard
-                  batch={batch}
-                  slug={slug}
-                  isLoggedIn={isLoggedIn}
-                />
-              </div>
-            </div>
-          </motion.div>
-        </div>
+    <header className="border-b border-border py-4">
+      <nav aria-label="Breadcrumb" className="font-mono text-[11px] text-muted-foreground">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li>
+            <Link href="/" className="hover:text-foreground">
+              Home
+            </Link>
+          </li>
+          <li aria-hidden>/</li>
+          <li>
+            <Link href="/courses" className="hover:text-foreground">
+              Courses
+            </Link>
+          </li>
+          <li aria-hidden>/</li>
+          <li className="max-w-[16rem] truncate text-foreground">{batch.title}</li>
+        </ol>
+      </nav>
+      {batch.targetExam ? (
+        <p className="mt-3 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          {batch.targetExam}
+        </p>
+      ) : null}
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        {batch.title}
+      </h1>
+      {batch.shortDescription ? (
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          {batch.shortDescription}
+        </p>
+      ) : null}
+      <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[11px] text-muted-foreground">
+        <span className="rounded-lg border border-border bg-muted px-2 py-0.5 uppercase tracking-wide text-foreground">
+          {batch.language}
+        </span>
+        {batch.subjects.length > 0 ? (
+          <span className="rounded-lg border border-border bg-muted px-2 py-0.5 uppercase tracking-wide text-foreground">
+            {batch.subjects.length} subject{batch.subjects.length === 1 ? "" : "s"}
+          </span>
+        ) : null}
+        {batch.updatedAt ? (
+          <span className="rounded-lg border border-border bg-muted px-2 py-0.5 uppercase tracking-wide text-foreground">
+            Updated {formatDate(batch.updatedAt)}
+          </span>
+        ) : null}
       </div>
-    </section>
+      {leadTeachers.length > 0 ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Taught by {leadTeachers.map((t) => teacherDisplayName(t)).join(", ")}
+        </p>
+      ) : null}
+    </header>
   );
 }
 
@@ -378,7 +238,7 @@ function PurchaseCard({
       ? Math.round(((compareAt - batch.price) / compareAt) * 100)
       : null;
 
-  const cta = buildCTA(batch, slug, isLoggedIn);
+  const cta = coursePurchaseCta(batch, slug, isLoggedIn);
 
   return (
     <div className="space-y-4">
@@ -399,12 +259,12 @@ function PurchaseCard({
 
       <div className="flex items-baseline gap-3">
         {batch.price === 0 ? (
-          <span className="font-display text-2xl font-semibold text-emerald-600">
+          <span className="font-mono text-2xl font-semibold text-signal">
             Free
           </span>
         ) : (
           <>
-            <span className="font-display text-2xl font-semibold">
+            <span className="font-mono text-2xl font-semibold">
               {batch.currency} {batch.price.toFixed(0)}
             </span>
             {compareAt && compareAt > batch.price && (
@@ -421,7 +281,11 @@ function PurchaseCard({
         )}
       </div>
 
-      <Button asChild className="h-11 w-full gap-2 font-semibold text-sm" size="lg">
+      <Button
+        asChild
+        className="h-11 w-full gap-2 bg-signal text-sm font-semibold text-signal-foreground hover:bg-signal/90"
+        size="lg"
+      >
         <Link href={cta.href}>{cta.label}</Link>
       </Button>
 
@@ -482,33 +346,17 @@ function WhatYoullLearnSection({
       <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
         What you&apos;ll learn
       </h2>
-      <div className="mt-4 grid gap-2.5 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2">
+      <div className="mt-4 divide-y divide-border border-y border-border">
         {useOutcomes
           ? outcomes.map((outcome, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <span
-                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-bold text-primary"
-                  aria-hidden="true"
-                >
-                  ✓
-                </span>
-                <span className="text-sm leading-snug text-foreground/85">
-                  {outcome}
-                </span>
-              </div>
+              <p key={i} className="py-2.5 text-sm text-foreground">
+                {outcome}
+              </p>
             ))
           : subjects.map((s) => (
-              <div key={s.subjectId} className="flex items-start gap-3">
-                <span
-                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-bold text-primary"
-                  aria-hidden="true"
-                >
-                  ✓
-                </span>
-                <span className="text-sm leading-snug text-foreground/85">
-                  {s.name}
-                </span>
-              </div>
+              <p key={s.subjectId} className="py-2.5 text-sm text-foreground">
+                {s.name}
+              </p>
             ))}
       </div>
     </section>
@@ -949,33 +797,13 @@ function InstructorsSection({ teachers }: { teachers: BatchTeacher[] }) {
 
 function DetailSkeleton() {
   return (
-    <div>
-      <div className="bg-[var(--canvas-deep)] py-12 md:py-14">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-            <div className="space-y-4">
-              <Skeleton className="h-3 w-40 bg-white/10" />
-              <Skeleton className="h-8 w-4/5 bg-white/10" />
-              <Skeleton className="h-4 w-2/3 bg-white/10" />
-              <Skeleton className="h-4 w-1/2 bg-white/10" />
-            </div>
-            <div className="hidden lg:block">
-              <Skeleton className="aspect-video w-full rounded-2xl bg-white/10" />
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="container mx-auto px-4 py-6 sm:px-6 lg:px-8 md:py-8">
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-          <div className="space-y-8">
-            <Skeleton className="h-40 w-full rounded-2xl" />
-            <Skeleton className="h-24 w-full rounded-2xl" />
-            <Skeleton className="h-56 w-full rounded-2xl" />
-          </div>
-          <div className="hidden lg:block">
-            <Skeleton className="h-48 w-full rounded-2xl" />
-          </div>
-        </div>
+    <div className="container mx-auto px-4 py-4 sm:px-6 lg:px-8">
+      <Skeleton className="h-3 w-40" />
+      <Skeleton className="mt-3 h-8 w-2/3" />
+      <Skeleton className="mt-2 h-4 w-1/2" />
+      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
+        <Skeleton className="h-64 w-full rounded-lg" />
+        <Skeleton className="h-56 w-full rounded-lg" />
       </div>
     </div>
   );

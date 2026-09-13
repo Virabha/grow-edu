@@ -1,9 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
   CalendarDays,
   ClipboardList,
   FileText,
@@ -13,14 +11,13 @@ import {
   Radio,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BackLink } from "@/components/layout/back-link";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  catalogChipClass,
   catalogChipScrollerClass,
   catalogContainerClass,
-  catalogDarkOutlineClass,
-  catalogGlassPillClass,
   catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
 import { getApiError } from "@/lib/api/errors";
@@ -34,7 +31,6 @@ import {
   useCreateDoubt,
   useMyBatchProgress,
 } from "@/lib/hooks/use-batches";
-import { cn } from "@/lib/utils";
 import {
   BatchAnnouncementsTab,
   BatchDoubtsTab,
@@ -47,13 +43,12 @@ import {
   BatchTodayTab,
 } from "./batch-classroom-live";
 import {
-  catalogHeroImage,
   deliveryModeLabel,
   formatSchedule,
   isUpcoming,
   sessionIsJoinable,
 } from "./batch-helpers";
-import { batchGlassCardClass, batchTabListClass, batchTabTriggerClass } from "./batch-ui";
+import { batchTabListClass, batchTabTriggerClass } from "./batch-ui";
 import { RecordingPlayer } from "./recording-player";
 
 export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: string }) {
@@ -84,8 +79,6 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
     return { liveJoinable, liveUpcoming, recordings };
   }, [sessions]);
 
-  const heroImage = catalogHeroImage(batch.bannerImage || batch.thumbnail);
-
   async function postDoubt() {
     try {
       await createDoubt.mutateAsync({
@@ -106,47 +99,24 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
         eyebrow={batch.targetExam ?? "Your batch"}
         title={batch.title}
         subtitle={batch.shortDescription ?? undefined}
-        image={heroImage}
         actions={
           <>
-            <span className={catalogGlassPillClass}>{batch.status}</span>
-            <span className={catalogGlassPillClass}>
+            <span className={catalogChipClass}>{batch.status}</span>
+            <span className={catalogChipClass}>
               {deliveryModeLabel(batch.deliveryMode)}
             </span>
-            <span className={catalogGlassPillClass}>
+            <span className={catalogChipClass}>
               {formatSchedule(batch.startDate, batch.endDate)}
             </span>
-            <Button asChild size="lg" variant="outline" className={catalogDarkOutlineClass}>
-              <Link href="/my-batches">
-                <ArrowLeft className="size-3.5" />
-                My batches
-              </Link>
-            </Button>
+            <BackLink href="/my-batches">My batches</BackLink>
           </>
-        }
-        aside={
-          progress && batch.isEnrolled ? (
-            <div className={cn(batchGlassCardClass, "grid grid-cols-3 divide-x divide-background/15")}>
-              <Stat label="Attendance" value={`${progress.sessions.attendancePercent}%`} hint={`${progress.sessions.attended}/${progress.sessions.liveTotal} live`} />
-              <Stat label="Tests" value={`${progress.quizzes.attempted}`} hint={`of ${progress.quizzes.total} attempted`} />
-              <Stat
-                label="Avg score"
-                value={
-                  progress.quizzes.averageScorePercent != null
-                    ? `${progress.quizzes.averageScorePercent}%`
-                    : "—"
-                }
-                hint="across tests"
-              />
-            </div>
-          ) : null
         }
       />
 
       <section className={catalogSectionClass}>
         <div className={catalogContainerClass}>
           {progress && batch.isEnrolled ? (
-            <div className="mb-4 grid grid-cols-3 gap-3 lg:hidden">
+            <div className="mb-4 grid grid-cols-3 gap-2">
               <LightStat
                 label="Attendance"
                 value={`${progress.sessions.attendancePercent}%`}
@@ -241,25 +211,13 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <div className="px-4 py-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-background/60">
-        {label}
-      </p>
-      <p className="font-display mt-1 text-xl font-medium text-background">{value}</p>
-      <p className="mt-0.5 text-xs text-background/65">{hint}</p>
-    </div>
-  );
-}
-
 function LightStat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-xl border border-border/80 bg-card px-3 py-3.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+    <div className="rounded-lg border border-border bg-card px-3 py-3">
+      <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
-      <p className="font-display mt-1 text-lg font-medium">{value}</p>
+      <p className="mt-1 font-mono text-lg font-semibold">{value}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
     </div>
   );

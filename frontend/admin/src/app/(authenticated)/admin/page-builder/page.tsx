@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   ExternalLink,
   Eye,
@@ -201,7 +201,7 @@ export default function PageBuilderPage() {
     unpublishPage.isLoading;
 
   const paneCardClass =
-    "flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border-border bg-card";
+    "flex h-full min-h-0 flex-col overflow-hidden rounded-md border-border bg-card";
   const rightPaneBodyClass = "min-h-0 flex-1 overflow-y-auto";
 
   const expandSidebarButton = (
@@ -222,7 +222,7 @@ export default function PageBuilderPage() {
       scrollable={false}
       className="flex min-h-0 flex-1 flex-col"
       header="Page builder"
-      description="Build custom pages by stacking sections from the template library."
+      description="Compose custom learner pages from section templates."
       actions={
         <Button size="sm" className="h-9 gap-1.5" onClick={() => setCreating(true)}>
           <Plus className="size-3.5" />
@@ -397,7 +397,7 @@ export default function PageBuilderPage() {
               </div>
             </CardHeader>
             <CardContent className="flex min-h-0 flex-1 flex-col p-3 pt-0">
-              <Tabs defaultValue="sections" className="flex min-h-0 flex-1 flex-col">
+              <Tabs id="admin-page-builder" defaultValue="sections" className="flex min-h-0 flex-1 flex-col">
                 <TabsList className="mb-4 shrink-0">
                   <TabsTrigger value="sections">Sections</TabsTrigger>
                   <TabsTrigger value="metadata">Metadata &amp; SEO</TabsTrigger>

@@ -1,120 +1,106 @@
 "use client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useVerifyEmail } from "@/features/auth/hooks/use-auth";
 import { useSearchParams } from "next/navigation";
 import { useEffect, Suspense, useRef } from "react";
 import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { AuthCard } from "@/components/layout/auth-shell";
+
 function EmailVerificationContent() {
-    const searchParams = useSearchParams();
-    const token = searchParams.get("token");
-    const verifyEmail = useVerifyEmail();
-    const verifyStarted = useRef(false);
-    useEffect(() => {
-        if (token && !verifyStarted.current) {
-            verifyStarted.current = true;
-            verifyEmail.mutate(token);
-        }
-    }, [token, verifyEmail]);
-    if (!token) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-muted flex items-center justify-center">
-              <XCircle className="h-6 w-6 text-muted-foreground"/>
-            </div>
-            <CardTitle className="text-2xl font-bold">Invalid Verification Link</CardTitle>
-            <CardDescription>
-              The verification link is invalid or missing.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground text-center">
-              Please check your email for a valid verification link.
-            </p>
-            <Link href="/login">
-              <Button className="w-full">Go to Login</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>);
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
+  const verifyEmail = useVerifyEmail();
+  const verifyStarted = useRef(false);
+  useEffect(() => {
+    if (token && !verifyStarted.current) {
+      verifyStarted.current = true;
+      verifyEmail.mutate(token);
     }
-    if (verifyEmail.isLoading) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Loader2 className="h-6 w-6 text-primary animate-spin"/>
-            </div>
-            <CardTitle className="text-2xl font-bold">Verifying Email</CardTitle>
-            <CardDescription>
-              Please wait while we verify your email address...
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>);
-    }
-    if (verifyEmail.isSuccess) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
-              <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-400"/>
-            </div>
-            <CardTitle className="text-2xl font-bold">Email Verified</CardTitle>
-            <CardDescription>
-              Your email has been successfully verified. You can now access all features.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/login">
-              <Button className="w-full">Go to Login</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>);
-    }
-    if (verifyEmail.isError) {
-        return (<div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-red-100 dark:bg-red-900 flex items-center justify-center">
-              <XCircle className="h-6 w-6 text-red-600 dark:text-red-400"/>
-            </div>
-            <CardTitle className="text-2xl font-bold">Verification Failed</CardTitle>
-            <CardDescription>
-              {(verifyEmail.error as Error)?.message || "The verification link is invalid or has expired."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground text-center">
-              Please request a new verification email or contact support.
-            </p>
-            <div className="space-y-2">
-              <Link href="/login">
-                <Button variant="outline" className="w-full">
-                  Go to Login
-                </Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>);
-    }
-    return null;
+  }, [token, verifyEmail]);
+
+  if (!token) {
+    return (
+      <AuthCard>
+        <div className="mb-3 flex size-10 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          <XCircle className="size-5" />
+        </div>
+        <h1 className="text-xl font-semibold tracking-tight">Invalid verification link</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          The verification link is invalid or missing.
+        </p>
+        <Button asChild className="mt-5 w-full">
+          <Link href="/login">Go to sign in</Link>
+        </Button>
+      </AuthCard>
+    );
+  }
+
+  if (verifyEmail.isLoading) {
+    return (
+      <AuthCard>
+        <div className="mb-3 flex size-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <Loader2 className="size-5 animate-spin" />
+        </div>
+        <h1 className="text-xl font-semibold tracking-tight">Verifying email</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Please wait while we confirm your address.
+        </p>
+      </AuthCard>
+    );
+  }
+
+  if (verifyEmail.isSuccess) {
+    return (
+      <AuthCard>
+        <div className="mb-3 flex size-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <CheckCircle className="size-5" />
+        </div>
+        <h1 className="text-xl font-semibold tracking-tight">Email verified</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Your email is confirmed. You can now sign in.
+        </p>
+        <Button asChild className="mt-5 w-full">
+          <Link href="/login">Go to sign in</Link>
+        </Button>
+      </AuthCard>
+    );
+  }
+
+  if (verifyEmail.isError) {
+    return (
+      <AuthCard>
+        <div className="mb-3 flex size-10 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+          <XCircle className="size-5" />
+        </div>
+        <h1 className="text-xl font-semibold tracking-tight">Verification failed</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {(verifyEmail.error as Error)?.message ||
+            "The verification link is invalid or has expired."}
+        </p>
+        <Button asChild variant="outline" className="mt-5 w-full">
+          <Link href="/login">Go to sign in</Link>
+        </Button>
+      </AuthCard>
+    );
+  }
+
+  return null;
 }
+
 export default function EmailVerificationPage() {
-    return (<Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Loader2 className="h-6 w-6 text-primary animate-spin"/>
-            </div>
-            <CardTitle className="text-2xl font-bold">Loading...</CardTitle>
-          </CardHeader>
-        </Card>
-      </div>}>
+  return (
+    <Suspense
+      fallback={
+        <AuthCard>
+          <div className="mb-3 flex size-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <Loader2 className="size-5 animate-spin" />
+          </div>
+          <h1 className="text-xl font-semibold tracking-tight">Loading…</h1>
+        </AuthCard>
+      }
+    >
       <EmailVerificationContent />
-    </Suspense>);
+    </Suspense>
+  );
 }

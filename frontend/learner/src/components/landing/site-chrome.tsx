@@ -26,7 +26,7 @@ export function SiteChrome({
   if (isAuthPage) return <>{children}</>;
 
   return (
-    <div className="relative min-h-screen flex flex-col">
+    <div className="relative flex min-h-dvh flex-col">
       {header}
       <main className="flex-1">{children}</main>
       {footer}

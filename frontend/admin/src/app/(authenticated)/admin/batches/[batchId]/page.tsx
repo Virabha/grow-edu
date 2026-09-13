@@ -121,7 +121,7 @@ function StatCard({
   progress?: number;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-border bg-card p-3">
+    <div className="min-w-0 rounded-md border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       {tone === "badge" ? (
         <Badge className="mt-1.5">{value}</Badge>
@@ -380,9 +380,9 @@ export default function AdminBatchDetailPage(props: {
     return (
       <PageLayout header="Loading batch…">
         <div className="mx-auto w-full max-w-5xl space-y-3">
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-12 w-full rounded-2xl" />
-          <Skeleton className="h-64 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-md" />
+          <Skeleton className="h-12 w-full rounded-md" />
+          <Skeleton className="h-64 w-full rounded-md" />
         </div>
       </PageLayout>
     );
@@ -464,8 +464,8 @@ export default function AdminBatchDetailPage(props: {
         <StatCard label="Sessions" value={sessions.length} />
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-          <Tabs defaultValue="content" className="w-full">
+        <div className="overflow-hidden rounded-md border border-border bg-card">
+          <Tabs id="admin-batch-detail" defaultValue="content" className="w-full">
             <div className="border-b border-border px-3 pt-3 sm:px-4 md:px-5">
               <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
                 <TabsTrigger value="content" className="h-9 gap-1.5">

@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { BookOpen, ChevronDown, Search, X } from "lucide-react";
+import { BookOpen, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/ui/pagination";
 import {
   Select,
   SelectContent,
@@ -65,8 +66,12 @@ function CoursesContent() {
   const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
   const [sortBy, setSortBy] = useState<SortBy>("default");
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search, 400);
+
+  useEffect(() => {
+    setPage(1);
+  }, [categoryId]);
 
   const { data: categories = [] } = useCategories();
   const selectedCategory = categoryId
@@ -77,10 +82,12 @@ function CoursesContent() {
     search: debouncedSearch.trim() || undefined,
     categoryId,
     deliveryMode: "RECORDED",
-    limit,
+    page,
+    limit: PAGE_SIZE,
   });
 
   const total = data?.pagination?.total ?? 0;
+  const totalPages = data?.pagination?.totalPages ?? 1;
 
   const displayed = useMemo(() => {
     const batches = data?.data ?? [];
@@ -101,8 +108,6 @@ function CoursesContent() {
     return result;
   }, [data?.data, priceFilter, sortBy]);
 
-  const hasMore = (data?.data?.length ?? 0) < total;
-
   const hasFilters =
     !!debouncedSearch.trim() ||
     priceFilter !== "all" ||
@@ -113,28 +118,17 @@ function CoursesContent() {
     setSearch("");
     setPriceFilter("all");
     setSortBy("default");
-    setLimit(PAGE_SIZE);
+    setPage(1);
     router.push("/courses");
   }
 
   return (
     <>
       <CatalogHero
-        eyebrow="Self-paced courses"
-        title={
-          selectedCategory ? (
-            <>
-              Courses in <em className="text-primary">{selectedCategory.name}</em>
-            </>
-          ) : (
-            <>
-              Learn at <em className="text-primary">your own pace.</em>
-            </>
-          )
-        }
+        title={selectedCategory ? selectedCategory.name : "Courses"}
         subtitle={
           selectedCategory?.description ??
-          "Recorded lectures, practice tests, and doubt support — learn on your schedule."
+          "Self-paced lectures, practice, and doubt support."
         }
       />
 
@@ -180,7 +174,10 @@ function CoursesContent() {
               <Input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search courses…"
                 aria-label="Search courses"
                 className={catalogSearchInputClass}
@@ -206,7 +203,10 @@ function CoursesContent() {
                 <button
                   key={f}
                   type="button"
-                  onClick={() => setPriceFilter(f)}
+                  onClick={() => {
+                    setPriceFilter(f);
+                    setPage(1);
+                  }}
                   aria-pressed={priceFilter === f}
                   className={cn(
                     catalogSegmentButtonClass,
@@ -220,7 +220,13 @@ function CoursesContent() {
               ))}
             </div>
 
-            <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
+            <Select
+              value={sortBy}
+              onValueChange={(v) => {
+                setSortBy(v as SortBy);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className={catalogSelectTriggerClass}>
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
@@ -273,17 +279,14 @@ function CoursesContent() {
                   <CourseCard key={b.batchId} batch={b} />
                 ))}
               </div>
-              {hasMore && priceFilter === "all" ? (
-                <div className="mt-8 flex justify-center">
-                  <Button
-                    variant="outline"
-                    onClick={() => setLimit((prev) => prev + PAGE_SIZE)}
+              {totalPages > 1 && priceFilter === "all" ? (
+                <div className="mt-6">
+                  <Pagination
+                    currentPage={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
                     disabled={isFetching}
-                    className="h-9 gap-2 rounded-full px-5"
-                  >
-                    <ChevronDown className="size-4" />
-                    {isFetching ? "Loading…" : "Load more"}
-                  </Button>
+                  />
                 </div>
               ) : null}
             </>
@@ -302,7 +305,7 @@ function CoursesContent() {
                     variant="outline"
                     size="sm"
                     onClick={resetFilters}
-                    className="h-9 rounded-full"
+                    className="h-9 rounded-lg"
                   >
                     Clear filters
                   </Button>
@@ -321,10 +324,10 @@ function CourseCard({ batch }: { batch: Batch }) {
 
   return (
     <CatalogListingCard
+      tone="course"
       href={`/courses/${batch.slug}`}
       title={batch.title}
       thumbnail={batch.thumbnail}
-      placeholderIcon={BookOpen}
       eyebrow={batch.language || undefined}
       meta={
         batch.targetExam ? (
@@ -352,7 +355,7 @@ function CourseCard({ batch }: { batch: Batch }) {
 function PageSkeleton() {
   return (
     <div className="animate-pulse">
-      <div className="h-52 bg-foreground/10 md:h-60" />
+      <div className="h-24 border-b border-border bg-card" />
       <div className="h-11 border-b border-border/60" />
       <div className={cn(catalogContainerClass, catalogSectionClass)}>
         <CatalogCardGridSkeleton />

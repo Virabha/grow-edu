@@ -16,8 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { toast } from "sonner";
-import { getApiError } from "@/lib/api/errors";
 import { uploadFile } from "@/lib/api/upload";
 import { RichEditor } from "@/features/courses/components/rich-editor/rich-editor";
 import {
@@ -83,9 +81,8 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
         spaceComplexity: values.spaceComplexity.trim(),
         body,
       });
-      toast.success("Editorial saved");
-    } catch (err) {
-      toast.error(getApiError(err, "Failed to save editorial").message);
+    } catch {
+      return;
     }
   }
 

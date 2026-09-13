@@ -14,7 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { motion } from "framer-motion";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatsCardSkeleton } from "@/components/cards/stats-card-skeleton";
 import { useAuthStore } from "@/lib/store/auth-store";
@@ -41,34 +40,24 @@ export default function InstructorDashboardPage() {
       description="Your teaching at a glance."
     >
       <div className="space-y-6">
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="relative overflow-hidden rounded-2xl border border-border bg-foreground p-6 text-background sm:p-8"
-        >
-          <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-primary/25 blur-3xl" />
-          <div className="relative">
-            <p className="font-display text-xs italic tracking-wide text-background/65">
-              — Welcome back
-            </p>
-            <h2 className="font-display mt-2 text-2xl font-medium leading-tight sm:text-3xl">
-              Hello, <em className="text-primary">{firstName}.</em>
-            </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-background/80">
-              {totalStudents > 0
-                ? `${formatCompact(totalStudents)} student${totalStudents === 1 ? "" : "s"} are enrolled in your batches.`
-                : "Schedule a class for an assigned batch or create a recorded course."}
-            </p>
-          </div>
-        </motion.section>
+        <section className="rounded-md border border-border bg-card px-4 py-3">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            Welcome back
+          </p>
+          <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
+            Hello, {firstName}.
+          </h2>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+            {totalStudents > 0
+              ? `${formatCompact(totalStudents)} student${totalStudents === 1 ? "" : "s"} are enrolled in your batches.`
+              : "Schedule a class for an assigned batch or create a recorded course."}
+          </p>
+        </section>
 
         <section>
-          <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="font-display text-sm italic text-primary">01</span>
-            <span className="inline-block h-px w-8 bg-border" />
+          <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Your numbers
-          </header>
+          </h2>
           {isLoading ? (
             <div className="grid gap-3 md:grid-cols-2">
               <StatsCardSkeleton />
@@ -94,15 +83,11 @@ export default function InstructorDashboardPage() {
 
         <section className="grid gap-3 lg:grid-cols-3">
           <div className="lg:col-span-2">
-            <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              <span className="font-display text-sm italic text-primary">
-                02
-              </span>
-              <span className="inline-block h-px w-8 bg-border" />
+            <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               Recent batches
-            </header>
+            </h2>
 
-            <div className="rounded-2xl border border-border bg-card">
+            <div className="rounded-md border border-border bg-card">
               {isLoading ? (
                 <div className="space-y-2 p-5">
                   {[1, 2, 3].map((i) => (
@@ -165,17 +150,13 @@ export default function InstructorDashboardPage() {
           </div>
 
           <div>
-            <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              <span className="font-display text-sm italic text-primary">
-                03
-              </span>
-              <span className="inline-block h-px w-8 bg-border" />
+            <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               Quick actions
-            </header>
+            </h2>
             <div className="space-y-2">
               <Link
                 href="/instructor/classes"
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-foreground px-4 py-3 text-background transition-all hover:bg-foreground/90"
+                className="group flex items-center justify-between gap-3 rounded-md border border-border bg-primary px-4 py-3 text-primary-foreground transition-all hover:opacity-90"
               >
                 <span className="flex items-center gap-3">
                   <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -187,7 +168,7 @@ export default function InstructorDashboardPage() {
               </Link>
               <Link
                 href="/instructor/courses"
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+                className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
               >
                 <span className="flex items-center gap-3">
                   <span className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-primary">
@@ -201,7 +182,7 @@ export default function InstructorDashboardPage() {
               </Link>
               <Link
                 href="/admin/coding"
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+                className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
               >
                 <span className="flex items-center gap-3">
                   <span className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-primary">
@@ -215,7 +196,7 @@ export default function InstructorDashboardPage() {
               </Link>
               <Link
                 href="/instructor/assignments"
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+                className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
               >
                 <span className="flex items-center gap-3">
                   <span className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-primary">

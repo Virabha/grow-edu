@@ -124,7 +124,7 @@ export default function MenuBuilderPage() {
           {MENUS.map((menu) => {
             const list = itemsFor(menu.key);
             return (
-              <Card key={menu.key} className="rounded-2xl border-border bg-card">
+              <Card key={menu.key} className="rounded-md border-border bg-card">
                 <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
                   <div className="min-w-0">
                     <CardTitle className="text-sm">{menu.label}</CardTitle>

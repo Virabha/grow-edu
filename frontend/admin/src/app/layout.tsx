@@ -1,21 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Inter, Poppins, Fraunces } from "next/font/google";
+import { IBM_Plex_Mono, Sora } from "next/font/google";
 import "../../globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Providers } from "@/components/providers";
 import { siteConfig } from "@/lib/site-config";
-const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const poppins = Poppins({
-  weight: ["300", "400", "500", "600", "700"],
+const sora = Sora({
   subsets: ["latin"],
-  variable: "--font-poppins",
-});
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-sora",
   display: "swap",
-  axes: ["SOFT", "WONK", "opsz"],
+});
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
 });
 const siteUrl = siteConfig.url;
 const siteName = siteConfig.name;
@@ -103,12 +101,13 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf7ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1917" },
+    { media: "(prefers-color-scheme: light)", color: "#FAFAF8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
   ],
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
 };
 export default function RootLayout({
   children,
@@ -166,7 +165,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${manrope.variable} ${inter.variable} ${poppins.variable} ${fraunces.variable} font-sans antialiased`}
+        className={`${sora.className} ${sora.variable} ${plexMono.variable} antialiased`}
       >
         <ThemeProvider
           attribute="class"

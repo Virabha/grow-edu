@@ -1,7 +1,7 @@
 "use client";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Card, CardContent } from "@/components/ui/card";
-import { BackButton } from "@/components/ui/back-button";
+import { BackLink } from "@/components/layout/back-link";
 import { AboutSettingsForm } from "@/features/cms/components/about-settings-form";
 
 export default function AdminAboutPage() {
@@ -9,15 +9,9 @@ export default function AdminAboutPage() {
     <PageLayout
       header="About"
       description="About page content for the public site."
-      actions={
-        <BackButton
-          href="/admin/landing"
-          label="Landing"
-          className="h-9 gap-1.5"
-        />
-      }
+      back={<BackLink href="/admin/landing">Landing</BackLink>}
     >
-      <Card className="rounded-2xl border-border bg-card">
+      <Card className="rounded-md border-border bg-card">
         <CardContent className="pt-5">
           <AboutSettingsForm />
         </CardContent>

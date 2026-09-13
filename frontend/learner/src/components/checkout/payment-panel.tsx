@@ -1,77 +1,95 @@
 "use client";
+
 import Image from "next/image";
-import { QrCode } from "lucide-react";
 import type { QRPaymentSettings } from "@/lib/hooks/use-payments";
+import { formatMoney } from "@/lib/format";
 import { DetailRow } from "./copy-button";
 
-interface PaymentPanelProps {
+export function PaymentPanel({
+  qr,
+  amount,
+  currency,
+}: {
   qr: QRPaymentSettings;
   amount: number;
   currency: string;
-}
+}) {
+  const hasUpi = !!qr.upiId || !!qr.qrImageUrl;
+  const hasBank =
+    !!qr.bankAccountHolder ||
+    !!qr.bankName ||
+    !!qr.bankAccountNumber ||
+    !!qr.bankIfsc;
 
-export function PaymentPanel({ qr, amount, currency }: PaymentPanelProps) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <QrCode className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Step 01 · Pay
-          </p>
-          <p className="font-display break-words text-2xl font-medium leading-tight text-foreground">
-            {currency} {amount.toFixed(2)}
-          </p>
+    <div className="space-y-3">
+      <p className="font-mono text-[11px] text-muted-foreground">
+        Transfer {formatMoney(amount, currency)} exactly.
+      </p>
+
+      {hasUpi ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+          {qr.qrImageUrl ? (
+            <div className="relative mx-auto aspect-square w-full max-w-[11.5rem] shrink-0 overflow-hidden rounded-md border border-border bg-white sm:mx-0 sm:size-40">
+              <Image
+                src={qr.qrImageUrl}
+                alt="Payment QR code"
+                fill
+                className="object-contain p-1.5"
+                sizes="160px"
+                unoptimized
+              />
+            </div>
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              UPI
+            </p>
+            {qr.upiId ? (
+              <DetailRow label="UPI ID" value={qr.upiId} mono copyable />
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Scan the QR with any UPI app.
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      <div className="mt-5 flex flex-col items-start gap-5 sm:flex-row">
-        {qr.qrImageUrl ? (
-          <div className="relative aspect-square w-full max-w-[240px] shrink-0 overflow-hidden rounded-xl border border-border bg-white sm:size-52 md:size-56">
-            <Image
-              src={qr.qrImageUrl}
-              alt="Payment QR code"
-              fill
-              className="object-contain p-2"
-              sizes="(max-width: 640px) 240px, 224px"
-              unoptimized
-            />
-          </div>
-        ) : (
-          <div className="grid aspect-square w-full max-w-[240px] place-items-center rounded-xl border border-dashed border-border bg-muted/30 text-xs text-muted-foreground sm:size-52 md:size-56">
-            QR not configured
-          </div>
-        )}
-
-        <div className="w-full min-w-0 space-y-1.5">
-          {qr.upiId && (
-            <DetailRow label="UPI ID" value={qr.upiId} mono copyable />
-          )}
-          {qr.bankAccountHolder && (
-            <DetailRow label="Account holder" value={qr.bankAccountHolder} />
-          )}
-          {qr.bankName && <DetailRow label="Bank" value={qr.bankName} />}
-          {qr.bankAccountNumber && (
+      {hasBank ? (
+        <div className={hasUpi ? "border-t border-border pt-2" : undefined}>
+          <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Bank transfer
+          </p>
+          {qr.bankAccountHolder ? (
+            <DetailRow label="Name" value={qr.bankAccountHolder} />
+          ) : null}
+          {qr.bankName ? <DetailRow label="Bank" value={qr.bankName} /> : null}
+          {qr.bankAccountNumber ? (
             <DetailRow
-              label="Account no."
+              label="Account"
               value={qr.bankAccountNumber}
               mono
               copyable
             />
-          )}
-          {qr.bankIfsc && (
+          ) : null}
+          {qr.bankIfsc ? (
             <DetailRow label="IFSC" value={qr.bankIfsc} mono copyable />
-          )}
+          ) : null}
         </div>
-      </div>
+      ) : null}
 
-      {qr.instructions && (
-        <div className="mt-5 rounded-xl bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+      {!hasUpi && !hasBank ? (
+        <p className="text-sm text-muted-foreground">
+          Payment details are not listed yet.
+        </p>
+      ) : null}
+
+      {qr.instructions ? (
+        <p className="border-t border-border pt-2.5 text-xs leading-relaxed text-muted-foreground">
           {qr.instructions}
-        </div>
-      )}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -124,35 +124,25 @@ export default function AdminDashboardPage() {
     >
       <div className="space-y-6">
         {/* ── Welcome banner ─────────────────────────────────────── */}
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="relative overflow-hidden rounded-2xl border border-border bg-foreground p-6 text-background sm:p-8"
-        >
-          <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-primary/25 blur-3xl" />
-          <div className="relative">
-            <p className="font-display text-xs italic tracking-wide text-background/65">
-              — Welcome back
-            </p>
-            <h2 className="font-display mt-2 text-2xl font-medium leading-tight sm:text-3xl">
-              Hello, <em className="text-primary">{firstName}.</em>
-            </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-background/80">
-              {totalEnrollments > 0
-                ? `${formatCompact(totalEnrollments)} enrolment${totalEnrollments === 1 ? "" : "s"} and ${formatINR(totalRevenue)} processed to date.`
-                : "No enrolments yet — once your first course goes live, the numbers below come alive."}
-            </p>
-          </div>
-        </motion.section>
+        <section className="rounded-md border border-border bg-card px-4 py-3">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            Welcome back
+          </p>
+          <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
+            Hello, {firstName}.
+          </h2>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+            {totalEnrollments > 0
+              ? `${formatCompact(totalEnrollments)} enrolment${totalEnrollments === 1 ? "" : "s"} and ${formatINR(totalRevenue)} processed to date.`
+              : "No enrolments yet — once your first course goes live, the numbers below come alive."}
+          </p>
+        </section>
 
         {/* ── 01 · Stats ─────────────────────────────────────────── */}
         <section>
-          <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="font-display text-sm italic text-primary">01</span>
-            <span className="inline-block h-px w-8 bg-border" />
+          <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Snapshot
-          </header>
+          </h2>
 
           {statsLoading ? (
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -189,7 +179,7 @@ export default function AdminDashboardPage() {
               />
             </div>
           ) : (
-            <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
+            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
               Couldn&apos;t load platform stats. Refresh to retry.
             </div>
           )}
@@ -197,19 +187,17 @@ export default function AdminDashboardPage() {
 
         {/* ── 02 · Trends ────────────────────────────────────────── */}
         <section>
-          <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="font-display text-sm italic text-primary">02</span>
-            <span className="inline-block h-px w-8 bg-border" />
+          <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Last 30 days
-          </header>
+          </h2>
           <div className="grid gap-3 lg:grid-cols-3">
-            <div className="rounded-2xl border border-border bg-card p-5 lg:col-span-2">
+            <div className="rounded-md border border-border bg-card p-5 lg:col-span-2">
               <div className="mb-4 flex items-end justify-between gap-3">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     Revenue trend
                   </p>
-                  <p className="font-display mt-1 text-2xl font-medium leading-tight text-foreground">
+                  <p className="font-mono mt-1 text-xl font-semibold leading-tight text-foreground">
                     {formatINR(totalRevenue)}
                   </p>
                 </div>
@@ -231,11 +219,11 @@ export default function AdminDashboardPage() {
               />
             </div>
 
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <div className="rounded-md border border-border bg-card p-3">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
                 Enrolment mix
               </p>
-              <p className="font-display mt-1 text-2xl font-medium leading-tight text-foreground">
+              <p className="font-mono mt-1 text-xl font-semibold leading-tight text-foreground">
                 {formatCompact(totalEnrollments)}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -249,13 +237,13 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="mt-3 rounded-2xl border border-border bg-card p-5">
+          <div className="mt-3 rounded-md border border-border bg-card p-5">
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                   Enrolment trend
                 </p>
-                <p className="font-display mt-1 text-2xl font-medium leading-tight text-foreground">
+                <p className="font-mono mt-1 text-xl font-semibold leading-tight text-foreground">
                   {formatCompact(totalEnrollments)}
                 </p>
               </div>
@@ -276,12 +264,10 @@ export default function AdminDashboardPage() {
 
         {/* ── 03 · Top batches ───────────────────────────────────── */}
         <section>
-          <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="font-display text-sm italic text-primary">03</span>
-            <span className="inline-block h-px w-8 bg-border" />
+          <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Top performing batches
-          </header>
-          <div className="rounded-2xl border border-border bg-card">
+          </h2>
+          <div className="rounded-md border border-border bg-card">
             {Array.isArray(topBatches) && topBatches.length > 0 ? (
               <ul className="divide-y divide-border/70">
                 {topBatches.map((b, i) => (
@@ -290,7 +276,7 @@ export default function AdminDashboardPage() {
                     className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/30"
                   >
                     <div className="flex min-w-0 items-center gap-4">
-                      <span className="font-display flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-background text-sm font-medium text-foreground">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-background font-mono text-xs font-medium text-foreground">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0">
@@ -341,17 +327,15 @@ export default function AdminDashboardPage() {
 
         {/* ── 04 · Quick actions ─────────────────────────────────── */}
         <section>
-          <header className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="font-display text-sm italic text-primary">04</span>
-            <span className="inline-block h-px w-8 bg-border" />
+          <h2 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Manage the platform
-          </header>
+          </h2>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {quickLinks.map(({ label, href, icon: Icon }) => (
               <Link
                 key={href}
                 href={href}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+                className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
               >
                 <span className="flex min-w-0 items-center gap-3">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-primary">

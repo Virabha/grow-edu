@@ -4,11 +4,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Play, Save, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DatePicker,
+  formatDateOnly,
+  parseDateOnly,
+} from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -186,7 +191,7 @@ export function ReportBuilderTab() {
 
   if (paletteLoading) {
     return (
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+      <div className="rounded-md border border-border bg-card p-5 space-y-3">
         <Skeleton className="h-5 w-28" />
         <div className="flex gap-3">
           <Skeleton className="h-9 w-36" />
@@ -204,7 +209,7 @@ export function ReportBuilderTab() {
 
   if (!palette) {
     return (
-      <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
+      <div className="rounded-md border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
         Failed to load the dimension and measure palette. Refresh to retry.
       </div>
     );
@@ -212,7 +217,7 @@ export function ReportBuilderTab() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-5">
+      <div className="rounded-md border border-border bg-card p-5 space-y-5">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-3">
             Dimensions
@@ -295,11 +300,11 @@ export function ReportBuilderTab() {
               >
                 From
               </Label>
-              <Input
+              <DatePicker
                 id="builder-from-date"
-                type="date"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
+                value={parseDateOnly(fromDate)}
+                onChange={(date) => setFromDate(date ? formatDateOnly(date) : "")}
+                placeholder="From"
                 className="h-8 w-40 text-xs"
               />
             </div>
@@ -310,11 +315,11 @@ export function ReportBuilderTab() {
               >
                 To
               </Label>
-              <Input
+              <DatePicker
                 id="builder-to-date"
-                type="date"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
+                value={parseDateOnly(toDate)}
+                onChange={(date) => setToDate(date ? formatDateOnly(date) : "")}
+                placeholder="To"
                 className="h-8 w-40 text-xs"
               />
             </div>

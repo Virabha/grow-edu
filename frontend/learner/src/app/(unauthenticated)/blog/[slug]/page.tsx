@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-
+import { BackLink } from "@/components/layout/back-link";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
-import { catalogDarkOutlineClass } from "@/components/catalog/catalog-ui";
-import { Button } from "@/components/ui/button";
 import { RichDocumentView } from "@/components/rich-document-view";
 import { formatDate } from "@/lib/format";
 import { getBlogPost } from "@/lib/blog";
-
-const FALLBACK_COVER = "/images/landing/classroom-2.jpg";
 
 export async function generateMetadata({
   params,
@@ -72,15 +67,7 @@ export default async function BlogPostPage({
         eyebrow={post.categoryName ?? "Writing"}
         title={post.title}
         subtitle={meta}
-        image={post.coverImageUrl || FALLBACK_COVER}
-        actions={
-          <Button asChild size="lg" variant="outline" className={catalogDarkOutlineClass}>
-            <Link href="/blog">
-              <ArrowLeft className="size-4" />
-              All articles
-            </Link>
-          </Button>
-        }
+        actions={<BackLink href="/blog">All articles</BackLink>}
       />
 
       <article className="py-12 md:py-14">

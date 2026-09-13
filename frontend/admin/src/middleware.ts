@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import {
+  dashboardForRole,
+  isHomeAlias,
+  roleAllowsPath,
+} from "@/lib/auth/access";
 
 const AUTH_ROUTES = [
   "/login",
@@ -11,12 +16,6 @@ const AUTH_ROUTES = [
 ];
 
 const OPEN_ROUTES = ["/unauthorized"];
-
-const roleBasedRoutes: Record<string, string[]> = {
-  INSTRUCTOR: ["/instructor", "/admin/batches", "/admin/coding"],
-  CORPORATE_ADMIN: ["/corporate"],
-  PLATFORM_ADMIN: ["/admin", "/instructor"],
-};
 
 const LEARNER_APP_URL =
   process.env.NEXT_PUBLIC_LEARNER_URL?.replace(/\/$/, "") ||
@@ -34,15 +33,6 @@ function decodeJwtPayload(token: string): { role?: string; exp?: number } | null
   } catch {
     return null;
   }
-}
-
-function getDashboardRoute(role: string): string {
-  const roleToRoute: Record<string, string> = {
-    PLATFORM_ADMIN: "/admin/dashboard",
-    INSTRUCTOR: "/instructor/dashboard",
-    CORPORATE_ADMIN: "/corporate/dashboard",
-  };
-  return roleToRoute[role] || "/admin/dashboard";
 }
 
 export function middleware(request: NextRequest) {
@@ -94,16 +84,14 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(`${LEARNER_APP_URL}/my-courses`);
   }
 
-  const dashboardRoute = getDashboardRoute(role);
+  const dashboardRoute = dashboardForRole(role);
 
-  if (isAuthRoute) {
+  if (isAuthRoute || isHomeAlias(pathname)) {
     if (pathname === dashboardRoute) return NextResponse.next();
     return NextResponse.redirect(new URL(dashboardRoute, request.url));
   }
 
-  const allowed = roleBasedRoutes[role] ?? [];
-  const hasAccess = allowed.some((r) => pathname.startsWith(r));
-  if (!hasAccess) {
+  if (!roleAllowsPath(role, pathname)) {
     return NextResponse.redirect(new URL("/unauthorized", request.url));
   }
 

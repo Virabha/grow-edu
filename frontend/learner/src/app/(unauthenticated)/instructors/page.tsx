@@ -2,20 +2,17 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { motion } from "framer-motion";
-import { ArrowUpRight, Search, Users, X } from "lucide-react";
+import { Search, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { CatalogEmpty } from "@/components/catalog/catalog-empty";
 import { CatalogToolbar } from "@/components/catalog/catalog-toolbar";
 import { CatalogInstructorCard } from "@/components/catalog/catalog-instructor-card";
+import { CatalogCardSkeleton } from "@/components/catalog/catalog-listing-card";
 import {
   catalogContainerClass,
-  catalogDarkOutlineClass,
-  catalogInstructorGridClass,
+  catalogGridClass,
   catalogSearchClass,
   catalogSearchInputClass,
   catalogSectionClass,
@@ -49,20 +46,10 @@ export default function InstructorsPage() {
     <main className="bg-background">
       <CatalogHero
         eyebrow="The faculty"
-        title={
-          <>
-            Practitioners. Researchers.{" "}
-            <em className="text-primary">Teachers.</em>
-          </>
-        }
-        subtitle="Every mentor on grotutor has shipped, built, or trained in the field they teach."
+        title="Instructors"
+        subtitle="Teachers who run exam batches, career courses, and coding labs."
         actions={
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className={catalogDarkOutlineClass}
-          >
+          <Button asChild size="sm" variant="outline" className="h-8 rounded-lg">
             <Link href="/become-teacher">Teach with us</Link>
           </Button>
         }
@@ -71,7 +58,7 @@ export default function InstructorsPage() {
       <CatalogToolbar
         leading={
           <p className="text-sm text-muted-foreground">
-            <span className="font-display text-base text-foreground">
+            <span className="font-mono text-base text-foreground">
               {filtered.length}
             </span>{" "}
             instructor{filtered.length === 1 ? "" : "s"}
@@ -79,9 +66,7 @@ export default function InstructorsPage() {
               <span>
                 {" "}
                 matching{" "}
-                <span className="text-foreground">
-                  &ldquo;{search.trim()}&rdquo;
-                </span>
+                <span className="text-foreground">&ldquo;{search.trim()}&rdquo;</span>
               </span>
             ) : null}
           </p>
@@ -106,7 +91,7 @@ export default function InstructorsPage() {
                 type="button"
                 onClick={() => setSearch("")}
                 aria-label="Clear search"
-                className="grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="grid size-5 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="size-3" />
               </button>
@@ -118,32 +103,25 @@ export default function InstructorsPage() {
       <section className={catalogSectionClass}>
         <div className={catalogContainerClass}>
           {isLoading ? (
-            <div className={catalogInstructorGridClass}>
+            <div className={catalogGridClass}>
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-[4/5] rounded-xl" />
+                <CatalogCardSkeleton key={i} />
               ))}
             </div>
           ) : filtered.length > 0 ? (
-            <div className={catalogInstructorGridClass}>
-              {filtered.map((instructor, i) => (
-                <motion.div
+            <div className={catalogGridClass}>
+              {filtered.map((instructor) => (
+                <CatalogInstructorCard
                   key={instructor.profileId}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.35, delay: i * 0.04 }}
-                >
-                  <CatalogInstructorCard
-                    href={`/instructors/${instructor.userId}`}
-                    name={instructor.name}
-                    specialty={
-                      instructor.expertise?.[0] ??
-                      instructor.experience ??
-                      "Faculty"
-                    }
-                    avatarUrl={instructor.avatarUrl}
-                  />
-                </motion.div>
+                  href={`/instructors/${instructor.userId}`}
+                  name={instructor.name}
+                  specialty={
+                    instructor.expertise?.[0] ??
+                    instructor.experience ??
+                    "Faculty"
+                  }
+                  avatarUrl={instructor.avatarUrl}
+                />
               ))}
             </div>
           ) : (
@@ -160,13 +138,13 @@ export default function InstructorsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-9 rounded-full"
+                    className="h-9 rounded-lg"
                     onClick={() => setSearch("")}
                   >
                     Clear search
                   </Button>
                 ) : (
-                  <Button asChild size="sm" className="h-9 rounded-full">
+                  <Button asChild size="sm" className="h-9 rounded-lg">
                     <Link href="/become-teacher">Become an instructor</Link>
                   </Button>
                 )
@@ -176,51 +154,27 @@ export default function InstructorsPage() {
         </div>
       </section>
 
-      <section className="pb-10 md:pb-12">
+      <section className="pb-10">
         <div className={catalogContainerClass}>
-          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-foreground p-5 text-background sm:p-6">
-            <Image
-              src="/images/landing/study-1.jpg"
-              alt=""
-              fill
-              className="object-cover opacity-25"
-              sizes="100vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-br from-foreground/85 via-foreground/65 to-foreground/45" />
-            <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-              <div className="max-w-xl">
-                <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-background/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-background/80 backdrop-blur-md">
-                  <span className="inline-block h-px w-6 bg-background/30" />
-                  A note for educators
-                </p>
-                <h2 className="font-display mt-3 text-xl font-medium leading-tight sm:text-2xl">
-                  Want to teach on <em className="text-primary">grotutor?</em>
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-background/78">
-                  Share your expertise with a cohort. We handle the platform —
-                  you teach what you know best.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-10 rounded-full bg-background px-5 text-foreground hover:bg-background/95"
-                >
-                  <Link href="/become-teacher">
-                    Become an instructor
-                    <ArrowUpRight className="size-4" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className={catalogDarkOutlineClass}
-                >
-                  <Link href="/courses">Browse courses</Link>
-                </Button>
-              </div>
+          <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center">
+            <div className="max-w-xl">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                For educators
+              </p>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight">
+                Want to teach on grotutor?
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Share your expertise with a cohort. We handle the platform.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" className="h-9 rounded-lg px-4">
+                <Link href="/become-teacher">Become an instructor</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="h-9 rounded-lg">
+                <Link href="/courses">Browse courses</Link>
+              </Button>
             </div>
           </div>
         </div>

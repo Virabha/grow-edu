@@ -4,13 +4,12 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ArrowLeft,
   ArrowUpRight,
-  BookOpen,
   Briefcase,
   GraduationCap,
   Users,
 } from "lucide-react";
+import { BackLink } from "@/components/layout/back-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
@@ -21,7 +20,6 @@ import {
 } from "@/components/catalog/catalog-listing-card";
 import {
   catalogContainerClass,
-  catalogDarkOutlineClass,
   catalogGridClass,
   catalogHeaderGapClass,
   catalogSectionClass,
@@ -81,14 +79,7 @@ export default function InstructorDetailPage() {
               icon={<Users className="size-5" />}
               title="Instructor not found"
               description="The instructor you're looking for doesn't exist or has been removed."
-              action={
-                <Button asChild variant="outline" size="sm" className="h-9 rounded-full">
-                  <Link href="/instructors">
-                    <ArrowLeft className="mr-1 size-3.5" />
-                    Back to instructors
-                  </Link>
-                </Button>
-              }
+              action={<BackLink href="/instructors">Back to instructors</BackLink>}
             />
           </div>
         </section>
@@ -105,22 +96,11 @@ export default function InstructorDetailPage() {
         eyebrow="The faculty"
         title={instructor.name}
         subtitle={instructor.experience ?? specialty}
-        image="/images/landing/classroom-2.jpg"
         actions={
-          <div className="flex flex-wrap gap-3">
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className={catalogDarkOutlineClass}
-            >
-              <Link href="/instructors">
-                <ArrowLeft className="size-4" />
-                All instructors
-              </Link>
-            </Button>
+          <div className="flex flex-wrap gap-2">
+            <BackLink href="/instructors">All instructors</BackLink>
             {courses.length > 0 ? (
-              <Button asChild size="lg" className="h-10 rounded-full px-5">
+              <Button asChild size="sm" className="h-8 rounded-lg px-4">
                 <Link href="#courses">
                   View batches
                   <ArrowUpRight className="size-4" />
@@ -129,52 +109,9 @@ export default function InstructorDetailPage() {
             ) : null}
           </div>
         }
-        aside={
-          <div className="relative overflow-hidden rounded-xl border border-white/12 bg-background/8 p-3.5 backdrop-blur-md">
-            <div className="flex items-center gap-3">
-              {instructor.avatarUrl ? (
-                <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-                  <Image
-                    src={instructor.avatarUrl}
-                    alt={instructor.name}
-                    fill
-                    className="object-cover"
-                    sizes="64px"
-                    unoptimized={instructor.avatarUrl.startsWith("http")}
-                  />
-                </div>
-              ) : (
-                <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-background/15">
-                  <span className="font-display text-xl font-medium text-background/80">
-                    {getInitials(instructor.name)}
-                  </span>
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="font-display text-[11px] italic tracking-wide text-background/65">
-                  {specialty}
-                </p>
-                <div className="mt-1.5 flex flex-col gap-1 text-[11px] text-background/75">
-                  {instructor.experience ? (
-                    <span className="flex items-center gap-1.5">
-                      <Briefcase className="size-3 shrink-0" />
-                      <span className="truncate">{instructor.experience}</span>
-                    </span>
-                  ) : null}
-                  {instructor.education ? (
-                    <span className="flex items-center gap-1.5">
-                      <GraduationCap className="size-3 shrink-0" />
-                      <span className="truncate">{instructor.education}</span>
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </div>
-        }
       />
 
-      <section className="border-b border-border bg-muted/20 lg:hidden">
+      <section className="border-b border-border bg-card">
         <div className={catalogContainerClass}>
           <div className="flex items-center gap-3 py-4">
             {instructor.avatarUrl ? (
@@ -225,13 +162,9 @@ export default function InstructorDetailPage() {
             <div className="mx-auto max-w-3xl">
               {instructor.bio ? (
                 <div>
-                  <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    <span className="font-display text-base italic text-primary">
-                      01
-                    </span>
-                    <span className="inline-block h-px w-8 bg-border" />
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
                     About
-                  </div>
+                  </p>
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                     {instructor.bio}
                   </p>
@@ -240,18 +173,14 @@ export default function InstructorDetailPage() {
 
               {instructor.expertise && instructor.expertise.length > 0 ? (
                 <div className={instructor.bio ? "mt-8" : undefined}>
-                  <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    <span className="font-display text-base italic text-primary">
-                      {instructor.bio ? "02" : "01"}
-                    </span>
-                    <span className="inline-block h-px w-8 bg-border" />
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
                     Expertise
-                  </div>
+                  </p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {instructor.expertise.map((skill) => (
                       <span
                         key={skill}
-                        className="rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground"
+                        className="rounded-md border border-border px-2 py-0.5 font-mono text-[11px] font-medium text-foreground"
                       >
                         {skill}
                       </span>
@@ -271,14 +200,10 @@ export default function InstructorDetailPage() {
         >
           <div className={catalogContainerClass}>
             <div className={catalogHeaderGapClass}>
-              <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                <span className="font-display text-base italic text-primary">
-                  Batches
-                </span>
-                <span className="inline-block h-px w-8 bg-border" />
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
                 Taught here
-              </div>
-              <h2 className="font-display mt-3 text-2xl font-medium leading-[1.05] tracking-tight sm:text-3xl">
+              </p>
+              <h2 className="mt-1 text-base font-semibold tracking-tight">
                 Batches by {instructor.name}
               </h2>
               <p className="mt-1.5 text-sm text-muted-foreground">
@@ -291,10 +216,10 @@ export default function InstructorDetailPage() {
               {courses.map((course) => (
                 <CatalogListingCard
                   key={course.batchId}
+                  tone="batch"
                   href={`/batches/${course.slug}`}
                   title={course.title}
-                  thumbnail={course.thumbnail}
-                  placeholderIcon={BookOpen}
+                    thumbnail={course.thumbnail}
                   eyebrow={course.targetExam ?? undefined}
                   price={
                     <CatalogPrice
@@ -312,45 +237,25 @@ export default function InstructorDetailPage() {
 
       <section className={cn(catalogSectionClass, "pb-10 md:pb-12")}>
         <div className={catalogContainerClass}>
-          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-foreground p-5 text-background sm:p-6">
-            <Image
-              src="/images/landing/study-1.jpg"
-              alt=""
-              fill
-              className="object-cover opacity-25"
-              sizes="100vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-br from-foreground/85 via-foreground/65 to-foreground/45" />
-            <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-              <div className="max-w-xl">
-                <p className="font-display text-xs italic tracking-wide text-background/70">
-                  Ready to learn
-                </p>
-                <h2 className="font-display mt-2 text-xl font-medium leading-tight sm:text-2xl">
-                  Browse batches on <em className="text-primary">grotutor</em>
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-background/78">
-                  Explore live cohorts and recorded courses — including those
-                  taught by {instructor.name}.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-10 rounded-full bg-background px-5 text-foreground hover:bg-background/95"
-                >
-                  <Link href="/batches">Browse batches</Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className={catalogDarkOutlineClass}
-                >
-                  <Link href="/instructors">All instructors</Link>
-                </Button>
-              </div>
+          <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center">
+            <div className="max-w-xl">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                Ready to learn
+              </p>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight">
+                Browse batches on grotutor
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Live cohorts and recorded courses — including those taught by {instructor.name}.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" className="h-9 rounded-lg px-4">
+                <Link href="/batches">Browse batches</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="h-9 rounded-lg">
+                <Link href="/instructors">All instructors</Link>
+              </Button>
             </div>
           </div>
         </div>

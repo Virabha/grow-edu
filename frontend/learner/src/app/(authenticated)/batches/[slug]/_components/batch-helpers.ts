@@ -72,13 +72,6 @@ export function leadTeachers(teachers: BatchTeacher[]): BatchTeacher[] {
   return main.length > 0 ? main : teachers;
 }
 
-export function catalogHeroImage(src?: string | null): string | undefined {
-  if (!src) return undefined;
-  if (src.startsWith("https://") || src.startsWith("http://")) return src;
-  if (src.startsWith("/images/")) return src;
-  return undefined;
-}
-
 export function batchInclusions(mode: BatchDeliveryMode): string[] {
   const shared = [
     "Practice, notes and references",

@@ -89,6 +89,8 @@ export const cmsApi = {
     apiClient.get<WhyChooseUs[]>("/cms/why-choose-us").then((r) => r.data),
   getAllSiteSettings: () =>
     apiClient.get<SiteSettings>("/cms/site-settings").then((r) => r.data),
+  getServices: () =>
+    apiClient.get<Service[]>("/cms/services").then((r) => r.data),
   getServiceBySlug: (slug: string) =>
     apiClient.get<Service>(`/cms/services/slug/${slug}`).then((r) => r.data),
   submitServiceApplication: (

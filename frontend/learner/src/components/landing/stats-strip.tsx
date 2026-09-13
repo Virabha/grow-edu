@@ -1,4 +1,5 @@
 import { getStats } from "@/lib/public-content";
+import { catalogContainerClass } from "@/components/catalog/catalog-ui";
 import { StatsStripGrid } from "./stats-strip-grid";
 
 export async function StatsStrip() {
@@ -8,10 +9,10 @@ export async function StatsStrip() {
 
   return (
     <section
-      className="relative border-y border-border/70 bg-card"
+      className="relative border-y border-border bg-card"
       aria-label="Platform statistics"
     >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={catalogContainerClass}>
         <StatsStripGrid items={items} />
       </div>
     </section>

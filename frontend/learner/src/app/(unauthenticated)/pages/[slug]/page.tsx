@@ -42,7 +42,7 @@ type PublicPage = {
 
 async function fetchPage(slug: string): Promise<PublicPage | null> {
   const base = (
-    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
+    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000"
   ).replace(/\/$/, "");
   try {
     const res = await fetch(`${base}/pages/public/${slug}`, {
@@ -107,15 +107,15 @@ function HeroBlock({ config }: { config: Record<string, unknown> }) {
   const ctaUrl = str(config, "ctaUrl", "ctaHref", "href");
 
   return (
-    <section className="bg-[var(--canvas-deep)] text-[oklch(0.96_0.008_75)] py-20 md:py-28">
-      <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
+    <section className="border-b border-border bg-card py-10 md:py-12">
+      <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         {headline && (
-          <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             {headline}
           </h1>
         )}
         {subtitle && (
-          <p className="mt-6 text-lg leading-relaxed text-[oklch(0.8_0.01_70)] max-w-2xl mx-auto">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             {subtitle}
           </p>
         )}

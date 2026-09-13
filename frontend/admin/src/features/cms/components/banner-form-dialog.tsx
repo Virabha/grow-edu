@@ -195,7 +195,7 @@ export function BannerFormDialog(props: {
             )}
           />
 
-          <Tabs defaultValue="content" className="w-full">
+          <Tabs id="admin-banner-form" defaultValue="content" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="content">Content</TabsTrigger>
               <TabsTrigger value="style">Style</TabsTrigger>

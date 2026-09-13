@@ -11,6 +11,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DatePicker,
+  formatDateOnly,
+  parseDateOnly,
+} from "@/components/ui/date-picker";
 import { ImageUploadField } from "@/components/ui/image-upload-field";
 import type { UploadType } from "@/lib/api/upload";
 
@@ -152,6 +157,13 @@ export function ResourceField({
             aria-label={`${field.label} hex value`}
           />
         </div>
+      ) : field.type === "date" ? (
+        <DatePicker
+          id={id}
+          value={parseDateOnly(String(value ?? ""))}
+          placeholder={field.placeholder ?? "Pick a date"}
+          onChange={(date) => onChange(date ? formatDateOnly(date) : "")}
+        />
       ) : (
         <Input
           id={id}
@@ -160,9 +172,7 @@ export function ResourceField({
               ? "number"
               : field.type === "password"
                 ? "password"
-                : field.type === "date"
-                  ? "date"
-                  : "text"
+                : "text"
           }
           value={value === null || value === undefined ? "" : String(value)}
           placeholder={field.placeholder}

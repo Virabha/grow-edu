@@ -12,7 +12,7 @@ import {
   Loader2,
   FileBarChart,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -339,7 +339,7 @@ export function SavedReportsTab() {
     return (
       <div className="space-y-3">
         {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-2xl" />
+          <Skeleton key={i} className="h-16 w-full rounded-md" />
         ))}
       </div>
     );
@@ -349,7 +349,7 @@ export function SavedReportsTab() {
 
   if (reports.length === 0) {
     return (
-      <div className="rounded-2xl border border-border bg-card px-5 py-12 text-center">
+      <div className="rounded-md border border-border bg-card px-5 py-12 text-center">
         <FileBarChart className="mx-auto size-8 text-muted-foreground/40" />
         <p className="font-display mt-3 text-lg font-medium text-foreground">
           No saved reports
@@ -363,7 +363,7 @@ export function SavedReportsTab() {
 
   return (
     <>
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="rounded-md border border-border bg-card overflow-hidden">
         <ul className="divide-y divide-border/70">
           {reports.map((report) => (
             <li

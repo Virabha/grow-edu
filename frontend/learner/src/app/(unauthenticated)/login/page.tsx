@@ -27,6 +27,7 @@ import {
 import { formatRelative } from "@/lib/format";
 import { getApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const loginSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email"),
@@ -100,61 +101,39 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <aside className="relative hidden w-1/2 overflow-hidden bg-foreground text-background lg:flex lg:flex-col lg:justify-between">
-        <Image
-          src="/images/landing/classroom-1.jpg"
-          alt=""
-          fill
-          className="object-cover opacity-40"
-          sizes="50vw"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-foreground/85 via-foreground/65 to-foreground/35" />
-        <div className="absolute inset-0 bg-primary/15 mix-blend-multiply" />
-
-        <div className="relative flex items-center justify-between p-10">
+    <div className="flex min-h-dvh bg-background">
+      <aside className="hidden w-[min(42%,28rem)] flex-col justify-between border-r border-border bg-card p-10 lg:flex">
+        <div className="flex items-center justify-between">
           <Link href="/" className="inline-flex items-center gap-2.5">
             <Image
               src="/logo.png"
               alt="grotutor"
               width={40}
               height={40}
-              className="rounded-lg shadow-md"
+              className="rounded-md"
             />
-            <span className="font-display text-xl font-medium tracking-tight">
-              grotutor
-            </span>
+            <span className="text-lg font-semibold tracking-tight">grotutor</span>
           </Link>
-          <Link
-            href="/"
-            className="text-xs font-medium text-background/70 transition-colors hover:text-background"
-          >
-            ← Back to home
+          <Link href="/" className="font-mono text-xs text-muted-foreground hover:text-foreground">
+            Home
           </Link>
         </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="relative max-w-md p-10"
-        >
-          <p className="font-display text-xs italic tracking-wide text-background/70">
-            — A note for newcomers
+        <div className="max-w-sm">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            Students · Instructors · Professors
           </p>
-          <h2 className="font-display mt-5 text-3xl font-medium leading-tight xl:text-4xl">
-            Pick up <em className="text-primary">where you left off.</em>
+          <h2 className="mt-3 text-3xl font-semibold leading-tight">
+            Continue the last class from this lab.
           </h2>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-background/80">
-            Your courses, notes, and progress are exactly as you left them. Sign
-            in and keep building.
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Batches, notes, live sessions, and coding tests stay in one account.
           </p>
-        </motion.div>
+        </div>
+        <p className="font-mono text-[11px] text-muted-foreground">grotutor control surface</p>
       </aside>
 
-      <main className="flex flex-1 flex-col">
-        <div className="flex items-center justify-between px-6 py-4 lg:hidden">
+      <main className="relative flex flex-1 flex-col">
+        <div className="flex items-center justify-between px-4 py-3 lg:hidden">
           <Link href="/" className="flex items-center gap-2">
             <Image
               src="/logo.png"
@@ -163,14 +142,15 @@ export default function LoginPage() {
               height={36}
               className="rounded-lg"
             />
-            <span className="font-display text-lg font-medium">grotutor</span>
+            <span className="text-lg font-semibold">grotutor</span>
           </Link>
-          <Link href="/" className="text-xs text-muted-foreground">
-            ← Home
-          </Link>
+          <ThemeToggle compact />
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-4 py-6 sm:items-center sm:px-6 sm:py-12">
+          <div className="absolute right-4 top-4 hidden lg:block">
+            <ThemeToggle compact />
+          </div>
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -244,7 +224,7 @@ export default function LoginPage() {
                     type="button"
                     disabled={chosen.length === 0 || makeRoom.isPending}
                     onClick={() => signOutChosen(chosen)}
-                    className="group h-12 w-full gap-2 rounded-full bg-foreground font-medium text-background shadow-lg shadow-foreground/15 transition-all hover:bg-foreground/90"
+                    className="h-11 w-full rounded-lg font-semibold"
                   >
                     {makeRoom.isPending ? (
                       <>
@@ -286,11 +266,11 @@ export default function LoginPage() {
               </>
             ) : (
               <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
                   Welcome back
                 </p>
-                <h1 className="font-display mt-3 text-4xl font-medium leading-tight tracking-tight text-foreground">
-                  Sign in.
+                <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+                  Sign in
                 </h1>
                 <p className="mt-3 text-sm text-muted-foreground">
                   New to grotutor?{" "}
@@ -373,7 +353,7 @@ export default function LoginPage() {
                   <Button
                     type="submit"
                     disabled={login.isPending}
-                    className="group h-12 w-full gap-2 rounded-full bg-foreground font-medium text-background shadow-lg shadow-foreground/15 transition-all hover:bg-foreground/90"
+                    className="h-11 w-full rounded-lg font-semibold"
                   >
                     {login.isPending ? (
                       <>

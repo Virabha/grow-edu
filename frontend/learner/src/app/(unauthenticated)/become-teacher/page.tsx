@@ -14,7 +14,6 @@ import {
 import { CatalogHero } from "@/components/catalog/catalog-hero";
 import {
   catalogContainerClass,
-  catalogDarkOutlineClass,
   catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
 import { Button } from "@/components/ui/button";
@@ -67,94 +66,58 @@ export default function BecomeTeacherPage() {
         }
         actions={
           <>
-            <Button asChild size="lg" className="h-10 rounded-full px-5">
+            <Button asChild size="sm" className="h-9 rounded-lg px-4">
               <Link href="#apply">
                 Apply to teach
                 <ArrowUpRight className="size-4" />
               </Link>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className={catalogDarkOutlineClass}
-            >
+            <Button asChild size="sm" variant="outline" className="h-9 rounded-lg">
               <Link href="/instructors">Meet the faculty</Link>
             </Button>
           </>
         }
-        aside={
-          <div className="relative overflow-hidden rounded-xl border border-white/12 bg-background/8 p-5 backdrop-blur-md">
-            <p className="font-display text-xs italic tracking-wide text-background/65">
-              How we hire
-            </p>
-            <ol className="mt-3 space-y-2.5">
-              {steps.map((step, index) => (
-                <li key={step} className="flex gap-3">
-                  <span className="font-display w-6 shrink-0 text-sm italic text-primary">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <p className="text-sm leading-snug text-background/80">
-                    {step}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        }
       />
 
-      <section className={cn("relative overflow-hidden", catalogSectionClass)}>
-        <div
-          className="pointer-events-none absolute -right-16 top-1/4 size-56 rounded-full bg-primary/5 blur-3xl"
-          aria-hidden
-        />
-        <div className={cn("relative", catalogContainerClass)}>
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4 }}
-            className="mb-8 max-w-xl md:mb-9"
-          >
-            <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              <span className="font-display text-base italic text-primary">
-                02
-              </span>
-              <span className="inline-block h-px w-8 bg-border" />
-              The brief
-            </div>
-            <h2 className="font-display mt-3 text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
-              Why teach on <em className="text-primary">grotutor</em>
-            </h2>
-          </motion.div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {reasons.map((reason, i) => (
-              <motion.div
-                key={reason.title}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: i * 0.05 }}
-                className="group relative overflow-hidden rounded-xl border border-border/70 bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_18px_40px_-22px_rgba(28,25,23,0.18)] sm:p-5"
-              >
-                <span className="flex size-9 items-center justify-center rounded-lg border border-border bg-muted/40 text-primary transition-colors group-hover:border-primary/35 group-hover:bg-primary/10">
-                  <reason.icon className="size-4" />
+      <section className={catalogSectionClass}>
+        <div className={catalogContainerClass}>
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            How we hire
+          </p>
+          <h2 className="mt-1 text-xl font-semibold tracking-tight">From note to first batch</h2>
+          <ol className="mt-3 divide-y divide-border border-y border-border">
+            {steps.map((step, index) => (
+              <li key={step} className="flex gap-4 py-2.5">
+                <span className="w-8 shrink-0 font-mono text-[11px] text-muted-foreground">
+                  {String(index + 1).padStart(2, "0")}
                 </span>
-                <h3 className="font-display mt-3 text-base font-medium leading-snug">
-                  {reason.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                  {reason.body}
-                </p>
-                <div
-                  className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                  aria-hidden
-                />
-              </motion.div>
+                <span className="text-sm text-foreground">{step}</span>
+              </li>
             ))}
-          </div>
+          </ol>
+        </div>
+      </section>
+
+      <section className={catalogSectionClass}>
+        <div className={catalogContainerClass}>
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            The brief
+          </p>
+          <h2 className="mt-1 text-xl font-semibold tracking-tight">Why teach on grotutor</h2>
+          <dl className="mt-3 divide-y divide-border border-y border-border">
+            {reasons.map((reason) => (
+              <div
+                key={reason.title}
+                className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6"
+              >
+                <dt className="flex items-center gap-2 text-sm font-semibold">
+                  <reason.icon className="size-4 text-primary" />
+                  {reason.title}
+                </dt>
+                <dd className="text-sm text-muted-foreground">{reason.body}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

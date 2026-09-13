@@ -92,7 +92,7 @@ export function CourseEditorPage({
     >
       <div className="mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col gap-3 sm:gap-4 [&>*]:min-w-0">
         <InstructorReviewNotes batchId={batchId} />
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-card">
           <CourseWizard initialBatch={batch} initialStep={1} mode={mode} />
         </div>
       </div>

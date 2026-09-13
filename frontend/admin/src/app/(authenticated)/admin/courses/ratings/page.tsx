@@ -209,9 +209,9 @@ export default function CourseRatingsPage() {
       }
     >
       {data && (
-        <div className="flex flex-wrap items-start gap-4 rounded-2xl border border-border bg-card p-4">
+        <div className="flex shrink-0 flex-wrap items-start gap-4 rounded-md border border-border bg-card p-4">
           <div className="flex flex-col items-center justify-center px-4">
-            <span className="font-display text-3xl font-medium tabular-nums leading-none tracking-tight text-foreground sm:text-4xl">
+            <span className="font-mono text-2xl font-semibold tabular-nums leading-none tracking-tight text-foreground">
               {data.average !== null ? data.average.toFixed(1) : "—"}
             </span>
             <StarRow value={Math.round(data.average ?? 0)} />

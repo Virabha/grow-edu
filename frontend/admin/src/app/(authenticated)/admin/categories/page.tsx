@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { PaginationBar } from "@/components/ui/pagination";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Plus, MoreHorizontal, Pencil, Trash2, Power, PowerOff, Layers } from "lucide-react";
 import { useState, useCallback } from "react";
@@ -117,7 +118,7 @@ export default function AdminCategoriesPage() {
             header: "Status",
             cell: (c) =>
                 c.isActive ? (
-                    <Badge className="rounded-full bg-emerald-600 text-[10px] uppercase tracking-widest">Active</Badge>
+                    <Badge className="text-[10px] uppercase tracking-widest">Active</Badge>
                 ) : (
                     <Badge variant="secondary" className="rounded-full text-[10px] uppercase tracking-widest">Inactive</Badge>
                 ),
@@ -163,6 +164,18 @@ export default function AdminCategoriesPage() {
                         </SelectContent>
                     </Select>
                 </PageFilters>
+            }
+            pagination={
+                pagination ? (
+                    <PaginationBar
+                        currentPage={pagination.page}
+                        totalPages={pagination.totalPages}
+                        totalItems={pagination.total}
+                        itemLabel="categories"
+                        onPageChange={setPage}
+                        disabled={isFetching}
+                    />
+                ) : undefined
             }
         >
             <DataTable
@@ -215,11 +228,6 @@ export default function AdminCategoriesPage() {
                         </DropdownMenuContent>
                     </DropdownMenu>
                 )}
-                pagination={
-                    pagination
-                        ? { page: pagination.page, totalPages: pagination.totalPages, onPageChange: setPage }
-                        : undefined
-                }
                 className={isFetching ? "pointer-events-none opacity-50" : undefined}
             />
 

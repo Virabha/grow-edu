@@ -12,7 +12,6 @@ import { CatalogEmpty } from "@/components/catalog/catalog-empty";
 import { CatalogInstructorCard } from "@/components/catalog/catalog-instructor-card";
 import {
   catalogContainerClass,
-  catalogDarkOutlineClass,
   catalogInstructorGridClass,
   catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
@@ -304,51 +303,22 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-      <section className="pb-10 md:pb-12">
+      <section className="pb-10">
         <div className={catalogContainerClass}>
-          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-foreground p-5 text-background sm:p-6">
-            <Image
-              src="/images/landing/classroom-2.jpg"
-              alt=""
-              fill
-              className="object-cover opacity-25"
-              sizes="100vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-br from-foreground/85 via-foreground/65 to-foreground/45" />
-            <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-              <div className="max-w-xl">
-                <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-background/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-background/80 backdrop-blur-md">
-                  <span className="inline-block h-px w-6 bg-background/30" />
-                  Join us
-                </p>
-                <h2 className="font-display mt-3 text-xl font-medium leading-tight sm:text-2xl">
-                  Ready to start your <em className="text-primary">journey?</em>
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-background/78">
-                  Browse our courses or bring your own expertise to the
-                  platform.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-10 rounded-full bg-background px-5 text-foreground hover:bg-background/95"
-                >
-                  <Link href="/courses">
-                    Browse courses
-                    <ArrowUpRight className="size-4" />
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className={catalogDarkOutlineClass}
-                >
-                  <Link href="/become-teacher">Become an instructor</Link>
-                </Button>
-              </div>
+          <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center">
+            <div className="max-w-xl">
+              <h2 className="text-lg font-semibold tracking-tight">Start with a batch</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Browse courses or bring your own expertise to the platform.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" className="h-9 rounded-lg px-4">
+                <Link href="/courses">Browse courses</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="h-9 rounded-lg">
+                <Link href="/become-teacher">Become an instructor</Link>
+              </Button>
             </div>
           </div>
         </div>

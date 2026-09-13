@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BackButton } from "@/components/ui/back-button";
+import { BackLink } from "@/components/layout/back-link";
 import {
   BlockField,
   type BlockFieldSpec,
@@ -69,16 +69,10 @@ export function ContentBlockPage({ blockKey }: { blockKey: string }) {
     <PageLayout
       header={data?.meta.title ?? "Content block"}
       description={data?.meta.description ?? ""}
-      actions={
-        <BackButton
-          href="/admin/landing"
-          label="Landing"
-          className="h-9 gap-1.5"
-        />
-      }
+      back={<BackLink href="/admin/landing">Landing</BackLink>}
     >
-      <Card className="rounded-2xl border-border bg-card">
-        <CardContent className="space-y-5 pt-5">
+      <Card>
+        <CardContent className="space-y-4 pt-4">
           {isLoading || !data ? (
             <div className="space-y-4">
               {[1, 2, 3].map((i) => (

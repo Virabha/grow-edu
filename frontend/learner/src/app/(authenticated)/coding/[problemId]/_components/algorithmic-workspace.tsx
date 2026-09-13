@@ -2,9 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { BackLink } from "@/components/layout/back-link";
+import { Button } from "@/components/ui/button";
 import {
-  ArrowLeft,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   CheckCircle2,
   ChevronUp,
   Clock,
@@ -209,14 +216,8 @@ export function AlgorithmicWorkspace({
 
   return (
     <div className="flex h-[calc(100dvh-0px)] flex-col bg-background">
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
-        <Link
-          href="/coding"
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Problems
-        </Link>
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <BackLink href="/coding">Problems</BackLink>
 
         <div className="mx-1 h-4 w-px bg-border" />
 
@@ -231,34 +232,37 @@ export function AlgorithmicWorkspace({
         </span>
 
         <div className="ml-auto flex items-center gap-2">
-          <select
-            value={language}
-            onChange={(event) => setLanguage(event.target.value)}
-            aria-label="Language"
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-          >
-            {languages.map((entry) => (
-              <option key={entry.language} value={entry.language}>
-                {entry.language}
-              </option>
-            ))}
-          </select>
+          <Select value={language} onValueChange={setLanguage}>
+            <SelectTrigger className="h-8 w-[8.5rem] text-xs" aria-label="Language">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {languages.map((entry) => (
+                <SelectItem key={entry.language} value={entry.language}>
+                  {entry.language}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="icon-sm"
             onClick={() => setCode(languageEntry?.starterCode ?? "")}
             title="Reset to starter code"
             aria-label="Reset to starter code"
-            className="inline-flex size-8 items-center justify-center rounded-md border border-input text-muted-foreground hover:bg-muted"
           >
             <RotateCcw className="size-3.5" />
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => start("run")}
             disabled={busy}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input px-3 text-xs font-medium hover:bg-muted disabled:opacity-50"
+            className="h-8"
           >
             {busy && lastKind === "run" ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -266,13 +270,14 @@ export function AlgorithmicWorkspace({
               <Play className="size-3.5" />
             )}
             Run
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={() => start("submit")}
             disabled={busy}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-emerald-600 px-3 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="h-8 bg-emerald-600 text-white hover:bg-emerald-700"
           >
             {busy && lastKind === "submit" ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -280,14 +285,14 @@ export function AlgorithmicWorkspace({
               <Send className="size-3.5" />
             )}
             Submit
-          </button>
+          </Button>
         </div>
       </header>
 
-      <div ref={shellRef} className="flex min-h-0 flex-1">
+      <div ref={shellRef} className="flex min-h-0 flex-1 max-md:flex-col">
         <section
           style={{ width: `${leftPct}%` }}
-          className="flex min-h-0 flex-col border-r border-border bg-card"
+          className="flex min-h-0 min-w-0 flex-col border-border bg-card max-md:!h-[min(42%,46svh)] max-md:!w-full max-md:border-b md:border-r"
         >
           <div className="flex shrink-0 items-center gap-1 border-b border-border px-2">
             {(
@@ -455,7 +460,7 @@ export function AlgorithmicWorkspace({
             dragging.current = true;
             document.body.style.userSelect = "none";
           }}
-          className="w-1 shrink-0 cursor-col-resize bg-border transition-colors hover:bg-primary/40"
+          className="hidden w-1 shrink-0 cursor-col-resize bg-border hover:bg-primary/40 md:block"
         />
 
         <section className="flex min-h-0 flex-1 flex-col">

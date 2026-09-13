@@ -1,23 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Fraunces } from "next/font/google";
+import { IBM_Plex_Mono, Sora } from "next/font/google";
 import Script from "next/script";
 
 import "../../globals.css";
+import "swiper/css";
+import "swiper/css/navigation";
+import "swiper/css/pagination";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ServiceWorkerRegister } from "@/components/providers/service-worker-register";
 
-const inter = Inter({
-  variable: "--font-inter",
+const sora = Sora({
   subsets: ["latin"],
+  variable: "--font-sora",
   display: "swap",
 });
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   display: "swap",
-  axes: ["SOFT", "WONK", "opsz"],
 });
 
 export const metadata: Metadata = {
@@ -80,12 +84,13 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf7ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1917" },
+    { media: "(prefers-color-scheme: light)", color: "#FAFAF8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
   ],
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
 };
 
 type MaintenanceStatus = {
@@ -106,7 +111,7 @@ async function fetchPublicConfig(): Promise<{
   maintenance: MaintenanceStatus | null;
   analytics: AnalyticsConfig | null;
 }> {
-  const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000").replace(/\/$/, "");
   try {
     const [maintenanceRes, analyticsRes] = await Promise.all([
       fetch(`${base}/public/maintenance`, { cache: "no-store" }),
@@ -133,9 +138,9 @@ export default async function RootLayout({
 
   if (maintenance?.enabled) {
     return (
-      <html lang="en">
+      <html lang="en" suppressHydrationWarning>
         <body
-          className={`${inter.variable} ${fraunces.variable} font-sans antialiased`}
+          className={`${sora.className} ${sora.variable} ${plexMono.variable} antialiased`}
         >
           <div className="min-h-screen flex items-center justify-center bg-background p-6">
             <div className="max-w-lg w-full text-center space-y-4">
@@ -164,7 +169,7 @@ export default async function RootLayout({
       : null;
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <script
@@ -204,8 +209,9 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${fraunces.variable} font-sans antialiased overflow-x-hidden`}
+        className={`${sora.className} ${sora.variable} ${plexMono.variable} antialiased`}
       >
+        <ThemeProvider>
         {gtmId && (
           <noscript>
             <iframe
@@ -221,6 +227,7 @@ export default async function RootLayout({
           <Toaster position="top-center" richColors closeButton />
           <ServiceWorkerRegister />
         </QueryProvider>
+        </ThemeProvider>
         {gtmId && (
           <Script
             id="gtm-init"

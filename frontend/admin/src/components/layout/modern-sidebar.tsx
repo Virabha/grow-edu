@@ -169,11 +169,11 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         alt="grotutor"
         width={32}
         height={32}
-        className="size-8 shrink-0 rounded-lg object-cover"
+        className="size-8 shrink-0 rounded-md object-cover"
         priority
       />
       {!minimal && (
-        <span className="font-display truncate text-base font-medium tracking-tight text-foreground">
+        <span className="truncate text-sm font-semibold tracking-tight text-foreground">
           grotutor
         </span>
       )}
@@ -191,9 +191,9 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         onClick={() => setMobileOpen(false)}
         title={collapsed ? item.label : undefined}
         className={cn(
-          "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all",
+          "group relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
           active
-            ? "bg-foreground text-background shadow-sm"
+            ? "bg-primary text-primary-foreground"
             : "text-muted-foreground hover:bg-muted hover:text-foreground",
           collapsed && "justify-center px-0",
         )}
@@ -238,7 +238,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           aria-expanded={isOpen}
           aria-controls={submenuId}
           className={cn(
-            "group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "group relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             hasActiveChild
               ? "text-foreground"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -319,7 +319,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           aria-expanded={isOpen}
           aria-controls={groupId}
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             hasActive
               ? "text-foreground"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -366,24 +366,23 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <div
         className={cn(
-          "flex shrink-0 items-center border-b border-border bg-card px-3 py-3",
-          collapsed ? "justify-center" : "justify-between",
+          "relative z-10 flex shrink-0 items-center border-b border-border bg-card",
+          collapsed
+            ? "flex-col gap-2 px-1.5 py-2.5"
+            : "justify-between px-3 py-2.5",
         )}
       >
         <Brand minimal={collapsed} />
         <button
+          type="button"
           onClick={toggleCollapsed}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className={cn(
-            "hidden size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:flex",
-            collapsed &&
-              "absolute -right-3 top-4 size-6 border border-border bg-card shadow-sm",
-          )}
+          className="hidden size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted lg:flex"
         >
           {collapsed ? (
-            <ChevronRight className="size-3.5" />
+            <ChevronRight className="size-4" />
           ) : (
-            <ChevronLeft className="size-3.5" />
+            <ChevronLeft className="size-4" />
           )}
         </button>
       </div>
@@ -402,7 +401,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           onClick={toggleTheme}
           title={collapsed ? "Toggle theme" : undefined}
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
             collapsed && "justify-center px-0",
           )}
         >
@@ -423,7 +422,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           onClick={handleLogout}
           title={collapsed ? "Sign out" : undefined}
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive",
+            "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive",
             collapsed && "justify-center px-0",
           )}
         >
@@ -442,7 +441,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         variant="ghost"
         size="icon"
         aria-label={mobileOpen ? "Close menu" : "Open menu"}
-        className="fixed left-2 top-2 z-50 size-9 rounded-full border border-border bg-background/85 shadow-sm backdrop-blur-md hover:bg-background lg:hidden"
+        className="fixed left-2 top-2 z-50 size-9 rounded-md border border-border bg-background/85 shadow-sm backdrop-blur-md hover:bg-background lg:hidden"
         onClick={() => setMobileOpen(!mobileOpen)}
       >
         {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
@@ -478,7 +477,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         }}
         transition={{ duration: 0.25, ease: "easeInOut" }}
         className={cn(
-          "fixed left-0 top-0 z-40 hidden h-dvh overflow-hidden border-r border-border bg-card lg:block",
+          "fixed left-0 top-0 z-50 hidden h-dvh overflow-hidden border-r border-border bg-card lg:block",
           className,
         )}
       >

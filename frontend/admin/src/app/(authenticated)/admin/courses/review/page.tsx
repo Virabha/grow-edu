@@ -63,7 +63,7 @@ export default function CourseReviewQueuePage() {
           {items.map((entry) => (
             <div
               key={entry.batchId}
-              className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5"
+              className="flex flex-col gap-4 overflow-hidden rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

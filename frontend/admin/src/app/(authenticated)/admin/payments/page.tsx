@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { PaginationBar } from "@/components/ui/pagination";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   usePayments,
@@ -194,6 +195,16 @@ export default function PaymentManagementPage() {
           </Select>
         </PageFilters>
       }
+      pagination={
+        <PaginationBar
+          currentPage={page}
+          totalPages={totalPages}
+          totalItems={pagination?.total}
+          itemLabel="payments"
+          onPageChange={setPage}
+          disabled={isFetching}
+        />
+      }
     >
       <DataTable
         data={payments}
@@ -216,7 +227,6 @@ export default function PaymentManagementPage() {
           </Button>
         )}
         actionsHeader="Action"
-        pagination={{ page, totalPages, onPageChange: setPage }}
         className={isFetching ? "opacity-50" : undefined}
       />
 

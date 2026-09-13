@@ -1,7 +1,8 @@
 "use client";
 
-import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
+import { useState } from "react";
+import { format, isValid } from "date-fns";
+import { CalendarIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,17 @@ function timeValue(date: Date): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+function safeDate(value?: Date): Date | undefined {
+  if (!value || !isValid(value)) return undefined;
+  return value;
+}
+
+function formatLabel(value: Date | undefined, pattern: string): string {
+  const date = safeDate(value);
+  if (!date) return "";
+  return format(date, pattern);
+}
+
 export function DatePicker({
   value,
   onChange,
@@ -37,32 +49,63 @@ export function DatePicker({
   className?: string;
   id?: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const selected = safeDate(value);
+  const label = formatLabel(selected, "d MMM yyyy");
+
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          className={cn(
-            "h-9 w-full justify-start px-3 text-left text-sm font-normal",
-            !value && "text-muted-foreground",
-            className,
-          )}
+    <div className={cn("relative flex w-full items-center", className)}>
+      <Popover modal={false} open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            aria-expanded={open}
+            className={cn(
+              "h-8 w-full justify-start px-3 text-left text-xs font-normal",
+              !selected && "text-muted-foreground",
+              selected && "pr-8",
+            )}
+          >
+            <CalendarIcon className="mr-2 size-3.5 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">
+              {label || placeholder}
+            </span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          className="z-[80] w-auto p-0"
+          align="start"
+          onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <CalendarIcon className="mr-2 size-3.5" />
-          {value ? format(value, "d MMM yyyy") : placeholder}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          selected={value}
-          onSelect={onChange}
-          defaultMonth={value}
-        />
-      </PopoverContent>
-    </Popover>
+          <Calendar
+            selected={selected}
+            onSelect={(next) => {
+              onChange(safeDate(next));
+              if (next) setOpen(false);
+            }}
+            defaultMonth={selected}
+          />
+        </PopoverContent>
+      </Popover>
+      {selected && !disabled ? (
+        <button
+          type="button"
+          aria-label="Clear date"
+          className="absolute right-1.5 top-1/2 z-10 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onChange(undefined);
+            setOpen(false);
+          }}
+        >
+          <X className="size-3.5" />
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -81,65 +124,95 @@ export function DateTimePicker({
   className?: string;
   id?: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const selected = safeDate(value);
+  const label = formatLabel(selected, "d MMM yyyy, HH:mm");
+
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          className={cn(
-            "h-9 w-full justify-start px-3 text-left text-sm font-normal",
-            !value && "text-muted-foreground",
-            className,
-          )}
+    <div className={cn("relative flex w-full items-center", className)}>
+      <Popover modal={false} open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            aria-expanded={open}
+            className={cn(
+              "h-8 w-full justify-start px-3 text-left text-xs font-normal",
+              !selected && "text-muted-foreground",
+              selected && "pr-8",
+            )}
+          >
+            <CalendarIcon className="mr-2 size-3.5 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">
+              {label || placeholder}
+            </span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          className="z-[80] w-auto p-3"
+          align="start"
+          onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <CalendarIcon className="mr-2 size-3.5" />
-          {value ? format(value, "d MMM yyyy, HH:mm") : placeholder}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-3" align="start">
-        <Calendar
-          selected={value}
-          onSelect={(next) => {
-            if (!next) {
-              onChange(undefined);
-              return;
-            }
-            onChange(
-              value
-                ? atLocalTime(next, value.getHours(), value.getMinutes())
-                : atLocalTime(next, 9, 0),
-            );
-          }}
-          defaultMonth={value}
-        />
-        <div className="mt-2 border-t border-border pt-2">
-          <Input
-            type="time"
-            disabled={disabled || !value}
-            value={value ? timeValue(value) : ""}
-            onChange={(event) => {
-              if (!value) return;
-              const [hours, minutes] = event.target.value
-                .split(":")
-                .map(Number);
-              onChange(atLocalTime(value, hours ?? 0, minutes ?? 0));
+          <Calendar
+            selected={selected}
+            onSelect={(next) => {
+              if (!next) {
+                onChange(undefined);
+                return;
+              }
+              onChange(
+                selected
+                  ? atLocalTime(next, selected.getHours(), selected.getMinutes())
+                  : atLocalTime(next, 9, 0),
+              );
             }}
-            className="h-8 text-xs"
+            defaultMonth={selected}
           />
-        </div>
-      </PopoverContent>
-    </Popover>
+          <div className="mt-2 border-t border-border pt-2">
+            <Input
+              type="time"
+              disabled={disabled || !selected}
+              value={selected ? timeValue(selected) : ""}
+              onChange={(event) => {
+                if (!selected) return;
+                const [hours, minutes] = event.target.value
+                  .split(":")
+                  .map(Number);
+                onChange(atLocalTime(selected, hours ?? 0, minutes ?? 0));
+              }}
+              className="h-8 text-xs"
+            />
+          </div>
+        </PopoverContent>
+      </Popover>
+      {selected && !disabled ? (
+        <button
+          type="button"
+          aria-label="Clear date"
+          className="absolute right-1.5 top-1/2 z-10 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onChange(undefined);
+            setOpen(false);
+          }}
+        >
+          <X className="size-3.5" />
+        </button>
+      ) : null}
+    </div>
   );
 }
 
 export function parseDateOnly(value: string): Date | undefined {
   if (!value) return undefined;
-  const [year, month, day] = value.split("-").map(Number);
+  const datePart = value.includes("T") ? value.slice(0, 10) : value;
+  const [year, month, day] = datePart.split("-").map(Number);
   if (!year || !month || !day) return undefined;
-  return new Date(year, month - 1, day);
+  const date = new Date(year, month - 1, day);
+  return isValid(date) ? date : undefined;
 }
 
 export function formatDateOnly(date: Date): string {
@@ -147,4 +220,11 @@ export function formatDateOnly(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+export function parseDateTimeLocal(value: string): Date | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (!isValid(date)) return undefined;
+  return date;
 }

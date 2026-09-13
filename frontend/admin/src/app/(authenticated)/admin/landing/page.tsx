@@ -83,10 +83,10 @@ export default function AdminLandingPage() {
           <Link
             key={s.href}
             href={s.href}
-            className="group flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm"
+            className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card p-3 transition-colors hover:bg-muted/50"
           >
             <div className="flex items-center gap-4 min-w-0">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/40 text-primary">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-primary">
                 <s.icon className="size-5" />
               </span>
               <div className="min-w-0">

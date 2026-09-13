@@ -53,7 +53,7 @@ export default function CorporateSettingsPage() {
     };
     const loadingCompany = isLoading && !!user?.companyId;
     return (<PageLayout header="Corporate Settings" description="Manage your company account information and preferences.">
-      <Tabs defaultValue="company">
+      <Tabs id="corporate-settings" defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>
           <TabsTrigger value="security">Sign-in and security</TabsTrigger>

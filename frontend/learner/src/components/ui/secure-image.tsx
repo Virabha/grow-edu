@@ -34,14 +34,16 @@ function SecureImage({
   fallbackInitials,
   ...props
 }: SecureImageProps) {
-  if (!src) {
+  const [failed, setFailed] = React.useState(false);
+
+  if (!src || failed) {
     const Icon = FallbackIcon ?? ImageIcon;
     const initials = fallbackInitials ?? initialsFromLabel(alt);
 
     return (
       <div
         className={cn(
-          "bg-muted flex items-center justify-center overflow-hidden",
+          "flex items-center justify-center overflow-hidden bg-muted",
           className,
         )}
         role="img"
@@ -73,6 +75,10 @@ function SecureImage({
       className={cn("object-cover", className)}
       loading="lazy"
       {...props}
+      onError={(event) => {
+        setFailed(true);
+        props.onError?.(event);
+      }}
     />
   );
 }

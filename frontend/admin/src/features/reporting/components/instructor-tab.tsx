@@ -2,11 +2,16 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  DatePicker,
+  formatDateOnly,
+  parseDateOnly,
+} from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import { DataTable } from "@/components/ui/data-table";
 import { useInstructorComparison } from "../hooks/use-reporting";
 import type { InstructorFilters, InstructorStat } from "../types";
+import { ReportFilters, ReportPanel } from "./report-panel";
 
 function pct(val: number | null): string {
   if (val === null) return "—";
@@ -36,11 +41,8 @@ export function InstructorTab() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-border bg-card p-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-4">
-          Filters
-        </p>
-        <div className="flex flex-wrap gap-4 items-end">
+      <ReportPanel title="Filters">
+        <ReportFilters>
           <div className="space-y-1">
             <Label
               htmlFor="instructor-from"
@@ -48,12 +50,11 @@ export function InstructorTab() {
             >
               Batch start from
             </Label>
-            <Input
+            <DatePicker
               id="instructor-from"
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="h-8 w-40 text-xs"
+              value={parseDateOnly(fromDate)}
+              onChange={(date) => setFromDate(date ? formatDateOnly(date) : "")}
+              placeholder="From"
             />
           </div>
           <div className="space-y-1">
@@ -63,24 +64,25 @@ export function InstructorTab() {
             >
               Batch end to
             </Label>
-            <Input
+            <DatePicker
               id="instructor-to"
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="h-8 w-40 text-xs"
+              value={parseDateOnly(toDate)}
+              onChange={(date) => setToDate(date ? formatDateOnly(date) : "")}
+              placeholder="To"
             />
           </div>
-          <Button size="sm" onClick={applyFilters} className="mb-0.5">
+          <Button size="sm" onClick={applyFilters} className="h-8">
             Apply
           </Button>
-        </div>
-      </div>
+        </ReportFilters>
+      </ReportPanel>
 
       {isError ? (
-        <div className="rounded-2xl border border-border bg-card p-5 text-sm text-destructive">
-          Failed to load instructor data. Refresh to retry.
-        </div>
+        <ReportPanel>
+          <p className="text-sm text-destructive">
+            Failed to load instructor data. Refresh to retry.
+          </p>
+        </ReportPanel>
       ) : (
         <DataTable<InstructorStat>
           fillHeight={false}

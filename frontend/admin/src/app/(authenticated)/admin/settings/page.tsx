@@ -7,9 +7,7 @@ import {
   Cookie,
   CreditCard,
   Image as ImageIcon,
-  Mail,
   Map,
-  MessageCircle,
   Navigation,
   Palette,
   Percent,
@@ -17,7 +15,6 @@ import {
   Settings as SettingsIcon,
   Shield,
   ShieldCheck,
-  Smartphone,
   User,
   Users,
   Wrench,
@@ -71,14 +68,6 @@ const GROUPS: SettingGroup[] = [
       { href: "/admin/settings/payment-gateway", label: "Payment gateways", description: "Razorpay, PhonePe and UPI transfer.", icon: <CreditCard className="h-4 w-4" /> },
       { href: "/admin/settings/payments", label: "UPI / QR details", description: "The bank details shown at manual checkout.", icon: <CreditCard className="h-4 w-4" /> },
       { href: "/admin/settings/commission", label: "Commission", description: "How revenue splits with instructors.", icon: <Percent className="h-4 w-4" /> },
-    ],
-  },
-  {
-    title: "Communication",
-    items: [
-      { href: "/admin/settings/email", label: "Email", description: "Provider and sender for transactional mail.", icon: <Mail className="h-4 w-4" /> },
-      { href: "/admin/settings/sms", label: "SMS", description: "Provider and sender id for OTP messages.", icon: <Smartphone className="h-4 w-4" /> },
-      { href: "/admin/settings/tawk", label: "Live chat", description: "Embed the Tawk support widget.", icon: <MessageCircle className="h-4 w-4" /> },
     ],
   },
   {

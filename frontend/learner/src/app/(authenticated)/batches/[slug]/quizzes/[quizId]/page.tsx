@@ -1,22 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   CheckCircle2,
   ClipboardList,
   Clock,
   Trophy,
   XCircle,
 } from "lucide-react";
+import { BackLink } from "@/components/layout/back-link";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   useBatchBySlug,
   useBatchQuiz,
@@ -115,24 +116,23 @@ function AttemptView({ batchId, attempt, questions, onSubmitted }: AttemptViewPr
             <p className="font-medium">{q.prompt}</p>
 
             {q.type === "MCQ_SINGLE" && (
-              <div className="mt-3 space-y-2">
+              <RadioGroup
+                className="mt-3 space-y-2"
+                value={(answers[q.questionId] as string) ?? ""}
+                onValueChange={(value) =>
+                  setAnswers((p) => ({ ...p, [q.questionId]: value }))
+                }
+              >
                 {q.options.map((o) => (
                   <label
                     key={o.id}
                     className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
                   >
-                    <input
-                      type="radio"
-                      name={q.questionId}
-                      checked={answers[q.questionId] === o.id}
-                      onChange={() =>
-                        setAnswers((p) => ({ ...p, [q.questionId]: o.id }))
-                      }
-                    />
+                    <RadioGroupItem value={o.id} />
                     <span className="text-sm">{o.text}</span>
                   </label>
                 ))}
-              </div>
+              </RadioGroup>
             )}
 
             {q.type === "MCQ_MULTI" && (
@@ -145,17 +145,17 @@ function AttemptView({ batchId, attempt, questions, onSubmitted }: AttemptViewPr
                       key={o.id}
                       className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={checked}
-                        onChange={(e) => {
+                        onCheckedChange={(next) => {
                           setAnswers((p) => {
-                            const list = ((p[q.questionId] as string[]) ?? []).filter(
-                              (id) => id !== o.id
-                            );
+                            const list = (
+                              (p[q.questionId] as string[]) ?? []
+                            ).filter((id) => id !== o.id);
                             return {
                               ...p,
-                              [q.questionId]: e.target.checked ? [...list, o.id] : list,
+                              [q.questionId]:
+                                next === true ? [...list, o.id] : list,
                             };
                           });
                         }}
@@ -411,16 +411,8 @@ export default function LearnerQuizPage(props: {
       subtitle="Test"
       header={quiz.title}
       description={quiz.description ?? `${quiz.durationMinutes} min, max ${quiz.maxAttempts} attempts`}
+      back={<BackLink href={`/batches/${slug}`}>Back to batch</BackLink>}
     >
-      <div className="-mt-4 mb-4">
-        <Button asChild variant="outline" size="sm">
-          <Link href={`/batches/${slug}`}>
-            <ArrowLeft className="size-3.5 mr-1.5" />
-            Back to batch
-          </Link>
-        </Button>
-      </div>
-
       {!attempt ? (
         quiz.myBestAttempt && quiz.myBestAttempt.submittedAt ? (
           <div className="rounded-2xl border border-border bg-card p-6 text-center">

@@ -1,12 +1,26 @@
-import * as React from "react";
+import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
   title: string;
   description?: string;
-  icon?: React.ReactNode;
-  action?: { label: string; onClick: () => void };
+  icon?: ReactNode;
+  action?: { label: string; onClick: () => void } | ReactNode;
   className?: string;
+  fill?: boolean;
+}
+
+function isActionConfig(
+  action: EmptyStateProps["action"],
+): action is { label: string; onClick: () => void } {
+  return (
+    typeof action === "object" &&
+    action !== null &&
+    "label" in action &&
+    "onClick" in action &&
+    typeof action.onClick === "function"
+  );
 }
 
 function EmptyState({
@@ -15,31 +29,35 @@ function EmptyState({
   icon,
   action,
   className,
+  fill = true,
 }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-6 py-8 text-center",
+        "flex w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/20 px-6 text-center",
+        fill ? "min-h-0 flex-1 self-stretch py-10" : "py-8",
         className,
       )}
     >
       {icon ? (
-        <div className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground/55 [&>svg]:size-5">
+        <div className="grid size-10 place-items-center rounded-md bg-muted text-muted-foreground [&>svg]:size-5">
           {icon}
         </div>
       ) : null}
-      <h3 className="font-display text-base font-medium">{title}</h3>
+      <h3 className="text-base font-semibold">{title}</h3>
       {description ? (
         <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
       ) : null}
       {action ? (
-        <button
-          type="button"
-          onClick={action.onClick}
-          className="mt-2 inline-flex h-9 items-center justify-center rounded-full bg-foreground px-4 text-sm font-semibold text-background transition-colors hover:bg-foreground/90"
-        >
-          {action.label}
-        </button>
+        <div className="mt-2">
+          {isActionConfig(action) ? (
+            <Button type="button" size="sm" onClick={action.onClick}>
+              {action.label}
+            </Button>
+          ) : (
+            action
+          )}
+        </div>
       ) : null}
     </div>
   );

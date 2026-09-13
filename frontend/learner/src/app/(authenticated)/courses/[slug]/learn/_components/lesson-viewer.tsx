@@ -26,6 +26,7 @@ import {
   UnsupportedLessonStage,
   VideoContent,
 } from "./lesson-content";
+import { formatLessonDuration } from "./learn-helpers";
 import { playerCardClass, playerEyebrowClass } from "./player-ui";
 
 interface LessonNav {
@@ -56,15 +57,6 @@ const TYPE_LABELS: Record<LessonType, string> = {
   LIVE_SESSION: "Live",
 };
 
-function formatDuration(seconds: number | null | undefined): string | null {
-  if (seconds == null || seconds <= 0) return null;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  if (m === 0) return `${s}s`;
-  if (s === 0) return `${m} min`;
-  return `${m}m ${s}s`;
-}
-
 function lessonMetaLine(
   lesson: LessonDetail,
   lessonMeta: ContentLesson | null,
@@ -73,10 +65,10 @@ function lessonMetaLine(
   const parts: string[] = [];
   if (lessonType) parts.push(TYPE_LABELS[lessonType] ?? lessonType);
   const duration =
-    formatDuration(lesson.duration) ??
-    formatDuration(lesson.audioDuration) ??
-    formatDuration(lessonMeta?.duration) ??
-    formatDuration(lessonMeta?.audioDuration);
+    formatLessonDuration(lesson.duration) ||
+    formatLessonDuration(lesson.audioDuration) ||
+    formatLessonDuration(lessonMeta?.duration) ||
+    formatLessonDuration(lessonMeta?.audioDuration);
   if (duration) parts.push(duration);
   if (lessonType === "DOCUMENT") {
     const pages = lesson.documentPageCount ?? lessonMeta?.documentPageCount;
@@ -230,11 +222,7 @@ export function LessonViewer({
 
             {showDescriptionCard ? (
               <div className="px-3.5 pb-3.5">
-                <div className={cn(playerCardClass, "relative overflow-hidden px-3.5 py-3")}>
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent"
-                  />
+                <div className={cn(playerCardClass, "px-3.5 py-3")}>
                   <p className={playerEyebrowClass}>About this lesson</p>
                   <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                     {description}

@@ -40,7 +40,7 @@ export function RetentionTab() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-2">
+      <div className="rounded-md border border-border bg-card p-5 space-y-2">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-60 w-full" />
       </div>
@@ -49,7 +49,7 @@ export function RetentionTab() {
 
   if (isError) {
     return (
-      <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
+      <div className="rounded-md border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
         Failed to load retention cohorts. Refresh to retry.
       </div>
     );
@@ -59,7 +59,7 @@ export function RetentionTab() {
 
   if (cohortRows.length === 0) {
     return (
-      <div className="rounded-2xl border border-border bg-card px-5 py-12 text-center">
+      <div className="rounded-md border border-border bg-card px-5 py-12 text-center">
         <p className="font-display text-lg font-medium text-foreground">
           No cohort data yet
         </p>
@@ -80,7 +80,7 @@ export function RetentionTab() {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="rounded-md border border-border bg-card p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Retention cohorts

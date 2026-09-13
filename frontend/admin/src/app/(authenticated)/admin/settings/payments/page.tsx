@@ -214,7 +214,7 @@ export default function PaymentSettingsPage() {
       description="Configure the QR code, UPI ID, and bank details learners see at checkout."
     >
       {isLoading ? (
-        <Skeleton className="h-96 rounded-2xl" />
+        <Skeleton className="h-96 rounded-md" />
       ) : (
         <form
           onSubmit={handleSubmit(onSubmit)}
@@ -222,7 +222,7 @@ export default function PaymentSettingsPage() {
           noValidate
         >
           {/* ── QR + UPI ──────────────────────────────────────────── */}
-          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <section className="rounded-md border border-border bg-card p-5 sm:p-6">
             <p className="font-display text-xl font-medium text-foreground">
               Direct payment.
             </p>
@@ -307,7 +307,7 @@ export default function PaymentSettingsPage() {
           </section>
 
           {/* ── Bank details ──────────────────────────────────────── */}
-          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <section className="rounded-md border border-border bg-card p-5 sm:p-6">
             <p className="font-display text-xl font-medium text-foreground">
               Bank transfer details.
             </p>

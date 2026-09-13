@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Receipt, Search } from "lucide-react";
 
+import { FilterBar } from "@/components/layout/filter-bar";
 import { PageLayout } from "@/components/layout/page-layout";
 import { OrderDetailDialog } from "@/components/orders/order-detail-dialog";
 import {
@@ -13,7 +14,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { Pagination } from "@/components/ui/pagination";
+import { ListRow } from "@/components/ui/list-row";
+import { PaginationBar } from "@/components/ui/pagination";
 import { SecureImage } from "@/components/ui/secure-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -46,6 +48,7 @@ function OrdersView() {
   const [page, setPage] = useState(1);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [deepLinkDismissed, setDeepLinkDismissed] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -59,10 +62,6 @@ function OrdersView() {
   const orders = data?.data ?? [];
   const pagination = data?.pagination;
 
-  // Deep link from the dashboard: /orders?order=ord-2026-0188.
-  // Held as an id and fetched on its own, so the dialog always shows current
-  // data after a refund and the link resolves even when the order is not on
-  // the page currently listed.
   const deepLinkId = searchParams.get("order");
   const openOrderId =
     pickedId ?? (deepLinkDismissed ? null : deepLinkId) ?? null;
@@ -79,57 +78,77 @@ function OrdersView() {
   }
 
   return (
-    <PageLayout
-      subtitle="Billing"
-      header="Order history"
-      description="Every purchase, its invoice, and where a refund stands."
-    >
-      <div className="space-y-3">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="relative max-w-md flex-1">
-            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search by invoice number or course…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
+    <>
+      <PageLayout
+        subtitle="Billing"
+        header="Order history"
+        description="Every purchase, its invoice, and where a refund stands."
+        contentRef={listRef}
+        toolbar={
+          <FilterBar
+            leading={
+              <div className="relative min-w-0 flex-1">
+                <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search by invoice number or course…"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
+                  className="h-9 pl-8 text-sm"
+                  aria-label="Search orders"
+                />
+              </div>
+            }
+            trailing={
+              <Select
+                value={status}
+                onValueChange={(value) => {
+                  setStatus(value);
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger className="h-9 w-full text-xs sm:w-[180px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUSES.map((s) => (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+          />
+        }
+        footer={
+          pagination ? (
+            <PaginationBar
+              currentPage={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.total}
+              itemLabel="orders"
+              onPageChange={(p) => {
+                setPage(p);
+                listRef.current?.scrollTo({ top: 0 });
               }}
-              className="h-9 pl-8 text-sm"
-              aria-label="Search orders"
             />
-          </div>
-          <Select
-            value={status}
-            onValueChange={(value) => {
-              setStatus(value);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="h-9 w-full text-sm sm:w-[180px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUSES.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {s.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
+          ) : undefined
+        }
+      >
         {isError ? (
           <EmptyState
             title="We could not load your orders"
             description={getApiError(error, "Please try again.").message}
-            icon={<Receipt className="size-10" />}
+            icon={<Receipt />}
             action={{ label: "Try again", onClick: () => void refetch() }}
           />
         ) : isLoading ? (
           <div className="space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-[86px] w-full rounded-xl" />
+              <Skeleton key={i} className="h-[72px] w-full rounded-md" />
             ))}
           </div>
         ) : orders.length === 0 ? (
@@ -144,7 +163,7 @@ function OrdersView() {
                 ? "Try a different search term or clear the status filter."
                 : "When you buy a course, the invoice will appear here."
             }
-            icon={<Receipt className="size-10" />}
+            icon={<Receipt />}
             action={
               search || status !== "all"
                 ? {
@@ -164,13 +183,10 @@ function OrdersView() {
               const [firstItem] = order.items;
               const extra = order.items.length - 1;
               return (
-                <li
-                  key={order.orderId}
-                  className="rounded-xl border border-border/70 bg-card/85 p-3 transition-shadow hover:shadow-sm"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <div className="h-12 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
+                <li key={order.orderId}>
+                  <ListRow
+                    media={
+                      <span className="h-12 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
                         {firstItem ? (
                           <SecureImage
                             src={firstItem.thumbnail}
@@ -178,65 +194,52 @@ function OrdersView() {
                             className="h-full w-full object-cover"
                           />
                         ) : null}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
-                          {firstItem?.title ?? order.invoiceNo}
-                          {extra > 0 && (
-                            <span className="text-muted-foreground">
-                              {" "}
-                              + {extra} more
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {order.invoiceNo} · {formatDate(order.placedAt)}
-                        </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1">
-                          <OrderStatusChip status={order.status} />
-                          <RefundStatusChip status={order.refundStatus} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1.5">
-                      <p className="text-base font-medium tabular-nums">
-                        {formatMoney(order.total, order.currency)}
-                      </p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 text-xs"
-                        onClick={() => setPickedId(order.orderId)}
-                      >
-                        View invoice
-                      </Button>
-                    </div>
-                  </div>
+                      </span>
+                    }
+                    title={
+                      <>
+                        {firstItem?.title ?? order.invoiceNo}
+                        {extra > 0 ? (
+                          <span className="text-muted-foreground"> + {extra} more</span>
+                        ) : null}
+                      </>
+                    }
+                    meta={`${order.invoiceNo} · ${formatDate(order.placedAt)}`}
+                    badges={
+                      <>
+                        <OrderStatusChip status={order.status} />
+                        <RefundStatusChip status={order.refundStatus} />
+                      </>
+                    }
+                    trailing={
+                      <span className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span className="text-sm font-medium tabular-nums">
+                          {formatMoney(order.total, order.currency)}
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs"
+                          onClick={() => setPickedId(order.orderId)}
+                        >
+                          View invoice
+                        </Button>
+                      </span>
+                    }
+                  />
                 </li>
               );
             })}
           </ul>
         )}
-
-        {pagination && pagination.totalPages > 1 && (
-          <Pagination
-            currentPage={pagination.page}
-            totalPages={pagination.totalPages}
-            onPageChange={(p) => {
-              setPage(p);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
-        )}
-      </div>
+      </PageLayout>
 
       <OrderDetailDialog
         order={selected ?? null}
         open={!!openOrderId && !!selected}
         onOpenChange={closeDetail}
       />
-    </PageLayout>
+    </>
   );
 }
 
@@ -245,7 +248,7 @@ export default function OrdersPage() {
     <Suspense
       fallback={
         <PageLayout header="Order history">
-          <Skeleton className="h-64 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-md" />
         </PageLayout>
       }
     >

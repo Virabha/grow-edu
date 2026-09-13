@@ -21,7 +21,7 @@ import {
   useDeleteService,
 } from "@/features/cms/hooks/use-cms";
 import { ServiceFormDialog } from "@/features/cms/components/service-form-dialog";
-import { BackButton } from "@/components/ui/back-button";
+import { BackLink } from "@/components/layout/back-link";
 import type { Service } from "@/features/cms/types";
 
 const columns: DataTableColumn<Service>[] = [
@@ -99,13 +99,9 @@ export default function AdminServicesPage() {
       className="flex min-h-0 flex-1 flex-col gap-2.5"
       header="Services"
       description="Service offerings on the learner site."
+      back={<BackLink href="/admin/landing">Landing</BackLink>}
       actions={
         <div className="flex items-center gap-2">
-          <BackButton
-            href="/admin/landing"
-            label="Landing"
-            className="h-9 gap-1.5"
-          />
           <Button size="sm" className="h-9 gap-1.5" onClick={handleCreate}>
             <Plus className="size-3.5" />
             New service

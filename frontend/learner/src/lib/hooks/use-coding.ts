@@ -3,11 +3,12 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { codingApi } from "@/lib/api/services/coding";
 
-export function useProblems() {
+export function useProblems(enabled = true) {
   return useQuery({
     queryKey: ["coding", "problems"],
     queryFn: codingApi.getProblems,
     staleTime: 60_000,
+    enabled,
   });
 }
 

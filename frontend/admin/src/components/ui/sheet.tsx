@@ -27,7 +27,7 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 flex flex-col bg-card text-card-foreground shadow-[0_24px_60px_-20px_rgba(28,25,23,0.35)] transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-400",
+  "fixed z-50 flex flex-col bg-card text-card-foreground shadow-md transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:duration-200",
   {
     variants: {
       side: {
@@ -65,7 +65,7 @@ const SheetContent = React.forwardRef<
       {children}
       {!hideClose && (
         <SheetPrimitive.Close
-          className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-foreground hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none"
+          className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-md border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
           aria-label="Close"
         >
           <X className="size-4" />
@@ -130,7 +130,7 @@ const SheetTitle = React.forwardRef<
   <SheetPrimitive.Title
     ref={ref}
     className={cn(
-      "font-display break-words text-lg font-medium leading-snug tracking-tight text-foreground sm:text-xl",
+      "break-words text-base font-semibold leading-snug tracking-tight text-foreground",
       className,
     )}
     {...props}

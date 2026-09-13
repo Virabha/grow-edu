@@ -119,7 +119,7 @@ export default function InstructorProfilePage() {
       header="Profile Settings"
       description="Manage your public instructor profile and account information."
     >
-      <Tabs defaultValue="profile">
+      <Tabs id="instructor-profile" defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="security">Sign-in and security</TabsTrigger>
@@ -128,12 +128,12 @@ export default function InstructorProfilePage() {
         <TabsContent value="profile" className="mt-4">
           {isLoading ? (
             <div className="space-y-4">
-              <Skeleton className="h-48 rounded-2xl" />
-              <Skeleton className="h-64 rounded-2xl" />
-              <Skeleton className="h-48 rounded-2xl" />
+              <Skeleton className="h-48 rounded-md" />
+              <Skeleton className="h-64 rounded-md" />
+              <Skeleton className="h-48 rounded-md" />
             </div>
           ) : error ? (
-            <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-center">
+            <div className="rounded-md border border-destructive/40 bg-destructive/5 p-6 text-center">
               <p className="text-sm text-destructive">
                 {getApiError(error, "Failed to load profile.").message}
               </p>
@@ -149,7 +149,7 @@ export default function InstructorProfilePage() {
           ) : (
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
               <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-                <section className="rounded-2xl border border-border bg-card p-5 flex flex-col items-center gap-3">
+                <section className="rounded-md border border-border bg-card p-5 flex flex-col items-center gap-3">
                   <SectionHeader
                     title="Photo"
                     description="Click to change your avatar."
@@ -196,7 +196,7 @@ export default function InstructorProfilePage() {
                   )}
                 </section>
 
-                <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <section className="rounded-md border border-border bg-card p-5 sm:p-6">
                   <SectionHeader
                     title="Personal Information"
                     description="Your name and professional headline as learners see them."
@@ -284,7 +284,7 @@ export default function InstructorProfilePage() {
                 </section>
               </div>
 
-              <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <section className="rounded-md border border-border bg-card p-5 sm:p-6">
                 <SectionHeader
                   title="Address & Phone"
                   description="Optional contact information for your account."
@@ -357,7 +357,7 @@ export default function InstructorProfilePage() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <section className="rounded-md border border-border bg-card p-5 sm:p-6">
                 <SectionHeader
                   title="Social Links"
                   description="Add your public profiles so learners can follow your work."

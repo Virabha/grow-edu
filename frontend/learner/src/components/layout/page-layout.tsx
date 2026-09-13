@@ -4,8 +4,9 @@ import * as React from "react";
 import {
   catalogContainerClass,
   catalogHeaderGapClass,
-  catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
+import { PageHeader } from "@/components/layout/page-header";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
 interface PageLayoutProps {
@@ -13,41 +14,73 @@ interface PageLayoutProps {
   header: string;
   subtitle?: string;
   description?: string;
-  /** Override the body container styling (rarely needed). */
+  actions?: React.ReactNode;
+  back?: React.ReactNode;
+  filters?: React.ReactNode;
+  toolbar?: React.ReactNode;
+  pagination?: React.ReactNode;
+  footer?: React.ReactNode;
+  contentRef?: React.Ref<HTMLDivElement>;
   className?: string;
-  /** Override the outer container — pass an empty string to remove all padding. */
   containerClassName?: string;
 }
-
-const DEFAULT_CONTAINER = cn(catalogContainerClass, catalogSectionClass);
 
 function PageLayout({
   children,
   header,
   subtitle,
   description,
+  actions,
+  back,
+  filters,
+  toolbar,
+  pagination,
+  footer,
+  contentRef,
   className,
   containerClassName,
 }: PageLayoutProps) {
+  const filterBar = filters ?? toolbar;
+  const footerBar = pagination ?? footer;
+
   return (
-    <div className={cn(containerClassName ?? DEFAULT_CONTAINER)}>
-      <header className={cn(catalogHeaderGapClass, "max-w-2xl space-y-1")}>
-        {subtitle ? (
-          <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="inline-block h-px w-8 bg-border" />
-            {subtitle}
-          </div>
-        ) : null}
-        <h1 className="font-display text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
-          {header}
-        </h1>
-        {description ? (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        ) : null}
-      </header>
-      <div className={cn("space-y-4", className)}>{children}</div>
+    <div
+      className={cn(
+        "flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background pb-[env(safe-area-inset-bottom,0px)]",
+        containerClassName,
+      )}
+    >
+      <div className={cn(catalogContainerClass, "shrink-0 pt-4 pb-3 sm:pt-5")}>
+        <PageHeader
+          className={catalogHeaderGapClass}
+          title={header}
+          subtitle={subtitle}
+          description={description}
+          actions={actions}
+          back={back}
+        />
+      </div>
+
+      {filterBar ? (
+        <div className="z-20 shrink-0 border-y border-border bg-background/95 backdrop-blur">
+          <div className={catalogContainerClass}>{filterBar}</div>
+        </div>
+      ) : null}
+
+      <ScrollArea
+        className="h-0 min-h-0 flex-1 basis-0"
+        viewportRef={contentRef}
+      >
+        <div
+          className={cn(catalogContainerClass, "space-y-4 py-3 pb-6", className)}
+        >
+          {children}
+        </div>
+      </ScrollArea>
+
+      {footerBar ? (
+        <div className="z-20 shrink-0 bg-background">{footerBar}</div>
+      ) : null}
     </div>
   );
 }

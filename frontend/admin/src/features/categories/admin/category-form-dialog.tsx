@@ -31,7 +31,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FileUpload } from "@/components/ui/file-upload";
-import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
 import { useCreateCategory, useUpdateCategory, useAdminCategories } from "./hooks";
 import type { AdminCategory } from "./types";
@@ -131,7 +130,7 @@ export function CategoryFormDialog(props: {
         form.setError(field as FieldPath<Values>, { type: "server", message });
       }
       if (Object.keys(apiError.fieldErrors).length === 0) {
-        toast.error(apiError.message);
+        return;
       }
     }
   };

@@ -66,25 +66,25 @@ export default function AdminQuizDetailPage(props: {
       }
     >
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Duration
           </p>
           <p className="mt-1 font-display text-lg font-semibold">{quiz.durationMinutes} min</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Questions
           </p>
           <p className="mt-1 font-display text-lg font-semibold">{quiz.questions.length}</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Total marks
           </p>
           <p className="mt-1 font-display text-lg font-semibold">{totalMarks}</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Status
           </p>
@@ -119,7 +119,7 @@ export default function AdminQuizDetailPage(props: {
           {quiz.questions.map((q, idx) => (
             <li
               key={q.questionId}
-              className="rounded-2xl border border-border bg-card p-4"
+              className="rounded-md border border-border bg-card p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">

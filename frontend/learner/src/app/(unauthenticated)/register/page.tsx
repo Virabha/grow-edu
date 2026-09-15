@@ -6,13 +6,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v3";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, ArrowUpRight, CheckCircle2, Loader2 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useRegister } from "@/lib/hooks/use-auth";
 import { getApiError } from "@/lib/api/errors";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { AuthSplit } from "@/components/auth/auth-split";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters"),
@@ -73,70 +72,26 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-dvh bg-background">
-      <aside className="hidden w-[min(42%,28rem)] flex-col justify-between border-r border-border bg-card p-10 lg:flex">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <Image
-              src="/logo.png"
-              alt="grotutor"
-              width={40}
-              height={40}
-              className="rounded-md"
-            />
-            <span className="text-lg font-semibold tracking-tight">grotutor</span>
-          </Link>
-          <Link href="/" className="font-mono text-xs text-muted-foreground hover:text-foreground">
-            Home
-          </Link>
-        </div>
-        <div className="max-w-sm">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            Create your account
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold leading-tight">
-            Join a batch or start a coding test today.
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            One account for batches, courses, and coding tests.
-          </p>
-          <ul className="mt-6 space-y-2">
-            {perks.map((p) => (
-              <li key={p} className="flex items-center gap-2.5 text-sm text-foreground">
-                <CheckCircle2 className="size-4 shrink-0 text-signal" />
-                {p}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="font-mono text-[11px] text-muted-foreground">grotutor control surface</p>
-      </aside>
-
-      <main className="flex flex-1 flex-col">
-        <div className="flex items-center justify-between px-4 py-3 lg:hidden">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/logo.png"
-              alt="grotutor"
-              width={36}
-              height={36}
-              className="rounded-lg"
-            />
-            <span className="font-display text-lg font-medium">grotutor</span>
-          </Link>
-          <ThemeToggle compact />
-        </div>
-
-        <div className="relative flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-4 py-6 sm:items-center sm:px-6 sm:py-12">
-          <div className="absolute right-4 top-4 hidden lg:block">
-            <ThemeToggle compact />
-          </div>
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-sm"
-          >
+    <AuthSplit
+      eyebrow="Create your account"
+      title="Join a batch or start a coding test today."
+      subtitle="One account for batches, courses, and coding tests."
+      extras={
+        <ul className="mt-6 space-y-2">
+          {perks.map((p) => (
+            <li key={p} className="flex items-center gap-2.5 text-sm text-foreground">
+              <CheckCircle2 className="size-4 shrink-0 text-signal" />
+              {p}
+            </li>
+          ))}
+        </ul>
+      }
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+      >
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Create an account
             </p>
@@ -267,8 +222,6 @@ export default function RegisterPage() {
               </p>
             </form>
           </motion.div>
-        </div>
-      </main>
-    </div>
+    </AuthSplit>
   );
 }

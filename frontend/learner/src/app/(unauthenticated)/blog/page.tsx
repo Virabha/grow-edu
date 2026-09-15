@@ -4,6 +4,7 @@ import { MarketingHero } from "@/components/landing/marketing-hero";
 import { getBlogCategories, getBlogPosts } from "@/lib/blog";
 import { getPageChrome } from "@/lib/public-content";
 import { BlogListing } from "./_components/blog-listing";
+import { BlogSearch } from "./_components/blog-search";
 
 export async function generateMetadata(): Promise<Metadata> {
   const chrome = await getPageChrome();
@@ -42,6 +43,7 @@ export default async function BlogPage({
         imageSrc="/images/landing/books.jpg"
         imagePosition="center"
         headingId="blog-hero-heading"
+        search={<BlogSearch defaultValue={search} compact />}
       />
       <BlogListing posts={posts} categories={categories} search={search} />
     </main>

@@ -6,13 +6,12 @@ import { Search, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CatalogEmpty } from "@/components/catalog/catalog-empty";
-import { CatalogToolbar } from "@/components/catalog/catalog-toolbar";
 import { CatalogInstructorCard } from "@/components/catalog/catalog-instructor-card";
 import { CatalogCardSkeleton } from "@/components/catalog/catalog-listing-card";
 import {
   catalogContainerClass,
   catalogGridClass,
-  catalogSearchClass,
+  catalogHeroSearchClass,
   catalogSearchInputClass,
   pressClass,
 } from "@/components/catalog/catalog-ui";
@@ -23,11 +22,14 @@ import type { PageChrome } from "@/lib/public-content";
 import { cn } from "@/lib/utils";
 
 const HERO_IMAGE = "/images/landing/classroom-1.jpg";
+const DEFAULT_SEARCH_PLACEHOLDER = "Search by name, subject, or background.";
 
 export function InstructorsView({ chrome }: { chrome: PageChrome }) {
   const { data: instructors, isLoading } = useInstructors();
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
+  const searchPlaceholder =
+    chrome.instructorsSearchPlaceholder || DEFAULT_SEARCH_PLACEHOLDER;
 
   const filtered = useMemo(() => {
     const list = instructors ?? [];
@@ -36,7 +38,6 @@ export function InstructorsView({ chrome }: { chrome: PageChrome }) {
       const haystack = [
         person.name,
         person.experience,
-        person.education,
         ...(person.expertise ?? []),
       ]
         .filter(Boolean)
@@ -65,47 +66,19 @@ export function InstructorsView({ chrome }: { chrome: PageChrome }) {
         imageSrc={HERO_IMAGE}
         imagePosition="center"
         headingId="instructors-hero-heading"
-        primaryAction={
-          chrome.instructorsTeachCta && chrome.instructorsTeachHref
-            ? {
-                href: chrome.instructorsTeachHref,
-                label: chrome.instructorsTeachCta,
-              }
-            : {
-                href: "/become-teacher",
-                label: "Teach with us",
-              }
-        }
-      />
-
-      <CatalogToolbar
-        leading={
-          <p className="text-sm text-muted-foreground">
-            <span className="font-mono text-base text-foreground">
-              {filtered.length}
-            </span>
-            {query ? (
-              <span>
-                {" "}
-                matching{" "}
-                <span className="text-foreground">&ldquo;{search.trim()}&rdquo;</span>
-              </span>
-            ) : null}
-          </p>
-        }
-        trailing={
+        search={
           <form
-            className={cn(catalogSearchClass, "w-full sm:w-44")}
+            className={catalogHeroSearchClass}
             onSubmit={(e) => e.preventDefault()}
             role="search"
           >
-            <Search className="size-3.5 shrink-0 text-muted-foreground" />
+            <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <Input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={chrome.instructorsSearchPlaceholder}
-              aria-label={chrome.instructorsSearchPlaceholder || "Search"}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
               className={catalogSearchInputClass}
             />
             {search ? (
@@ -120,12 +93,22 @@ export function InstructorsView({ chrome }: { chrome: PageChrome }) {
             ) : null}
           </form>
         }
+        primaryAction={
+          chrome.instructorsTeachCta && chrome.instructorsTeachHref
+            ? {
+                href: chrome.instructorsTeachHref,
+                label: chrome.instructorsTeachCta,
+              }
+            : {
+                href: "/become-teacher",
+                label: "Teach with us",
+              }
+        }
       />
 
       <MarketingSection
         eyebrow="Directory"
         title="Meet the faculty"
-        description="Search by name, subject, or background."
       >
         {isLoading ? (
           <div className={catalogGridClass}>

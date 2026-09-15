@@ -158,9 +158,6 @@ export async function Footer() {
     : [];
 
   const hasBrand = Boolean(lightSrc || darkSrc || siteName || tagline || email || phone || address || socials.length);
-  if (!hasBrand && columns.length === 0 && !footerSettings.copyrightText && !footerSettings.footerNote) {
-    return null;
-  }
 
   return (
     <footer className="border-t border-border bg-card pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -240,6 +237,29 @@ export async function Footer() {
               ) : null}
             </div>
           ) : null}
+          <div className="min-w-0 lg:col-span-2">
+            <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              Faculty
+            </h4>
+            <ul className="mt-2 space-y-1.5">
+              <li>
+                <Link
+                  href="/instructors"
+                  className="text-sm text-foreground/80 hover:text-primary"
+                >
+                  Instructors
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/become-teacher"
+                  className="text-sm text-foreground/80 hover:text-primary"
+                >
+                  Teach with us
+                </Link>
+              </li>
+            </ul>
+          </div>
           {columns.map((column) =>
             column.hours ? (
               <FooterHoursColumn

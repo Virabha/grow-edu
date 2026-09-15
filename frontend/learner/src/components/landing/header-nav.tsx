@@ -9,7 +9,7 @@ import { MegaPanel, type MegaCategory, type MegaCourse } from "@/components/land
 const navLinkClass =
   "flex items-center gap-0.5 whitespace-nowrap px-2 py-1.5 text-[13px] font-medium";
 
-const OVERFLOW = new Set(["/instructors", "/blog"]);
+const OVERFLOW = new Set(["/blog"]);
 
 function isNavActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -47,6 +47,7 @@ export function HeaderNav({
   return (
     <nav
       data-desktop-nav
+      data-nav-version="v2"
       className="hidden min-w-0 shrink-0 items-center lg:flex"
       aria-label="Main navigation"
     >

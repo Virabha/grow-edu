@@ -53,14 +53,11 @@ export function MarketingSection({
                   {title}
                 </h2>
               ) : null}
-              {description && !actions ? (
-                <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                  {description}
-                </p>
-              ) : null}
             </div>
             {actions ? (
-              <div className="w-full shrink-0 sm:w-56 md:w-64">{actions}</div>
+              <div className="w-full min-w-0 shrink-0 sm:min-w-[16rem] sm:w-80 lg:w-96 lg:max-w-2xl">
+                {actions}
+              </div>
             ) : description ? (
               <p className="max-w-sm text-sm text-muted-foreground">
                 {description}

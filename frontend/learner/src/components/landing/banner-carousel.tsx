@@ -78,6 +78,7 @@ export function BannerCarousel({
           modules={[A11y, Autoplay, Keyboard, Pagination]}
           onSwiper={(swiper) => {
             swiperRef.current = swiper;
+            if (multiple) swiper.autoplay?.start();
           }}
           loop={multiple}
           speed={520}
@@ -93,7 +94,7 @@ export function BannerCarousel({
               ? {
                   delay: AUTO_MS,
                   disableOnInteraction: false,
-                  pauseOnMouseEnter: true,
+                  pauseOnMouseEnter: false,
                 }
               : false
           }

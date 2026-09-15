@@ -84,6 +84,29 @@ const CASES = [
     expect: "OK",
   },
   {
+    name: "rust compiles and runs",
+    language: "rust",
+    sourceCode:
+      'use std::io::*;\nfn main(){let mut s=String::new();stdin().read_line(&mut s).unwrap();let n:i32=s.trim().parse().unwrap();print!("{}",n+2);}',
+    cases: [{ ordinal: 1, input: "40", expectedOutput: "42" }],
+    expect: "OK",
+  },
+  {
+    name: "c# compiles and runs",
+    language: "csharp",
+    sourceCode:
+      "using System;class Program{static void Main(){int n=int.Parse(Console.ReadLine());Console.Write(n+2);}}",
+    cases: [{ ordinal: 1, input: "40", expectedOutput: "42" }],
+    expect: "OK",
+  },
+  {
+    name: "r runs",
+    language: "r",
+    sourceCode: 'n <- as.integer(readLines("stdin", n=1))\ncat(n + 2)',
+    cases: [{ ordinal: 1, input: "40", expectedOutput: "42" }],
+    expect: "OK",
+  },
+  {
     name: "wrong output is caught",
     language: "python",
     sourceCode: "print(999)",

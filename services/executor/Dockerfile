@@ -25,6 +25,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       php-cli \
       bash \
       util-linux \
+      rustc \
+      mono-mcs \
+      r-base-core \
     && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g esbuild@0.23.1 --no-audit --no-fund \

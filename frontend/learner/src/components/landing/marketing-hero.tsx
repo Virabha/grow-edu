@@ -26,6 +26,7 @@ export function MarketingHero({
   secondaryAction,
   headingId = "marketing-hero-heading",
   className,
+  search,
 }: {
   eyebrow: string;
   title: ReactNode;
@@ -36,6 +37,7 @@ export function MarketingHero({
   secondaryAction?: MarketingHeroAction;
   headingId?: string;
   className?: string;
+  search?: ReactNode;
 }) {
   return (
     <section
@@ -55,13 +57,20 @@ export function MarketingHero({
           fetchPriority="high"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background from-[16%] via-background/90 via-[55%] to-background/40 lg:bg-gradient-to-r lg:from-background lg:from-[10%] lg:via-background/88 lg:via-[46%] lg:to-transparent" />
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[radial-gradient(circle_at_82%_18%,rgba(29,78,216,0.28),transparent_36%),radial-gradient(circle_at_12%_88%,rgba(168,85,247,0.18),transparent_32%)] mix-blend-overlay"
+        />
         <div className="absolute inset-y-0 left-0 w-1 bg-primary" />
       </div>
 
       <div
         className={cn(
           catalogContainerClass,
-          "relative z-[1] flex min-h-[15rem] items-end py-7 sm:min-h-[16rem] sm:items-center sm:py-8 lg:h-[20rem] lg:min-h-0 lg:max-h-[22.5rem] lg:items-center lg:py-9",
+          "relative z-[1] flex min-h-[15rem] items-end py-7 sm:min-h-[16rem] sm:items-center sm:py-8 lg:min-h-0 lg:items-center lg:py-9",
+          search
+            ? "lg:h-[22rem] lg:max-h-[24rem]"
+            : "lg:h-[20rem] lg:max-h-[22.5rem]",
         )}
       >
         <motion.div
@@ -84,6 +93,8 @@ export function MarketingHero({
               {subtitle}
             </p>
           ) : null}
+
+          {search ? <div className="mt-4 max-w-md">{search}</div> : null}
 
           {primaryAction || secondaryAction ? (
             <div className="mt-4 flex flex-wrap gap-2">

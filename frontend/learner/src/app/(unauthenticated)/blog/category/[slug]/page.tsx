@@ -5,6 +5,7 @@ import { MarketingHero } from "@/components/landing/marketing-hero";
 import { getBlogCategories, getBlogPosts } from "@/lib/blog";
 import { getPageChrome } from "@/lib/public-content";
 import { BlogListing } from "../../_components/blog-listing";
+import { BlogSearch } from "../../_components/blog-search";
 
 export async function generateMetadata({
   params,
@@ -49,6 +50,9 @@ export default async function BlogCategoryPage({
         imageSrc="/images/landing/books.jpg"
         imagePosition="center"
         headingId="blog-category-hero-heading"
+        search={
+          <BlogSearch defaultValue={search} categorySlug={slug} compact />
+        }
       />
       <BlogListing
         posts={posts}

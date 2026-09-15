@@ -143,19 +143,19 @@ describe("the language registry", () => {
   });
 
   it("gives every compiled language a compile step", () => {
-    for (const key of ["java", "cpp", "c", "go", "typescript"]) {
+    for (const key of ["java", "cpp", "c", "go", "typescript", "rust", "csharp"]) {
       assert.ok(languageFor(key)?.compile, `${key} should compile`);
     }
   });
 
   it("never uses ulimit -v for runtimes that reserve address space", () => {
-    for (const key of ["java", "go", "javascript"]) {
+    for (const key of ["java", "go", "javascript", "csharp"]) {
       assert.notEqual(languageFor(key)?.memory, "ULIMIT_AS");
     }
   });
 
   it("lists itself for the /languages endpoint", () => {
-    assert.ok(supportedLanguages().length >= 8);
+    assert.ok(supportedLanguages().length >= 12);
   });
 });
 

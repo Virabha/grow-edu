@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { catalogSearchClass, catalogSearchInputClass } from "@/components/catalog/catalog-ui";
+import { catalogHeroSearchClass, catalogSearchClass, catalogSearchInputClass } from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
 
 export function BlogSearch({
   defaultValue,
   categorySlug,
+  compact,
 }: {
   defaultValue?: string;
   categorySlug?: string;
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [value, setValue] = React.useState(defaultValue ?? "");
@@ -32,7 +34,7 @@ export function BlogSearch({
 
   return (
     <form
-      className={cn(catalogSearchClass, "w-full sm:w-44")}
+      className={cn(compact ? catalogHeroSearchClass : catalogSearchClass)}
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
@@ -41,6 +43,7 @@ export function BlogSearch({
     >
       <Search className="size-3.5 shrink-0 text-muted-foreground" />
       <Input
+        type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="Search articles…"

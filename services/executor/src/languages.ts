@@ -120,6 +120,32 @@ const SPECS: LanguageSpec[] = [
     memory: "ULIMIT_AS",
     processLimit: 64,
   },
+  {
+    key: "rust",
+    label: "Rust",
+    sourceFile: "main.rs",
+    compile: () => ["rustc", "-O", "--edition", "2021", "-o", "main", "main.rs"],
+    run: () => ["./main"],
+    memory: "ULIMIT_AS",
+    processLimit: 64,
+  },
+  {
+    key: "csharp",
+    label: "C#",
+    sourceFile: "Main.cs",
+    compile: () => ["mcs", "-optimize+", "-out:main.exe", "Main.cs"],
+    run: () => ["mono", "main.exe"],
+    memory: "MEASURE_ONLY",
+    processLimit: 256,
+  },
+  {
+    key: "r",
+    label: "R",
+    sourceFile: "main.R",
+    run: () => ["Rscript", "--vanilla", "main.R"],
+    memory: "ULIMIT_AS",
+    processLimit: 64,
+  },
 ];
 
 const BY_KEY = new Map(SPECS.map((spec) => [spec.key, spec]));

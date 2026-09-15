@@ -432,9 +432,7 @@ html {
 }
 
 .quote-rail .swiper-pagination {
-  left: 50%;
-  width: auto;
-  transform: translateX(-50%);
+  display: none;
 }
 
 .quote-rail .swiper-pagination-bullet {

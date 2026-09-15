@@ -21,7 +21,6 @@ export const BRAND = {
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/batches", label: "Batches" },
-  { href: "/instructors", label: "Instructors" },
   { href: "/blog", label: "Blog" },
 ] as const;
 

@@ -77,13 +77,7 @@ function normalizeTextLeaf(node: Record<string, unknown>): RichTextLeaf {
       : node.text == null
         ? ""
         : String(node.text);
-  const leaf: RichTextLeaf = { text };
-  if (node.bold === true) leaf.bold = true;
-  if (node.italic === true) leaf.italic = true;
-  if (node.underline === true) leaf.underline = true;
-  if (node.strikethrough === true) leaf.strikethrough = true;
-  if (node.code === true) leaf.code = true;
-  return leaf;
+  return { ...node, text } as RichTextLeaf;
 }
 
 function normalizeChildren(raw: unknown): RichNode[] {

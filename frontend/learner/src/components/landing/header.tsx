@@ -35,7 +35,6 @@ const GUEST_PRIMARY = [
   { href: "/", label: "Home" },
   { href: "/batches", label: "Batches" },
   { href: "/courses", label: "Courses" },
-  { href: "/instructors", label: "Instructors" },
   { href: "/blog", label: "Blog" },
 ] as const;
 
@@ -180,7 +179,7 @@ export function Header() {
         <form
           onSubmit={handleSearch}
           role="search"
-          className="relative min-w-0 w-full flex-1 lg:max-w-xl"
+          className="relative min-w-0 w-full flex-1 sm:min-w-[16rem] lg:max-w-2xl"
         >
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input

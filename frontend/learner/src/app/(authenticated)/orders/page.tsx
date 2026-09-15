@@ -87,7 +87,7 @@ function OrdersView() {
         toolbar={
           <FilterBar
             leading={
-              <div className="relative min-w-0 w-full flex-1 lg:max-w-xl">
+              <div className="relative min-w-0 w-full flex-1 sm:min-w-[16rem] lg:max-w-2xl">
                 <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search by invoice number or course…"

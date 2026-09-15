@@ -5,16 +5,7 @@ import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v3";
 import { motion } from "framer-motion";
-import {
-  Eye,
-  EyeOff,
-  ArrowUpRight,
-  Laptop,
-  Loader2,
-  Smartphone,
-  Tablet,
-} from "lucide-react";
-import Image from "next/image";
+import { Eye, EyeOff, ArrowUpRight, Laptop, Loader2, Smartphone, Tablet } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -27,7 +18,7 @@ import {
 import { formatRelative } from "@/lib/format";
 import { getApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { AuthSplit } from "@/components/auth/auth-split";
 
 const loginSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email"),
@@ -101,62 +92,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh bg-background">
-      <aside className="hidden w-[min(42%,28rem)] flex-col justify-between border-r border-border bg-card p-10 lg:flex">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <Image
-              src="/logo.png"
-              alt="grotutor"
-              width={40}
-              height={40}
-              className="rounded-md"
-            />
-            <span className="text-lg font-semibold tracking-tight">grotutor</span>
-          </Link>
-          <Link href="/" className="font-mono text-xs text-muted-foreground hover:text-foreground">
-            Home
-          </Link>
-        </div>
-        <div className="max-w-sm">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            Students · Instructors · Professors
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold leading-tight">
-            Continue the last class from this lab.
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Batches, notes, live sessions, and coding tests stay in one account.
-          </p>
-        </div>
-        <p className="font-mono text-[11px] text-muted-foreground">grotutor control surface</p>
-      </aside>
-
-      <main className="relative flex flex-1 flex-col">
-        <div className="flex items-center justify-between px-4 py-3 lg:hidden">
-          <Link href="/" className="flex items-center gap-2">
-            <Image
-              src="/logo.png"
-              alt="grotutor"
-              width={36}
-              height={36}
-              className="rounded-lg"
-            />
-            <span className="text-lg font-semibold">grotutor</span>
-          </Link>
-          <ThemeToggle compact />
-        </div>
-
-        <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-4 py-6 sm:items-center sm:px-6 sm:py-12">
-          <div className="absolute right-4 top-4 hidden lg:block">
-            <ThemeToggle compact />
-          </div>
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-sm"
-          >
+    <AuthSplit
+      eyebrow="Students · Instructors · Professors"
+      title="Continue the last class from this lab."
+      subtitle="Batches, notes, live sessions, and coding tests stay in one account."
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+      >
             {deviceLimit ? (
               <>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -374,8 +319,6 @@ export default function LoginPage() {
               Protected by industry-standard encryption.
             </p>
           </motion.div>
-        </div>
-      </main>
-    </div>
+    </AuthSplit>
   );
 }

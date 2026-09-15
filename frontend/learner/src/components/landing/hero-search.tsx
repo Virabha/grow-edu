@@ -95,7 +95,7 @@ export function HeroSearch({
             action="/batches"
             method="get"
             role="search"
-            className="mt-4 flex h-10 min-w-0 max-w-xl items-stretch overflow-hidden rounded-md border border-border bg-background/90 shadow-sm focus-within:border-primary"
+            className="mt-4 flex h-10 min-w-0 w-full max-w-2xl items-stretch overflow-hidden rounded-md border border-border bg-background/90 shadow-sm focus-within:border-primary"
           >
             <span className="grid size-10 shrink-0 place-items-center">
               <Search className="size-3.5 text-muted-foreground" aria-hidden />

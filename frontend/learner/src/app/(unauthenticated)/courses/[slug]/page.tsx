@@ -168,57 +168,72 @@ function CourseHeader({ batch }: { batch: BatchDetail }) {
   );
 
   return (
-    <header className="border-b border-border py-4">
-      <nav aria-label="Breadcrumb" className="font-mono text-[11px] text-muted-foreground">
-        <ol className="flex flex-wrap items-center gap-1.5">
-          <li>
-            <Link href="/" className="hover:text-foreground">
-              Home
-            </Link>
-          </li>
-          <li aria-hidden>/</li>
-          <li>
-            <Link href="/courses" className="hover:text-foreground">
-              Courses
-            </Link>
-          </li>
-          <li aria-hidden>/</li>
-          <li className="max-w-[16rem] truncate text-foreground">{batch.title}</li>
-        </ol>
-      </nav>
-      {batch.targetExam ? (
-        <p className="mt-3 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-          {batch.targetExam}
-        </p>
-      ) : null}
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        {batch.title}
-      </h1>
-      {batch.shortDescription ? (
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          {batch.shortDescription}
-        </p>
-      ) : null}
-      <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[11px] text-muted-foreground">
-        <span className="rounded-lg border border-border bg-muted px-2 py-0.5 uppercase tracking-wide text-foreground">
-          {batch.language}
-        </span>
-        {batch.subjects.length > 0 ? (
-          <span className="rounded-lg border border-border bg-muted px-2 py-0.5 uppercase tracking-wide text-foreground">
-            {batch.subjects.length} subject{batch.subjects.length === 1 ? "" : "s"}
-          </span>
+    <header className="relative overflow-hidden border-b border-border py-8 md:py-10">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_12%,rgba(29,78,216,0.16),transparent_34%),radial-gradient(circle_at_8%_92%,rgba(168,85,247,0.12),transparent_32%)]"
+      />
+      <div className="relative z-[1] flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        {batch.thumbnail ? (
+          <SecureImage
+            src={batch.thumbnail}
+            alt=""
+            className="aspect-video w-full max-w-sm overflow-hidden rounded-lg border border-border object-cover lg:w-72 lg:shrink-0"
+          />
         ) : null}
-        {batch.updatedAt ? (
-          <span className="rounded-lg border border-border bg-muted px-2 py-0.5 uppercase tracking-wide text-foreground">
-            Updated {formatDate(batch.updatedAt)}
-          </span>
-        ) : null}
+        <div className="min-w-0 flex-1">
+          <nav aria-label="Breadcrumb" className="font-mono text-[11px] text-muted-foreground">
+            <ol className="flex flex-wrap items-center gap-1.5">
+              <li>
+                <Link href="/" className="hover:text-foreground">
+                  Home
+                </Link>
+              </li>
+              <li aria-hidden>/</li>
+              <li>
+                <Link href="/courses" className="hover:text-foreground">
+                  Courses
+                </Link>
+              </li>
+              <li aria-hidden>/</li>
+              <li className="max-w-[20rem] truncate text-foreground">{batch.title}</li>
+            </ol>
+          </nav>
+          {batch.targetExam ? (
+            <p className="mt-4 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
+              {batch.targetExam}
+            </p>
+          ) : null}
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl sm:leading-tight">
+            {batch.title}
+          </h1>
+          {batch.shortDescription ? (
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+              {batch.shortDescription}
+            </p>
+          ) : null}
+          <div className="mt-5 flex flex-wrap gap-2 font-mono text-[11px] text-muted-foreground">
+            <span className="rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
+              {batch.language}
+            </span>
+            {batch.subjects.length > 0 ? (
+              <span className="rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
+                {batch.subjects.length} subject{batch.subjects.length === 1 ? "" : "s"}
+              </span>
+            ) : null}
+            {batch.updatedAt ? (
+              <span className="rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
+                Updated {formatDate(batch.updatedAt)}
+              </span>
+            ) : null}
+          </div>
+          {leadTeachers.length > 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Taught by {leadTeachers.map((t) => teacherDisplayName(t)).join(", ")}
+            </p>
+          ) : null}
+        </div>
       </div>
-      {leadTeachers.length > 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">
-          Taught by {leadTeachers.map((t) => teacherDisplayName(t)).join(", ")}
-        </p>
-      ) : null}
     </header>
   );
 }

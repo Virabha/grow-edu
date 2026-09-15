@@ -3,9 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useFieldArray } from "react-hook-form";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,9 +26,14 @@ import {
 } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
+import {
+  SortableHandle,
+  useSortableIndex,
+} from "@/features/courses/components/sortable-list";
 import { useSiteSettingsAdmin, useUpsertSiteSetting } from "../hooks/use-cms";
 import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
 import type { SiteSetting } from "../types";
 
 const heroSchema = z.object({
@@ -116,6 +127,31 @@ export function AboutSettingsForm() {
     control: leadershipForm.control,
     name: "importantDirectors",
   });
+
+  const watchedDirectors = useWatch({
+    control: leadershipForm.control,
+    name: "importantDirectors",
+  });
+
+  const [openDirectors, setOpenDirectors] = useState<string[]>([]);
+  const openNewDirector = useRef(false);
+
+  const employeesSortable = useSortableIndex((from, to) => {
+    employeesFieldArray.move(from, to);
+  });
+  const directorsSortable = useSortableIndex((from, to) => {
+    importantDirectorsFieldArray.move(from, to);
+  });
+
+  useEffect(() => {
+    if (!openNewDirector.current) return;
+    const last = importantDirectorsFieldArray.fields.at(-1);
+    if (!last) return;
+    openNewDirector.current = false;
+    setOpenDirectors((prev) =>
+      prev.includes(last.id) ? prev : [...prev, last.id],
+    );
+  }, [importantDirectorsFieldArray.fields]);
 
   useEffect(() => {
     if (settings.length > 0 && !initialized) {
@@ -228,7 +264,7 @@ export function AboutSettingsForm() {
 
   if (isLoading) {
     return (
-      <div className="space-y-3 max-w-xl">
+      <div className="flex h-full min-h-0 w-full flex-1 flex-col space-y-3">
         <Skeleton className="h-8 w-1/3" />
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-32 w-full" />
@@ -237,17 +273,24 @@ export function AboutSettingsForm() {
   }
 
   return (
-    <div className="max-w-2xl">
-      <Tabs id="admin-about-settings" defaultValue="hero" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
+      <Tabs
+        id="admin-about-settings"
+        defaultValue="hero"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <TabsList className="grid w-full shrink-0 grid-cols-3">
           <TabsTrigger value="hero">Hero</TabsTrigger>
           <TabsTrigger value="vision-mission">Vision & Mission</TabsTrigger>
           <TabsTrigger value="leadership">Leadership</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="hero" className="mt-4">
+        <TabsContent
+          value="hero"
+          className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
           <Form {...heroForm}>
-            <form onSubmit={heroForm.handleSubmit(handleSaveHero)} className="space-y-3">
+            <form onSubmit={heroForm.handleSubmit(handleSaveHero)} className="max-w-2xl space-y-3">
               <FormField
                 control={heroForm.control}
                 name="title"
@@ -281,9 +324,15 @@ export function AboutSettingsForm() {
           </Form>
         </TabsContent>
 
-        <TabsContent value="vision-mission" className="mt-4">
+        <TabsContent
+          value="vision-mission"
+          className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
           <Form {...vmForm}>
-            <form onSubmit={vmForm.handleSubmit(handleSaveVisionMission)} className="space-y-4">
+            <form
+              onSubmit={vmForm.handleSubmit(handleSaveVisionMission)}
+              className="max-w-2xl space-y-4"
+            >
               <div className="space-y-3">
                 <p className="text-sm font-medium text-muted-foreground">Vision</p>
                 <FormField
@@ -327,7 +376,7 @@ export function AboutSettingsForm() {
                 />
               </div>
 
-              <div className="border-t pt-4 space-y-3">
+              <div className="space-y-3 border-t pt-4">
                 <p className="text-sm font-medium text-muted-foreground">Mission</p>
                 <FormField
                   control={vmForm.control}
@@ -377,11 +426,14 @@ export function AboutSettingsForm() {
           </Form>
         </TabsContent>
 
-        <TabsContent value="leadership" className="mt-4">
+        <TabsContent
+          value="leadership"
+          className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
           <Form {...leadershipForm}>
             <form
               onSubmit={leadershipForm.handleSubmit(handleSaveLeadership)}
-              className="space-y-6"
+              className="max-w-2xl space-y-6 pb-2"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -409,71 +461,57 @@ export function AboutSettingsForm() {
                   {employeesFieldArray.fields.map((field, idx) => (
                     <div
                       key={field.id}
-                      className="space-y-3 rounded-md border border-border bg-card p-3"
+                      className={cn(
+                        "flex items-start gap-2 rounded-md border border-border bg-card p-3 transition-opacity",
+                        employeesSortable.itemClassName(idx),
+                      )}
+                      {...employeesSortable.rowProps(idx)}
                     >
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <FormField
-                          control={leadershipForm.control}
-                          name={`employees.${idx}.designation`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Designation</FormLabel>
-                              <FormControl>
-                                <Input {...field} className="h-9" placeholder="CTO" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={leadershipForm.control}
-                          name={`employees.${idx}.name`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Name</FormLabel>
-                              <FormControl>
-                                <Input {...field} className="h-9" placeholder="Aditya" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                      <SortableHandle
+                        label={`Reorder employee ${idx + 1}`}
+                        className="mt-0.5"
+                        {...employeesSortable.handleProps(idx)}
+                      />
+                      <div className="min-w-0 flex-1 space-y-3">
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <FormField
+                            control={leadershipForm.control}
+                            name={`employees.${idx}.designation`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Designation</FormLabel>
+                                <FormControl>
+                                  <Input {...field} className="h-9" placeholder="CTO" />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={leadershipForm.control}
+                            name={`employees.${idx}.name`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Name</FormLabel>
+                                <FormControl>
+                                  <Input {...field} className="h-9" placeholder="Aditya" />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          className="size-9"
-                          disabled={idx === 0}
-                          onClick={() => employeesFieldArray.move(idx, idx - 1)}
-                          aria-label="Move up"
-                        >
-                          <ArrowUp className="size-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          className="size-9"
-                          disabled={idx === employeesFieldArray.fields.length - 1}
-                          onClick={() => employeesFieldArray.move(idx, idx + 1)}
-                          aria-label="Move down"
-                        >
-                          <ArrowDown className="size-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-9 text-destructive hover:text-destructive"
-                          onClick={() => employeesFieldArray.remove(idx)}
-                          aria-label="Delete employee"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 shrink-0 text-destructive hover:text-destructive"
+                        onClick={() => employeesFieldArray.remove(idx)}
+                        aria-label="Delete employee"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
                     </div>
                   ))}
                   {employeesFieldArray.fields.length === 0 && (
@@ -497,192 +535,196 @@ export function AboutSettingsForm() {
                     variant="outline"
                     size="icon"
                     className="size-9 shrink-0"
-                    onClick={() =>
+                    onClick={() => {
+                      openNewDirector.current = true;
                       importantDirectorsFieldArray.append({
                         name: "",
                         designation: "",
                         bio: "",
                         photoUrl: "",
-                      })
-                    }
+                      });
+                    }}
                     aria-label="Add director"
                   >
                     <Plus className="size-3.5" />
                   </Button>
                 </div>
 
-                <div className="space-y-3">
-                  {importantDirectorsFieldArray.fields.map((field, idx) => {
-                    return (
-                      <div
-                        key={field.id}
-                        className="space-y-3 rounded-md border border-border bg-card p-3"
-                      >
-                        <div className="grid gap-3 md:grid-cols-2">
-                          <FormField
-                            control={leadershipForm.control}
-                            name={`importantDirectors.${idx}.name`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Name</FormLabel>
-                                <FormControl>
-                                  <Input {...field} className="h-9" placeholder="Rehman" />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={leadershipForm.control}
-                            name={`importantDirectors.${idx}.designation`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Designation</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    {...field}
-                                    className="h-9"
-                                    placeholder="Academic Director"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
+                {importantDirectorsFieldArray.fields.length > 0 ? (
+                  <Accordion
+                    type="multiple"
+                    value={openDirectors}
+                    onValueChange={setOpenDirectors}
+                    className="space-y-2"
+                  >
+                    {importantDirectorsFieldArray.fields.map((field, idx) => {
+                      const director = watchedDirectors?.[idx];
+                      const title =
+                        [director?.name?.trim(), director?.designation?.trim()]
+                          .filter(Boolean)
+                          .join(" · ") || `Director ${idx + 1}`;
 
-                        <FormField
-                          control={leadershipForm.control}
-                          name={`importantDirectors.${idx}.bio`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>About (one paragraph)</FormLabel>
-                              <FormControl>
-                                <Textarea {...field} rows={4} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
+                      return (
+                        <AccordionItem
+                          key={field.id}
+                          value={field.id}
+                          className={cn(
+                            "rounded-md border border-border bg-card px-2 transition-opacity",
+                            directorsSortable.itemClassName(idx),
                           )}
-                        />
+                          {...directorsSortable.rowProps(idx)}
+                        >
+                          <div className="flex items-center gap-1">
+                            <SortableHandle
+                              label={`Reorder director ${idx + 1}`}
+                              {...directorsSortable.handleProps(idx)}
+                            />
+                            <AccordionTrigger className="min-w-0 flex-1 py-2.5 text-left text-sm hover:no-underline">
+                              <span className="truncate">{title}</span>
+                            </AccordionTrigger>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="size-9 shrink-0 text-destructive hover:text-destructive"
+                              onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                setOpenDirectors((prev) =>
+                                  prev.filter((id) => id !== field.id),
+                                );
+                                importantDirectorsFieldArray.remove(idx);
+                              }}
+                              aria-label="Delete director"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </div>
 
-                        <FormField
-                          control={leadershipForm.control}
-                          name={`importantDirectors.${idx}.photoUrl`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Photo</FormLabel>
-                              <FormControl>
-                                <div className="flex flex-col gap-3">
-                                  <Input
-                                    {...field}
-                                    className="h-9"
-                                    placeholder="Photo URL (or upload below)"
-                                  />
-                                  <FileUpload
-                                    ref={(el) => {
-                                      directorPhotoRefs.current[idx] = el;
-                                    }}
-                                    preview={
-                                      field.value && field.value !== PENDING_IMAGE
-                                        ? field.value
-                                        : null
-                                    }
-                                    value={null}
-                                    deferUpload
-                                    cropAspect={1}
-                                    aspectClassName="aspect-square"
-                                    folder="about-us"
-                                    label="Upload director photo"
-                                    onPendingFile={(file) => {
-                                      if (file && !field.value) {
-                                        leadershipForm.setValue(
-                                          `importantDirectors.${idx}.photoUrl`,
-                                          PENDING_IMAGE,
-                                          { shouldValidate: true },
-                                        );
-                                      } else if (!file) {
-                                        if (field.value === PENDING_IMAGE) {
+                          <AccordionContent className="px-1 pb-3">
+                            <div className="space-y-3 pt-1">
+                              <div className="grid gap-3 md:grid-cols-2">
+                                <FormField
+                                  control={leadershipForm.control}
+                                  name={`importantDirectors.${idx}.name`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Name</FormLabel>
+                                      <FormControl>
+                                        <Input
+                                          {...field}
+                                          className="h-9"
+                                          placeholder="Rehman"
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={leadershipForm.control}
+                                  name={`importantDirectors.${idx}.designation`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Designation</FormLabel>
+                                      <FormControl>
+                                        <Input
+                                          {...field}
+                                          className="h-9"
+                                          placeholder="Academic Director"
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+
+                              <FormField
+                                control={leadershipForm.control}
+                                name={`importantDirectors.${idx}.bio`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>About (one paragraph)</FormLabel>
+                                    <FormControl>
+                                      <Textarea {...field} rows={4} />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+
+                              <FormField
+                                control={leadershipForm.control}
+                                name={`importantDirectors.${idx}.photoUrl`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Photo</FormLabel>
+                                    <FormControl>
+                                      <FileUpload
+                                        ref={(el) => {
+                                          directorPhotoRefs.current[idx] = el;
+                                        }}
+                                        preview={
+                                          field.value &&
+                                          field.value !== PENDING_IMAGE
+                                            ? field.value
+                                            : null
+                                        }
+                                        value={null}
+                                        deferUpload
+                                        cropAspect={1}
+                                        aspectClassName="aspect-square"
+                                        folder="about-us"
+                                        label="Upload director photo"
+                                        onPendingFile={(file) => {
+                                          if (file && !field.value) {
+                                            leadershipForm.setValue(
+                                              `importantDirectors.${idx}.photoUrl`,
+                                              PENDING_IMAGE,
+                                              { shouldValidate: true },
+                                            );
+                                          } else if (!file) {
+                                            if (field.value === PENDING_IMAGE) {
+                                              leadershipForm.setValue(
+                                                `importantDirectors.${idx}.photoUrl`,
+                                                "",
+                                                { shouldValidate: true },
+                                              );
+                                            }
+                                          }
+                                        }}
+                                        onUploadComplete={(_, url) =>
+                                          leadershipForm.setValue(
+                                            `importantDirectors.${idx}.photoUrl`,
+                                            url,
+                                            { shouldValidate: true },
+                                          )
+                                        }
+                                        onRemove={() =>
                                           leadershipForm.setValue(
                                             `importantDirectors.${idx}.photoUrl`,
                                             "",
                                             { shouldValidate: true },
-                                          );
+                                          )
                                         }
-                                      }
-                                    }}
-                                    onUploadComplete={(_, url) =>
-                                      leadershipForm.setValue(
-                                        `importantDirectors.${idx}.photoUrl`,
-                                        url,
-                                        { shouldValidate: true },
-                                      )
-                                    }
-                                    onRemove={() =>
-                                      leadershipForm.setValue(
-                                        `importantDirectors.${idx}.photoUrl`,
-                                        "",
-                                        { shouldValidate: true },
-                                      )
-                                    }
-                                  />
-                                </div>
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="size-9"
-                            disabled={idx === 0}
-                            onClick={() =>
-                              importantDirectorsFieldArray.move(idx, idx - 1)
-                            }
-                            aria-label="Move up"
-                          >
-                            <ArrowUp className="size-3.5" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="size-9"
-                            disabled={
-                              idx === importantDirectorsFieldArray.fields.length - 1
-                            }
-                            onClick={() =>
-                              importantDirectorsFieldArray.move(idx, idx + 1)
-                            }
-                            aria-label="Move down"
-                          >
-                            <ArrowDown className="size-3.5" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="size-9 text-destructive hover:text-destructive"
-                            onClick={() =>
-                              importantDirectorsFieldArray.remove(idx)
-                            }
-                            aria-label="Delete director"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {importantDirectorsFieldArray.fields.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      No directors added yet.
-                    </p>
-                  )}
-                </div>
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      );
+                    })}
+                  </Accordion>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No directors added yet.
+                  </p>
+                )}
               </div>
 
               <Button type="submit" size="sm" className="h-9" disabled={upsert.isLoading}>

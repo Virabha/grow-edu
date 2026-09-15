@@ -5,8 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  X,
-  Menu,
   Search,
   LogOut,
   BookOpen,
@@ -20,16 +18,11 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import { signOut } from "@/lib/auth/sign-out";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { HeaderDrawer } from "@/components/landing/header-drawer";
+import { LearnerMobileNav } from "@/components/landing/header-drawer";
 import { HeaderNav } from "@/components/landing/header-nav";
 import { pressClass } from "@/components/catalog/catalog-ui";
 
 const MEGA_MENU_CATEGORY_COUNT = 6;
-
-function isNavActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
 
 const GUEST_PRIMARY = [
   { href: "/", label: "Home" },
@@ -60,7 +53,6 @@ export function Header() {
   const pathname = usePathname();
   const { user, isHydrated } = useAuthStore();
 
-  const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [coursesOpen, setCoursesOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -93,31 +85,19 @@ export function Header() {
   const menuCourses = batchesData?.data ?? [];
 
   useEffect(() => {
-    setMenuOpen(false);
     setCoursesOpen(false);
     setUserMenuOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [menuOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
     router.push(q ? `/batches?search=${encodeURIComponent(q)}` : "/batches");
     setSearchQuery("");
-    setMenuOpen(false);
   };
 
   const handleLogout = () => {
     setUserMenuOpen(false);
-    setMenuOpen(false);
     void signOut();
   };
 
@@ -125,13 +105,6 @@ export function Header() {
     ? `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase() ||
       user.email.charAt(0).toUpperCase()
     : "";
-
-  const mobileLinks = isLoggedIn
-    ? [
-        ...LEARNER_PRIMARY,
-        ...ACCOUNT_LINKS.map(({ href, label }) => ({ href, label })),
-      ]
-    : [...GUEST_PRIMARY];
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-card pt-[env(safe-area-inset-top)]">
@@ -195,7 +168,7 @@ export function Header() {
         </form>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          <ThemeToggle compact />
+          <ThemeToggle compact className="hidden lg:grid" />
           {isLoggedIn ? (
             <>
               <div className="hidden lg:block">
@@ -278,31 +251,15 @@ export function Header() {
               </Link>
             </div>
           )}
-
-          <button
-            type="button"
-            data-mobile-nav
-            onClick={() => setMenuOpen((v) => !v)}
-            className={cn(
-              "grid size-9 place-items-center rounded-md hover:bg-muted lg:hidden",
-              pressClass,
-            )}
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-          >
-            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
         </div>
       </div>
 
-      <HeaderDrawer
-        open={menuOpen}
+      <LearnerMobileNav
         isLoggedIn={isLoggedIn}
         userName={`${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim()}
         userEmail={user?.email ?? ""}
-        links={mobileLinks}
-        isActive={(href) => isNavActive(pathname, href)}
-        onClose={() => setMenuOpen(false)}
+        userInitials={userInitials}
+        categories={mainCategories}
         onLogout={handleLogout}
       />
     </header>

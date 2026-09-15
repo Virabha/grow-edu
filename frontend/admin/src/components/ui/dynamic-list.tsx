@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 interface DynamicListProps {
-  label: string;
+  label?: string;
   placeholder: string;
   items: string[];
   onChange: (items: string[]) => void;
@@ -33,9 +33,11 @@ export function DynamicList({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <Label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        {label}
-      </Label>
+      {label ? (
+        <Label className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          {label}
+        </Label>
+      ) : null}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       <div className="space-y-2">
         {list.map((item, i) => (

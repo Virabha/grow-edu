@@ -68,6 +68,8 @@ function DashboardLayoutContent({
           className={cn(
             "flex min-h-0 flex-1 flex-col transition-all duration-300 w-full max-w-full overflow-hidden",
             showSidebar && (collapsed ? "lg:ml-[60px]" : "lg:ml-[232px]"),
+            showSidebar &&
+              "pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0",
           )}
         >
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden w-full max-w-full">

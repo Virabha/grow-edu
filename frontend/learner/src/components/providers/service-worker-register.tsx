@@ -53,6 +53,20 @@ export function ServiceWorkerRegister() {
     if (typeof window === "undefined") return;
     if (!("serviceWorker" in navigator)) return;
 
+    // Dev: never register. Cache-first `/_next/static/` in sw.js will otherwise
+    // serve stale Turbopack chunks against fresh SSR HTML → hydration mismatches.
+    if (process.env.NODE_ENV === "development") {
+      void navigator.serviceWorker.getRegistrations().then((regs) => {
+        for (const reg of regs) void reg.unregister();
+      });
+      if ("caches" in window) {
+        void caches.keys().then((keys) => {
+          for (const key of keys) void caches.delete(key);
+        });
+      }
+      return;
+    }
+
     let cancelled = false;
 
     const register = async () => {

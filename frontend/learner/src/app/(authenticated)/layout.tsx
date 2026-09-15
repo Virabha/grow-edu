@@ -10,6 +10,7 @@ export default function AuthenticatedLayout({
 }) {
   const pathname = usePathname();
   const isIde = /^\/coding\/[^/]+$/.test(pathname);
+  const isLearn = pathname.includes("/learn");
 
   if (isIde) return <>{children}</>;
 
@@ -18,7 +19,13 @@ export default function AuthenticatedLayout({
       <div className="shrink-0">
         <Header />
       </div>
-      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <main
+        className={
+          isLearn
+            ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+            : "flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0"
+        }
+      >
         {children}
       </main>
     </div>

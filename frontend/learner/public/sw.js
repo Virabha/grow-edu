@@ -82,16 +82,18 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (!isCacheableContent(url)) return;
 
+  // Network-first for Next assets so a new deploy's HTML never hydrates against
+  // a cache-first stale chunk (cache-first is safe only when every URL is unique).
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (!response.ok || response.type === "opaque") return response;
-        const copy = response.clone();
-        caches.open(CONTENT_CACHE).then((cache) => cache.put(request, copy));
+    fetch(request)
+      .then((response) => {
+        if (response.ok && response.type !== "opaque") {
+          const copy = response.clone();
+          caches.open(CONTENT_CACHE).then((cache) => cache.put(request, copy));
+        }
         return response;
-      });
-    }),
+      })
+      .catch(() => caches.match(request)),
   );
 });
 

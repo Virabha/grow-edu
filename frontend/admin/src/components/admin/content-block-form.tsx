@@ -51,6 +51,29 @@ export function ContentBlockForm({ blockKey }: { blockKey: string }) {
   const current = values ?? data?.values ?? {};
   const dirty = values !== null;
 
+  const saveActions = (
+    <>
+      <Button
+        size="sm"
+        className="h-9"
+        onClick={() => save.mutate(current)}
+        disabled={!dirty || save.isLoading}
+      >
+        {save.isLoading ? "Saving…" : "Save changes"}
+      </Button>
+      {dirty && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-9"
+          onClick={() => setValues(null)}
+        >
+          Discard
+        </Button>
+      )}
+    </>
+  );
+
   if (isError) {
     return (
       <EmptyState
@@ -71,38 +94,17 @@ export function ContentBlockForm({ blockKey }: { blockKey: string }) {
             ))}
           </div>
         ) : (
-          <>
-            {data.fields.map((field) => (
-              <BlockField
-                key={field.key}
-                field={field}
-                value={current[field.key] ?? null}
-                onChange={(next) =>
-                  setValues({ ...current, [field.key]: next })
-                }
-              />
-            ))}
-            <div className="flex items-center gap-2 border-t border-border pt-4">
-              <Button
-                size="sm"
-                className="h-9"
-                onClick={() => save.mutate(current)}
-                disabled={!dirty || save.isLoading}
-              >
-                {save.isLoading ? "Saving…" : "Save changes"}
-              </Button>
-              {dirty && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-9"
-                  onClick={() => setValues(null)}
-                >
-                  Discard
-                </Button>
-              )}
-            </div>
-          </>
+          data.fields.map((field, index) => (
+            <BlockField
+              key={field.key}
+              field={field}
+              value={current[field.key] ?? null}
+              onChange={(next) =>
+                setValues({ ...current, [field.key]: next })
+              }
+              headerActions={index === 0 ? saveActions : undefined}
+            />
+          ))
         )}
       </CardContent>
     </Card>

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Ref } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,7 +17,7 @@ import {
   formatDateOnly,
   parseDateOnly,
 } from "@/components/ui/date-picker";
-import { FileUpload } from "@/components/ui/file-upload";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import type { UploadType } from "@/lib/api/upload";
 
 export type FieldType =
@@ -42,6 +43,8 @@ export interface FieldSpec {
   formHidden?: boolean;
   /** Storage folder hint for `type: "image"` fields. */
   uploadType?: UploadType;
+  /** Crop aspect ratio for `type: "image"` fields. Defaults to 1 (square). */
+  imageAspect?: number;
 }
 
 export type FieldValue = string | number | boolean | null | undefined;
@@ -57,11 +60,13 @@ export function ResourceField({
   value,
   onChange,
   error,
+  uploadRef,
 }: {
   field: FieldSpec;
   value: FieldValue;
   onChange: (value: FieldValue) => void;
   error?: string;
+  uploadRef?: Ref<FileUploadHandle>;
 }) {
   const id = `field-${field.key}`;
   const describedBy = error ? `${id}-error` : field.help ? `${id}-help` : undefined;
@@ -136,6 +141,7 @@ export function ResourceField({
         </Select>
       ) : field.type === "image" ? (
         <FileUpload
+          ref={uploadRef}
           preview={typeof value === "string" && value ? value : null}
           value={typeof value === "string" && value ? value : null}
           onUploadComplete={(_key, url) => onChange(url)}
@@ -143,6 +149,8 @@ export function ResourceField({
           folder={field.uploadType ?? "misc"}
           label="Upload image"
           className="w-full"
+          cropAspect={field.imageAspect ?? 1}
+          deferUpload
         />
       ) : field.type === "colour" ? (
         <div className="flex items-center gap-2">

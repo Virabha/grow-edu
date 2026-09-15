@@ -1,4 +1,5 @@
 import type { RichNode } from "@/lib/rich-document";
+import { getPublicJson } from "@/lib/public-http";
 
 export const BLOG_TAG = "cms-blog";
 
@@ -42,24 +43,8 @@ interface Paginated<T> {
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }
 
-function apiBase(): string {
-  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000").replace(/\/$/, "");
-}
-
-async function fetchBlog<T>(path: string, fallback: T): Promise<T> {
-  try {
-    const res = await fetch(`${apiBase()}${path}`, {
-      next: { tags: [BLOG_TAG], revalidate: 300 },
-    });
-    if (!res.ok) return fallback;
-    return (await res.json()) as T;
-  } catch {
-    return fallback;
-  }
-}
-
 export function getBlogCategories(): Promise<BlogCategory[]> {
-  return fetchBlog<BlogCategory[]>("/blog/categories/public", []);
+  return getPublicJson<BlogCategory[]>("/blog/categories/public", []);
 }
 
 export async function getBlogPosts(options: {
@@ -72,21 +57,16 @@ export async function getBlogPosts(options: {
   if (options.search) params.set("search", options.search);
   params.set("limit", String(options.limit ?? 24));
 
-  const result = await fetchBlog<Paginated<BlogPostSummary>>(
+  const result = await getPublicJson<Paginated<BlogPostSummary>>(
     `/blog/posts/public?${params.toString()}`,
     { data: [], pagination: { page: 1, limit: 0, total: 0, totalPages: 0 } },
   );
   return result.data ?? [];
 }
 
-export async function getBlogPost(slug: string): Promise<BlogPostDetail | null> {
-  try {
-    const res = await fetch(`${apiBase()}/blog/posts/public/${encodeURIComponent(slug)}`, {
-      next: { tags: [BLOG_TAG], revalidate: 300 },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as BlogPostDetail;
-  } catch {
-    return null;
-  }
+export function getBlogPost(slug: string): Promise<BlogPostDetail | null> {
+  return getPublicJson<BlogPostDetail | null>(
+    `/blog/posts/public/${encodeURIComponent(slug)}`,
+    null,
+  );
 }

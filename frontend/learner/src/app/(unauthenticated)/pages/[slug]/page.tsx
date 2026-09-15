@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { RichDocumentView } from "@/components/rich-document-view";
-import { PAGES_TAG } from "@/lib/public-content";
+import { getPublicJson } from "@/lib/public-http";
 import type { RichNode } from "@/lib/rich-document";
 
 /** Rich body authored in the page builder, when the block has one. */
@@ -40,19 +40,8 @@ type PublicPage = {
   updatedAt: string;
 };
 
-async function fetchPage(slug: string): Promise<PublicPage | null> {
-  const base = (
-    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000"
-  ).replace(/\/$/, "");
-  try {
-    const res = await fetch(`${base}/pages/public/${slug}`, {
-      next: { tags: [PAGES_TAG], revalidate: 300 },
-    });
-    if (!res.ok) return null;
-    return res.json() as Promise<PublicPage>;
-  } catch {
-    return null;
-  }
+function fetchPage(slug: string): Promise<PublicPage | null> {
+  return getPublicJson<PublicPage | null>(`/pages/public/${slug}`, null);
 }
 
 type Props = {

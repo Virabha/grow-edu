@@ -19,7 +19,7 @@ export default function BrandsPage() {
       ]}
       fields={[
         { key: "name", label: "Brand", type: "text", required: true },
-        { key: "logoUrl", label: "Logo", type: "image", uploadType: "misc" },
+        { key: "logoUrl", label: "Logo", type: "image", uploadType: "misc", imageAspect: 3 },
         { key: "websiteUrl", label: "Website", type: "text" },
         { key: "displayOrder", label: "Display order", type: "number" },
         { key: "isActive", label: "Visible", type: "boolean" },

@@ -1,9 +1,11 @@
 "use client";
 
+import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { FileUpload } from "@/components/ui/file-upload";
+import { Button } from "@/components/ui/button";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { RichEditor } from "@/features/courses/components/rich-editor/rich-editor";
 import { uploadFile } from "@/lib/api/upload";
 import type { RichNode } from "@/lib/rich-document";
@@ -17,10 +19,6 @@ interface FieldSpec {
   placeholder?: string;
 }
 
-/**
- * Keys match what the learner's page renderer reads for each block kind, so a
- * value typed here is the value that renders.
- */
 const FIELDS: Record<string, FieldSpec[]> = {
   HERO: [
     { key: "headline", label: "Headline", type: "text" },
@@ -52,7 +50,6 @@ const FIELDS: Record<string, FieldSpec[]> = {
   ],
 };
 
-/** Kinds whose body is authored as rich content (images, video, files). */
 const RICH_BODY_KINDS = new Set(["TEXT", "HERO", "CTA", "FEATURES", "PRICING", "FAQ", "TESTIMONIALS"]);
 
 const EMPTY_BODY: RichNode[] = [{ type: "p", children: [{ text: "" }] }];
@@ -80,6 +77,9 @@ export function BlockConfigEditor({
 }) {
   const fields = FIELDS[kind] ?? [];
   const set = (key: string, value: unknown) => onChange({ ...config, [key]: value });
+  const imageRef = React.useRef<FileUploadHandle>(null);
+  const [hasPendingImage, setHasPendingImage] = React.useState(false);
+  const [imageKey, setImageKey] = React.useState(0);
 
   return (
     <div className="space-y-4 border-t border-border bg-muted/20 px-3 py-4">
@@ -98,14 +98,52 @@ export function BlockConfigEditor({
               <div key={field.key} className="space-y-1.5 sm:col-span-2">
                 <Label>{field.label}</Label>
                 <FileUpload
+                  key={imageKey}
+                  ref={imageRef}
                   preview={str(config, field.key) || null}
                   value={str(config, field.key) || null}
                   onUploadComplete={(_key, url) => set(field.key, url)}
-                  onRemove={() => set(field.key, "")}
+                  onRemove={() => {
+                    set(field.key, "");
+                    setHasPendingImage(false);
+                  }}
+                  onPendingFile={(file) => setHasPendingImage(!!file)}
                   folder="misc"
                   label="Upload image"
                   className="w-full"
+                  cropAspect={16 / 9}
+                  deferUpload
                 />
+                {hasPendingImage && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          const result = await imageRef.current?.flushUpload();
+                          if (result) {
+                            set(field.key, result.url);
+                            setHasPendingImage(false);
+                          }
+                        } catch {}
+                      }}
+                    >
+                      Use image
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setHasPendingImage(false);
+                        setImageKey((k) => k + 1);
+                      }}
+                    >
+                      Discard
+                    </Button>
+                  </div>
+                )}
               </div>
             );
           }

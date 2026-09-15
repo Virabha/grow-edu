@@ -37,6 +37,7 @@ import { RichEditor } from "@/features/courses/components/rich-editor/rich-edito
 import { apiClient } from "@/lib/api/client";
 import { uploadFile } from "@/lib/api/upload";
 import { getApiError } from "@/lib/api/errors";
+import { env } from "@/lib/env";
 import { useCreateResource, useUpdateResource } from "@/lib/hooks/use-resource";
 import {
   EMPTY_RICH_DOCUMENT,
@@ -44,6 +45,8 @@ import {
   type RichNode,
 } from "@/lib/rich-document";
 import { EMPTY_DRAFT, type BlogCategoryOption, type BlogPostDraft } from "./types";
+
+const LEARNER_ORIGIN = env.NEXT_PUBLIC_LEARNER_URL.replace(/\/$/, "");
 
 const SIDEBAR_DEFAULT_OPEN = ["status", "author", "categories"] as const;
 
@@ -251,7 +254,7 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
           {isEditing && draft.status === "PUBLISHED" && (
             <Button variant="outline" asChild>
               <a
-                href={`/blog/${draft.slug}`}
+                href={`${LEARNER_ORIGIN}/blog/${draft.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -266,7 +269,7 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
         </div>
       }
     >
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
         <div className="min-w-0 space-y-4">
           <Card>
             <CardContent className="space-y-4 pt-5">
@@ -300,7 +303,7 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
                   }
                 />
                 <p className="text-xs text-muted-foreground">
-                  /blog/{draft.slug || "your-post"}
+                  {LEARNER_ORIGIN}/blog/{draft.slug || "your-post"}
                 </p>
               </div>
 
@@ -336,7 +339,7 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
           </Card>
         </div>
 
-        <Card className="h-fit self-start">
+        <Card className="self-start xl:sticky xl:top-2 xl:max-h-[calc(100dvh-6.5rem)] xl:overflow-y-auto">
           <CardContent className="px-4 pb-2 pt-1">
             <Accordion
               type="multiple"
@@ -348,24 +351,25 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
                   Status
                 </AccordionTrigger>
                 <AccordionContent className="space-y-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="post-status">Status</Label>
-                    <Select
-                      value={draft.status}
-                      onValueChange={(status) => setDraft({ ...draft, status })}
+                  <Select
+                    value={draft.status}
+                    onValueChange={(status) => setDraft({ ...draft, status })}
+                  >
+                    <SelectTrigger
+                      id="post-status"
+                      className="h-9"
+                      aria-label="Status"
                     >
-                      <SelectTrigger id="post-status" className="h-9">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATUSES.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>
-                            {s.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUSES.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
 
                   {draft.status === "SCHEDULED" && (
                     <div className="space-y-1.5">
@@ -391,18 +395,16 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
                   Author
                 </AccordionTrigger>
                 <AccordionContent>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="post-author">Author</Label>
-                    <Input
-                      id="post-author"
-                      className="h-9"
-                      value={draft.authorName}
-                      placeholder="Aditya"
-                      onChange={(e) =>
-                        setDraft({ ...draft, authorName: e.target.value })
-                      }
-                    />
-                  </div>
+                  <Input
+                    id="post-author"
+                    className="h-9"
+                    value={draft.authorName}
+                    placeholder="Aditya"
+                    aria-label="Author"
+                    onChange={(e) =>
+                      setDraft({ ...draft, authorName: e.target.value })
+                    }
+                  />
                 </AccordionContent>
               </AccordionItem>
 
@@ -410,27 +412,24 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
                 <AccordionTrigger className="py-3 text-sm hover:no-underline">
                   Categories
                 </AccordionTrigger>
-                <AccordionContent>
-                  <div className="space-y-1.5">
-                    <Label>Categories</Label>
-                    <AsyncMultiSelect
-                      value={selectedCategories}
-                      onChange={(next) =>
-                        setDraft({
-                          ...draft,
-                          categoryIds: next.map((o) => o.value),
-                        })
-                      }
-                      loadOptions={loadCategories}
-                      placeholder="Attach categories…"
-                      searchPlaceholder="Search categories…"
-                      emptyMessage="No categories yet — create one first."
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      The first is the primary category, used for breadcrumbs and
-                      the canonical URL.
-                    </p>
-                  </div>
+                <AccordionContent className="space-y-1.5">
+                  <AsyncMultiSelect
+                    value={selectedCategories}
+                    onChange={(next) =>
+                      setDraft({
+                        ...draft,
+                        categoryIds: next.map((o) => o.value),
+                      })
+                    }
+                    loadOptions={loadCategories}
+                    placeholder="Attach categories…"
+                    searchPlaceholder="Search categories…"
+                    emptyMessage="No categories yet — create one first."
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    The first is the primary category, used for breadcrumbs and
+                    the canonical URL.
+                  </p>
                 </AccordionContent>
               </AccordionItem>
 
@@ -439,18 +438,16 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
                   Tags
                 </AccordionTrigger>
                 <AccordionContent>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="post-tags">Tags</Label>
-                    <Input
-                      id="post-tags"
-                      className="h-9"
-                      value={draft.tagsText}
-                      placeholder="revision, strategy, jee"
-                      onChange={(e) =>
-                        setDraft({ ...draft, tagsText: e.target.value })
-                      }
-                    />
-                  </div>
+                  <Input
+                    id="post-tags"
+                    className="h-9"
+                    value={draft.tagsText}
+                    placeholder="revision, strategy, jee"
+                    aria-label="Tags"
+                    onChange={(e) =>
+                      setDraft({ ...draft, tagsText: e.target.value })
+                    }
+                  />
                 </AccordionContent>
               </AccordionItem>
 
@@ -459,26 +456,23 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
                   Cover image
                 </AccordionTrigger>
                 <AccordionContent>
-                  <div className="space-y-1.5">
-                    <Label>Cover image</Label>
-                    <FileUpload
-                      ref={coverUploadRef}
-                      preview={draft.coverImageUrl || null}
-                      value={null}
-                      deferUpload
-                      cropAspect={16 / 9}
-                      aspectClassName="aspect-video"
-                      folder="blog"
-                      label="Upload cover"
-                      onUploadComplete={(_key, url) =>
-                        setDraft((d) => (d ? { ...d, coverImageUrl: url } : d))
-                      }
-                      onRemove={() =>
-                        setDraft((d) => (d ? { ...d, coverImageUrl: "" } : d))
-                      }
-                      className="w-full"
-                    />
-                  </div>
+                  <FileUpload
+                    ref={coverUploadRef}
+                    preview={draft.coverImageUrl || null}
+                    value={null}
+                    deferUpload
+                    cropAspect={16 / 9}
+                    aspectClassName="aspect-video"
+                    folder="blog"
+                    label="Upload cover"
+                    onUploadComplete={(_key, url) =>
+                      setDraft((d) => (d ? { ...d, coverImageUrl: url } : d))
+                    }
+                    onRemove={() =>
+                      setDraft((d) => (d ? { ...d, coverImageUrl: "" } : d))
+                    }
+                    className="w-full"
+                  />
                 </AccordionContent>
               </AccordionItem>
 

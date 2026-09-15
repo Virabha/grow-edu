@@ -118,7 +118,7 @@ export default function CourseDetailPage(props: {
   const cta = coursePurchaseCta(batch, slug, isLoggedIn);
 
   return (
-    <div className="min-h-screen pb-20 lg:pb-0">
+    <div className="min-h-screen pb-40 lg:pb-0">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <CourseHeader batch={batch} />
         <div className="grid gap-6 py-5 lg:grid-cols-[minmax(0,1fr)_19.5rem] lg:items-start">
@@ -149,7 +149,7 @@ export default function CourseDetailPage(props: {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4.5rem+max(0.75rem,env(safe-area-inset-bottom)))] z-20 border-t border-border bg-card px-4 py-3 lg:hidden">
         <Button
           asChild
           className="h-11 w-full gap-2 bg-signal font-semibold text-signal-foreground hover:bg-signal/90"

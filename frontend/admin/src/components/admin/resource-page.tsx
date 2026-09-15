@@ -24,6 +24,7 @@ import {
   type FieldSpec,
   type FieldValue,
 } from "@/components/admin/resource-field";
+import type { FileUploadHandle } from "@/components/ui/file-upload";
 import {
   useCreateResource,
   useDeleteResource,
@@ -103,6 +104,7 @@ export function ResourcePage({
   const [values, setValues] = React.useState<Record<string, FieldValue>>({});
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [pendingDelete, setPendingDelete] = React.useState<ResourceRow | null>(null);
+  const imageRefs = React.useRef<Record<string, FileUploadHandle | null>>({});
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(search), 300);
@@ -168,7 +170,7 @@ export function ResourcePage({
     setFormOpen(true);
   }
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const nextErrors: Record<string, string> = {};
@@ -215,7 +217,20 @@ export function ResourcePage({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    const payload = { ...defaults, ...values } as ResourceRow;
+    const flushed: Record<string, FieldValue> = { ...values };
+    for (const field of formFields) {
+      if (field.type !== "image") continue;
+      const ref = imageRefs.current[field.key];
+      if (!ref) continue;
+      try {
+        const result = await ref.flushUpload();
+        if (result) flushed[field.key] = result.url;
+      } catch {
+        return;
+      }
+    }
+
+    const payload = { ...defaults, ...flushed } as ResourceRow;
 
     if (editing) {
       updateItem.mutate(
@@ -438,6 +453,13 @@ export function ResourcePage({
               error={errors[field.key]}
               onChange={(value) =>
                 setValues((prev) => ({ ...prev, [field.key]: value }))
+              }
+              uploadRef={
+                field.type === "image"
+                  ? (el) => {
+                      imageRefs.current[field.key] = el;
+                    }
+                  : undefined
               }
             />
           ))}

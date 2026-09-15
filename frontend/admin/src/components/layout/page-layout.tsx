@@ -78,7 +78,7 @@ export function PageLayout({
       )}
     >
       {hasHeader ? (
-        <div className="z-30 shrink-0 border-b border-border bg-background/95 py-2.5 pl-11 pr-3 backdrop-blur-sm sm:pl-12 sm:pr-4 md:pl-11 md:pr-5 lg:px-5">
+        <div className="z-30 shrink-0 border-b border-border bg-background/95 px-3 py-2.5 backdrop-blur-sm sm:px-4 md:px-5">
           <PageHeader
             title={header ?? ""}
             subtitle={subtitle}

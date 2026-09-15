@@ -9,14 +9,12 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Menu,
-  X,
   LogOut,
   Moon,
   Sun,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar-provider";
+import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { signOut } from "@/lib/auth/sign-out";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
@@ -89,7 +87,6 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
   const { collapsed, toggleCollapsed } = useSidebar();
   const { user } = useAuthStore();
   const homeHref = user ? dashboardForRole(user.role) : "/";
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   // Keep first render empty so SSR HTML matches hydration; restore after mount.
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -163,11 +160,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
   };
 
   const Brand = ({ minimal = false }: { minimal?: boolean }) => (
-    <Link
-      href={homeHref}
-      className="flex items-center gap-2.5 overflow-hidden"
-      onClick={() => setMobileOpen(false)}
-    >
+    <Link href={homeHref} className="flex items-center gap-2.5 overflow-hidden">
       <Image
         src="/logo.png"
         alt="grotutor"
@@ -192,7 +185,6 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
     return (
       <Link
         href={item.href}
-        onClick={() => setMobileOpen(false)}
         title={collapsed ? item.label : undefined}
         className={cn(
           "group relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
@@ -454,39 +446,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={mobileOpen ? "Close menu" : "Open menu"}
-        className="fixed left-2 top-2 z-50 size-9 rounded-md border border-border bg-background/85 shadow-sm backdrop-blur-md hover:bg-background lg:hidden"
-        onClick={() => setMobileOpen(!mobileOpen)}
-      >
-        {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
-      </Button>
-
-      <AnimatePresence>
-        {mobileOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-sm lg:hidden"
-              onClick={() => setMobileOpen(false)}
-            />
-            <motion.aside
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="fixed left-0 top-0 z-50 h-dvh w-[260px] overflow-hidden border-r border-border bg-card shadow-2xl lg:hidden"
-            >
-              <SidebarContent />
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
+      <MobileBottomNav items={items} groups={groups} />
 
       <motion.aside
         animate={{

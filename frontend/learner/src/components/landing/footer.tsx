@@ -160,7 +160,7 @@ export async function Footer() {
   const hasBrand = Boolean(lightSrc || darkSrc || siteName || tagline || email || phone || address || socials.length);
 
   return (
-    <footer className="border-t border-border bg-card pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <footer className="border-t border-border bg-card pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className={`${catalogContainerClass} pt-5`}>
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:grid-cols-12">
           {hasBrand ? (
@@ -237,29 +237,6 @@ export async function Footer() {
               ) : null}
             </div>
           ) : null}
-          <div className="min-w-0 lg:col-span-2">
-            <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Faculty
-            </h4>
-            <ul className="mt-2 space-y-1.5">
-              <li>
-                <Link
-                  href="/instructors"
-                  className="text-sm text-foreground/80 hover:text-primary"
-                >
-                  Instructors
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/become-teacher"
-                  className="text-sm text-foreground/80 hover:text-primary"
-                >
-                  Teach with us
-                </Link>
-              </li>
-            </ul>
-          </div>
           {columns.map((column) =>
             column.hours ? (
               <FooterHoursColumn

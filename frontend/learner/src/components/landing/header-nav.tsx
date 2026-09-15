@@ -40,7 +40,6 @@ export function HeaderNav({
   return (
     <nav
       data-desktop-nav
-      data-nav-version="v3"
       className="hidden min-w-0 shrink-0 items-center lg:flex"
       aria-label="Main navigation"
     >

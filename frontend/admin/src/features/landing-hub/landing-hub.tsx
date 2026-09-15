@@ -44,6 +44,8 @@ export function LandingHub() {
     <PageLayout
       header="Landing page"
       description="Homepage blocks, about content, and footer for the learner site."
+      scrollable={false}
+      className="flex min-h-0 flex-1 flex-col gap-2.5"
       actions={
         <Button asChild variant="outline" size="sm" className="h-9">
           <Link href="/admin/home-sections">
@@ -53,18 +55,16 @@ export function LandingHub() {
         </Button>
       }
     >
-      <div className="mb-3 grid gap-2 sm:grid-cols-2">
+      <div className="flex shrink-0 flex-wrap gap-1.5">
         <HubCard
           href="/admin/landing/instructors"
           icon={Users}
           title="Instructors"
-          description="Faculty shown on the home page. Profiles live on user records."
         />
         <HubCard
           href="/admin/landing/services"
           icon={Briefcase}
           title="Services"
-          description="Service offerings and applications on the public /services page."
         />
       </div>
 
@@ -74,9 +74,9 @@ export function LandingHub() {
         onValueChange={(value) => {
           router.replace(`/admin/landing?tab=${value}`, { scroll: false });
         }}
-        className="flex min-h-0 flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-        <TabsList className="h-auto">
+        <TabsList className="h-auto shrink-0">
           {TABS.map((t) => (
             <TabsTrigger
               key={t.value}
@@ -87,40 +87,40 @@ export function LandingHub() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="banners" className="mt-3 min-h-0 flex-1">
-          <BannersSection />
+        <TabsContent value="banners" className="mt-3 min-h-0 flex-1 overflow-hidden">
+          <BannersSection fillHeight />
         </TabsContent>
-        <TabsContent value="hero" className="mt-3">
+        <TabsContent value="hero" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <HeroSettingsForm />
         </TabsContent>
-        <TabsContent value="headlines" className="mt-3">
+        <TabsContent value="headlines" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <HeadlinesSection />
         </TabsContent>
-        <TabsContent value="stats" className="mt-3">
+        <TabsContent value="stats" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <ContentBlockForm blockKey="stats" />
         </TabsContent>
-        <TabsContent value="why" className="mt-3">
+        <TabsContent value="why" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <WhyChooseSection />
         </TabsContent>
-        <TabsContent value="testimonials" className="mt-3">
+        <TabsContent value="testimonials" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <TestimonialsSection />
         </TabsContent>
-        <TabsContent value="about" className="mt-3">
+        <TabsContent value="about" className="mt-3 min-h-0 flex-1 overflow-hidden">
           <AboutSettingsForm />
         </TabsContent>
-        <TabsContent value="workshop" className="mt-3">
+        <TabsContent value="workshop" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <ContentBlockForm blockKey="workshop-cta" />
         </TabsContent>
-        <TabsContent value="explore" className="mt-3">
+        <TabsContent value="explore" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <ContentBlockForm blockKey="explore" />
         </TabsContent>
-        <TabsContent value="pages" className="mt-3">
+        <TabsContent value="pages" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <ContentBlockForm blockKey="page-chrome" />
         </TabsContent>
-        <TabsContent value="faq" className="mt-3">
+        <TabsContent value="faq" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <FaqsSection />
         </TabsContent>
-        <TabsContent value="footer" className="mt-3">
+        <TabsContent value="footer" className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <FooterSection />
         </TabsContent>
       </Tabs>
@@ -132,28 +132,19 @@ function HubCard({
   href,
   icon: Icon,
   title,
-  description,
 }: {
   href: string;
   icon: typeof Users;
   title: string;
-  description: string;
 }) {
   return (
     <Link
       href={href}
-      className="group flex items-start justify-between gap-3 rounded-md border border-border bg-card p-3 hover:bg-muted/40"
+      className="group inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-muted/40"
     >
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-border bg-muted/40 text-primary">
-          <Icon className="size-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-sm font-medium">{title}</p>
-          <p className="text-xs text-muted-foreground">{description}</p>
-        </div>
-      </div>
-      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
+      <Icon className="size-3.5 text-primary" />
+      <span>{title}</span>
+      <ArrowUpRight className="size-3 text-muted-foreground group-hover:text-primary" />
     </Link>
   );
 }

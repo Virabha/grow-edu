@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,20 +51,35 @@ export function BlockField({
   field,
   value,
   onChange,
+  headerActions,
 }: {
   field: BlockFieldSpec;
   value: BlockValue;
   onChange: (next: BlockValue) => void;
+  headerActions?: ReactNode;
 }) {
   if (field.type === "list") {
     return (
-      <DynamicList
-        label={field.label}
-        hint={field.help}
-        placeholder={field.placeholder ?? "Add an item"}
-        items={asStringList(value)}
-        onChange={(items) => onChange(items)}
-      />
+      <div className="space-y-2">
+        {(headerActions || field.label || field.help) && (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <Label className="text-sm font-medium">{field.label}</Label>
+              {field.help && (
+                <p className="text-xs text-muted-foreground">{field.help}</p>
+              )}
+            </div>
+            {headerActions ? (
+              <div className="flex shrink-0 items-center gap-2">{headerActions}</div>
+            ) : null}
+          </div>
+        )}
+        <DynamicList
+          placeholder={field.placeholder ?? "Add an item"}
+          items={asStringList(value)}
+          onChange={(items) => onChange(items)}
+        />
+      </div>
     );
   }
 
@@ -76,10 +92,17 @@ export function BlockField({
 
     return (
       <div className="space-y-2">
-        <Label className="text-sm font-medium">{field.label}</Label>
-        {field.help && (
-          <p className="text-xs text-muted-foreground">{field.help}</p>
-        )}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Label className="text-sm font-medium">{field.label}</Label>
+            {field.help && (
+              <p className="text-xs text-muted-foreground">{field.help}</p>
+            )}
+          </div>
+          {headerActions ? (
+            <div className="flex shrink-0 items-center gap-2">{headerActions}</div>
+          ) : null}
+        </div>
 
         <div className="space-y-2">
           {rows.map((row, index) => (
@@ -138,10 +161,15 @@ export function BlockField({
   }
 
   return (
-    <ResourceField
-      field={field as FieldSpec}
-      value={value as FieldValue}
-      onChange={(next) => onChange(next as BlockValue)}
-    />
+    <div className="space-y-2">
+      {headerActions ? (
+        <div className="flex justify-end gap-2">{headerActions}</div>
+      ) : null}
+      <ResourceField
+        field={field as FieldSpec}
+        value={value as FieldValue}
+        onChange={(next) => onChange(next as BlockValue)}
+      />
+    </div>
   );
 }

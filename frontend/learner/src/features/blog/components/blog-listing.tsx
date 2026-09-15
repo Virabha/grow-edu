@@ -2,31 +2,18 @@ import Link from "next/link";
 import { Newspaper } from "lucide-react";
 
 import { CatalogEmpty } from "@/components/catalog/catalog-empty";
-import { CatalogListingCard } from "@/components/catalog/catalog-listing-card";
 import {
   catalogChipScrollerClass,
-  catalogGridClass,
-  catalogOverlayMetaClass,
   catalogPillActiveClass,
   catalogPillIdleClass,
   catalogToolbarRowClass,
 } from "@/components/catalog/catalog-ui";
 import { MarketingSection } from "@/components/landing/marketing-section";
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { BlogCategory, BlogPostSummary } from "@/lib/blog";
+import { BlogPostCard } from "@/features/blog/components/blog-post-card";
 import { BlogSearch } from "@/features/blog/components/blog-search";
-
-function postMeta(post: BlogPostSummary) {
-  return [
-    post.authorName,
-    post.publishedAt ? formatDate(post.publishedAt) : null,
-    `${post.readMinutes} min read`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
 
 export function BlogListing({
   posts,
@@ -98,20 +85,10 @@ export function BlogListing({
           }
         />
       ) : (
-        <ul className={cn(catalogGridClass, "[&>*]:min-w-0")}>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {posts.map((post) => (
             <li key={post.id}>
-              <CatalogListingCard
-                tone="neutral"
-                href={`/blog/${post.slug}`}
-                title={post.title}
-                thumbnail={post.coverImageUrl}
-                eyebrow={post.categoryName ?? undefined}
-                description={post.excerpt ?? undefined}
-                meta={
-                  <p className={catalogOverlayMetaClass}>{postMeta(post)}</p>
-                }
-              />
+              <BlogPostCard post={post} />
             </li>
           ))}
         </ul>

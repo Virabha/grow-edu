@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 
 const MENUS = [
   { key: "header", label: "Header menu", hint: "The main navigation across the top." },
+  { key: "footer-0", label: "Faculty", hint: "Usually instructor links." },
   { key: "footer-1", label: "Footer column 1", hint: "Usually company links." },
   { key: "footer-2", label: "Footer column 2", hint: "Usually legal links." },
   { key: "footer-3", label: "Footer column 3", hint: "Usually support links." },
@@ -54,15 +55,32 @@ const EMPTY: Draft = {
   isActive: true,
 };
 
+interface MenuRow {
+  id: string;
+  key: string;
+  name: string;
+}
+
+interface RenameDraft {
+  key: string;
+  id?: string;
+  name: string;
+}
+
 export default function MenuBuilderPage() {
   const queryClient = useQueryClient();
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<ResourceRow | null>(null);
+  const [renameDraft, setRenameDraft] = React.useState<RenameDraft | null>(null);
 
   const { data, isLoading } = useResourceList("menu-items", { limit: 100 });
   const create = useCreateResource("menu-items");
   const update = useUpdateResource("menu-items");
   const remove = useDeleteResource("menu-items");
+
+  const { data: menuData } = useResourceList<MenuRow>("menus", { limit: 100 });
+  const createMenu = useCreateResource<MenuRow>("menus");
+  const updateMenu = useUpdateResource<MenuRow>("menus");
 
   const reorder = useMutation({
     mutationFn: (order: string[]) =>
@@ -71,12 +89,43 @@ export default function MenuBuilderPage() {
   });
 
   const items = data?.data ?? [];
+  const menuRows = menuData?.data ?? [];
   const saving = create.isLoading || update.isLoading;
+  const renaming = createMenu.isLoading || updateMenu.isLoading;
 
   function itemsFor(menu: string) {
     return items
       .filter((i) => i.menu === menu)
       .sort((a, b) => Number(a.displayOrder ?? 0) - Number(b.displayOrder ?? 0));
+  }
+
+  function menuRowFor(key: string) {
+    return menuRows.find((m) => m.key === key);
+  }
+
+  function submitRename(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!renameDraft) return;
+    const name = renameDraft.name.trim();
+    if (!name) {
+      toast.error("Give this column a name.");
+      return;
+    }
+
+    const done = {
+      onSuccess: () => {
+        toast.success("Column renamed");
+        setRenameDraft(null);
+      },
+      onError: (err: unknown) =>
+        toast.error(getApiError(err, "Could not rename").message),
+    };
+
+    if (renameDraft.id) {
+      updateMenu.mutate({ id: renameDraft.id, name }, done);
+    } else {
+      createMenu.mutate({ key: renameDraft.key, name }, done);
+    }
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -111,11 +160,11 @@ export default function MenuBuilderPage() {
   return (
     <PageLayout
       header="Menu builder"
-      description="The four navigation menus on the public site. Reorder items and point them wherever you need."
+      description="The five navigation menus on the public site. Reorder items, rename columns, and point them wherever you need."
     >
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
+          {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-64 w-full rounded-lg" />
           ))}
         </div>
@@ -123,11 +172,26 @@ export default function MenuBuilderPage() {
         <div className="grid gap-4 [&>*]:min-w-0 sm:grid-cols-2">
           {MENUS.map((menu) => {
             const list = itemsFor(menu.key);
+            const row = menuRowFor(menu.key);
+            const title = row?.name || menu.label;
             return (
               <Card key={menu.key} className="rounded-md border-border bg-card">
                 <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
                   <div className="min-w-0">
-                    <CardTitle className="text-sm">{menu.label}</CardTitle>
+                    <div className="flex items-center gap-1">
+                      <CardTitle className="text-sm">{title}</CardTitle>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-6 shrink-0"
+                        onClick={() =>
+                          setRenameDraft({ key: menu.key, id: row?.id, name: title })
+                        }
+                        aria-label={`Rename ${title}`}
+                      >
+                        <Pencil className="size-3" />
+                      </Button>
+                    </div>
                     <p className="text-xs text-muted-foreground">{menu.hint}</p>
                   </div>
                   <Button
@@ -135,7 +199,7 @@ export default function MenuBuilderPage() {
                     variant="outline"
                     className="size-9 shrink-0"
                     onClick={() => setDraft({ ...EMPTY, menu: menu.key })}
-                    aria-label={`Add item to ${menu.label}`}
+                    aria-label={`Add item to ${title}`}
                   >
                     <Plus className="size-3.5" />
                   </Button>
@@ -218,6 +282,30 @@ export default function MenuBuilderPage() {
                 onCheckedChange={(v) => setDraft({ ...draft, isActive: v })}
               />
             </div>
+          </div>
+        )}
+      </FormSheet>
+
+      <FormSheet
+        open={!!renameDraft}
+        onOpenChange={(open) => !open && setRenameDraft(null)}
+        title="Rename column"
+        description={MENUS.find((m) => m.key === renameDraft?.key)?.hint}
+        onSubmit={submitRename}
+        submitLabel="Save name"
+        submitting={renaming}
+        size="sm"
+      >
+        {renameDraft && (
+          <div className="space-y-1.5">
+            <Label htmlFor="menu-name">Column name</Label>
+            <Input
+              id="menu-name"
+              className="h-9"
+              value={renameDraft.name}
+              onChange={(e) => setRenameDraft({ ...renameDraft, name: e.target.value })}
+              placeholder="Quick Links"
+            />
           </div>
         )}
       </FormSheet>

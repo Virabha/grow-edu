@@ -29,6 +29,7 @@ import {
   useResourceList,
   type ResourceRow,
 } from "@/lib/hooks/use-resource";
+import { env } from "@/lib/env";
 
 interface PostRow extends ResourceRow {
   id: string;
@@ -119,7 +120,7 @@ export default function BlogPostsPage() {
               {p.status === "PUBLISHED" && (
                 <DropdownMenuItem asChild>
                   <a
-                    href={`/blog/${p.slug}`}
+                    href={`${env.NEXT_PUBLIC_LEARNER_URL.replace(/\/$/, "")}/blog/${p.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

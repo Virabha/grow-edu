@@ -1,5 +1,3 @@
-"use client";
-
 import type { StatItem } from "@/lib/public-content";
 
 export function StatsStripGrid({ items }: { items: StatItem[] }) {
@@ -8,13 +6,13 @@ export function StatsStripGrid({ items }: { items: StatItem[] }) {
       {items.map(({ value, suffix, label }, i) => (
         <div
           key={`${label}-${i}`}
-          className="flex flex-col items-start gap-0.5 px-3 py-3 first:pl-0 last:pr-0 sm:px-5"
+          className="flex flex-col items-start gap-0.5 px-3 py-3.5 first:pl-0 last:pr-0 sm:px-5 sm:py-4"
         >
-          <span className="font-mono text-lg font-medium leading-none tracking-tight text-foreground">
+          <span className="font-mono text-xl font-medium leading-none tracking-tight text-foreground sm:text-2xl">
             {value}
             <span className="text-primary">{suffix}</span>
           </span>
-          <p className="mt-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <p className="mt-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
             {label}
           </p>
         </div>

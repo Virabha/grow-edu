@@ -9,6 +9,9 @@ export const HOME_ALIASES = [
   "/admin",
   "/instructor",
   "/corporate",
+  "/admin/dashboard",
+  "/instructor/dashboard",
+  "/corporate/dashboard",
 ] as const;
 
 export const ROLE_PREFIXES: Record<string, string[]> = {
@@ -19,6 +22,10 @@ export const ROLE_PREFIXES: Record<string, string[]> = {
 
 export function dashboardForRole(role: string): string {
   return ROLE_HOME[role] ?? "/admin/dashboard";
+}
+
+export function staffHomeForRole(role: string): string | undefined {
+  return ROLE_HOME[role];
 }
 
 export function isHomeAlias(pathname: string): boolean {
@@ -54,5 +61,5 @@ export function persistAuthCookie(token: string): void {
   const expires = new Date();
   expires.setDate(expires.getDate() + 7);
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `admin-auth-token=${token}; expires=${expires.toUTCString()}; path=/; SameSite=Lax${secure}`;
+  document.cookie = `admin-auth-token=${encodeURIComponent(token)}; expires=${expires.toUTCString()}; path=/; SameSite=Lax${secure}`;
 }

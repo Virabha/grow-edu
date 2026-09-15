@@ -222,14 +222,14 @@ export default function AdminCoursesPage() {
   const totalItems = data?.pagination?.total ?? 0;
 
   const awaitingReview = queue?.length ?? 0;
-  const activeFilterCount = [
+  const filterActiveFlags = [
     status !== "ALL",
     reviewState !== "ALL",
     delivery !== "ALL",
     orderBy !== "newest",
     Boolean(dateFrom),
     Boolean(dateTo),
-  ].filter(Boolean).length;
+  ];
 
   function resetPage() {
     setPage(1);
@@ -324,13 +324,14 @@ export default function AdminCoursesPage() {
           search={search}
           onSearchChange={(v) => { setSearch(v); resetPage(); }}
           searchPlaceholder="Search courses…"
-          activeCount={activeFilterCount}
+          primaryCount={2}
+          activeFlags={filterActiveFlags}
         >
           <Select
             value={status}
             onValueChange={(v) => { setStatus(v as BatchStatus | "ALL"); resetPage(); }}
           >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -346,7 +347,7 @@ export default function AdminCoursesPage() {
             value={reviewState}
             onValueChange={(v) => { setReviewState(v as CourseReviewState | "ALL"); resetPage(); }}
           >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Review" />
             </SelectTrigger>
             <SelectContent>
@@ -363,7 +364,7 @@ export default function AdminCoursesPage() {
             value={delivery}
             onValueChange={(v) => { setDelivery(v as BatchDeliveryMode | "ALL"); resetPage(); }}
           >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Delivery" />
             </SelectTrigger>
             <SelectContent>
@@ -377,7 +378,7 @@ export default function AdminCoursesPage() {
             value={orderBy}
             onValueChange={(v) => { setOrderBy(v as BatchOrderBy); resetPage(); }}
           >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Order by" />
             </SelectTrigger>
             <SelectContent>
@@ -391,13 +392,11 @@ export default function AdminCoursesPage() {
             value={parseDateOnly(dateFrom)}
             onChange={(date) => { setDateFrom(date ? formatDateOnly(date) : ""); resetPage(); }}
             placeholder="Created from"
-            className="h-8 text-xs"
           />
           <DatePicker
             value={parseDateOnly(dateTo)}
             onChange={(date) => { setDateTo(date ? formatDateOnly(date) : ""); resetPage(); }}
             placeholder="Created to"
-            className="h-8 text-xs"
           />
         </PageFilters>
       }

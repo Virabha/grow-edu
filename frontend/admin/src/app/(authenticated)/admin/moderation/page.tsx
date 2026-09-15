@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { GraduationCap } from "lucide-react";
-import { toast } from "sonner";
 import Link from "next/link";
 
 import { PageLayout } from "@/components/layout/page-layout";
@@ -12,6 +11,7 @@ import { useBatches, useUpdateBatch } from "@/features/batches/hooks/use-batches
 import type { Batch } from "@/features/batches/types";
 import { getApiError } from "@/lib/api/errors";
 import { formatSchedule } from "@/lib/format";
+import { toast } from "@/lib/toast";
 
 const MODERATION_COLUMNS: DataTableColumn<Batch>[] = [
     {

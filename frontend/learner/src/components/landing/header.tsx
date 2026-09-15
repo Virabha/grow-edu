@@ -181,7 +181,7 @@ export function Header() {
         <form
           onSubmit={handleSearch}
           role="search"
-          className="relative min-w-0 flex-1"
+          className="relative min-w-0 w-full flex-1 lg:max-w-xl"
         >
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input

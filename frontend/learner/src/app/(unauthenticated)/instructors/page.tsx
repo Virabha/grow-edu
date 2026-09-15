@@ -45,9 +45,9 @@ export default function InstructorsPage() {
   return (
     <main className="bg-background">
       <CatalogHero
-        eyebrow="The faculty"
-        title="Instructors"
-        subtitle="Teachers who run exam batches, career courses, and coding labs."
+        eyebrow="Learn from the Best"
+        title="Our Instructors"
+        subtitle="Meet our team of expert instructors — industry leaders, researchers, and educators who are passionate about helping you succeed."
         actions={
           <Button asChild size="sm" variant="outline" className="h-8 rounded-lg">
             <Link href="/become-teacher">Teach with us</Link>
@@ -131,7 +131,7 @@ export default function InstructorsPage() {
               description={
                 query
                   ? "No faculty match that search."
-                  : "Check back soon — applications are reviewed weekly."
+                  : "When instructors are published, they will appear here."
               }
               action={
                 query ? (
@@ -162,15 +162,16 @@ export default function InstructorsPage() {
                 For educators
               </p>
               <h2 className="mt-1 text-lg font-semibold tracking-tight">
-                Want to teach on grotutor?
+                Want to Teach on grotutor?
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Share your expertise with a cohort. We handle the platform.
+                Share your expertise with thousands of students and earn on your
+                own terms.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button asChild size="sm" className="h-9 rounded-lg px-4">
-                <Link href="/become-teacher">Become an instructor</Link>
+                <Link href="/become-teacher">Become an Instructor</Link>
               </Button>
               <Button asChild size="sm" variant="outline" className="h-9 rounded-lg">
                 <Link href="/courses">Browse courses</Link>

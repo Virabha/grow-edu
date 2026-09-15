@@ -28,7 +28,7 @@ export class CreateHomeSectionDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(2000)
   subtitle?: string;
 
   @ApiPropertyOptional()
@@ -59,7 +59,7 @@ export class UpdateHomeSectionDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(2000)
   subtitle?: string;
 
   @ApiPropertyOptional()

@@ -18,8 +18,9 @@ export function instructorInitials(name: string) {
 interface CatalogInstructorCardProps {
   href: string;
   name: string;
-  specialty: string;
+  specialty?: string;
   avatarUrl?: string | null;
+  actionLabel?: string;
 }
 
 export function CatalogInstructorCard({
@@ -27,6 +28,7 @@ export function CatalogInstructorCard({
   name,
   specialty,
   avatarUrl,
+  actionLabel,
 }: CatalogInstructorCardProps) {
   return (
     <Link
@@ -50,11 +52,13 @@ export function CatalogInstructorCard({
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-foreground">{name}</p>
-        <p className="truncate font-mono text-[11px] text-muted-foreground">
-          {specialty}
-        </p>
+        {specialty ? (
+          <p className="truncate font-mono text-[11px] text-muted-foreground">
+            {specialty}
+          </p>
+        ) : null}
       </div>
-      <span className={catalogActionClass}>Open</span>
+      {actionLabel ? <span className={catalogActionClass}>{actionLabel}</span> : null}
     </Link>
   );
 }

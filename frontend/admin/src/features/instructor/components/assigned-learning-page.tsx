@@ -89,7 +89,7 @@ export function AssignedLearningPage() {
             value={deliveryFilter}
             onValueChange={(v) => setDeliveryFilter(v as DeliveryFilter)}
           >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Delivery" />
             </SelectTrigger>
             <SelectContent>

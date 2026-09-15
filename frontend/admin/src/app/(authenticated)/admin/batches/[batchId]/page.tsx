@@ -467,7 +467,7 @@ export default function AdminBatchDetailPage(props: {
         <div className="overflow-hidden rounded-md border border-border bg-card">
           <Tabs id="admin-batch-detail" defaultValue="content" className="w-full">
             <div className="border-b border-border px-3 pt-3 sm:px-4 md:px-5">
-              <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
+              <TabsList className="h-auto">
                 <TabsTrigger value="content" className="h-9 gap-1.5">
                   <Layers className="size-3.5 shrink-0" />
                   Content
@@ -525,28 +525,28 @@ export default function AdminBatchDetailPage(props: {
             {subjects.length === 0 ? (
               <p className="text-sm text-muted-foreground">No subjects yet.</p>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {subjects.map((s) => (
                   <div
                     key={s.subjectId}
-                    className="group flex min-w-0 max-w-full items-center gap-2 rounded-full border border-border bg-background py-1 pl-3 pr-1"
+                    className="group flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-md border border-border bg-background pl-2 pr-0.5"
                   >
                     {s.color && (
                       <span
-                        className="size-2.5 shrink-0 rounded-full"
+                        className="size-2 shrink-0 rounded-full"
                         style={{ background: s.color }}
                       />
                     )}
-                    <span className="truncate text-sm font-medium">{s.name}</span>
+                    <span className="truncate text-xs font-medium">{s.name}</span>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-9 shrink-0"
+                          className="size-6 shrink-0"
                           aria-label={`Actions for ${s.name}`}
                         >
-                          <MoreHorizontal className="size-4" />
+                          <MoreHorizontal className="size-3.5" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">

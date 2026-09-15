@@ -15,29 +15,28 @@ import {
   pressClass,
 } from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
-import { SectionHeading, TextLink } from "./section-heading";
+import { extraStr, type SectionCopy } from "@/lib/home-copy";
+import { CopyHeading } from "./section-heading";
 
-export function CategoriesSection() {
+export function CategoriesSection({ copy }: { copy: SectionCopy }) {
   const { data: categories = [], isLoading } = useCategories();
   const parentCategories = categories.filter((c) => !c.parentCategoryId);
+  const rowAction = extraStr(copy, "rowAction");
+
+  if (!isLoading && parentCategories.length === 0) return null;
 
   return (
-    <section className="bg-background py-5" aria-labelledby="categories-heading">
+    <section
+      className="bg-background py-5"
+      aria-labelledby={copy.title ? "categories-heading" : undefined}
+    >
       <div className={catalogContainerClass}>
-        <SectionHeading
-          id="categories-heading"
-          kicker="Index"
-          title="Tracks"
-          action={<TextLink href="/batches">All batches</TextLink>}
-        />
+        <CopyHeading id="categories-heading" copy={copy} />
 
         {isLoading ? (
           <div className={catalogGridClass}>
             {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-14 animate-pulse rounded-md bg-muted"
-              />
+              <div key={i} className="h-14 animate-pulse rounded-md bg-muted" />
             ))}
           </div>
         ) : (
@@ -72,13 +71,11 @@ export function CategoriesSection() {
                       {cat.coursesCount}{" "}
                       {cat.coursesCount === 1 ? "listing" : "listings"}
                     </p>
-                  ) : (
-                    <p className="font-mono text-[11px] text-muted-foreground">
-                      Track
-                    </p>
-                  )}
+                  ) : null}
                 </div>
-                <span className={catalogActionClass}>Open</span>
+                {rowAction ? (
+                  <span className={catalogActionClass}>{rowAction}</span>
+                ) : null}
               </Link>
             ))}
           </div>

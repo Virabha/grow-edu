@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { User } from '@/features/auth/types';
+import { persistAuthCookie } from '@/lib/auth/access';
 
 function isTokenExpired(token: string): boolean {
     try {
@@ -75,6 +76,8 @@ export const useAuthStore = create<AuthState>()(persist((set) => ({
             if (state.token && isTokenExpired(state.token)) {
                 state.setToken(null);
                 state.setUser(null);
+            } else if (state.token) {
+                persistAuthCookie(state.token);
             }
             state.setHydrated(true);
         }

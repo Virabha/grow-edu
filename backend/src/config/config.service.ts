@@ -233,8 +233,12 @@ export class AppConfigService {
     return this.configService.get("RAZORPAY_KEY_SECRET", { infer: true });
   }
 
-  get emailProvider(): "ses" | "sendgrid" {
-    return this.configService.get("EMAIL_PROVIDER", { infer: true });
+  get zeptomailApiUrl(): string {
+    return this.configService.get("ZEPTOMAIL_API_URL", { infer: true });
+  }
+
+  get zeptomailToken(): string {
+    return this.configService.get("ZEPTOMAIL_TOKEN", { infer: true });
   }
 
   get emailFromName(): string {
@@ -243,10 +247,6 @@ export class AppConfigService {
 
   get emailFromAddress(): string | undefined {
     return this.configService.get("EMAIL_FROM_ADDRESS", { infer: true });
-  }
-
-  get sendgridApiKey(): string | undefined {
-    return this.configService.get("SENDGRID_API_KEY", { infer: true });
   }
 
   get redisUrl(): string | undefined {

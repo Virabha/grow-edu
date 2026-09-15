@@ -28,10 +28,10 @@ pnpm install
 pnpm start:dev
 ```
 
-Default port is **4000**.
+Default port is **6000**.
 
-- **Health**: `http://localhost:4000/health`
-- **Swagger**: `http://localhost:4000/api-docs`
+- **Health**: `http://localhost:6000/health`
+- **Swagger**: `http://localhost:6000/api-docs`
 
 ### Database
 

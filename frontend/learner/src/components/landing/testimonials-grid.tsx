@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import type { PublicTestimonial } from "@/lib/public-content";
 import { letterMark } from "@/components/catalog/letter-mark";
@@ -13,7 +11,8 @@ export function TestimonialsGrid({ items }: { items: PublicTestimonial[] }) {
   return (
     <div className="grid gap-2 lg:grid-cols-2">
       {items.map((t) => {
-        const subtitle = [t.role, t.company].filter(Boolean).join(" · ");
+        const subtitle = [t.role, t.company, t.course].filter(Boolean).join(" · ");
+        const score = Number(t.rating);
         return (
           <figure
             key={t.testimonialId}
@@ -36,7 +35,7 @@ export function TestimonialsGrid({ items }: { items: PublicTestimonial[] }) {
               ) : (
                 <span className={letterTileClass}>{letterMark(t.name)}</span>
               )}
-              <figcaption className="min-w-0">
+              <figcaption className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{t.name}</p>
                 {subtitle ? (
                   <p className="truncate font-mono text-[11px] text-muted-foreground">
@@ -44,6 +43,11 @@ export function TestimonialsGrid({ items }: { items: PublicTestimonial[] }) {
                   </p>
                 ) : null}
               </figcaption>
+              {Number.isFinite(score) && score > 0 ? (
+                <p className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                  {score.toFixed(1)}
+                </p>
+              ) : null}
             </div>
             <blockquote className="mt-2 text-sm text-foreground">
               {t.text}

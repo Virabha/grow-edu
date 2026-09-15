@@ -1,18 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-
-const PROTECTED_PATHS = [
-  "/dashboard",
-  "/profile",
-  "/my-batches",
-  "/my-courses",
-  "/orders",
-  "/quizzes",
-  "/checkout",
-  "/payment",
-  "/coding",
-  "/live-class",
-];
+import { isProtectedPath } from "@/lib/auth/protected-paths";
 
 const AUTH_PATHS = [
   "/login",
@@ -65,16 +53,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(destination, request.url));
   }
 
-  const isLearnRoute = /^\/courses\/[^/]+\/learn/.test(pathname);
-  const isWatchRoute = /^\/(courses|batches)\/[^/]+\/watch/.test(pathname);
-  const isProtected =
-    isLearnRoute ||
-    isWatchRoute ||
-    PROTECTED_PATHS.some(
-      (path) => pathname === path || pathname.startsWith(`${path}/`),
-    );
-
-  if (isProtected && !hasValidToken) {
+  if (isProtectedPath(pathname) && !hasValidToken) {
     const target = `${pathname}${request.nextUrl.search}`;
     const response = NextResponse.redirect(
       new URL(`/login?redirect=${encodeURIComponent(target)}`, request.url),

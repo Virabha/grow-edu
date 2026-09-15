@@ -5,8 +5,6 @@ import { HomeSectionsService } from './home-sections.service';
 import { MenusController } from './menus.controller';
 import { MenuItemsController } from './menu-items.controller';
 import { MenusService } from './menus.service';
-import { ThemesController } from './themes.controller';
-import { ThemesService } from './themes.service';
 
 @Module({
   imports: [DatabaseModule],
@@ -14,8 +12,7 @@ import { ThemesService } from './themes.service';
     HomeSectionsController,
     MenusController,
     MenuItemsController,
-    ThemesController,
   ],
-  providers: [HomeSectionsService, MenusService, ThemesService],
+  providers: [HomeSectionsService, MenusService],
 })
 export class SiteBuilderModule {}

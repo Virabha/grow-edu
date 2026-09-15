@@ -30,7 +30,7 @@ export default function ReportsPage() {
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="shrink-0 border-b border-border bg-background/95 px-3 py-2 backdrop-blur-sm sm:px-4 md:px-5">
-          <TabsList className="h-9 w-full justify-start gap-1 overflow-x-auto rounded-md bg-muted p-1">
+          <TabsList className="h-9">
             {TABS.map((tab) => (
               <TabsTrigger
                 key={tab.value}

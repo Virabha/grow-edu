@@ -1,4 +1,4 @@
-import { Injectable, ExecutionContext } from '@nestjs/common';
+import { Injectable, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 
 interface JwtUser {
@@ -9,9 +9,22 @@ interface JwtUser {
 
 @Injectable()
 export class OptionalJwtAuthGuard extends AuthGuard('jwt') {
-  // Override handleRequest to not throw error when no token
-  handleRequest<TUser extends JwtUser = JwtUser>(err: unknown, user: TUser | false | null | undefined, _info: unknown, _context: ExecutionContext): TUser {
-    // Return user if authenticated, otherwise return undefined (don't throw)
+  // Missing token → anonymous. Present-but-invalid token → 401 (do not
+  // silently fall through to the public unpublished filter).
+  handleRequest<TUser extends JwtUser = JwtUser>(
+    err: unknown,
+    user: TUser | false | null | undefined,
+    _info: unknown,
+    context: ExecutionContext,
+  ): TUser {
+    const request = context.switchToHttp().getRequest<{
+      headers?: { authorization?: string };
+    }>();
+    const hasBearer = Boolean(request.headers?.authorization?.startsWith('Bearer '));
+    if (hasBearer && (err || !user)) {
+      if (err instanceof Error) throw err;
+      throw new UnauthorizedException();
+    }
     return (user || undefined) as TUser;
   }
 }

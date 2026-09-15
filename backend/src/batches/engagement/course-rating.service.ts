@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, or, sql, SQL } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { CLOCK, Clock } from "../../common/clock";
@@ -23,6 +23,13 @@ export interface RatingSummary {
   average: number | null;
   count: number;
   distribution: Record<string, number>;
+  hiddenCount?: number;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 interface PresentedRating {
@@ -31,15 +38,19 @@ interface PresentedRating {
   title: string | null;
   body: string | null;
   status: string;
+  hiddenBy: string | null;
   hiddenReason: string | null;
   instructorReply: string | null;
+  repliedAt: Date | null;
   createdAt: Date;
-  author: { userId: string; name: string } | null;
+  author: { userId: string; name: string; email: string | null } | null;
   batchId: string;
   batchTitle?: string;
 }
 
 const EMPTY_DISTRIBUTION = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 };
+const DEFAULT_PAGE_LIMIT = 25;
+const MAX_PAGE_LIMIT = 100;
 
 @Injectable()
 export class CourseRatingService {
@@ -112,8 +123,17 @@ export class CourseRatingService {
     rating?: number;
     status?: "PUBLISHED" | "HIDDEN";
     search?: string;
+    page?: number;
+    limit?: number;
   }): Promise<RatingSummary> {
-    const conditions = [eq(courseRatings.isDeleted, false)];
+    const page = Math.max(1, filters.page ?? 1);
+    const limit = Math.min(
+      Math.max(1, filters.limit ?? DEFAULT_PAGE_LIMIT),
+      MAX_PAGE_LIMIT,
+    );
+    const offset = (page - 1) * limit;
+
+    const conditions: SQL[] = [eq(courseRatings.isDeleted, false)];
     if (filters.batchId) {
       conditions.push(eq(courseRatings.batchId, filters.batchId));
     }
@@ -123,21 +143,63 @@ export class CourseRatingService {
     if (filters.status) {
       conditions.push(eq(courseRatings.status, filters.status));
     }
+    const term = filters.search?.trim();
+    if (term) {
+      const pattern = `%${term}%`;
+      const searchCondition = or(
+        ilike(courseRatings.title, pattern),
+        ilike(courseRatings.body, pattern),
+        ilike(users.firstName, pattern),
+        ilike(users.lastName, pattern),
+        ilike(users.email, pattern),
+        ilike(batches.title, pattern),
+      );
+      if (searchCondition) conditions.push(searchCondition);
+    }
 
-    const rows = await this.db
-      .select({ rating: courseRatings, author: users, batch: batches })
-      .from(courseRatings)
-      .leftJoin(users, eq(users.userId, courseRatings.userId))
-      .leftJoin(batches, eq(batches.batchId, courseRatings.batchId))
-      .where(and(...conditions))
-      .orderBy(desc(courseRatings.createdAt))
-      .limit(200);
+    const where = and(...conditions);
 
-    const summary = this.summarise(rows);
+    const [statRows, [{ total }], rows] = await Promise.all([
+      this.db
+        .select({
+          rating: courseRatings.rating,
+          status: courseRatings.status,
+        })
+        .from(courseRatings)
+        .leftJoin(users, eq(users.userId, courseRatings.userId))
+        .leftJoin(batches, eq(batches.batchId, courseRatings.batchId))
+        .where(where),
+      this.db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(courseRatings)
+        .leftJoin(users, eq(users.userId, courseRatings.userId))
+        .leftJoin(batches, eq(batches.batchId, courseRatings.batchId))
+        .where(where),
+      this.db
+        .select({ rating: courseRatings, author: users, batch: batches })
+        .from(courseRatings)
+        .leftJoin(users, eq(users.userId, courseRatings.userId))
+        .leftJoin(batches, eq(batches.batchId, courseRatings.batchId))
+        .where(where)
+        .orderBy(desc(courseRatings.createdAt))
+        .limit(limit)
+        .offset(offset),
+    ]);
+
+    const summary = this.summarise(
+      rows.map((row) => ({ rating: row.rating, author: row.author })),
+      { fromStats: statRows },
+    );
     summary.items = summary.items.map((item, index) => ({
       ...item,
       batchTitle: rows[index]?.batch?.title ?? undefined,
     }));
+    summary.pagination = {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    };
     return summary;
   }
 
@@ -201,18 +263,15 @@ export class CourseRatingService {
       throw new NotFoundException("Review not found");
     }
 
-    const [updated] = await this.db
-      .update(courseRatings)
-      .set({
-        instructorReply: body.trim(),
-        repliedBy: viewer.userId,
-        repliedAt: this.clock.now(),
-        updatedAt: this.clock.now(),
-      })
-      .where(eq(courseRatings.ratingId, ratingId))
-      .returning();
+    return this.writeReply(ratingId, viewer.userId, body);
+  }
 
-    return updated;
+  async adminReply(ratingId: string, viewer: SignedInViewer, body: string) {
+    if (!body?.trim()) {
+      throw new BadRequestException("Write something to reply with");
+    }
+    await this.requireRating(ratingId);
+    return this.writeReply(ratingId, viewer.userId, body);
   }
 
   async myRating(batchId: string, viewer: Viewer) {
@@ -246,22 +305,44 @@ export class CourseRatingService {
     return row;
   }
 
+  private async writeReply(ratingId: string, userId: string, body: string) {
+    const [updated] = await this.db
+      .update(courseRatings)
+      .set({
+        instructorReply: body.trim(),
+        repliedBy: userId,
+        repliedAt: this.clock.now(),
+        updatedAt: this.clock.now(),
+      })
+      .where(eq(courseRatings.ratingId, ratingId))
+      .returning();
+
+    return updated;
+  }
+
   private summarise(
     rows: Array<{
       rating: typeof courseRatings.$inferSelect;
       author: typeof users.$inferSelect | null;
     }>,
+    opts?: {
+      fromStats?: Array<{ rating: number; status: string }>;
+    },
   ): RatingSummary {
     const distribution: Record<string, number> = { ...EMPTY_DISTRIBUTION };
     let total = 0;
     let counted = 0;
+    let hiddenCount = 0;
 
-    for (const row of rows) {
-      const key = String(row.rating.rating);
+    const forStats = opts?.fromStats ?? rows.map((row) => row.rating);
+    for (const row of forStats) {
+      const key = String(row.rating);
       distribution[key] = (distribution[key] ?? 0) + 1;
-      if (row.rating.status === "PUBLISHED") {
-        total += row.rating.rating;
+      if (row.status === "PUBLISHED") {
+        total += row.rating;
         counted += 1;
+      } else if (row.status === "HIDDEN") {
+        hiddenCount += 1;
       }
     }
 
@@ -272,8 +353,10 @@ export class CourseRatingService {
         title: row.rating.title,
         body: row.rating.body,
         status: row.rating.status,
+        hiddenBy: row.rating.hiddenBy,
         hiddenReason: row.rating.hiddenReason,
         instructorReply: row.rating.instructorReply,
+        repliedAt: row.rating.repliedAt,
         createdAt: row.rating.createdAt,
         batchId: row.rating.batchId,
         author: row.author
@@ -283,12 +366,14 @@ export class CourseRatingService {
                 [row.author.firstName, row.author.lastName]
                   .filter(Boolean)
                   .join(" ") || "A learner",
+              email: row.author.email ?? null,
             }
           : null,
       })),
       average: counted === 0 ? null : round(total / counted),
       count: counted,
       distribution,
+      hiddenCount,
     };
   }
 }

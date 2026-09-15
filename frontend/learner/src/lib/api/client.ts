@@ -1,18 +1,11 @@
 import axios, { AxiosError } from "axios";
 import { env } from "@/lib/env";
+import { isProtectedPath } from "@/lib/auth/protected-paths";
 
 function getBaseUrl(): string {
   if (typeof window !== "undefined") return "/api";
   return env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
 }
-
-const AUTH_SCREENS = [
-  "/login",
-  "/register",
-  "/forgot-password",
-  "/reset-password",
-  "/verify-email",
-];
 
 export const apiClient = axios.create({
   baseURL: getBaseUrl(),
@@ -60,10 +53,7 @@ apiClient.interceptors.response.use(
         "learner-auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 
       const { pathname, search } = window.location;
-      const onAuthScreen = AUTH_SCREENS.some(
-        (screen) => pathname === screen || pathname.startsWith(`${screen}/`),
-      );
-      if (!onAuthScreen) {
+      if (isProtectedPath(pathname)) {
         const target = `${pathname}${search}`;
         window.location.href = `/login?redirect=${encodeURIComponent(target)}`;
       }

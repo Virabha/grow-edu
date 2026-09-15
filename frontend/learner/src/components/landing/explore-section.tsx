@@ -9,43 +9,27 @@ import {
   pressClass,
 } from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
-import { SectionHeading } from "./section-heading";
+import { getExploreTiles, getHomeSections } from "@/lib/public-content";
+import { homeCopy } from "@/lib/home-copy";
+import { CopyHeading } from "./section-heading";
 
-const TILES = [
-  {
-    href: "/batches",
-    mark: "EX",
-    title: "Exams / batches",
-    detail: "Live timetable",
-    tone: "batch" as const,
-  },
-  {
-    href: "/courses",
-    mark: "CR",
-    title: "Career / courses",
-    detail: "Recorded library",
-    tone: "course" as const,
-  },
-  {
-    href: "/coding",
-    mark: "CD",
-    title: "Coding tests",
-    detail: "Problem set",
-    tone: "neutral" as const,
-  },
-];
+export async function ExploreSection() {
+  const [tiles, sections] = await Promise.all([
+    getExploreTiles(),
+    getHomeSections(),
+  ]);
+  if (tiles.length === 0) return null;
+  const copy = homeCopy(sections, "explore");
 
-export function ExploreSection() {
   return (
-    <section className="bg-background py-5" aria-labelledby="explore-heading">
+    <section
+      className="bg-background py-5"
+      aria-labelledby={copy.title ? "explore-heading" : undefined}
+    >
       <div className={catalogContainerClass}>
-        <SectionHeading
-          id="explore-heading"
-          kicker="Start"
-          title="Explore"
-        />
+        <CopyHeading id="explore-heading" copy={copy} />
         <div className={cn(catalogGridClass, "lg:grid-cols-3")}>
-          {TILES.map((tile) => (
+          {tiles.map((tile) => (
             <Link
               key={tile.href}
               href={tile.href}
@@ -55,16 +39,22 @@ export function ExploreSection() {
                 pressClass,
               )}
             >
-              <span className={letterTileClass}>{tile.mark}</span>
+              {tile.mark ? <span className={letterTileClass}>{tile.mark}</span> : null}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">
-                  {tile.title}
-                </p>
-                <p className="font-mono text-[11px] text-muted-foreground">
-                  {tile.detail}
-                </p>
+                {tile.title ? (
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {tile.title}
+                  </p>
+                ) : null}
+                {tile.detail ? (
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    {tile.detail}
+                  </p>
+                ) : null}
               </div>
-              <span className={catalogActionClass}>Open</span>
+              {tile.actionLabel ? (
+                <span className={catalogActionClass}>{tile.actionLabel}</span>
+              ) : null}
             </Link>
           ))}
         </div>

@@ -187,7 +187,7 @@ export function FileUpload({
   if (compact) {
     return (
       <div className={cn("relative w-full", className)}>
-        <div className="group relative flex h-8 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-muted-foreground/40 bg-background px-3 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground">
+        <div className="group relative flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-muted-foreground/40 bg-background px-3 text-sm text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground">
           <input
             ref={inputRef}
             type="file"

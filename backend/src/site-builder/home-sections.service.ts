@@ -57,7 +57,6 @@ export class HomeSectionsService {
     const rows = await this.db
       .select()
       .from(homeSections)
-      .where(eq(homeSections.visible, true))
       .orderBy(asc(homeSections.displayOrder), asc(homeSections.createdAt));
     return rows.map(toRow);
   }

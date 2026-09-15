@@ -45,3 +45,22 @@ export function usePublishRating() {
       toast.error(explain(err, "Could not publish the review")),
   });
 }
+
+export function useReplyToRating() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      ratingId,
+      body,
+    }: {
+      ratingId: string;
+      body: string;
+    }) => courseRatingsApi.reply(ratingId, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.all() });
+      toast.success("Reply posted");
+    },
+    onError: (err) =>
+      toast.error(explain(err, "Could not post the reply")),
+  });
+}

@@ -14,6 +14,8 @@ import {
 } from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
 import { BannerSlide } from "./banner-slide";
+import { SectionHeading } from "./section-heading";
+import type { SectionCopy } from "@/lib/home-copy";
 
 const AUTO_MS = 5500;
 
@@ -24,7 +26,13 @@ function usableRows(rows: PublicBanner[]) {
   return rows.filter(isUsablePromoBanner);
 }
 
-export function BannerCarousel({ banners = [] }: { banners?: PublicBanner[] }) {
+export function BannerCarousel({
+  banners = [],
+  copy,
+}: {
+  banners?: PublicBanner[];
+  copy?: SectionCopy;
+}) {
   const swiperRef = useRef<SwiperType | null>(null);
   const { data: live = [], isLoading } = useBanners(banners.length === 0);
   const rows = usableRows(banners.length > 0 ? banners : live);
@@ -32,7 +40,8 @@ export function BannerCarousel({ banners = [] }: { banners?: PublicBanner[] }) {
 
   if (banners.length === 0 && isLoading) {
     return (
-      <section className={`${catalogContainerClass} py-3`} aria-hidden>
+      <section className={`${catalogContainerClass} py-5`} aria-hidden>
+        <div className="mb-3 h-8 animate-pulse rounded-md bg-muted" />
         <div
           data-banner-strip
           className={cn(catalogBannerStripClass, "animate-pulse")}
@@ -51,7 +60,18 @@ export function BannerCarousel({ banners = [] }: { banners?: PublicBanner[] }) {
   };
 
   return (
-    <section className={`${catalogContainerClass} py-3`} aria-label="Announcements">
+    <section
+      className={`${catalogContainerClass} py-5`}
+      aria-labelledby={copy?.title ? "banners-heading" : undefined}
+    >
+      {copy ? (
+        <SectionHeading
+          id="banners-heading"
+          kicker={copy.kicker || undefined}
+          title={copy.title || undefined}
+          description={copy.description || undefined}
+        />
+      ) : null}
       <div data-banner-strip className={catalogBannerStripClass}>
         <Swiper
           className="promo-swiper h-full w-full"

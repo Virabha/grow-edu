@@ -16,10 +16,12 @@ describe("dashboardForRole", () => {
 });
 
 describe("isHomeAlias", () => {
-  it("treats /dashboard and role roots as homes, not nested resources", () => {
+  it("treats /dashboard, role roots, and role dashboards as homes, not nested resources", () => {
     assert.equal(isHomeAlias("/dashboard"), true);
     assert.equal(isHomeAlias("/admin"), true);
-    assert.equal(isHomeAlias("/admin/dashboard"), false);
+    assert.equal(isHomeAlias("/admin/dashboard"), true);
+    assert.equal(isHomeAlias("/instructor/dashboard"), true);
+    assert.equal(isHomeAlias("/corporate/dashboard"), true);
     assert.equal(isHomeAlias("/admin/users"), false);
   });
 });
@@ -45,6 +47,10 @@ describe("resolvePostLoginPath", () => {
     assert.equal(
       resolvePostLoginPath("PLATFORM_ADMIN", "/admin"),
       "/admin/dashboard",
+    );
+    assert.equal(
+      resolvePostLoginPath("INSTRUCTOR", "/admin/dashboard"),
+      "/instructor/dashboard",
     );
   });
 

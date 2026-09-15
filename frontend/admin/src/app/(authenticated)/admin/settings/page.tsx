@@ -53,7 +53,6 @@ const GROUPS: SettingGroup[] = [
   {
     title: "Appearance",
     items: [
-      { href: "/admin/themes", label: "Site theme", description: "Which layout the public site renders with.", icon: <Palette className="h-4 w-4" /> },
       { href: "/admin/settings/theme-colour", label: "Theme colour", description: "The palette applied across the learner site.", icon: <Palette className="h-4 w-4" /> },
       { href: "/admin/home-sections", label: "Home sections", description: "Which blocks appear on the home page, and their order.", icon: <Navigation className="h-4 w-4" /> },
       { href: "/admin/menu-builder", label: "Menu builder", description: "Header and footer navigation.", icon: <Navigation className="h-4 w-4" /> },

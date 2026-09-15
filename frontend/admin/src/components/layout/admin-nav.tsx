@@ -14,11 +14,11 @@ import {
   Layers,
   Menu as MenuIcon,
   Newspaper,
-  Palette,
   PlayCircle,
   Radio,
   ScrollText,
   Send,
+  Briefcase,
   Settings,
   Shield,
   SignalHigh,
@@ -82,6 +82,11 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
             label: "Approve courses",
             href: "/admin/courses/review",
             icon: <ClipboardCheck className="h-4 w-4" />,
+          },
+          {
+            label: "Moderation",
+            href: "/admin/moderation",
+            icon: <Shield className="h-4 w-4" />,
           },
           {
             label: "Reviews and ratings",
@@ -166,6 +171,16 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: <Layout className="h-4 w-4" />,
       },
       {
+        label: "Instructors",
+        href: "/admin/landing/instructors",
+        icon: <Users className="h-4 w-4" />,
+      },
+      {
+        label: "Services",
+        href: "/admin/landing/services",
+        icon: <Briefcase className="h-4 w-4" />,
+      },
+      {
         label: "Home sections",
         href: "/admin/home-sections",
         icon: <Blocks className="h-4 w-4" />,
@@ -210,16 +225,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: "Settings",
         href: "/admin/settings",
         icon: <Settings className="h-4 w-4" />,
-      },
-      {
-        label: "Site theme",
-        href: "/admin/themes",
-        icon: <Palette className="h-4 w-4" />,
-      },
-      {
-        label: "Moderation",
-        href: "/admin/moderation",
-        icon: <Shield className="h-4 w-4" />,
       },
       {
         label: "My profile",

@@ -135,16 +135,13 @@ export class ContentBlocksService {
       .select({ key: contentBlocks.key, payload: contentBlocks.payload })
       .from(contentBlocks);
 
-    const stored = new Map(rows.map((r) => [r.key, r.payload]));
     const out: Record<string, Record<string, BlockValue>> = {};
 
-    for (const [key, definition] of Object.entries(CONTENT_BLOCKS)) {
-      const saved = stored.get(key);
-      const payload =
-        saved && typeof saved === 'object' && !Array.isArray(saved)
-          ? (saved as Record<string, BlockValue>)
-          : {};
-      out[key] = { ...definition.defaults, ...payload };
+    for (const row of rows) {
+      if (!CONTENT_BLOCKS[row.key]) continue;
+      const payload = row.payload;
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) continue;
+      out[row.key] = payload as Record<string, BlockValue>;
     }
 
     return out;

@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import type { Metadata } from "next";
 import { HeroSection } from "@/components/landing/hero-section";
 import { StatsStrip } from "@/components/landing/stats-strip";
 import { BrandsStrip } from "@/components/landing/brands-strip";
@@ -7,32 +6,42 @@ import { BannerCarousel } from "@/components/landing/banner-carousel";
 import { CategoriesSection } from "@/components/landing/categories-section";
 import { CoursesCarousel } from "@/components/landing/courses-carousel";
 import { WhyGrotutor } from "@/components/landing/why-grotutor";
+import { AboutTeaser } from "@/components/landing/about-teaser";
 import { InstructorsSection } from "@/components/landing/instructors-section";
 import { TestimonialsSection } from "@/components/landing/testimonials-section";
 import { WorkshopCta } from "@/components/landing/workshop-cta";
 import { FaqSection } from "@/components/landing/faq-section";
 import { CodingRail } from "@/components/landing/coding-rail";
 import { ExploreSection } from "@/components/landing/explore-section";
+import { ServicesTeaser } from "@/components/landing/services-teaser";
 import { getBanners, getHomeSections } from "@/lib/public-content";
+import { homeCopy } from "@/lib/home-copy";
+import { mergeHomeSectionOrder } from "@/lib/home-section-order";
+import { landingMetadata } from "@/lib/landing-meta";
 
-async function BannersBlock() {
-  const banners = await getBanners();
-  return <BannerCarousel banners={banners} />;
+export async function generateMetadata() {
+  return landingMetadata();
 }
 
-export const metadata: Metadata = {
-  title: "grotutor — Batches, courses, and coding tests",
-  description:
-    "Live batches for exams, career courses, and a coding lab for students and teachers.",
-  openGraph: {
-    title: "grotutor — Batches, courses, and coding tests",
-    description:
-      "Live batches for exams, career courses, and a coding lab for students and teachers.",
-    url: "https://grotutor.com",
-    siteName: "grotutor",
-    type: "website",
-  },
-};
+async function BannersBlock() {
+  const [banners, sections] = await Promise.all([getBanners(), getHomeSections()]);
+  return <BannerCarousel banners={banners} copy={homeCopy(sections, "banners")} />;
+}
+
+async function CategoriesBlock() {
+  const sections = await getHomeSections();
+  return <CategoriesSection copy={homeCopy(sections, "categories")} />;
+}
+
+async function CoursesBlock() {
+  const sections = await getHomeSections();
+  return <CoursesCarousel copy={homeCopy(sections, "courses")} />;
+}
+
+async function CodingBlock() {
+  const sections = await getHomeSections();
+  return <CodingRail copy={homeCopy(sections, "coding")} />;
+}
 
 const SECTIONS: Record<string, () => React.ReactNode> = {
   hero: () => <HeroSection />,
@@ -40,68 +49,30 @@ const SECTIONS: Record<string, () => React.ReactNode> = {
   brands: () => <BrandsStrip />,
   banners: () => <BannersBlock />,
   explore: () => <ExploreSection />,
-  categories: () => <CategoriesSection />,
-  courses: () => <CoursesCarousel />,
-  coding: () => <CodingRail />,
+  categories: () => <CategoriesBlock />,
+  courses: () => <CoursesBlock />,
+  coding: () => <CodingBlock />,
   why: () => <WhyGrotutor />,
+  about: () => <AboutTeaser />,
   instructors: () => <InstructorsSection />,
   testimonials: () => <TestimonialsSection />,
   workshop: () => <WorkshopCta />,
   faq: () => <FaqSection />,
+  services: () => <ServicesTeaser />,
 };
 
-const DEFAULT_ORDER = [
-  "hero",
-  "stats",
-  "brands",
-  "banners",
-  "categories",
-  "courses",
-  "why",
-  "instructors",
-  "testimonials",
-  "workshop",
-  "faq",
-  "explore",
-  "coding",
-];
-
-function withMarketplaceRails(keys: string[], hidden: Set<string>): string[] {
-  const out = [...keys];
-  if (!hidden.has("explore") && !out.includes("explore")) {
-    const at = out.indexOf("banners");
-    out.splice(at >= 0 ? at + 1 : Math.min(1, out.length), 0, "explore");
-  }
-  if (!hidden.has("coding") && !out.includes("coding")) {
-    const at = out.indexOf("courses");
-    out.splice(at >= 0 ? at + 1 : out.length, 0, "coding");
-  }
-  return out;
-}
+const KNOWN_SECTIONS = new Set(Object.keys(SECTIONS));
 
 export default async function HomePage() {
   const configured = await getHomeSections();
-
-  const hidden = new Set(
-    configured.filter((s) => !s.isVisible).map((s) => s.key),
-  );
-
-  const order =
-    configured.length > 0
-      ? withMarketplaceRails(
-          configured
-            .filter((s) => s.isVisible && SECTIONS[s.key])
-            .map((s) => s.key),
-          hidden,
-        )
-      : DEFAULT_ORDER;
+  const order = mergeHomeSectionOrder(configured, KNOWN_SECTIONS);
 
   return (
-    <main className="flex flex-col">
+    <div className="flex flex-col">
       {order.map((key) => {
         const render = SECTIONS[key];
         return render ? <Fragment key={key}>{render()}</Fragment> : null;
       })}
-    </main>
+    </div>
   );
 }

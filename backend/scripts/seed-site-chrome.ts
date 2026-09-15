@@ -1,7 +1,7 @@
 import { config } from "dotenv";
 import { resolve } from "path";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   menus,
   menuItems,
@@ -9,6 +9,7 @@ import {
   siteSettings,
   homeSections,
 } from "../src/database/schema";
+import { FOOTER_BLURB, HOME_SECTION_COPY } from "./landing-site-data";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const postgres = require("postgres");
@@ -20,31 +21,34 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const FOOTER_MENUS: { key: string; name: string; items: { label: string; url: string }[] }[] = [
   {
     key: "footer-1",
-    name: "Learn",
+    name: "Quick Links",
     items: [
-      { label: "All batches", url: "/batches" },
-      { label: "Academics", url: "/batches?category=academics" },
-      { label: "Executive programs", url: "/batches?category=executive-and-certificate-program" },
-      { label: "Languages", url: "/batches?category=language" },
-      { label: "Instructors", url: "/instructors" },
+      { label: "About Us", url: "/about-us" },
+      { label: "All Courses", url: "/courses" },
+      { label: "Exams", url: "/batches?category=academics" },
+      { label: "Skills", url: "/batches?category=executive-and-certificate-program" },
+      { label: "Language", url: "/batches?category=language" },
     ],
   },
   {
     key: "footer-2",
-    name: "Company",
+    name: "Support",
     items: [
-      { label: "Become an instructor", url: "/become-teacher" },
-      { label: "Services", url: "/services" },
-      { label: "Privacy policy", url: "/privacy-policy" },
-      { label: "Terms of service", url: "/terms" },
+      { label: "Help Centre", url: "/contact" },
+      { label: "Become an Instructor", url: "/become-teacher" },
+      { label: "Privacy Policy", url: "/privacy-policy" },
+      { label: "Terms of Service", url: "/terms" },
+      { label: "Instructors", url: "/instructors" },
     ],
   },
   {
     key: "footer-3",
-    name: "Support",
+    name: "School Hours",
     items: [
-      { label: "Blog", url: "/blog" },
-      { label: "Contact us", url: "/contact" },
+      { label: "Monday – Friday: 9:00 AM – 6:00 PM", url: "/register" },
+      { label: "Saturday: 10:00 AM – 4:00 PM", url: "/register" },
+      { label: "Sunday: Closed", url: "/register" },
+      { label: "JOIN US NOW", url: "/register" },
     ],
   },
 ];
@@ -59,35 +63,32 @@ const SOCIAL_LINKS = [
 const SETTINGS_DEFAULTS: Record<string, Record<string, string>> = {
   general: {
     siteName: "grotutor",
-    tagline: "Online Learning Platform",
+    tagline: "Transform Your Learning Journey",
     contactEmail: "contact@grotutor.com",
     contactPhone: "+91-6309046611",
     address: "House No# 2-13-58, Uppal, Hyderabad, Telangana, Pin - 500039",
   },
   footer: {
     copyrightText: `© ${new Date().getFullYear()} grotutor. All rights reserved.`,
-    footerNote: "Designed in Hyderabad. Built for India.",
+    footerNote: FOOTER_BLURB,
   },
   logo: {
     logoAlt: "grotutor",
   },
+  seo: {
+    metaTitle: "grotutor — Transform Your Learning Journey",
+    metaDescription:
+      "grotutor offers 500+ expert-led online courses. Competitive Exams, Professional Skills, Academics & more. 50K+ active students, 100+ expert tutors, 95% success rate.",
+  },
 };
 
-const HOME_SECTIONS: { key: string; title: string }[] = [
-  { key: "hero", title: "Hero" },
-  { key: "stats", title: "Stats strip" },
-  { key: "brands", title: "Brands / trusted by" },
-  { key: "banners", title: "Promo banners" },
-  { key: "categories", title: "Categories" },
-  { key: "courses", title: "Courses carousel" },
-  { key: "why", title: "Why choose us" },
-  { key: "instructors", title: "Instructors" },
-  { key: "testimonials", title: "Testimonials" },
-  { key: "workshop", title: "Workshop CTA" },
-  { key: "faq", title: "FAQ" },
-  { key: "explore", title: "Explore tiles" },
-  { key: "coding", title: "Coding rail" },
-];
+const HOME_SECTIONS = HOME_SECTION_COPY;
+
+const OVERWRITE_FIELDS: Record<string, Set<string>> = {
+  general: new Set(["tagline"]),
+  footer: new Set(["copyrightText", "footerNote"]),
+  seo: new Set(["metaTitle", "metaDescription"]),
+};
 
 const PLACEHOLDER_VALUES = new Set(["", "e2e-test", "e2e-test-2"]);
 
@@ -95,9 +96,6 @@ async function main() {
   if (!DATABASE_URL) throw new Error("DATABASE_URL is required");
   const sql = postgres(DATABASE_URL);
   const db = drizzle(sql);
-
-  let created = 0;
-  let skipped = 0;
 
   for (const menu of FOOTER_MENUS) {
     let [row] = await db
@@ -112,21 +110,24 @@ async function main() {
         .values({ key: menu.key, name: menu.name })
         .returning({ menuId: menus.menuId });
       console.log(`menu "${menu.key}" created`);
+    } else {
+      await db
+        .update(menus)
+        .set({ name: menu.name, updatedAt: new Date() })
+        .where(eq(menus.menuId, row.menuId));
+      console.log(`menu "${menu.key}" renamed to "${menu.name}"`);
+    }
+
+    const existingItems = await db
+      .select({ itemId: menuItems.itemId })
+      .from(menuItems)
+      .where(eq(menuItems.menuId, row.menuId));
+    for (const item of existingItems) {
+      await db.delete(menuItems).where(eq(menuItems.itemId, item.itemId));
     }
 
     for (let i = 0; i < menu.items.length; i++) {
       const item = menu.items[i];
-      const [existing] = await db
-        .select({ itemId: menuItems.itemId })
-        .from(menuItems)
-        .where(and(eq(menuItems.menuId, row.menuId), eq(menuItems.label, item.label)))
-        .limit(1);
-
-      if (existing) {
-        skipped++;
-        continue;
-      }
-
       await db.insert(menuItems).values({
         menuId: row.menuId,
         label: item.label,
@@ -135,10 +136,9 @@ async function main() {
         openInNewTab: false,
         isVisible: true,
       });
-      created++;
     }
+    console.log(`menu "${menu.key}": ${menu.items.length} items refreshed`);
   }
-  console.log(`menu items: ${created} created, ${skipped} already present`);
 
   let socialCreated = 0;
   for (let i = 0; i < SOCIAL_LINKS.length; i++) {
@@ -174,6 +174,8 @@ async function main() {
         .update(homeSections)
         .set({
           title: section.title,
+          subtitle: section.subtitle,
+          config: section.config,
           displayOrder: i,
           updatedAt: new Date(),
         })
@@ -184,6 +186,8 @@ async function main() {
     await db.insert(homeSections).values({
       key: section.key,
       title: section.title,
+      subtitle: section.subtitle,
+      config: section.config,
       displayOrder: i,
       visible: true,
     });
@@ -203,11 +207,14 @@ async function main() {
 
     const current = (row?.value ?? {}) as Record<string, unknown>;
     const next = { ...current };
+    const overwrite = OVERWRITE_FIELDS[group] ?? new Set<string>();
     let repaired = 0;
 
     for (const [field, value] of Object.entries(desired)) {
       const existing = current[field];
-      if (typeof existing !== "string" || PLACEHOLDER_VALUES.has(existing)) {
+      const empty =
+        typeof existing !== "string" || PLACEHOLDER_VALUES.has(existing);
+      if (overwrite.has(field) || empty) {
         next[field] = value;
         repaired++;
       }
@@ -225,11 +232,11 @@ async function main() {
         target: [siteSettings.organizationId, siteSettings.key],
         set: { value: next, updatedAt: new Date() },
       });
-    console.log(`${group} settings: ${repaired} empty/placeholder field(s) filled`);
+    console.log(`${group} settings: ${repaired} field(s) filled`);
   }
 
   await sql.end();
-  console.log("\nSite chrome seeding complete (insert-only, nothing deleted).");
+  console.log("\nSite chrome seeding complete.");
 }
 
 main().catch((err) => {

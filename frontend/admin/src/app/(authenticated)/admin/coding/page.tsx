@@ -93,7 +93,7 @@ export default function CodingProblemsPage() {
             value={kindFilter}
             onValueChange={(v) => setKindFilter(v as KindFilter)}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[140px]">
+            <SelectTrigger className="w-full text-xs sm:w-[140px]">
               <SelectValue placeholder="Kind" />
             </SelectTrigger>
             <SelectContent>
@@ -106,7 +106,7 @@ export default function CodingProblemsPage() {
             value={statusFilter}
             onValueChange={(v) => setStatusFilter(v as StatusFilter)}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[140px]">
+            <SelectTrigger className="w-full text-xs sm:w-[140px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import type { SectionCopy } from "@/lib/home-copy";
 
 export function SectionHeading({
   id,
@@ -11,11 +12,14 @@ export function SectionHeading({
 }: {
   id?: string;
   kicker?: string;
-  title: React.ReactNode;
+  title?: React.ReactNode;
   description?: string;
   action?: React.ReactNode;
   align?: "left" | "center";
 }) {
+  const hasTitle = title !== undefined && title !== null && title !== "";
+  if (!kicker && !hasTitle && !description && !action) return null;
+
   return (
     <div
       className={cn(
@@ -31,9 +35,11 @@ export function SectionHeading({
             {kicker}
           </p>
         ) : null}
-        <h2 id={id} className="text-base font-semibold tracking-tight text-foreground">
-          {title}
-        </h2>
+        {hasTitle ? (
+          <h2 id={id} className="text-base font-semibold tracking-tight text-foreground">
+            {title}
+          </h2>
+        ) : null}
         {description ? (
           <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
         ) : null}
@@ -61,5 +67,27 @@ export function TextLink({
     >
       {children}
     </Link>
+  );
+}
+
+export function CopyHeading({
+  id,
+  copy,
+}: {
+  id?: string;
+  copy: SectionCopy;
+}) {
+  const action =
+    copy.actionLabel && copy.actionHref ? (
+      <TextLink href={copy.actionHref}>{copy.actionLabel}</TextLink>
+    ) : undefined;
+  return (
+    <SectionHeading
+      id={id}
+      kicker={copy.kicker || undefined}
+      title={copy.title || undefined}
+      description={copy.description || undefined}
+      action={action}
+    />
   );
 }

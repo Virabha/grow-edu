@@ -90,8 +90,8 @@ export function PageLayout({
       ) : null}
 
       {filterBar ? (
-        <div className="z-20 shrink-0 border-b border-border bg-background/95 px-3 py-2 backdrop-blur-sm sm:px-4 md:px-5">
-          {filterBar}
+        <div className="z-20 w-full min-w-0 shrink-0 border-b border-border bg-background/95 px-3 py-2 backdrop-blur-sm sm:px-4 md:px-5">
+          <div className="w-full min-w-0 max-w-none">{filterBar}</div>
         </div>
       ) : null}
 

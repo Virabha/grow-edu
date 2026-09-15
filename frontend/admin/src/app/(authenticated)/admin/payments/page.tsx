@@ -164,7 +164,7 @@ export default function PaymentManagementPage() {
               setPage(1);
             }}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[160px]">
+            <SelectTrigger className="w-full text-xs sm:w-[160px]">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -182,7 +182,7 @@ export default function PaymentManagementPage() {
               setPage(1);
             }}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[140px]">
+            <SelectTrigger className="w-full text-xs sm:w-[140px]">
               <SelectValue placeholder="Gateway" />
             </SelectTrigger>
             <SelectContent>

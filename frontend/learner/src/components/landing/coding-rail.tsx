@@ -8,7 +8,8 @@ import {
   catalogContainerClass,
   catalogRailClass,
 } from "@/components/catalog/catalog-ui";
-import { SectionHeading, TextLink } from "./section-heading";
+import { extraStr, type SectionCopy } from "@/lib/home-copy";
+import { CopyHeading } from "./section-heading";
 
 function difficultyLabel(d: number): string {
   if (d <= 3) return "Easy";
@@ -16,44 +17,51 @@ function difficultyLabel(d: number): string {
   return "Hard";
 }
 
-export function CodingRail() {
+export function CodingRail({ copy }: { copy: SectionCopy }) {
   const user = useAuthStore((s) => s.user);
   const { data: problems = [], isLoading } = useProblems(!!user);
-
   const featured = problems.slice(0, 6);
+  const guestTitle = extraStr(copy, "guestTitle");
+  const guestBody = extraStr(copy, "guestBody");
+  const guestCta = extraStr(copy, "guestCta");
+  const guestHref = extraStr(copy, "guestHref");
 
   return (
-    <section className="bg-background py-5" aria-labelledby="coding-heading">
+    <section
+      className="bg-background py-5"
+      aria-labelledby={copy.title ? "coding-heading" : undefined}
+    >
       <div className={catalogContainerClass}>
-        <SectionHeading
-          id="coding-heading"
-          kicker="Lab"
-          title="Coding tests"
-          action={<TextLink href="/coding">View all</TextLink>}
-        />
+        <CopyHeading id="coding-heading" copy={copy} />
 
         {!user ? (
-          <div
-            className={cn(
-              "flex flex-col items-start justify-between gap-3 rounded-md border border-border bg-card px-3 py-3 sm:flex-row sm:items-center",
-              catalogRailClass.course,
-            )}
-          >
-            <div>
-              <p className="text-sm font-medium text-foreground">
-                Sign in to open the problem set
-              </p>
-              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                Guest listing needs a public problems API.
-              </p>
-            </div>
-            <Link
-              href="/login?redirect=/coding"
-              className="inline-flex h-8 items-center rounded-md bg-code px-3 text-sm font-medium text-code-foreground hover:opacity-90"
+          guestTitle || guestBody || guestCta ? (
+            <div
+              className={cn(
+                "flex flex-col items-start justify-between gap-3 rounded-md border border-border bg-card px-3 py-3 sm:flex-row sm:items-center",
+                catalogRailClass.course,
+              )}
             >
-              Sign in
-            </Link>
-          </div>
+              <div>
+                {guestTitle ? (
+                  <p className="text-sm font-medium text-foreground">{guestTitle}</p>
+                ) : null}
+                {guestBody ? (
+                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                    {guestBody}
+                  </p>
+                ) : null}
+              </div>
+              {guestCta && guestHref ? (
+                <Link
+                  href={guestHref}
+                  className="inline-flex h-8 items-center rounded-md bg-code px-3 text-sm font-medium text-code-foreground hover:opacity-90"
+                >
+                  {guestCta}
+                </Link>
+              ) : null}
+            </div>
+          ) : null
         ) : isLoading ? (
           <div className="divide-y divide-border overflow-hidden rounded-md border border-border bg-card">
             {Array.from({ length: 5 }).map((_, i) => (

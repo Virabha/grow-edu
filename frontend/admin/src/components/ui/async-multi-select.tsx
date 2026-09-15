@@ -111,7 +111,7 @@ export function AsyncMultiSelect({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="h-8 w-full justify-between px-2.5 text-xs font-normal"
+            className="w-full justify-between px-3 font-normal disabled:opacity-100"
           >
             <span
               className={cn(

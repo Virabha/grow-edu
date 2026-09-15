@@ -7,10 +7,24 @@ import { storageApi } from '../api/services/storage';
 interface UseCategoriesParams {
     enabled?: boolean;
 }
+function flattenCategories(nodes: Category[]): Category[] {
+    const out: Category[] = [];
+    const walk = (list: Category[]) => {
+        for (const node of list) {
+            const { children, ...rest } = node;
+            out.push(rest);
+            if (children?.length) walk(children);
+        }
+    };
+    walk(nodes);
+    return out;
+}
+
 export function useCategories({ enabled }: UseCategoriesParams = {}) {
     const fetchCategories = async (): Promise<Category[]> => {
         const res = await axiosGet<Category[]>("categories");
-        return res.data;
+        // API returns a nested tree; course editor filters expect a flat list.
+        return flattenCategories(res.data ?? []);
     };
     return useQuery({
         staleTime: Infinity,

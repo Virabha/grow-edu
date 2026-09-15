@@ -221,6 +221,57 @@ describe('course ratings and reviews', () => {
       expect(body.items[0].rating).toBe(1);
     });
 
+    it('searches title, body, author, and course', async () => {
+      await rate(learner, {
+        rating: 4,
+        title: 'Crystal clear teaching',
+        body: 'Worked examples landed',
+      }).expect(201);
+      await rate(other, {
+        rating: 2,
+        title: 'Unrelated',
+        body: 'Something else',
+      }).expect(201);
+
+      const { body } = await adminList({ q: 'Crystal' }).expect(200);
+      expect(body.items).toHaveLength(1);
+      expect(body.items[0].title).toContain('Crystal');
+      expect(body.pagination.total).toBe(1);
+    });
+
+    it('paginates the moderation list', async () => {
+      await rate(learner, { rating: 5, title: 'First' }).expect(201);
+      await rate(other, { rating: 3, title: 'Second' }).expect(201);
+
+      const { body } = await adminList({ page: '1', limit: '1' }).expect(200);
+      expect(body.items).toHaveLength(1);
+      expect(body.pagination).toEqual({
+        page: 1,
+        limit: 1,
+        total: 2,
+        totalPages: 2,
+      });
+      expect(body.count).toBe(2);
+    });
+
+    it('lets a platform admin reply without being on the course', async () => {
+      const { body: created } = await rate(learner, {
+        rating: 3,
+        body: 'Needs a reply',
+      }).expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/admin/course-ratings/${created.ratingId}/reply`)
+        .set(...authHeader(app, admin))
+        .send({ body: 'Thanks — noted.' })
+        .expect(201);
+
+      const { body } = await adminList().expect(200);
+      expect(body.items[0].instructorReply).toContain('noted');
+      expect(body.items[0].repliedAt).toBeTruthy();
+      expect(body.items[0].author.email).toBeTruthy();
+    });
+
     it('refuses a learner the moderation list', async () => {
       await request(app.getHttpServer())
         .get('/admin/course-ratings')

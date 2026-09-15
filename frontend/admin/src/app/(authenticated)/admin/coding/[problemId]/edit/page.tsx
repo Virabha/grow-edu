@@ -91,7 +91,7 @@ export default function EditCodingProblemPage({
         <div className="overflow-hidden rounded-md border border-border bg-card">
           <Tabs id="admin-coding-edit" value={tab} onValueChange={setTab} className="w-full">
             <div className="border-b border-border px-4 pt-3 sm:px-5">
-              <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
+              <TabsList className="h-auto">
                 <TabsTrigger value="details" className="h-9">
                   Details
                 </TabsTrigger>

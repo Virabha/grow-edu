@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
 import { Radio, Video } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { getApiError } from "@/lib/api/errors";
 import { useUpdateBatch } from "@/features/batches/hooks/use-batches";
 import type { Batch } from "@/features/batches/types";
+import { toast } from "@/lib/toast";
 
 export function LiveDeliveryCard({ batch }: { batch: Batch }) {
   const updateBatch = useUpdateBatch();
@@ -60,17 +60,15 @@ export function LiveDeliveryCard({ batch }: { batch: Batch }) {
           them can watch the others&apos; recordings. Cloning a batch fills this in
           automatically.
         </p>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex items-center gap-2">
           <Input
             value={familyId}
             onChange={(event) => setFamilyId(event.target.value)}
             placeholder="Leave empty to keep this batch's recordings private to it"
-            className="h-9"
           />
           <Button
             type="button"
-            variant="secondary"
-            size="sm"
+            className="shrink-0"
             disabled={
               updateBatch.isPending ||
               familyId.trim() === (batch.courseFamilyId ?? "")

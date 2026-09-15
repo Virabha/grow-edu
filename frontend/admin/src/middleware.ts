@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import {
-  dashboardForRole,
   isHomeAlias,
   roleAllowsPath,
+  staffHomeForRole,
 } from "@/lib/auth/access";
 
 const AUTH_ROUTES = [
@@ -15,8 +15,6 @@ const AUTH_ROUTES = [
   "/verify-email-pending",
 ];
 
-const OPEN_ROUTES = ["/unauthorized"];
-
 const LEARNER_APP_URL =
   process.env.NEXT_PUBLIC_LEARNER_URL?.replace(/\/$/, "") ||
   "http://localhost:6002";
@@ -27,31 +25,40 @@ function decodeJwtPayload(token: string): { role?: string; exp?: number } | null
     if (parts.length !== 3) return null;
     const payload = parts[1];
     if (payload === undefined) return null;
-    const paddedPayload = payload + "=".repeat((4 - (payload.length % 4)) % 4);
-    const decoded = Buffer.from(paddedPayload, "base64").toString("utf-8");
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+    const decoded = Buffer.from(padded, "base64").toString("utf-8");
     return JSON.parse(decoded);
   } catch {
     return null;
   }
 }
 
+function readAuthToken(request: NextRequest): string | undefined {
+  const raw = request.cookies.get("admin-auth-token")?.value;
+  if (!raw) return undefined;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = request.cookies.get("admin-auth-token")?.value;
+  const token = readAuthToken(request);
+  const isAuthRoute = AUTH_ROUTES.some((r) => pathname.startsWith(r));
+  const isPublicRoot = pathname === "/";
+  const isUnauthorizedPage = pathname === "/unauthorized";
 
-  if (
-    pathname === "/" ||
-    pathname.startsWith("/api") ||
-    pathname.startsWith("/_next") ||
-    OPEN_ROUTES.some((r) => pathname.startsWith(r))
-  ) {
+  if (pathname.startsWith("/api") || pathname.startsWith("/_next")) {
     return NextResponse.next();
   }
 
-  const isAuthRoute = AUTH_ROUTES.some((r) => pathname.startsWith(r));
-
   if (!token) {
-    if (isAuthRoute) return NextResponse.next();
+    if (isAuthRoute || isUnauthorizedPage || isPublicRoot) {
+      return NextResponse.next();
+    }
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set(
       "redirect",
@@ -65,7 +72,7 @@ export function middleware(request: NextRequest) {
   const isExpired = payload?.exp ? payload.exp * 1000 < Date.now() : false;
 
   if (!role || isExpired) {
-    if (isAuthRoute) {
+    if (isAuthRoute || isUnauthorizedPage || isPublicRoot) {
       const response = NextResponse.next();
       if (isExpired) response.cookies.delete("admin-auth-token");
       return response;
@@ -84,14 +91,30 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(`${LEARNER_APP_URL}/my-courses`);
   }
 
-  const dashboardRoute = dashboardForRole(role);
+  const dashboardRoute = staffHomeForRole(role);
 
-  if (isAuthRoute || isHomeAlias(pathname)) {
-    if (pathname === dashboardRoute) return NextResponse.next();
-    return NextResponse.redirect(new URL(dashboardRoute, request.url));
+  if (
+    isAuthRoute ||
+    isHomeAlias(pathname) ||
+    isPublicRoot ||
+    isUnauthorizedPage
+  ) {
+    if (dashboardRoute && pathname === dashboardRoute) {
+      return NextResponse.next();
+    }
+    if (dashboardRoute) {
+      return NextResponse.redirect(new URL(dashboardRoute, request.url));
+    }
+    if (isUnauthorizedPage || isPublicRoot || isAuthRoute) {
+      return NextResponse.next();
+    }
+    return NextResponse.redirect(new URL("/unauthorized", request.url));
   }
 
   if (!roleAllowsPath(role, pathname)) {
+    if (dashboardRoute) {
+      return NextResponse.redirect(new URL(dashboardRoute, request.url));
+    }
     return NextResponse.redirect(new URL("/unauthorized", request.url));
   }
 

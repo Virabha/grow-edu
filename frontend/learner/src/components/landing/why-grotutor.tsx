@@ -1,47 +1,21 @@
-"use client";
+import { getWhyChooseUs, getHomeSections } from "@/lib/public-content";
+import { homeCopy } from "@/lib/home-copy";
+import { LandingSection } from "./landing-section";
+import { CopyHeading } from "./section-heading";
+import { WhyFeatures } from "./why-features";
 
-import Link from "next/link";
-import { useWhyChooseUs } from "@/lib/hooks/use-cms";
-import { catalogContainerClass } from "@/components/catalog/catalog-ui";
-import { SectionHeading } from "./section-heading";
-
-export function WhyGrotutor() {
-  const { data: cmsFeatures = [] } = useWhyChooseUs();
-  const features = cmsFeatures.slice(0, 4).map((f) => ({
-    title: f.title,
-    description: f.description ?? "",
-  }));
-
+export async function WhyGrotutor() {
+  const [features, sections] = await Promise.all([
+    getWhyChooseUs(),
+    getHomeSections(),
+  ]);
   if (features.length === 0) return null;
+  const copy = homeCopy(sections, "why");
 
   return (
-    <section className="bg-background py-5" aria-labelledby="why-heading">
-      <div className={catalogContainerClass}>
-        <SectionHeading
-          id="why-heading"
-          kicker="Campus"
-          title="Why grotutor"
-        />
-        <dl className="divide-y divide-border border-y border-border">
-          {features.map(({ title, description }) => (
-            <div
-              key={title}
-              className="grid gap-1 py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6"
-            >
-              <dt
-                className="text-sm font-medium text-foreground"
-                dangerouslySetInnerHTML={{ __html: title }}
-              />
-              <dd className="text-sm text-muted-foreground">{description}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-3 text-sm">
-          <Link href="/batches" className="font-medium text-primary hover:underline">
-            Browse batches
-          </Link>
-        </p>
-      </div>
-    </section>
+    <LandingSection labelledBy={copy.title ? "why-heading" : undefined}>
+      <CopyHeading id="why-heading" copy={copy} />
+      <WhyFeatures items={features} />
+    </LandingSection>
   );
 }

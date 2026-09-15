@@ -98,7 +98,6 @@ export function BlockField({
                     </Label>
                     <Input
                       id={`${field.key}-${index}-${item.key}`}
-                      className="h-8"
                       value={String(row[item.key] ?? "")}
                       placeholder={item.placeholder}
                       onChange={(e) => update(index, item.key, e.target.value)}
@@ -110,7 +109,7 @@ export function BlockField({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
+                className="shrink-0 text-destructive hover:text-destructive"
                 aria-label={`Remove ${field.label} row ${index + 1}`}
                 onClick={() => onChange(rows.filter((_, i) => i !== index))}
               >

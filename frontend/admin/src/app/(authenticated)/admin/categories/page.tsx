@@ -140,7 +140,7 @@ export default function AdminCategoriesPage() {
             filters={
                 <PageFilters search={search} onSearchChange={setSearch} searchPlaceholder="Search categories…">
                     <Select value={statusFilter} onValueChange={setStatusFilter}>
-                        <SelectTrigger className="h-8 w-full text-xs sm:w-[160px]">
+                        <SelectTrigger className="w-full text-xs sm:w-[160px]">
                             <SelectValue placeholder="Status" />
                         </SelectTrigger>
                         <SelectContent>
@@ -150,7 +150,7 @@ export default function AdminCategoriesPage() {
                         </SelectContent>
                     </Select>
                     <Select value={parentFilter} onValueChange={setParentFilter}>
-                        <SelectTrigger className="h-8 w-full text-xs sm:w-[180px]">
+                        <SelectTrigger className="w-full text-xs sm:w-[180px]">
                             <SelectValue placeholder="Parent" />
                         </SelectTrigger>
                         <SelectContent>

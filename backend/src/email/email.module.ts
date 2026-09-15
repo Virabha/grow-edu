@@ -1,15 +1,15 @@
 import { Module } from "@nestjs/common";
 import { EmailService } from "./email.service";
 import { AppConfigModule } from "../config/config.module";
-import { SendGridEmailProvider } from "./providers/sendgrid-email.provider";
+import { ZeptoMailEmailProvider } from "./providers/zeptomail-email.provider";
 
 @Module({
   imports: [AppConfigModule],
   providers: [
-    SendGridEmailProvider,
+    ZeptoMailEmailProvider,
     {
       provide: "EMAIL_PROVIDER",
-      useExisting: SendGridEmailProvider,
+      useExisting: ZeptoMailEmailProvider,
     },
     EmailService,
   ],

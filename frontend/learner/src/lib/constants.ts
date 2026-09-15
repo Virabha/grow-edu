@@ -1,7 +1,7 @@
 // ── Brand constants ──────────────────────────────────────────────
 export const BRAND = {
   name: "grotutor",
-  tagline: "Online Learning Platform",
+  tagline: "Transform Your Learning Journey",
   description:
     "India's leading online education platform — redefining the future of learning by bridging the gap between aspiration and achievement.",
   website: "https://grotutor.com",

@@ -71,7 +71,7 @@ export function InstructorTab() {
               placeholder="To"
             />
           </div>
-          <Button size="sm" onClick={applyFilters} className="h-8">
+          <Button onClick={applyFilters}>
             Apply
           </Button>
         </ReportFilters>

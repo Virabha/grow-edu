@@ -144,7 +144,7 @@ export default function AdminUserManagementPage() {
               setPage(1);
             }}
           >
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[160px]">
+            <SelectTrigger className="w-full text-xs sm:w-[160px]">
               <SelectValue placeholder="All roles" />
             </SelectTrigger>
             <SelectContent>

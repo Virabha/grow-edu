@@ -64,7 +64,7 @@ export function DatePicker({
             disabled={disabled}
             aria-expanded={open}
             className={cn(
-              "h-8 w-full justify-start px-3 text-left text-xs font-normal",
+              "h-9 w-full justify-start px-3 text-left text-sm font-normal disabled:opacity-100",
               !selected && "text-muted-foreground",
               selected && "pr-8",
             )}
@@ -139,7 +139,7 @@ export function DateTimePicker({
             disabled={disabled}
             aria-expanded={open}
             className={cn(
-              "h-8 w-full justify-start px-3 text-left text-xs font-normal",
+              "h-9 w-full justify-start px-3 text-left text-sm font-normal disabled:opacity-100",
               !selected && "text-muted-foreground",
               selected && "pr-8",
             )}
@@ -182,7 +182,6 @@ export function DateTimePicker({
                   .map(Number);
                 onChange(atLocalTime(selected, hours ?? 0, minutes ?? 0));
               }}
-              className="h-8 text-xs"
             />
           </div>
         </PopoverContent>

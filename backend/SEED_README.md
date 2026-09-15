@@ -92,34 +92,34 @@ The script will:
   - Payments: 25+
 
 🔑 Test Credentials:
-  Admin: admin@primefx.com / password123
-  Instructor: john.doe@instructor.com / password123
-  Corporate Admin: corp1@techcorp.com / password123
-  Learner: learner1@example.com / password123
+  Admin: admin@grotutor.com / Password123!
+  Instructor: instructor1@grotutor.com / Password123!
+  Corporate Admin: corporate@grotutor.com / Password123!
+  Learner: learner1@example.com / Password123!
 ```
 
 ## Test Credentials
 
-After seeding, you can use these credentials to test different user roles:
+After seeding (`pnpm seed:users`), use these accounts. Staff roles require a second factor on first sign-in (authenticator setup). To clear a staff second factor in dev: `pnpm exec ts-node -r tsconfig-paths/register scripts/reset-second-factor.ts <email>`.
 
 ### Platform Admin
-- **Email**: `admin@primefx.com`
-- **Password**: `password123`
+- **Email**: `admin@grotutor.com`
+- **Password**: `Password123!`
 - **Access**: Full platform access
 
 ### Instructor
-- **Email**: `john.doe@instructor.com`
-- **Password**: `password123`
+- **Email**: `instructor1@grotutor.com`
+- **Password**: `Password123!`
 - **Access**: Can create and manage courses
 
 ### Corporate Admin
-- **Email**: `corp1@techcorp.com`
-- **Password**: `password123`
+- **Email**: `corporate@grotutor.com`
+- **Password**: `Password123!`
 - **Access**: Can manage company users and enrollments
 
 ### Learner
 - **Email**: `learner1@example.com`
-- **Password**: `password123`
+- **Password**: `Password123!`
 - **Access**: Can enroll in courses and track progress
 
 ## Data Structure
@@ -177,7 +177,8 @@ To customize the seed data:
 Separate scripts seed banners and CMS content (FAQs, testimonials, services, etc.):
 
 - `pnpm seed:images` — seeds banner images (uses Unsplash URLs by default)
-- `pnpm seed:cms` — seeds FAQs, Why Choose Us, testimonials, services, site settings
+- `pnpm seed:cms` — seeds FAQs, Why Choose Us, testimonials, services, about/hero settings, and content blocks (`stats`, `workshop-cta`, `explore`, `page-chrome`)
+- `pnpm seed:site-chrome` — refreshes footer menus, social links, home section titles/kickers, and marketing site settings (including SEO meta)
 
 **Bunny Storage (optional):** If you use [Bunny](https://bunny.net) for storage, set these in `.env` to upload seed images to your Bunny Storage zone instead of using external URLs:
 

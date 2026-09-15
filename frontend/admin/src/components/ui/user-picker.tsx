@@ -119,7 +119,7 @@ export function UserPicker({
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
-          className={cn("w-full justify-between font-normal", className)}
+          className={cn("w-full justify-between font-normal disabled:opacity-100", className)}
         >
           <span className={cn("truncate", !value && "text-muted-foreground")}>
             {value ? displayName(value) : placeholder}
@@ -136,7 +136,7 @@ export function UserPicker({
               autoFocus
               value={search}
               placeholder={placeholder}
-              className="h-8 pl-8 text-xs"
+              className="pl-8"
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>

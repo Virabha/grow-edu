@@ -1,12 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { queryKeys } from "@/lib/query-keys";
 import { batchesApi } from "../api/batches.api";
 import { getApiError } from "@/lib/api/errors";
 import { courseKeys } from "@/features/courses/hooks/use-courses";
 import { readinessKeys } from "@/features/courses/hooks/use-course-readiness";
+import { useAuthStore } from "@/lib/store/auth-store";
+import { toast } from "@/lib/toast";
 
 import type {
   BatchFilters,
@@ -34,10 +35,14 @@ import type {
 // ─── Batches ────────────────────────────────────────────────────────────────
 
 export function useBatches(filters?: BatchFilters, enabled = true) {
+  // Wait for auth before listing — /batches is @Public and returns only
+  // published items when called without a Bearer token, which made the admin
+  // courses page flash (or stick on) an empty state after hard refresh.
+  const token = useAuthStore((s) => s.token);
   return useQuery({
-    queryKey: queryKeys.batches.list(filters),
+    queryKey: [...queryKeys.batches.list(filters), token ? "authed" : "anon"],
     queryFn: () => batchesApi.getAll(filters),
-    enabled,
+    enabled: enabled && Boolean(token),
   });
 }
 
@@ -68,9 +73,7 @@ export function useUpdateBatch() {
       batchesApi.update(batchId, dto),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.batches.all() });
-      toast.success("Batch updated");
     },
-    onError: (err: unknown) => toast.error(getApiError(err, "Failed to update batch").message),
   });
 }
 

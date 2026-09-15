@@ -19,9 +19,9 @@ export const configSchema = z
       .string()
       .transform(Number)
       .pipe(z.number().int().min(1).max(65535))
-      .default("4000"),
-    FRONTEND_URL: z.string().url().default("http://localhost:3000"),
-    BACKEND_URL: z.string().url().default("http://localhost:4000"),
+      .default("6000"),
+    FRONTEND_URL: z.string().url().default("http://localhost:6002"),
+    BACKEND_URL: z.string().url().default("http://localhost:6000"),
     CORS_ORIGINS: z.string().optional(),
 
     DATABASE_URL: z
@@ -116,11 +116,10 @@ export const configSchema = z
     RAZORPAY_KEY_ID: z.string().optional(),
     RAZORPAY_KEY_SECRET: z.string().optional(),
 
-    EMAIL_PROVIDER: z.enum(["ses", "sendgrid"]).default("sendgrid"),
+    ZEPTOMAIL_API_URL: z.string().url().default("https://api.zeptomail.in/v1.1/email"),
+    ZEPTOMAIL_TOKEN: z.string().min(1),
     EMAIL_FROM_NAME: z.string().default("grotutor"),
     EMAIL_FROM_ADDRESS: z.string().email().optional(),
-
-    SENDGRID_API_KEY: z.string().optional(),
 
     REDIS_URL: z.string().url().optional(),
     PEXELS_API_KEY: z.string().optional(),
@@ -141,14 +140,6 @@ export const configSchema = z
           path: ["JWT_SECRET"],
         });
       }
-    }
-
-    if (data.EMAIL_PROVIDER === "sendgrid" && !data.SENDGRID_API_KEY) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "SENDGRID_API_KEY is required when EMAIL_PROVIDER=sendgrid",
-        path: ["SENDGRID_API_KEY"],
-      });
     }
 
     if (data.JIBRI_ENABLED) {

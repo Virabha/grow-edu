@@ -367,12 +367,11 @@ export function ResourcePage({
             setPage(1);
           }}
           searchPlaceholder={searchPlaceholder}
-          activeCount={
-            filters.filter((filter) => {
-              const value = filterValues[filter.key];
-              return value !== undefined && value !== "all";
-            }).length
-          }
+          primaryCount={2}
+          activeFlags={filters.map((filter) => {
+            const value = filterValues[filter.key];
+            return value !== undefined && value !== "all";
+          })}
         >
           {filters.map((filter) => (
             <Select
@@ -383,7 +382,7 @@ export function ResourcePage({
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-8 w-full shrink-0 text-xs">
+              <SelectTrigger className="w-full shrink-0 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

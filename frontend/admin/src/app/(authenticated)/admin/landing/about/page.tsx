@@ -9,7 +9,7 @@ export default function AdminAboutPage() {
     <PageLayout
       header="About"
       description="About page content for the public site."
-      back={<BackLink href="/admin/landing">Landing</BackLink>}
+      back={<BackLink href="/admin/landing?tab=about">Landing</BackLink>}
     >
       <Card className="rounded-md border-border bg-card">
         <CardContent className="pt-5">

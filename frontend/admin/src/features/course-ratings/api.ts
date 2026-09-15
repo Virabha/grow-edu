@@ -5,6 +5,7 @@ export type RatingStatus = "PUBLISHED" | "HIDDEN";
 export interface RatingAuthor {
   userId: string;
   name: string;
+  email: string | null;
 }
 
 export interface CourseRatingItem {
@@ -13,8 +14,10 @@ export interface CourseRatingItem {
   title: string | null;
   body: string | null;
   status: RatingStatus;
+  hiddenBy: string | null;
   hiddenReason: string | null;
   instructorReply: string | null;
+  repliedAt: string | null;
   createdAt: string;
   batchId: string;
   batchTitle: string | undefined;
@@ -29,17 +32,29 @@ export interface RatingDistribution {
   "5": number;
 }
 
+export interface RatingsPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface CourseRatingsSummary {
   items: CourseRatingItem[];
   average: number | null;
   count: number;
   distribution: RatingDistribution;
+  hiddenCount?: number;
+  pagination?: RatingsPagination;
 }
 
 export interface ListRatingsParams {
   batchId?: string;
   rating?: number;
   status?: RatingStatus;
+  q?: string;
+  page?: number;
+  limit?: number;
 }
 
 export const courseRatingsApi = {
@@ -58,5 +73,12 @@ export const courseRatingsApi = {
   publish: (ratingId: string): Promise<CourseRatingItem> =>
     apiClient
       .post<CourseRatingItem>(`/admin/course-ratings/${ratingId}/publish`, {})
+      .then((r) => r.data),
+
+  reply: (ratingId: string, body: string): Promise<CourseRatingItem> =>
+    apiClient
+      .post<CourseRatingItem>(`/admin/course-ratings/${ratingId}/reply`, {
+        body,
+      })
       .then((r) => r.data),
 };

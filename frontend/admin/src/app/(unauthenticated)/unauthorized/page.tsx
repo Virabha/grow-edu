@@ -1,15 +1,29 @@
 "use client";
 
+import { useEffect } from "react";
 import { ShieldX } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { AuthCard } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
-import { dashboardForRole } from "@/lib/auth/access";
+import { dashboardForRole, staffHomeForRole } from "@/lib/auth/access";
 import { useAuthStore } from "@/lib/store/auth-store";
 
 export default function UnauthorizedPage() {
-  const { user } = useAuthStore();
+  const router = useRouter();
+  const { user, isHydrated } = useAuthStore();
+  const home = user ? staffHomeForRole(user.role) : undefined;
+
+  useEffect(() => {
+    if (!isHydrated || !home) return;
+    router.replace(home);
+  }, [home, isHydrated, router]);
+
+  if (!isHydrated || home) {
+    return null;
+  }
+
   return (
     <AuthCard>
       <div className="mb-3 flex size-10 items-center justify-center rounded-md bg-destructive/10 text-destructive">

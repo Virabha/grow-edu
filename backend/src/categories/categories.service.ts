@@ -108,8 +108,8 @@ export class CategoriesService {
       imageUrl: this.resolveImageUrl(c.imageUrl),
     }));
 
-    // Build tree: group children under parents
-    const parents = resolved.filter((c) => !c.parentCategoryId);
+    // Build tree: nest children recursively so deep seed hierarchies stay visible
+    type CatNode = (typeof resolved)[number] & { children: CatNode[] };
     const childMap = new Map<string, typeof resolved>();
     for (const c of resolved) {
       if (c.parentCategoryId) {
@@ -118,10 +118,13 @@ export class CategoriesService {
         childMap.set(c.parentCategoryId, arr);
       }
     }
-    const result = parents.map((p) => ({
-      ...p,
-      children: childMap.get(p.categoryId) || [],
-    }));
+    const toNode = (c: (typeof resolved)[number]): CatNode => ({
+      ...c,
+      children: (childMap.get(c.categoryId) || []).map(toNode),
+    });
+    const result = resolved
+      .filter((c) => !c.parentCategoryId)
+      .map(toNode);
 
     await this.cacheService.set(cacheKey, result, CACHE_TTL);
     return result;

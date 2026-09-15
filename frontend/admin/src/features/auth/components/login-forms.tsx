@@ -11,7 +11,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import type { SecondFactorSetupPayload } from "@/features/auth/types";
 
 export const loginInputClass =
-  "h-10 rounded-md border border-input bg-card px-3 py-2 text-sm outline-none placeholder:text-muted-foreground/55 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15";
+  "h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground/55 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100";
 
 export const loginLabelClass =
   "mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground";
@@ -94,7 +94,7 @@ export function CredentialsForm({
         <Button
           type="submit"
           disabled={loading}
-          className="h-10 w-full gap-2 rounded-md"
+          className="w-full gap-2 rounded-md"
         >
           {loading ? (
             <>
@@ -172,7 +172,7 @@ export function ChallengeForm({
             </p>
           ) : null}
         </div>
-        <Button type="submit" disabled={loading} className="h-10 w-full gap-2">
+        <Button type="submit" disabled={loading} className="w-full gap-2">
           {loading ? (
             <>
               <Loader2 className="size-4 animate-spin" /> Verifying…
@@ -309,7 +309,7 @@ export function SetupForm({
             </p>
           ) : null}
         </div>
-        <Button type="submit" disabled={loading} className="h-10 w-full gap-2">
+        <Button type="submit" disabled={loading} className="w-full gap-2">
           {loading ? (
             <>
               <Loader2 className="size-4 animate-spin" /> Confirming…

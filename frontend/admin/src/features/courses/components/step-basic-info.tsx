@@ -62,7 +62,14 @@ export function StepBasicInfo({
     if (parentCatId !== NO_SELECTION) return;
     const cat = categories.find((c) => c.categoryId === batch.categoryId);
     if (!cat) return;
-    setParentCatId(cat.parentCategoryId ?? cat.categoryId);
+    // Walk up to the root so 3-level seed trees still open the right parent.
+    let rootId = cat.categoryId;
+    let cursor: typeof cat | undefined = cat;
+    while (cursor?.parentCategoryId) {
+      rootId = cursor.parentCategoryId;
+      cursor = categories.find((c) => c.categoryId === cursor.parentCategoryId);
+    }
+    setParentCatId(rootId);
   }, [categories, batch.categoryId, parentCatId]);
 
   const topLevelCategories = useMemo(
@@ -70,25 +77,60 @@ export function StepBasicInfo({
     [categories],
   );
 
-  const childCategories = useMemo(
-    () => categories.filter((c) => c.parentCategoryId === parentCatId),
-    [categories, parentCatId],
-  );
+  const childCategories = useMemo(() => {
+    if (parentCatId === NO_SELECTION) return [];
+    const underRoot = categories.filter((c) => {
+      let cursor = c;
+      while (cursor.parentCategoryId) {
+        if (cursor.parentCategoryId === parentCatId) return true;
+        const parent = categories.find(
+          (p) => p.categoryId === cursor.parentCategoryId,
+        );
+        if (!parent) return false;
+        cursor = parent;
+      }
+      return false;
+    });
+    // Prefer selectable leaves; fall back to direct children if the tree is flat.
+    const leaves = underRoot.filter(
+      (c) => !categories.some((other) => other.parentCategoryId === c.categoryId),
+    );
+    return leaves.length > 0 ? leaves : underRoot;
+  }, [categories, parentCatId]);
 
   const selectedChildId = useMemo(() => {
     if (parentCatId === NO_SELECTION || childCategories.length === 0)
       return NO_SELECTION;
-    const cat = categories.find((c) => c.categoryId === batch.categoryId);
-    if (cat?.parentCategoryId === parentCatId) return batch.categoryId ?? NO_SELECTION;
+    if (
+      batch.categoryId &&
+      childCategories.some((c) => c.categoryId === batch.categoryId)
+    ) {
+      return batch.categoryId;
+    }
     return NO_SELECTION;
-  }, [childCategories, batch.categoryId, categories, parentCatId]);
+  }, [childCategories, batch.categoryId, parentCatId]);
 
   const onParentCatChange = useCallback(
     (value: string) => {
       setParentCatId(value);
-      const children = categories.filter((c) => c.parentCategoryId === value);
-      if (children.length === 0) {
-        commitAndRender({ categoryId: value === NO_SELECTION ? "" : value });
+      if (value === NO_SELECTION) {
+        commitAndRender({ categoryId: "" });
+        return;
+      }
+      const descendants = categories.filter((c) => {
+        let cursor = c;
+        while (cursor.parentCategoryId) {
+          if (cursor.parentCategoryId === value) return true;
+          const parent = categories.find(
+            (p) => p.categoryId === cursor.parentCategoryId,
+          );
+          if (!parent) return false;
+          cursor = parent;
+        }
+        return false;
+      });
+      if (descendants.length === 0) {
+        commitAndRender({ categoryId: value });
       } else {
         commitAndRender({ categoryId: "" });
       }

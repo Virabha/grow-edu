@@ -10,6 +10,7 @@ const PUBLIC_SETTINGS = {
   general: ['siteName', 'tagline', 'contactEmail', 'contactPhone', 'address'],
   footer: ['copyrightText', 'showNewsletter', 'showSocialLinks', 'footerNote'],
   logo: ['lightLogo', 'darkLogo', 'favicon', 'logoAlt', 'logoWidth'],
+  seo: ['metaTitle', 'metaDescription', 'ogImage'],
 } as const;
 
 export interface PublicMenuItem {
@@ -79,20 +80,29 @@ export class SiteConfigService {
     return roots;
   }
 
-  private async getMenus(): Promise<Record<string, PublicMenuItem[]>> {
-    const rows = await this.db
-      .select({
-        menuKey: menus.key,
-        id: menuItems.itemId,
-        label: menuItems.label,
-        url: menuItems.url,
-        openInNewTab: menuItems.openInNewTab,
-        parentItemId: menuItems.parentItemId,
-      })
-      .from(menuItems)
-      .innerJoin(menus, eq(menuItems.menuId, menus.menuId))
-      .where(eq(menuItems.isVisible, true))
-      .orderBy(asc(menus.key), asc(menuItems.displayOrder));
+  private async getMenus(): Promise<{
+    items: Record<string, PublicMenuItem[]>;
+    names: Record<string, string>;
+  }> {
+    const [nameRows, rows] = await Promise.all([
+      this.db.select({ key: menus.key, name: menus.name }).from(menus),
+      this.db
+        .select({
+          menuKey: menus.key,
+          id: menuItems.itemId,
+          label: menuItems.label,
+          url: menuItems.url,
+          openInNewTab: menuItems.openInNewTab,
+          parentItemId: menuItems.parentItemId,
+        })
+        .from(menuItems)
+        .innerJoin(menus, eq(menuItems.menuId, menus.menuId))
+        .where(eq(menuItems.isVisible, true))
+        .orderBy(asc(menus.key), asc(menuItems.displayOrder)),
+    ]);
+
+    const names: Record<string, string> = {};
+    for (const row of nameRows) names[row.key] = row.name;
 
     const byMenu = new Map<string, typeof rows>();
     for (const row of rows) {
@@ -101,9 +111,9 @@ export class SiteConfigService {
       else byMenu.set(row.menuKey, [row]);
     }
 
-    const out: Record<string, PublicMenuItem[]> = {};
-    for (const [key, list] of byMenu) out[key] = this.buildTree(list);
-    return out;
+    const items: Record<string, PublicMenuItem[]> = {};
+    for (const [key, list] of byMenu) items[key] = this.buildTree(list);
+    return { items, names };
   }
 
   private getBrands() {
@@ -133,7 +143,7 @@ export class SiteConfigService {
   }
 
   async getSiteConfig() {
-    const [settings, menusByKey, brandList, socials] = await Promise.all([
+    const [settings, menuCatalog, brandList, socials] = await Promise.all([
       this.getPublicSettings(),
       this.getMenus(),
       this.getBrands(),
@@ -142,7 +152,8 @@ export class SiteConfigService {
 
     return {
       settings,
-      menus: menusByKey,
+      menus: menuCatalog.items,
+      menuNames: menuCatalog.names,
       brands: brandList,
       socialLinks: socials,
     };

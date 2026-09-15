@@ -305,7 +305,7 @@ export function ReportBuilderTab() {
                 value={parseDateOnly(fromDate)}
                 onChange={(date) => setFromDate(date ? formatDateOnly(date) : "")}
                 placeholder="From"
-                className="h-8 w-40 text-xs"
+                className="w-40"
               />
             </div>
             <div className="space-y-1">
@@ -320,7 +320,7 @@ export function ReportBuilderTab() {
                 value={parseDateOnly(toDate)}
                 onChange={(date) => setToDate(date ? formatDateOnly(date) : "")}
                 placeholder="To"
-                className="h-8 w-40 text-xs"
+                className="w-40"
               />
             </div>
           </div>

@@ -143,9 +143,9 @@ export function ServiceApplicationDialog({
               </Button>
               <Button
                 type="submit"
-                disabled={Boolean(submit.isLoading || submit.isPending)}
+                disabled={submit.isPending}
               >
-                {submit.isLoading || submit.isPending ? (
+                {submit.isPending ? (
                   <Loader2 className="mr-1.5 size-3.5 animate-spin" />
                 ) : null}
                 Submit

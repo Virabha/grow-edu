@@ -159,10 +159,9 @@ export function FunnelTab() {
               placeholder="e.g. google"
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="h-8 text-xs"
             />
           </div>
-          <Button size="sm" onClick={applyFilters} className="h-8">
+          <Button onClick={applyFilters}>
             Apply
           </Button>
         </ReportFilters>

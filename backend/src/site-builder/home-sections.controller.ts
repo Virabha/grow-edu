@@ -32,7 +32,7 @@ export class HomeSectionsController {
 
   @Get('public')
   @Public()
-  @ApiOperation({ summary: 'Get visible home sections (public)' })
+  @ApiOperation({ summary: 'Get home sections for the public site (includes hidden flags)' })
   listPublic() {
     return this.service.listPublic();
   }

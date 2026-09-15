@@ -58,7 +58,7 @@ export function TabsList({
     <div
       role="tablist"
       className={cn(
-        "inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
+        "flex h-10 w-full min-w-0 flex-nowrap items-center justify-start gap-1 overflow-x-auto overscroll-x-contain rounded-md border border-border bg-muted p-1 text-muted-foreground scrollbar-hide",
         className
       )}
     >
@@ -86,8 +86,9 @@ export function TabsTrigger({
       data-state={isActive ? "active" : "inactive"}
       onClick={() => setValue(value)}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-        isActive && "bg-background text-foreground shadow-sm",
+        "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-sm border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        isActive &&
+          "border-primary bg-primary text-primary-foreground shadow-sm",
         className
       )}
     >

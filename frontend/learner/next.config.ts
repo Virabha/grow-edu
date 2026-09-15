@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "drive.google.com" },
     ],
   },
+  async redirects() {
+    return [{ source: "/about", destination: "/about-us", permanent: false }];
+  },
   async rewrites() {
     const backendBase = (
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:6000"

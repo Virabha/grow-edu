@@ -14,8 +14,7 @@ const TEST_DEFAULTS: Record<string, string> = {
   NODE_ENV: "test",
   DATABASE_URL: "postgres://test:test@localhost:5432/test",
   JWT_SECRET: "test-jwt-secret-not-used-to-sign-anything-real",
-  EMAIL_PROVIDER: "sendgrid",
-  SENDGRID_API_KEY: "SG.test-key",
+  ZEPTOMAIL_TOKEN: "test-zeptomail-token",
   EMAIL_FROM_ADDRESS: "test@example.com",
 };
 

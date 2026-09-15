@@ -67,7 +67,7 @@ export const catalogMediaFrameClass =
   "relative aspect-video w-full overflow-hidden rounded-md border border-border bg-muted";
 
 export const catalogBannerStripClass =
-  "promo-rail relative h-[11.75rem] w-full shrink-0 overflow-hidden rounded-md bg-[#0A0A0A] ring-1 ring-black/10 dark:ring-white/10 sm:h-[14.25rem] lg:h-[16.25rem]";
+  "promo-rail relative h-[13rem] w-full shrink-0 overflow-hidden rounded-md bg-[#0A0A0A] ring-1 ring-black/10 dark:ring-white/10 sm:h-[16rem] lg:h-[18.5rem]";
 
 export const catalogBannerCopyClass =
   "absolute inset-0 z-[1] flex max-w-[min(40rem,calc(100%-3.5rem))] flex-col justify-end px-4 pb-10 sm:max-w-[min(44rem,calc(100%-9rem))] sm:px-[4.5rem] sm:pb-9";

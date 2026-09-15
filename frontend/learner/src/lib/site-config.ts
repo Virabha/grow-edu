@@ -1,3 +1,5 @@
+import { getPublicJson } from "./public-http";
+
 export const SITE_CONFIG_TAG = "site-config";
 
 export interface SiteMenuItem {
@@ -44,8 +46,14 @@ export interface SiteConfig {
       logoAlt: string;
       logoWidth: number;
     };
+    seo: {
+      metaTitle: string;
+      metaDescription: string;
+      ogImage: string;
+    };
   };
   menus: Record<string, SiteMenuItem[]>;
+  menuNames: Record<string, string>;
   brands: SiteBrand[];
   socialLinks: SiteSocialLink[];
 }
@@ -55,29 +63,23 @@ const EMPTY: SiteConfig = {
     general: { siteName: "", tagline: "", contactEmail: "", contactPhone: "", address: "" },
     footer: { copyrightText: "", showNewsletter: true, showSocialLinks: true, footerNote: "" },
     logo: { lightLogo: "", darkLogo: "", favicon: "", logoAlt: "", logoWidth: 160 },
+    seo: { metaTitle: "", metaDescription: "", ogImage: "" },
   },
   menus: {},
+  menuNames: {},
   brands: [],
   socialLinks: [],
 };
 
 export async function getSiteConfig(): Promise<SiteConfig> {
-  const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:6000").replace(/\/$/, "");
-  try {
-    const res = await fetch(`${base}/public/site-config`, {
-      next: { tags: [SITE_CONFIG_TAG], revalidate: 3600 },
-    });
-    if (!res.ok) return EMPTY;
-    const data = (await res.json()) as Partial<SiteConfig>;
-    return {
-      settings: { ...EMPTY.settings, ...data.settings } as SiteConfig["settings"],
-      menus: data.menus ?? {},
-      brands: data.brands ?? [],
-      socialLinks: data.socialLinks ?? [],
-    };
-  } catch {
-    return EMPTY;
-  }
+  const data = await getPublicJson<Partial<SiteConfig>>("/public/site-config", {});
+  return {
+    settings: { ...EMPTY.settings, ...data.settings } as SiteConfig["settings"],
+    menus: data.menus ?? {},
+    menuNames: data.menuNames ?? {},
+    brands: data.brands ?? [],
+    socialLinks: data.socialLinks ?? [],
+  };
 }
 
 export function menuItems(config: SiteConfig, key: string): SiteMenuItem[] {

@@ -79,17 +79,39 @@ export class CourseRatingController {
   @ApiQuery({ name: "batchId", required: false })
   @ApiQuery({ name: "rating", required: false })
   @ApiQuery({ name: "status", required: false })
+  @ApiQuery({ name: "q", required: false })
+  @ApiQuery({ name: "page", required: false })
+  @ApiQuery({ name: "limit", required: false })
   @Get("admin/course-ratings")
   moderationList(
     @Query("batchId") batchId?: string,
     @Query("rating") rating?: string,
     @Query("status") status?: "PUBLISHED" | "HIDDEN",
+    @Query("q") q?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
   ) {
     return this.ratings.listForModeration({
       batchId,
       rating: rating ? Number(rating) : undefined,
       status,
+      search: q,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
     });
+  }
+
+  @ApiOperation({ summary: "Reply to a review as platform admin" })
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @Post("admin/course-ratings/:ratingId/reply")
+  adminReply(
+    @Param("ratingId") ratingId: string,
+    @Body() dto: ReplyToRatingDto,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.ratings.adminReply(ratingId, user, dto.body);
   }
 
   @ApiOperation({ summary: "Hide a review, with a reason" })

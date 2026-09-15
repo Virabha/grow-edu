@@ -1,23 +1,34 @@
 import Image from "next/image";
 import { getSiteConfig } from "@/lib/site-config";
+import { getHomeSections } from "@/lib/public-content";
+import { homeCopy } from "@/lib/home-copy";
 import { catalogContainerClass } from "@/components/catalog/catalog-ui";
 
 export async function BrandsStrip() {
-  const { brands } = await getSiteConfig();
+  const [{ brands }, sections] = await Promise.all([
+    getSiteConfig(),
+    getHomeSections(),
+  ]);
   const visible = brands.filter((b) => !!b.logoUrl);
-
   if (visible.length === 0) return null;
+  const copy = homeCopy(sections, "brands");
+  const heading = copy.title || copy.kicker;
 
   return (
-    <section className="border-y border-border bg-card py-3" aria-labelledby="brands-heading">
+    <section
+      className="border-y border-border bg-card py-3"
+      aria-labelledby={heading ? "brands-heading" : undefined}
+    >
       <div className={catalogContainerClass}>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <h2
-            id="brands-heading"
-            className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
-          >
-            Partners
-          </h2>
+          {heading ? (
+            <h2
+              id="brands-heading"
+              className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+            >
+              {heading}
+            </h2>
+          ) : null}
           <ul className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {visible.map((brand) => {
               const logo = (

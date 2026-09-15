@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 const postgres = require("postgres");
 import { banners } from "../src/database/schema";
 import { eq } from "drizzle-orm";
+import { BANNER_COPY } from "./landing-site-data";
 
 config({ path: resolve(process.cwd(), ".env") });
 
@@ -51,80 +52,7 @@ async function uploadToBunny(
   return `https://${BUNNY_CDN}/${key}`;
 }
 
-const UNSPLASH_PARAMS = "?w=1920&h=800&fit=crop&q=80";
-
-const FREE_BANNER_IMAGES = [
-  {
-    url: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b" + UNSPLASH_PARAMS,
-    title: "Transform Your Future with Expert-Led Courses",
-    subtitle: "Learn from industry professionals and build real-world skills",
-    description:
-      "Join thousands of learners who have advanced their careers through our comprehensive online courses.",
-    ctaText: "Explore Courses",
-    ctaLink: "/courses",
-    secondaryCtaText: "Become an Instructor",
-    secondaryCtaLink: "/become-teacher",
-    badgeText: "New Courses Available",
-    badgeColor: "#3b82f6",
-    textAlign: "left",
-  },
-  {
-    url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d" + UNSPLASH_PARAMS,
-    title: "Master In-Demand Skills at Your Own Pace",
-    subtitle: "Flexible learning designed for modern professionals",
-    description:
-      "Access world-class education anytime, anywhere. Our platform adapts to your schedule.",
-    ctaText: "Start Learning",
-    ctaLink: "/courses",
-    secondaryCtaText: "View Categories",
-    secondaryCtaLink: "/courses#categories",
-    badgeText: "500+ Courses",
-    badgeColor: "#10b981",
-    textAlign: "center",
-  },
-  {
-    url: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac" + UNSPLASH_PARAMS,
-    title: "Learn Together, Grow Together",
-    subtitle: "Collaborative learning experiences that make a difference",
-    description:
-      "Connect with peers, engage with instructors, and build a network that lasts a lifetime.",
-    ctaText: "Join Now",
-    ctaLink: "/register",
-    secondaryCtaText: "Learn More",
-    secondaryCtaLink: "/about-us",
-    badgeText: "Community Driven",
-    badgeColor: "#f59e0b",
-    textAlign: "left",
-  },
-  {
-    url: "https://images.unsplash.com/photo-1588075592446-265fd1e6e76f" + UNSPLASH_PARAMS,
-    title: "Industry-Recognized Certifications",
-    subtitle: "Boost your resume with certificates that employers value",
-    description:
-      "Complete courses and earn certificates recognized by top companies worldwide.",
-    ctaText: "Browse Certifications",
-    ctaLink: "/courses",
-    secondaryCtaText: null as string | null,
-    secondaryCtaLink: null as string | null,
-    badgeText: "Certified Programs",
-    badgeColor: "#8b5cf6",
-    textAlign: "center",
-  },
-  {
-    url: "https://images.unsplash.com/photo-1552664730-d307ca884978" + UNSPLASH_PARAMS,
-    title: "Empowering the Next Generation of Leaders",
-    subtitle: "Corporate training solutions for teams of all sizes",
-    description:
-      "Upskill your workforce with customized training programs designed for enterprise success.",
-    ctaText: "Contact Us",
-    ctaLink: "/contact",
-    secondaryCtaText: "For Teams",
-    secondaryCtaLink: "/contact",
-    badgeText: "Enterprise Solutions",
-    badgeColor: "#ec4899",
-    textAlign: "right",
-  },
-];
+const FREE_BANNER_IMAGES = BANNER_COPY;
 
 async function seedBanners() {
   if (!DATABASE_URL) throw new Error("DATABASE_URL is required");

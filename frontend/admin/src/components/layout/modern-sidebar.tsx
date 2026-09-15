@@ -21,6 +21,8 @@ import { signOut } from "@/lib/auth/sign-out";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { SidebarNotificationsItem } from "@/features/notifications/components/sidebar-notifications-item";
+import { dashboardForRole } from "@/lib/auth/access";
+import { useAuthStore } from "@/lib/store/auth-store";
 
 interface SidebarItem {
   label: string;
@@ -85,6 +87,8 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
   const queryClient = useQueryClient();
   const { setTheme, resolvedTheme } = useTheme();
   const { collapsed, toggleCollapsed } = useSidebar();
+  const { user } = useAuthStore();
+  const homeHref = user ? dashboardForRole(user.role) : "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   // Keep first render empty so SSR HTML matches hydration; restore after mount.
@@ -160,7 +164,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
 
   const Brand = ({ minimal = false }: { minimal?: boolean }) => (
     <Link
-      href="/"
+      href={homeHref}
       className="flex items-center gap-2.5 overflow-hidden"
       onClick={() => setMobileOpen(false)}
     >
@@ -363,13 +367,11 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
   };
 
   const SidebarContent = () => (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="relative flex h-full min-h-0 flex-col overflow-visible">
       <div
         className={cn(
-          "relative z-10 flex shrink-0 items-center border-b border-border bg-card",
-          collapsed
-            ? "flex-col gap-2 px-1.5 py-2.5"
-            : "justify-between px-3 py-2.5",
+          "relative z-50 flex shrink-0 items-center overflow-visible border-b border-border bg-card py-2.5",
+          collapsed ? "justify-center px-1.5" : "px-3",
         )}
       >
         <Brand minimal={collapsed} />
@@ -377,7 +379,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           type="button"
           onClick={toggleCollapsed}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden size-8 shrink-0 items-center justify-center rounded-md border border-border bg-background text-foreground hover:bg-muted lg:flex"
+          className="absolute top-1/2 right-0 z-50 hidden size-8 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-sm hover:bg-muted lg:flex"
         >
           {collapsed ? (
             <ChevronRight className="size-4" />
@@ -395,42 +397,57 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           : items.map((item) => <NavItem key={item.href} item={item} />)}
       </nav>
 
-      <div className="shrink-0 space-y-0.5 border-t border-border bg-card px-2 py-2">
-        <SidebarNotificationsItem collapsed={collapsed} />
-        <button
-          onClick={toggleTheme}
-          title={collapsed ? "Toggle theme" : undefined}
+      <div className="shrink-0 border-t border-border bg-card px-1.5 py-2">
+        <motion.div
+          layout
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-            collapsed && "justify-center px-0",
+            "flex items-center gap-1.5",
+            collapsed ? "flex-col justify-center" : "flex-row justify-start",
           )}
+          animate={{ opacity: 1 }}
+          initial={false}
+          transition={{ duration: 0.25, ease: "easeInOut" }}
         >
-          <span className="flex size-4 shrink-0 items-center justify-center">
-            {mounted && resolvedTheme === "dark" ? (
-              <Sun className="size-4" />
-            ) : (
-              <Moon className="size-4" />
-            )}
-          </span>
-          {!collapsed && (
-            <span className="flex-1 text-left">
-              {mounted && resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={handleLogout}
-          title={collapsed ? "Sign out" : undefined}
-          className={cn(
-            "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive",
-            collapsed && "justify-center px-0",
-          )}
-        >
-          <span className="flex size-4 shrink-0 items-center justify-center">
-            <LogOut className="size-4" />
-          </span>
-          {!collapsed && <span className="flex-1 text-left">Sign out</span>}
-        </button>
+          <SidebarNotificationsItem collapsed={collapsed} />
+          <motion.div
+            layout
+            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="shrink-0"
+          >
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={
+                mounted && resolvedTheme === "dark" ? "Light mode" : "Dark mode"
+              }
+              aria-label={
+                mounted && resolvedTheme === "dark" ? "Light mode" : "Dark mode"
+              }
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {mounted && resolvedTheme === "dark" ? (
+                <Sun className="size-4" />
+              ) : (
+                <Moon className="size-4" />
+              )}
+            </button>
+          </motion.div>
+          <motion.div
+            layout
+            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="shrink-0"
+          >
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </motion.div>
+        </motion.div>
       </div>
     </div>
   );
@@ -477,7 +494,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         }}
         transition={{ duration: 0.25, ease: "easeInOut" }}
         className={cn(
-          "fixed left-0 top-0 z-50 hidden h-dvh overflow-hidden border-r border-border bg-card lg:block",
+          "fixed left-0 top-0 z-50 hidden h-dvh overflow-visible border-r border-border bg-card lg:block",
           className,
         )}
       >

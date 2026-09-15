@@ -523,7 +523,7 @@ export function InstructorClassesPage({
           </div>
           <div className="w-full sm:max-w-sm">
             <Select value={selectedBatchId} onValueChange={chooseBatch}>
-              <SelectTrigger className="h-10 bg-background">
+              <SelectTrigger className="bg-background">
                 <SelectValue placeholder="Select an assigned batch" />
               </SelectTrigger>
               <SelectContent>

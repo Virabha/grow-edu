@@ -67,7 +67,7 @@ async function checkCore(): Promise<void> {
   const port = env("PORT");
   const portNum = Number(port);
   if (port === "") {
-    add(group, "PORT", "warn", "not set", "Defaults to 4000.");
+    add(group, "PORT", "warn", "not set", "Defaults to 6000.");
   } else if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
     add(group, "PORT", "fail", port, "Must be an integer between 1 and 65535.");
   } else if (portNum === 6000) {
@@ -432,9 +432,29 @@ async function checkWebhook(): Promise<void> {
 
 async function checkEmail(): Promise<void> {
   const group = "Email";
-  const provider = env("EMAIL_PROVIDER") || "sendgrid";
-  add(group, "EMAIL_PROVIDER", ["ses", "sendgrid"].includes(provider) ? "pass" : "fail", provider,
-    ["ses", "sendgrid"].includes(provider) ? undefined : "Must be 'ses' or 'sendgrid'.");
+
+  const rawApiUrl = env("ZEPTOMAIL_API_URL");
+  const defaultUrl = "https://api.zeptomail.in/v1.1/email";
+  let apiUrl: string;
+  if (rawApiUrl === "") {
+    add(group, "ZEPTOMAIL_API_URL", "pass", `${defaultUrl} (default)`);
+    apiUrl = defaultUrl;
+  } else {
+    let valid = false;
+    try {
+      const parsed = new URL(rawApiUrl);
+      valid = parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+      valid = false;
+    }
+    if (valid) {
+      add(group, "ZEPTOMAIL_API_URL", "pass", rawApiUrl);
+      apiUrl = rawApiUrl;
+    } else {
+      add(group, "ZEPTOMAIL_API_URL", "fail", rawApiUrl, "Must be a valid absolute http(s) URL.");
+      apiUrl = defaultUrl;
+    }
+  }
 
   add(group, "EMAIL_FROM_NAME", "pass", env("EMAIL_FROM_NAME") || "grotutor (default)");
 
@@ -448,39 +468,33 @@ async function checkEmail(): Promise<void> {
     add(group, "EMAIL_FROM_ADDRESS", "pass", from);
   }
 
-  if (provider === "sendgrid") {
-    const key = env("SENDGRID_API_KEY");
-    if (key === "") {
-      add(group, "SENDGRID_API_KEY", "fail", "not set", "Required when EMAIL_PROVIDER=sendgrid.");
-      return;
-    }
-    if (!key.startsWith("SG.")) {
-      add(group, "SENDGRID_API_KEY", "warn", "does not start with 'SG.'", "SendGrid keys normally begin with SG.");
-    }
-    const res = await timedFetch("https://api.sendgrid.com/v3/scopes", {
-      headers: { Authorization: `Bearer ${key}` },
-    }).catch(() => null);
-    if (res === null) {
-      add(group, "SendGrid auth", "fail", "unreachable");
-    } else if (res.ok) {
-      add(group, "SendGrid auth", "pass", "key accepted");
-      if (from !== "") {
-        const verified = await timedFetch(
-          `https://api.sendgrid.com/v3/verified_senders?limit=200`,
-          { headers: { Authorization: `Bearer ${key}` } },
-        ).catch(() => null);
-        if (verified?.ok === true) {
-          const text = await verified.text();
-          add(group, "sender verified", text.includes(from) ? "pass" : "warn",
-            text.includes(from) ? from : `${from} not in verified senders`,
-            text.includes(from) ? undefined : "SendGrid will reject mail from an unverified sender.");
-        }
-      }
-    } else if (res.status === 401) {
-      add(group, "SendGrid auth", "fail", "401 Unauthorized", "The API key is wrong or revoked.");
-    } else {
-      add(group, "SendGrid auth", "fail", `${res.status} ${res.statusText}`);
-    }
+  const rawToken = env("ZEPTOMAIL_TOKEN");
+  if (rawToken === "") {
+    add(group, "ZEPTOMAIL_TOKEN", "fail", "not set",
+      "Verification, password-reset and receipt emails cannot be sent without it. Add ZEPTOMAIL_TOKEN to backend/.env.");
+    return;
+  }
+  add(group, "ZEPTOMAIL_TOKEN", "pass", "set");
+
+  const authHeader = rawToken.startsWith("Zoho-enczapikey ")
+    ? rawToken
+    : `Zoho-enczapikey ${rawToken}`;
+
+  const res = await timedFetch(apiUrl, {
+    method: "POST",
+    headers: {
+      "Authorization": authHeader,
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+  }).catch(() => null);
+
+  if (res === null) {
+    add(group, "ZeptoMail auth", "fail", "unreachable");
+  } else if (res.status === 401) {
+    add(group, "ZeptoMail auth", "fail", "401 Unauthorized", "The ZeptoMail token is wrong or revoked.");
+  } else {
+    add(group, "ZeptoMail auth", "pass", "token accepted");
   }
 }
 
@@ -604,7 +618,7 @@ function checkUnknownKeys(): void {
     "BUNNY_STORAGE_ZONE_NAME", "BUNNY_STORAGE_API_KEY", "BUNNY_STORAGE_REGION", "BUNNY_CDN_HOSTNAME",
     "BUNNY_STREAM_LIBRARY_ID", "BUNNY_STREAM_API_KEY", "BUNNY_STREAM_CDN_HOSTNAME", "BUNNY_STREAM_TOKEN_KEY",
     "WEBHOOK_SECRET", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET",
-    "EMAIL_PROVIDER", "EMAIL_FROM_NAME", "EMAIL_FROM_ADDRESS", "SENDGRID_API_KEY",
+    "ZEPTOMAIL_API_URL", "ZEPTOMAIL_TOKEN", "EMAIL_FROM_NAME", "EMAIL_FROM_ADDRESS",
     "REDIS_URL", "PEXELS_API_KEY",
     "CODE_EXECUTION_URL", "CODE_EXECUTION_TOKEN",
   ]);

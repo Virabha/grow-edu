@@ -42,7 +42,7 @@ const signupSchema = z.object({
 type SignupFormData = z.infer<typeof signupSchema>;
 
 const fieldClass =
-  "flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none placeholder:text-muted-foreground/55 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground/55 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100";
 
 const labelClass =
   "mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground";
@@ -162,7 +162,7 @@ export default function SignupPage() {
             id="password"
             autoComplete="new-password"
             placeholder="Min. 8 characters"
-            className="h-10 rounded-md border border-input bg-card px-3 py-2 text-sm"
+            className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground"
             {...register("password")}
             disabled={registerUser.isLoading}
           />
@@ -177,7 +177,7 @@ export default function SignupPage() {
             </p>
           )}
         </div>
-        <Button type="submit" disabled={registerUser.isLoading} className="h-10 w-full gap-2">
+        <Button type="submit" disabled={registerUser.isLoading} className="w-full gap-2">
           {registerUser.isLoading ? (
             <>
               <Loader2 className="size-4 animate-spin" /> Creating account…

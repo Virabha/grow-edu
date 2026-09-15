@@ -34,11 +34,12 @@ interface SettingsResponse {
  */
 export function SettingsPage({
   group,
-  /** Extra content rendered under the form, e.g. a live preview. */
   children,
+  embedded = false,
 }: {
   group: string;
   children?: (values: Record<string, FieldValue>) => React.ReactNode;
+  embedded?: boolean;
 }) {
   const queryClient = useQueryClient();
   const [values, setValues] = React.useState<Record<string, FieldValue> | null>(
@@ -66,34 +67,70 @@ export function SettingsPage({
   const current = values ?? data?.values ?? {};
   const dirty = values !== null;
 
+  const fields = (
+    <div className={embedded ? "space-y-4" : "grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,640px)_1fr]"}>
+      <Card>
+        <CardContent className="space-y-4 py-4">
+          {isLoading || !data ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-16 w-full rounded-md" />
+            ))
+          ) : (
+            data.fields.map((field) => (
+              <ResourceField
+                key={field.key}
+                field={field}
+                value={current[field.key]}
+                onChange={(value) =>
+                  setValues({ ...current, [field.key]: value })
+                }
+              />
+            ))
+          )}
+          {embedded && data && (
+            <div className="flex items-center gap-2 border-t border-border pt-4">
+              <Button
+                size="sm"
+                disabled={!dirty || save.isLoading}
+                onClick={() => save.mutate(current)}
+              >
+                {save.isLoading ? "Saving…" : "Save changes"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!dirty || save.isLoading}
+                onClick={() => setValues(null)}
+              >
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                Discard
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      {children?.(current)}
+    </div>
+  );
+
   if (isError) {
-    return (
-      <PageLayout header="Settings">
-        <EmptyState
-          title="We could not load these settings"
-          description={getApiError(error, "Please try again.").message}
-          action={{ label: "Try again", onClick: () => void refetch() }}
-        />
-      </PageLayout>
+    const empty = (
+      <EmptyState
+        title="We could not load these settings"
+        description={getApiError(error, "Please try again.").message}
+        action={{ label: "Try again", onClick: () => void refetch() }}
+      />
     );
+    if (embedded) return empty;
+    return <PageLayout header="Settings">{empty}</PageLayout>;
   }
 
-  if (isLoading || !data) {
-    return (
-      <PageLayout header="Settings">
-        <div className="max-w-2xl space-y-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 w-full rounded-md" />
-          ))}
-        </div>
-      </PageLayout>
-    );
-  }
+  if (embedded) return fields;
 
   return (
     <PageLayout
-      header={data.meta.title}
-      description={data.meta.description}
+      header={data?.meta.title ?? "Settings"}
+      description={data?.meta.description}
       actions={
         <div className="flex items-center gap-2">
           <Button
@@ -115,24 +152,7 @@ export function SettingsPage({
         </div>
       }
     >
-      <div className="grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,640px)_1fr]">
-        <Card>
-          <CardContent className="space-y-4 py-4">
-            {data.fields.map((field) => (
-              <ResourceField
-                key={field.key}
-                field={field}
-                value={current[field.key]}
-                onChange={(value) =>
-                  setValues({ ...current, [field.key]: value })
-                }
-              />
-            ))}
-          </CardContent>
-        </Card>
-
-        {children?.(current)}
-      </div>
+      {fields}
     </PageLayout>
   );
 }

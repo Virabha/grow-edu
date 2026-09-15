@@ -23,9 +23,9 @@ export function AboutPeople({
   return (
     <MarketingSection
       id="about-people"
-      className="scroll-mt-[7.5rem]"
-      eyebrow={chrome.aboutLeadershipKicker || undefined}
-      title={chrome.aboutLeadershipTitle || undefined}
+      className="scroll-mt-32"
+      eyebrow={chrome.aboutLeadershipKicker || "People"}
+      title={chrome.aboutLeadershipTitle || "Leadership"}
     >
       {directors.length > 0 ? (
         <ul className="grid gap-2">

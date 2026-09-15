@@ -16,7 +16,7 @@ import {
   formatDateOnly,
   parseDateOnly,
 } from "@/components/ui/date-picker";
-import { ImageUploadField } from "@/components/ui/image-upload-field";
+import { FileUpload } from "@/components/ui/file-upload";
 import type { UploadType } from "@/lib/api/upload";
 
 export type FieldType =
@@ -135,10 +135,14 @@ export function ResourceField({
           </SelectContent>
         </Select>
       ) : field.type === "image" ? (
-        <ImageUploadField
-          value={value === null || value === undefined ? "" : String(value)}
-          onChange={(url) => onChange(url)}
-          uploadType={field.uploadType}
+        <FileUpload
+          preview={typeof value === "string" && value ? value : null}
+          value={typeof value === "string" && value ? value : null}
+          onUploadComplete={(_key, url) => onChange(url)}
+          onRemove={() => onChange("")}
+          folder={field.uploadType ?? "misc"}
+          label="Upload image"
+          className="w-full"
         />
       ) : field.type === "colour" ? (
         <div className="flex items-center gap-2">

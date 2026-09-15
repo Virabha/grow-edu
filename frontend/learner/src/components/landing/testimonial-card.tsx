@@ -20,10 +20,10 @@ export function TestimonialCard({
 
   return (
     <figure
-      className="quote-card relative flex h-full min-h-0 rounded-md px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
-      style={{ animationDelay: `${(index % 4) * -1.15}s` }}
+      className="quote-card relative flex h-full min-h-0 rounded-md"
+      style={{ animationDelay: `${(index % 4) * -1.1}s` }}
     >
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="quote-card-inner">
         <blockquote
           title={item.text}
           className="line-clamp-3 font-display text-[13px] font-medium leading-snug tracking-tight text-foreground"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -19,7 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileUpload } from "@/components/ui/file-upload";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { useSiteSettingsAdmin, useUpsertSiteSetting } from "../hooks/use-cms";
 import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
@@ -62,21 +62,17 @@ const leadershipSchema = z.object({
 
 type LeadershipValues = z.infer<typeof leadershipSchema>;
 
+const PENDING_IMAGE = "__pending__";
+
 function getSettingValue(settings: SiteSetting[], key: string): Record<string, unknown> {
   const found = settings.find((s) => s.key === key);
   return (found?.value as Record<string, unknown>) ?? {};
 }
 
-/**
- * Narrowing predicate for values arriving from the settings API, whose shape is
- * not guaranteed. Any non-null object can be read with a string key, so this is
- * justified by the runtime check rather than asserted.
- */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** Reads a string field from untyped API data, defaulting to "" when absent. */
 function readString(source: unknown, key: string): string {
   if (!isRecord(source)) return "";
   const value = source[key];
@@ -109,6 +105,8 @@ export function AboutSettingsForm() {
     resolver: zodResolver(leadershipSchema),
     defaultValues: { employees: [], importantDirectors: [] },
   });
+
+  const directorPhotoRefs = useRef<(FileUploadHandle | null)[]>([]);
 
   const employeesFieldArray = useFieldArray({
     control: leadershipForm.control,
@@ -197,6 +195,11 @@ export function AboutSettingsForm() {
   };
 
   const handleSaveLeadership = async (values: LeadershipValues) => {
+    const flushedPhotos = await Promise.all(
+      values.importantDirectors.map((_, idx) =>
+        directorPhotoRefs.current[idx]?.flushUpload() ?? Promise.resolve(null),
+      ),
+    );
     try {
       await upsert.mutateAsync({
         key: "aboutLeadership",
@@ -205,12 +208,16 @@ export function AboutSettingsForm() {
             designation: e.designation.trim(),
             name: e.name.trim(),
           })),
-          importantDirectors: values.importantDirectors.map((d) => ({
-            name: d.name.trim(),
-            designation: d.designation.trim(),
-            bio: d.bio.trim(),
-            photoUrl: d.photoUrl.trim(),
-          })),
+          importantDirectors: values.importantDirectors.map((d, idx) => {
+            const flushed = flushedPhotos[idx];
+            const photoUrl = flushed?.url ?? (d.photoUrl !== PENDING_IMAGE ? d.photoUrl : "");
+            return {
+              name: d.name.trim(),
+              designation: d.designation.trim(),
+              bio: d.bio.trim(),
+              photoUrl: photoUrl.trim(),
+            };
+          }),
         },
       });
       toast.success("Leadership saved");
@@ -506,9 +513,6 @@ export function AboutSettingsForm() {
 
                 <div className="space-y-3">
                   {importantDirectorsFieldArray.fields.map((field, idx) => {
-                    const photoUrl = leadershipForm.watch(
-                      `importantDirectors.${idx}.photoUrl`,
-                    );
                     return (
                       <div
                         key={field.id}
@@ -575,8 +579,37 @@ export function AboutSettingsForm() {
                                     placeholder="Photo URL (or upload below)"
                                   />
                                   <FileUpload
+                                    ref={(el) => {
+                                      directorPhotoRefs.current[idx] = el;
+                                    }}
+                                    preview={
+                                      field.value && field.value !== PENDING_IMAGE
+                                        ? field.value
+                                        : null
+                                    }
+                                    value={null}
+                                    deferUpload
+                                    cropAspect={1}
+                                    aspectClassName="aspect-square"
                                     folder="about-us"
                                     label="Upload director photo"
+                                    onPendingFile={(file) => {
+                                      if (file && !field.value) {
+                                        leadershipForm.setValue(
+                                          `importantDirectors.${idx}.photoUrl`,
+                                          PENDING_IMAGE,
+                                          { shouldValidate: true },
+                                        );
+                                      } else if (!file) {
+                                        if (field.value === PENDING_IMAGE) {
+                                          leadershipForm.setValue(
+                                            `importantDirectors.${idx}.photoUrl`,
+                                            "",
+                                            { shouldValidate: true },
+                                          );
+                                        }
+                                      }
+                                    }}
                                     onUploadComplete={(_, url) =>
                                       leadershipForm.setValue(
                                         `importantDirectors.${idx}.photoUrl`,
@@ -584,15 +617,14 @@ export function AboutSettingsForm() {
                                         { shouldValidate: true },
                                       )
                                     }
+                                    onRemove={() =>
+                                      leadershipForm.setValue(
+                                        `importantDirectors.${idx}.photoUrl`,
+                                        "",
+                                        { shouldValidate: true },
+                                      )
+                                    }
                                   />
-                                  {photoUrl ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={photoUrl}
-                                      alt="Director photo preview"
-                                      className="h-24 w-24 rounded-lg border border-border object-cover"
-                                    />
-                                  ) : null}
                                 </div>
                               </FormControl>
                               <FormMessage />

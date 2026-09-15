@@ -97,7 +97,7 @@ export function AboutView({
       {preview.length > 0 ? (
         <MarketingSection
           id="about-faculty"
-          className="scroll-mt-[7.5rem]"
+          className="scroll-mt-32"
           title={chrome.aboutInstructorsTitle || undefined}
           actions={
             chrome.aboutInstructorsAction && chrome.aboutInstructorsHref ? (

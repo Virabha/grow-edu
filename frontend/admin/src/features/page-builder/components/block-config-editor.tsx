@@ -3,7 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ImageUploadField } from "@/components/ui/image-upload-field";
+import { FileUpload } from "@/components/ui/file-upload";
 import { RichEditor } from "@/features/courses/components/rich-editor/rich-editor";
 import { uploadFile } from "@/lib/api/upload";
 import type { RichNode } from "@/lib/rich-document";
@@ -97,11 +97,14 @@ export function BlockConfigEditor({
             return (
               <div key={field.key} className="space-y-1.5 sm:col-span-2">
                 <Label>{field.label}</Label>
-                <ImageUploadField
-                  value={str(config, field.key)}
-                  onChange={(url) => set(field.key, url)}
-                  uploadType="misc"
-                  disabled={disabled}
+                <FileUpload
+                  preview={str(config, field.key) || null}
+                  value={str(config, field.key) || null}
+                  onUploadComplete={(_key, url) => set(field.key, url)}
+                  onRemove={() => set(field.key, "")}
+                  folder="misc"
+                  label="Upload image"
+                  className="w-full"
                 />
               </div>
             );

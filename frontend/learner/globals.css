@@ -426,23 +426,66 @@ html {
 
 .quote-card {
   --quote-angle: 0deg;
-  overflow: hidden;
+  --quote-glow: 0.42;
+  --quote-frame: color-mix(in srgb, var(--primary) 34%, var(--border));
   isolation: isolate;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--card), var(--card)) padding-box,
-    conic-gradient(
-      from var(--quote-angle),
-      color-mix(in srgb, var(--border) 80%, transparent) 0 48%,
-      color-mix(in srgb, var(--primary) 45%, transparent) 62%,
-      var(--primary) 74%,
-      #93c5fd 84%,
-      #60a5fa 91%,
-      var(--primary) 97%,
-      color-mix(in srgb, var(--border) 80%, transparent) 100%
-    )
-    border-box;
-  animation: quote-border-spin 4.2s linear infinite;
+  overflow: hidden;
+  background: var(--quote-frame);
+  padding: 2px;
+}
+
+.dark .quote-card {
+  --quote-glow: 0.7;
+  --quote-frame: color-mix(in srgb, var(--primary) 48%, #27272a);
+}
+
+.quote-card::before,
+.quote-card::after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  z-index: 0;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--quote-angle),
+    transparent 0 46%,
+    color-mix(in srgb, var(--primary) 55%, transparent) 60%,
+    var(--primary) 72%,
+    #93c5fd 82%,
+    #ffffff 90%,
+    var(--primary) 96%,
+    transparent 100%
+  );
+  animation: quote-border-spin 3.6s linear infinite;
+  animation-delay: inherit;
+}
+
+.quote-card::after {
+  filter: blur(14px);
+  opacity: var(--quote-glow);
+}
+
+.quote-card-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--card);
+  padding: 0.625rem 0.75rem;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 0 20px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.dark .quote-card-inner {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 0 28px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 @keyframes quote-border-spin {
@@ -452,8 +495,12 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .quote-card {
+  .quote-card::before,
+  .quote-card::after {
     animation: none;
+  }
+
+  .quote-card {
     --quote-angle: 210deg;
   }
 }

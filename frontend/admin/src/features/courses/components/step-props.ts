@@ -14,5 +14,5 @@ export interface CourseStepProps {
   applyLocally: (patch: Partial<Batch>) => void;
   validity: StepValidity;
   readinessRequirements: MissingRequirement[];
-  thumbnailUploadRef?: RefObject<FileUploadHandle>;
+  thumbnailUploadRef?: RefObject<FileUploadHandle | null>;
 }

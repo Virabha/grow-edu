@@ -29,9 +29,9 @@ export function AboutTopics({
       {values.length > 0 ? (
         <MarketingSection
           id="about-values"
-          className="scroll-mt-[7.5rem]"
-          eyebrow={chrome.aboutValuesKicker || undefined}
-          title={chrome.aboutValuesTitle || undefined}
+          className="scroll-mt-32"
+          eyebrow={chrome.aboutValuesKicker || "What we stand for"}
+          title={chrome.aboutValuesTitle || "Our core values"}
         >
           <ul className="overflow-hidden rounded-md border border-border bg-card">
             {values.map((item, index) => {
@@ -75,9 +75,9 @@ export function AboutTopics({
       {offerings.length > 0 ? (
         <MarketingSection
           id="about-offerings"
-          className="scroll-mt-[7.5rem]"
-          eyebrow={chrome.aboutOfferingsKicker || undefined}
-          title={chrome.aboutOfferingsTitle || undefined}
+          className="scroll-mt-32"
+          eyebrow={chrome.aboutOfferingsKicker || "Our services"}
+          title={chrome.aboutOfferingsTitle || "What we offer"}
         >
           <ul className="grid gap-2 sm:grid-cols-2">
             {offerings.map((item, index) => {

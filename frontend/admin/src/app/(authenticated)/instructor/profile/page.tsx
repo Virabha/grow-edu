@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { Controller } from "react-hook-form";
 import {
-  Camera,
   Globe,
   Github,
   Linkedin,
@@ -18,13 +17,13 @@ import { toast } from "sonner";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
 import { SecuritySection } from "@/features/profile/components/security-section";
 import { useProfile, useUpdateMe } from "@/features/profile/hooks/use-profile";
@@ -32,11 +31,6 @@ import {
   useProfileForm,
   formDataToDto,
 } from "@/features/profile/hooks/use-profile-form";
-
-interface AvatarUploadResponse {
-  url: string;
-  key: string;
-}
 
 function SectionHeader({
   title,
@@ -58,8 +52,9 @@ function SectionHeader({
 export default function InstructorProfilePage() {
   const { data: profile, isLoading, error, refetch } = useProfile();
   const updateMe = useUpdateMe();
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const photoUploadRef = useRef<FileUploadHandle>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  const [pendingPhotoPreview, setPendingPhotoPreview] = useState<string | null>(null);
 
   const form = useProfileForm(profile);
   const {
@@ -69,36 +64,15 @@ export default function InstructorProfilePage() {
     formState: { errors, isDirty, isSubmitting },
   } = form;
 
-  const displayImage = imagePreview ?? profile?.profileImage ?? null;
+  const displayImage = pendingPhotoPreview ?? profile?.profileImage ?? null;
   const isSaving = isSubmitting || updateMe.isLoading;
-
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "profiles");
-      const { data } = await apiClient.post<AvatarUploadResponse>(
-        "/files/storage/upload-url",
-        formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
-      );
-      await updateMe.mutateAsync({ profileImage: data.key });
-      setImagePreview(data.url);
-      toast.success("Profile image updated.");
-    } catch (err) {
-      toast.error(getApiError(err, "Failed to upload image.").message);
-    } finally {
-      setUploading(false);
-    }
-  }
 
   async function handleImageRemove() {
     try {
       await updateMe.mutateAsync({ profileImage: null });
-      setImagePreview(null);
+      setPendingPhoto(null);
+      if (pendingPhotoPreview) URL.revokeObjectURL(pendingPhotoPreview);
+      setPendingPhotoPreview(null);
       toast.success("Profile image removed.");
     } catch (err) {
       toast.error(getApiError(err, "Failed to remove image.").message);
@@ -107,7 +81,22 @@ export default function InstructorProfilePage() {
 
   const onSubmit = handleSubmit(async (data) => {
     try {
-      await updateMe.mutateAsync(formDataToDto(data));
+      let photoUploaded: { key: string; url: string } | null = null;
+      try {
+        photoUploaded = (await photoUploadRef.current?.flushUpload()) ?? null;
+      } catch {
+        return;
+      }
+      const dto = {
+        ...formDataToDto(data),
+        ...(photoUploaded ? { profileImage: photoUploaded.key } : {}),
+      };
+      await updateMe.mutateAsync(dto);
+      if (photoUploaded) {
+        if (pendingPhotoPreview) URL.revokeObjectURL(pendingPhotoPreview);
+        setPendingPhoto(null);
+        setPendingPhotoPreview(null);
+      }
       toast.success("Profile saved.");
     } catch (err) {
       toast.error(getApiError(err, "Failed to save profile.").message);
@@ -152,35 +141,36 @@ export default function InstructorProfilePage() {
                 <section className="rounded-md border border-border bg-card p-5 flex flex-col items-center gap-3">
                   <SectionHeader
                     title="Photo"
-                    description="Click to change your avatar."
+                    description="Upload to change your avatar."
                   />
-                  <div className="relative group">
-                    <div className="relative size-28 rounded-full overflow-hidden bg-muted border-2 border-border flex items-center justify-center">
-                      {uploading ? (
-                        <Loader2 className="size-8 animate-spin text-muted-foreground" />
-                      ) : displayImage ? (
-                        <Image
-                          src={displayImage}
-                          alt="Profile"
-                          fill
-                          className="object-cover"
-                          unoptimized
-                        />
-                      ) : (
-                        <User className="size-10 text-muted-foreground" />
-                      )}
-                    </div>
-                    <label className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                      <Camera className="size-5 text-white" />
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={handleImageUpload}
-                        disabled={uploading}
+                  <div className="relative size-28 rounded-full overflow-hidden bg-muted border-2 border-border flex items-center justify-center">
+                    {displayImage ? (
+                      <Image
+                        src={displayImage}
+                        alt="Profile"
+                        fill
+                        className="object-cover"
+                        unoptimized
                       />
-                    </label>
+                    ) : (
+                      <User className="size-10 text-muted-foreground" />
+                    )}
                   </div>
+                  <FileUpload
+                    ref={photoUploadRef}
+                    compact
+                    deferUpload
+                    cropAspect={1}
+                    folder="profiles"
+                    label="Change photo"
+                    onPendingFile={(file) => {
+                      if (pendingPhotoPreview) URL.revokeObjectURL(pendingPhotoPreview);
+                      setPendingPhoto(file);
+                      setPendingPhotoPreview(file ? URL.createObjectURL(file) : null);
+                    }}
+                    onUploadComplete={() => {}}
+                    className="w-full"
+                  />
                   {displayImage && (
                     <Button
                       type="button"
@@ -188,7 +178,7 @@ export default function InstructorProfilePage() {
                       size="sm"
                       className="gap-1.5 text-destructive hover:text-destructive text-xs h-7"
                       onClick={handleImageRemove}
-                      disabled={uploading || updateMe.isLoading}
+                      disabled={updateMe.isLoading}
                     >
                       <Trash2 className="size-3" />
                       Remove
@@ -455,14 +445,14 @@ export default function InstructorProfilePage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  disabled={!isDirty || isSaving}
+                  disabled={(!isDirty && !pendingPhoto) || isSaving}
                   onClick={() => form.reset()}
                 >
                   Discard
                 </Button>
                 <Button
                   type="submit"
-                  disabled={!isDirty || isSaving}
+                  disabled={(!isDirty && !pendingPhoto) || isSaving}
                   className="gap-1.5"
                 >
                   {isSaving && <Loader2 className="size-3.5 animate-spin" />}

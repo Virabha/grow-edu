@@ -3,11 +3,12 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, Loader2, Trash2, User } from "lucide-react";
+import { Trash2, User } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,8 +31,9 @@ interface Profile {
 export default function AdminProfilePage() {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
-  const fileRef = React.useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = React.useState<string | null>(null);
+  const imageUploadRef = React.useRef<FileUploadHandle>(null);
+  const [pendingFile, setPendingFile] = React.useState<File | null>(null);
+  const [pendingPreview, setPendingPreview] = React.useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["users", "me"],
@@ -66,39 +68,25 @@ export default function AdminProfilePage() {
     onError: (err) => toast.error(getApiError(err, "Could not save").message),
   });
 
-  const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const fd = new FormData();
-      fd.append("file", file);
-      const { data: res } = await apiClient.post<{ url: string }>(
-        "/files/storage/upload-url",
-        fd,
-        { headers: { "Content-Type": "multipart/form-data" } },
-      );
-      return res;
-    },
-  });
+  function clearPending() {
+    if (pendingPreview) URL.revokeObjectURL(pendingPreview);
+    setPendingFile(null);
+    setPendingPreview(null);
+  }
 
-  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Choose an image file");
-      return;
-    }
+  async function savePhoto() {
+    if (!imageUploadRef.current) return;
     try {
-      const { url } = await upload.mutateAsync(file);
-      setPreview(url);
-      await save.mutateAsync({ profileImage: url });
-      toast.success("Photo updated");
+      const uploaded = await imageUploadRef.current.flushUpload();
+      if (!uploaded) return;
+      await save.mutateAsync({ profileImage: uploaded.url });
+      clearPending();
     } catch (err) {
       toast.error(getApiError(err, "Upload failed").message);
-    } finally {
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
-  const image = preview ?? data?.profileImage ?? null;
+  const image = pendingPreview ?? data?.profileImage ?? null;
 
   return (
     <PageLayout
@@ -135,34 +123,39 @@ export default function AdminProfilePage() {
                       aria-hidden="true"
                     />
                   )}
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    disabled={upload.isLoading}
-                    aria-label="Change profile photo"
-                    className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100"
-                  >
-                    {upload.isLoading ? (
-                      <Loader2 className="h-6 w-6 animate-spin text-white" />
-                    ) : (
-                      <Camera className="h-6 w-6 text-white" />
-                    )}
-                  </button>
                 </div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={onPick}
-                  className="hidden"
+                <FileUpload
+                  ref={imageUploadRef}
+                  compact
+                  deferUpload
+                  cropAspect={1}
+                  folder="profiles"
+                  label="Change photo"
+                  onPendingFile={(file) => {
+                    if (pendingPreview) URL.revokeObjectURL(pendingPreview);
+                    setPendingFile(file);
+                    setPendingPreview(file ? URL.createObjectURL(file) : null);
+                  }}
+                  onUploadComplete={() => {}}
+                  className="w-full"
                 />
-                {image && (
+                {pendingFile && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={save.isLoading}
+                    onClick={savePhoto}
+                  >
+                    Save photo
+                  </Button>
+                )}
+                {image && !pendingFile && (
                   <Button
                     variant="ghost"
                     size="sm"
                     className="text-destructive hover:text-destructive"
                     onClick={() => {
-                      setPreview(null);
+                      clearPending();
                       save.mutate({ profileImage: null });
                     }}
                   >

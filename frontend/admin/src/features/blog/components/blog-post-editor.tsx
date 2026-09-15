@@ -32,7 +32,7 @@ import {
   AsyncMultiSelect,
   type AsyncMultiSelectOption,
 } from "@/components/ui/async-multi-select";
-import { ImageUploadField } from "@/components/ui/image-upload-field";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { RichEditor } from "@/features/courses/components/rich-editor/rich-editor";
 import { apiClient } from "@/lib/api/client";
 import { uploadFile } from "@/lib/api/upload";
@@ -86,6 +86,8 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
   const [draft, setDraft] = React.useState<BlogPostDraft | null>(
     isEditing ? null : { ...EMPTY_DRAFT },
   );
+  const coverUploadRef = React.useRef<FileUploadHandle>(null);
+  const ogUploadRef = React.useRef<FileUploadHandle>(null);
 
   const create = useCreateResource("blog/posts");
   const update = useUpdateResource("blog/posts");
@@ -174,19 +176,36 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
     );
   }
 
-  function save() {
+  async function save() {
     if (!draft) return;
     if (!draft.title.trim()) {
       toast.error("A post needs a title.");
       return;
     }
 
+    let coverUploaded: { key: string; url: string } | null = null;
+    try {
+      coverUploaded = (await coverUploadRef.current?.flushUpload()) ?? null;
+    } catch {
+      return;
+    }
+
+    let ogUploaded: { key: string; url: string } | null = null;
+    try {
+      ogUploaded = (await ogUploadRef.current?.flushUpload()) ?? null;
+    } catch {
+      return;
+    }
+
+    const coverImageUrl = (coverUploaded?.url ?? draft.coverImageUrl).trim() || undefined;
+    const ogImageUrl = (ogUploaded?.url ?? draft.ogImageUrl).trim() || undefined;
+
     const body = {
       title: draft.title.trim(),
       slug: draft.slug.trim() || slugify(draft.title),
       excerpt: draft.excerpt.trim() || undefined,
       contentRich: normalizeRichDocument(draft.contentRich),
-      coverImageUrl: draft.coverImageUrl.trim() || undefined,
+      coverImageUrl,
       authorName: draft.authorName.trim() || undefined,
       status: draft.status,
       scheduledAt:
@@ -201,7 +220,7 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
       metaTitle: draft.metaTitle.trim() || undefined,
       metaDescription: draft.metaDescription.trim() || undefined,
       canonicalUrl: draft.canonicalUrl.trim() || undefined,
-      ogImageUrl: draft.ogImageUrl.trim() || undefined,
+      ogImageUrl,
     };
 
     const handlers = {
@@ -442,13 +461,22 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
                 <AccordionContent>
                   <div className="space-y-1.5">
                     <Label>Cover image</Label>
-                    <ImageUploadField
-                      value={draft.coverImageUrl}
-                      onChange={(url) =>
-                        setDraft({ ...draft, coverImageUrl: url })
+                    <FileUpload
+                      ref={coverUploadRef}
+                      preview={draft.coverImageUrl || null}
+                      value={null}
+                      deferUpload
+                      cropAspect={16 / 9}
+                      aspectClassName="aspect-video"
+                      folder="blog"
+                      label="Upload cover"
+                      onUploadComplete={(_key, url) =>
+                        setDraft((d) => (d ? { ...d, coverImageUrl: url } : d))
                       }
-                      uploadType="thumbnails"
-                      previewClassName="h-16 w-24"
+                      onRemove={() =>
+                        setDraft((d) => (d ? { ...d, coverImageUrl: "" } : d))
+                      }
+                      className="w-full"
                     />
                   </div>
                 </AccordionContent>
@@ -497,13 +525,22 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
                   </div>
                   <div className="space-y-1.5">
                     <Label>Social share image</Label>
-                    <ImageUploadField
-                      value={draft.ogImageUrl}
-                      onChange={(url) =>
-                        setDraft({ ...draft, ogImageUrl: url })
+                    <FileUpload
+                      ref={ogUploadRef}
+                      preview={draft.ogImageUrl || null}
+                      value={null}
+                      deferUpload
+                      cropAspect={1200 / 630}
+                      aspectClassName="aspect-[1200/630]"
+                      folder="blog"
+                      label="Upload social image"
+                      onUploadComplete={(_key, url) =>
+                        setDraft((d) => (d ? { ...d, ogImageUrl: url } : d))
                       }
-                      uploadType="thumbnails"
-                      previewClassName="h-16 w-24"
+                      onRemove={() =>
+                        setDraft((d) => (d ? { ...d, ogImageUrl: "" } : d))
+                      }
+                      className="w-full"
                     />
                     <p className="text-xs text-muted-foreground">
                       Defaults to the cover image when left empty.

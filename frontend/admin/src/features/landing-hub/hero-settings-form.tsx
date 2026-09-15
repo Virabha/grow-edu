@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileUpload } from "@/components/ui/file-upload";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { useSiteSettingsAdmin, useUpsertSiteSetting } from "@/features/cms/hooks/use-cms";
 import { getApiError } from "@/lib/api/errors";
 
@@ -24,6 +24,7 @@ function asStr(value: unknown): string {
 export function HeroSettingsForm() {
   const { data: settings = [], isLoading } = useSiteSettingsAdmin();
   const upsert = useUpsertSiteSetting();
+  const heroImageRef = React.useRef<FileUploadHandle>(null);
   const stored = asRecord(settings.find((s) => s.key === "heroConfig")?.value);
   const [draft, setDraft] = React.useState<Record<string, string> | null>(null);
   const current = draft ?? {
@@ -66,7 +67,11 @@ export function HeroSettingsForm() {
         <div className="space-y-1.5 sm:col-span-2">
           <Label>Hero image</Label>
           <FileUpload
-            value={current.heroImageUrl}
+            ref={heroImageRef}
+            value={current.heroImageUrl || null}
+            deferUpload
+            cropAspect={21 / 9}
+            aspectClassName="aspect-[21/9]"
             onUploadComplete={(_key, url) => setField("heroImageUrl", url)}
             onRemove={() => setField("heroImageUrl", "")}
             preview={current.heroImageUrl || undefined}
@@ -110,18 +115,18 @@ export function HeroSettingsForm() {
       <Button
         size="sm"
         disabled={upsert.isLoading}
-        onClick={() =>
-          upsert.mutate(
-            { key: "heroConfig", value: current },
-            {
-              onSuccess: () => {
-                setDraft(null);
-                toast.success("Hero saved");
-              },
-              onError: (err) => toast.error(getApiError(err, "Could not save").message),
-            },
-          )
-        }
+        onClick={async () => {
+          try {
+            const uploaded = (await heroImageRef.current?.flushUpload()) ?? null;
+            const heroImageUrl = uploaded?.url ?? current.heroImageUrl;
+            await upsert.mutateAsync({ key: "heroConfig", value: { ...current, heroImageUrl } });
+            if (uploaded) setField("heroImageUrl", uploaded.url);
+            setDraft(null);
+            toast.success("Hero saved");
+          } catch (err) {
+            toast.error(getApiError(err, "Could not save").message);
+          }
+        }}
       >
         Save hero
       </Button>

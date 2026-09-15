@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ThumbnailUpload } from "@/components/ui/thumbnail-upload";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
@@ -61,12 +61,14 @@ interface StepDetailsProps {
 }
 
 const NO_SELECTION = "__none__";
+const PENDING_IMAGE = "__pending__";
 
 export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
   const isEditing = !!batch;
   const createBatch = useCreateBatch();
   const updateBatch = useUpdateBatch();
   const { data: categories = [] } = useCategories();
+  const thumbnailUploadRef = useRef<FileUploadHandle>(null);
 
   const [thumbnailPreview, setThumbnailPreview] =
     React.useState<string | null>(batch?.thumbnail ?? null);
@@ -114,6 +116,12 @@ export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
 
   const onSubmit = useCallback(
     async (values: Values) => {
+      let thumbnailUploaded: { key: string; url: string } | null = null;
+      try {
+        thumbnailUploaded = (await thumbnailUploadRef.current?.flushUpload()) ?? null;
+      } catch {
+        return;
+      }
       try {
         const now = new Date();
         const oneYearFromNow = new Date(
@@ -130,7 +138,7 @@ export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
           categoryId: values.categoryId?.trim() || undefined,
           language: values.language.trim() || "English",
           targetExam: values.level?.trim() || undefined,
-          thumbnail: values.thumbnail?.trim() || undefined,
+          thumbnail: (thumbnailUploaded?.key ?? values.thumbnail)?.trim() || undefined,
           deliveryMode: "RECORDED" as const,
           status: "DRAFT" as const,
           price: batch?.price ?? 0,
@@ -163,7 +171,7 @@ export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
         }
       }
     },
-    [batch, createBatch, form, isEditing, onCreated, onNext, updateBatch],
+    [batch, createBatch, form, isEditing, onCreated, onNext, thumbnailUploadRef, updateBatch],
   );
 
   return (
@@ -379,11 +387,19 @@ export function StepDetails({ batch, onCreated, onNext }: StepDetailsProps) {
               name="thumbnail"
               render={({ field }) => (
                 <FormItem>
-                  <ThumbnailUpload
+                  <FileUpload
+                    ref={thumbnailUploadRef}
                     className="w-full sm:max-w-none"
                     preview={thumbnailPreview}
-                    storageKey={field.value}
+                    value={field.value && field.value !== PENDING_IMAGE ? field.value : null}
+                    deferUpload
+                    cropAspect={16 / 9}
+                    aspectClassName="aspect-video"
                     folder="courses"
+                    label="Upload thumbnail"
+                    onPendingFile={(file) => {
+                      if (file) field.onChange(PENDING_IMAGE);
+                    }}
                     onUploadComplete={(key, url) => {
                       field.onChange(key);
                       setThumbnailPreview(url);

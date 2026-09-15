@@ -117,28 +117,31 @@ function parseDirector(value: unknown): AboutDirector | null {
   return { name, designation, bio, photoUrl };
 }
 
+function parseValueRow(value: unknown): AboutValueItem | null {
+  const row = asRecord(value);
+  if (!row) return null;
+  const title = str(row.title);
+  const description = str(row.description);
+  if (!title && !description) return null;
+  return {
+    iconName: str(row.iconName) || str(row.icon),
+    title,
+    description,
+  };
+}
+
 function parseNamedItems(value: unknown): AboutValueItem[] {
   const rec = asRecord(value);
-  const items = rec?.items;
+  const items = Array.isArray(value) ? value : rec?.items;
   if (!Array.isArray(items)) return [];
   return items
-    .map((item) => {
-      const row = asRecord(item);
-      if (!row) return null;
-      const title = str(row.title);
-      const description = str(row.description);
-      if (!title && !description) return null;
-      return {
-        iconName: str(row.iconName),
-        title,
-        description,
-      };
-    })
+    .map(parseValueRow)
     .filter((item): item is AboutValueItem => item !== null);
 }
 
 export function parseAboutContent(settings: Record<string, unknown>): AboutContent {
   const heroRec = asRecord(settings.aboutHero);
+  const aboutRec = asRecord(settings.about);
   const vm = asRecord(settings.aboutVisionMission);
   const leadership = asRecord(settings.aboutLeadership);
 
@@ -169,13 +172,15 @@ export function parseAboutContent(settings: Record<string, unknown>): AboutConte
         .filter((e): e is AboutEmployee => e !== null)
     : [];
 
+  const values = parseNamedItems(settings.aboutValues);
+
   return {
     hero: {
-      title: str(heroRec?.title),
-      subtitle: str(heroRec?.subtitle),
+      title: str(heroRec?.title) || str(aboutRec?.heroTitle),
+      subtitle: str(heroRec?.subtitle) || str(aboutRec?.heroDescription),
     },
     visionCards,
-    values: parseNamedItems(settings.aboutValues),
+    values: values.length > 0 ? values : parseNamedItems(aboutRec?.values),
     offerings: parseNamedItems(settings.aboutWhatWeOffer),
     directors,
     employees,

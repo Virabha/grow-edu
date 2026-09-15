@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { FileUpload } from "@/components/ui/file-upload";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { SecureImage } from "@/components/ui/secure-image";
 import { FormSheet } from "@/components/ui/form-sheet";
 import { IconPicker } from "./icon-picker";
@@ -84,8 +84,9 @@ export function ServiceFormDialog(props: {
   const update = useUpdateService();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [screenshotPreviews, setScreenshotPreviews] = useState<string[]>([]);
-  // Keep formSchema in local state — react-hook-form can't track deep nested objects reliably
   const [formSchema, setFormSchema] = useState<FormSchema | null>(null);
+  const coverUploadRef = useRef<FileUploadHandle>(null);
+  const screenshotUploadRef = useRef<FileUploadHandle>(null);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
@@ -125,13 +126,33 @@ export function ServiceFormDialog(props: {
 
   async function handleSubmitForm(values: Values) {
     try {
+      let coverUploaded: { key: string; url: string } | null = null;
+      try {
+        coverUploaded = (await coverUploadRef.current?.flushUpload()) ?? null;
+      } catch {
+        return;
+      }
+      let screenshotUploaded: { key: string; url: string } | null = null;
+      try {
+        screenshotUploaded = (await screenshotUploadRef.current?.flushUpload()) ?? null;
+      } catch {
+        return;
+      }
+      const imageUrl = coverUploaded?.key ?? values.imageUrl;
+      const screenshots = [
+        ...values.screenshots,
+        ...(screenshotUploaded ? [screenshotUploaded.key] : []),
+      ];
+      if (screenshotUploaded) {
+        setScreenshotPreviews((prev) => [...prev, screenshotUploaded!.url]);
+      }
       const slug = values.slug.trim() || slugify(values.title);
       const payload = {
         title: values.title.trim(),
         slug,
         description: values.description?.trim() || undefined,
-        imageUrl: values.imageUrl?.trim() || undefined,
-        screenshots: values.screenshots.length > 0 ? values.screenshots : undefined,
+        imageUrl: imageUrl?.trim() || undefined,
+        screenshots: screenshots.length > 0 ? screenshots : undefined,
         iconName: values.iconName?.trim() || undefined,
         formSchema: formSchema || null,
         displayOrder: values.displayOrder,
@@ -217,8 +238,12 @@ export function ServiceFormDialog(props: {
               <FormItem>
                 <FormLabel>Cover image (optional)</FormLabel>
                 <FileUpload
+                  ref={coverUploadRef}
                   preview={imagePreview}
-                  value={field.value}
+                  value={field.value || null}
+                  deferUpload
+                  cropAspect={16 / 9}
+                  aspectClassName="aspect-video"
                   onUploadComplete={(key, url) => {
                     field.onChange(key);
                     setImagePreview(url);
@@ -280,14 +305,14 @@ export function ServiceFormDialog(props: {
                     </div>
                   )}
                   <FileUpload
+                    ref={screenshotUploadRef}
+                    deferUpload
                     onUploadComplete={(key, url) => {
                       const currentScreenshots = form.getValues("screenshots");
-                      form.setValue("screenshots", [
-                        ...currentScreenshots,
-                        key,
-                      ]);
+                      form.setValue("screenshots", [...currentScreenshots, key]);
                       setScreenshotPreviews((prev) => [...prev, url]);
                     }}
+                    onRemove={() => {}}
                     folder="services/screenshots"
                     label="Add Screenshot"
                     className="w-full"

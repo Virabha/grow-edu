@@ -18,7 +18,7 @@ export function AboutCharter({ cards }: { cards: AboutVisionCard[] }) {
   );
 
   return (
-    <MarketingSection id="about-charter" className="scroll-mt-[7.5rem]">
+    <MarketingSection id="about-charter" className="scroll-mt-32">
       <div
         className={cn(
           "grid gap-2",

@@ -110,6 +110,13 @@ export function CategoryFormDialog(props: {
 
   const onSubmit = async (values: Values) => {
     try {
+      let uploaded: { key: string; url: string } | null = null;
+      try {
+        uploaded = (await imageUploadRef.current?.flushUpload()) ?? null;
+      } catch {
+        return;
+      }
+      const imageUrl = uploaded?.key ?? values.imageUrl;
       const payload = {
         name: values.name,
         slug: values.slug?.trim() || undefined,
@@ -117,7 +124,7 @@ export function CategoryFormDialog(props: {
         displayOrder: values.displayOrder,
         isActive: values.isActive,
         parentCategoryId: values.parentCategoryId || null,
-        imageUrl: values.imageUrl?.trim() || undefined,
+        imageUrl: imageUrl?.trim() || undefined,
       };
       if (isEditing && category) {
         await update.mutateAsync({ categoryId: category.categoryId, dto: payload });
@@ -232,8 +239,12 @@ export function CategoryFormDialog(props: {
                   <FormItem>
                     <FormLabel>Image</FormLabel>
                     <FileUpload
+                      ref={imageUploadRef}
                       preview={imagePreview}
                       value={field.value || null}
+                      deferUpload
+                      cropAspect={1}
+                      aspectClassName="aspect-square"
                       onUploadComplete={(key, url) => {
                         field.onChange(key);
                         setImagePreview(url);

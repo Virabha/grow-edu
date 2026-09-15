@@ -114,6 +114,10 @@
   --scrollbar-thumb: rgb(23 23 23 / 0.24);
   --scrollbar-thumb-hover: rgb(23 23 23 / 0.4);
   --brass: #1d4ed8;
+  --learner-tabbar-height: 3.5rem;
+  --learner-tabbar-offset: calc(
+    var(--learner-tabbar-height) + env(safe-area-inset-bottom, 0px)
+  );
 }
 
 .dark {

@@ -256,10 +256,9 @@ export function LearnerMobileNav({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 24, opacity: 0 }}
               transition={spring}
-              className="fixed inset-x-3 z-50 flex max-h-[min(34rem,70dvh)] flex-col overflow-hidden rounded-[1.35rem] border border-border/80 bg-card/95 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
+              className="fixed inset-x-3 z-50 flex max-h-[min(34rem,70dvh)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_80px_-24px_rgba(0,0,0,0.45)]"
               style={{
-                bottom:
-                  "calc(4.35rem + max(0.75rem, env(safe-area-inset-bottom)))",
+                bottom: "calc(var(--learner-tabbar-offset) + 0.5rem)",
               }}
             >
               <div className="flex justify-center pt-2.5">
@@ -361,14 +360,11 @@ export function LearnerMobileNav({
       </AnimatePresence>
 
       <nav
+        data-mobile-nav
         aria-label="Primary"
-        className="fixed inset-x-3 z-50 border border-border/80 bg-background/80 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.4)] backdrop-blur-2xl"
-        style={{
-          bottom: "max(0.75rem, env(safe-area-inset-bottom))",
-          borderRadius: "1.35rem",
-        }}
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-xl"
       >
-        <div className="flex h-[3.6rem] items-stretch px-1">
+        <div className="flex h-[var(--learner-tabbar-height)] items-stretch">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
@@ -385,22 +381,21 @@ export function LearnerMobileNav({
                 className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5"
               >
                 {tab.active ? (
-                  <motion.span
-                    layoutId="learner-dock-pill"
-                    className="absolute inset-x-1.5 top-1.5 h-7 rounded-full bg-foreground/10"
-                    transition={spring}
-                  />
+                  <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" />
                 ) : null}
                 <Icon
+                  strokeWidth={tab.active ? 2.25 : 1.75}
                   className={cn(
-                    "relative size-[18px]",
-                    tab.active ? "text-foreground" : "text-muted-foreground",
+                    "size-[22px]",
+                    tab.active ? "text-primary" : "text-muted-foreground",
                   )}
                 />
                 <span
                   className={cn(
-                    "relative max-w-full truncate text-[10px] font-medium tracking-tight",
-                    tab.active ? "text-foreground" : "text-muted-foreground",
+                    "max-w-full truncate text-[11px] leading-none",
+                    tab.active
+                      ? "font-semibold text-primary"
+                      : "font-medium text-muted-foreground",
                   )}
                 >
                   {tab.label}

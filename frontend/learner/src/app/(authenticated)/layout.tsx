@@ -23,7 +23,7 @@ export default function AuthenticatedLayout({
         className={
           isLearn
             ? "flex min-h-0 flex-1 flex-col overflow-hidden"
-            : "flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0"
+            : "flex min-h-0 flex-1 flex-col overflow-hidden pb-[var(--learner-tabbar-offset)] lg:pb-0"
         }
       >
         {children}

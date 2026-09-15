@@ -160,7 +160,7 @@ export async function Footer() {
   const hasBrand = Boolean(lightSrc || darkSrc || siteName || tagline || email || phone || address || socials.length);
 
   return (
-    <footer className="border-t border-border bg-card pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <footer className="border-t border-border bg-card pb-[calc(var(--learner-tabbar-offset)+0.75rem)] lg:pb-4">
       <div className={`${catalogContainerClass} pt-5`}>
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:grid-cols-12">
           {hasBrand ? (

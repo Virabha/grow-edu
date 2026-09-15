@@ -149,7 +149,7 @@ export default function CourseDetailPage(props: {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(4.5rem+max(0.75rem,env(safe-area-inset-bottom)))] z-20 border-t border-border bg-card px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-[var(--learner-tabbar-offset)] z-20 border-t border-border bg-card px-4 py-3 lg:hidden">
         <Button
           asChild
           className="h-11 w-full gap-2 bg-signal font-semibold text-signal-foreground hover:bg-signal/90"

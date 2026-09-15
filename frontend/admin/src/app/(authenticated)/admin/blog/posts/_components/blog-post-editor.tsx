@@ -7,6 +7,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Save, ExternalLink } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,8 +38,14 @@ import { apiClient } from "@/lib/api/client";
 import { uploadFile } from "@/lib/api/upload";
 import { getApiError } from "@/lib/api/errors";
 import { useCreateResource, useUpdateResource } from "@/lib/hooks/use-resource";
-import type { RichNode } from "@/lib/rich-document";
+import {
+  EMPTY_RICH_DOCUMENT,
+  normalizeRichDocument,
+  type RichNode,
+} from "@/lib/rich-document";
 import { EMPTY_DRAFT, type BlogCategoryOption, type BlogPostDraft } from "./types";
+
+const SIDEBAR_DEFAULT_OPEN = ["status", "author", "categories"] as const;
 
 const STATUSES = [
   { value: "DRAFT", label: "Draft" },
@@ -41,8 +53,6 @@ const STATUSES = [
   { value: "PUBLISHED", label: "Published" },
   { value: "ARCHIVED", label: "Archived" },
 ];
-
-const EMPTY_BODY: RichNode[] = [{ type: "p", children: [{ text: "" }] }];
 
 export function slugify(value: string): string {
   return value
@@ -106,7 +116,7 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
       slug: p.slug,
       slugTouched: true,
       excerpt: p.excerpt ?? "",
-      contentRich: p.contentRich,
+      contentRich: normalizeRichDocument(p.contentRich),
       coverImageUrl: p.coverImageUrl ?? "",
       authorName: p.authorName ?? "",
       status: p.status,
@@ -175,7 +185,7 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
       title: draft.title.trim(),
       slug: draft.slug.trim() || slugify(draft.title),
       excerpt: draft.excerpt.trim() || undefined,
-      contentRich: draft.contentRich ?? undefined,
+      contentRich: normalizeRichDocument(draft.contentRich),
       coverImageUrl: draft.coverImageUrl.trim() || undefined,
       authorName: draft.authorName.trim() || undefined,
       status: draft.status,
@@ -292,8 +302,13 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
             <CardContent className="space-y-2 pt-5">
               <Label>Body</Label>
               <RichEditor
-                value={draft.contentRich ?? EMPTY_BODY}
-                onChange={(value) => setDraft({ ...draft, contentRich: value })}
+                value={draft.contentRich ?? EMPTY_RICH_DOCUMENT}
+                onChange={(value) =>
+                  setDraft({
+                    ...draft,
+                    contentRich: normalizeRichDocument(value),
+                  })
+                }
                 uploadImage={(file) => uploadFile(file, "misc")}
                 placeholder="Write the article…"
                 maxHeightClassName="max-h-[62vh]"
@@ -302,152 +317,203 @@ export function BlogPostEditor({ postId }: { postId?: string }) {
           </Card>
         </div>
 
-        <div className="space-y-4">
-          <Card>
-            <CardContent className="space-y-4 pt-5">
-              <div className="space-y-1.5">
-                <Label htmlFor="post-status">Status</Label>
-                <Select
-                  value={draft.status}
-                  onValueChange={(status) => setDraft({ ...draft, status })}
-                >
-                  <SelectTrigger id="post-status" className="h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUSES.map((s) => (
-                      <SelectItem key={s.value} value={s.value}>
-                        {s.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+        <Card className="h-fit self-start">
+          <CardContent className="px-4 pb-2 pt-1">
+            <Accordion
+              type="multiple"
+              defaultValue={[...SIDEBAR_DEFAULT_OPEN]}
+              className="w-full"
+            >
+              <AccordionItem value="status" className="border-border">
+                <AccordionTrigger className="py-3 text-sm hover:no-underline">
+                  Status
+                </AccordionTrigger>
+                <AccordionContent className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="post-status">Status</Label>
+                    <Select
+                      value={draft.status}
+                      onValueChange={(status) => setDraft({ ...draft, status })}
+                    >
+                      <SelectTrigger id="post-status" className="h-9">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUSES.map((s) => (
+                          <SelectItem key={s.value} value={s.value}>
+                            {s.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-              {draft.status === "SCHEDULED" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="post-scheduled">Publish at</Label>
-                  <DateTimePicker
-                    id="post-scheduled"
-                    value={parseDateTimeLocal(draft.scheduledAt)}
-                    onChange={(date) =>
-                      setDraft({
-                        ...draft,
-                        scheduledAt: date ? date.toISOString() : "",
-                      })
-                    }
-                    placeholder="Publish at"
-                  />
-                </div>
-              )}
+                  {draft.status === "SCHEDULED" && (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="post-scheduled">Publish at</Label>
+                      <DateTimePicker
+                        id="post-scheduled"
+                        value={parseDateTimeLocal(draft.scheduledAt)}
+                        onChange={(date) =>
+                          setDraft({
+                            ...draft,
+                            scheduledAt: date ? date.toISOString() : "",
+                          })
+                        }
+                        placeholder="Publish at"
+                      />
+                    </div>
+                  )}
+                </AccordionContent>
+              </AccordionItem>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="post-author">Author</Label>
-                <Input
-                  id="post-author"
-                  value={draft.authorName}
-                  placeholder="Aditya"
-                  onChange={(e) =>
-                    setDraft({ ...draft, authorName: e.target.value })
-                  }
-                />
-              </div>
-            </CardContent>
-          </Card>
+              <AccordionItem value="author" className="border-border">
+                <AccordionTrigger className="py-3 text-sm hover:no-underline">
+                  Author
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="post-author">Author</Label>
+                    <Input
+                      id="post-author"
+                      className="h-9"
+                      value={draft.authorName}
+                      placeholder="Aditya"
+                      onChange={(e) =>
+                        setDraft({ ...draft, authorName: e.target.value })
+                      }
+                    />
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
 
-          <Card>
-            <CardContent className="space-y-4 pt-5">
-              <div className="space-y-1.5">
-                <Label>Categories</Label>
-                <AsyncMultiSelect
-                  value={selectedCategories}
-                  onChange={(next) =>
-                    setDraft({ ...draft, categoryIds: next.map((o) => o.value) })
-                  }
-                  loadOptions={loadCategories}
-                  placeholder="Attach categories…"
-                  searchPlaceholder="Search categories…"
-                  emptyMessage="No categories yet — create one first."
-                />
-                <p className="text-xs text-muted-foreground">
-                  The first is the primary category, used for breadcrumbs and the
-                  canonical URL.
-                </p>
-              </div>
+              <AccordionItem value="categories" className="border-border">
+                <AccordionTrigger className="py-3 text-sm hover:no-underline">
+                  Categories
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-1.5">
+                    <Label>Categories</Label>
+                    <AsyncMultiSelect
+                      value={selectedCategories}
+                      onChange={(next) =>
+                        setDraft({
+                          ...draft,
+                          categoryIds: next.map((o) => o.value),
+                        })
+                      }
+                      loadOptions={loadCategories}
+                      placeholder="Attach categories…"
+                      searchPlaceholder="Search categories…"
+                      emptyMessage="No categories yet — create one first."
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      The first is the primary category, used for breadcrumbs and
+                      the canonical URL.
+                    </p>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="post-tags">Tags</Label>
-                <Input
-                  id="post-tags"
-                  value={draft.tagsText}
-                  placeholder="revision, strategy, jee"
-                  onChange={(e) => setDraft({ ...draft, tagsText: e.target.value })}
-                />
-              </div>
+              <AccordionItem value="tags" className="border-border">
+                <AccordionTrigger className="py-3 text-sm hover:no-underline">
+                  Tags
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="post-tags">Tags</Label>
+                    <Input
+                      id="post-tags"
+                      className="h-9"
+                      value={draft.tagsText}
+                      placeholder="revision, strategy, jee"
+                      onChange={(e) =>
+                        setDraft({ ...draft, tagsText: e.target.value })
+                      }
+                    />
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
 
-              <div className="space-y-1.5">
-                <Label>Cover image</Label>
-                <ImageUploadField
-                  value={draft.coverImageUrl}
-                  onChange={(url) => setDraft({ ...draft, coverImageUrl: url })}
-                  uploadType="thumbnails"
-                  previewClassName="h-16 w-24"
-                />
-              </div>
-            </CardContent>
-          </Card>
+              <AccordionItem value="cover" className="border-border">
+                <AccordionTrigger className="py-3 text-sm hover:no-underline">
+                  Cover image
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-1.5">
+                    <Label>Cover image</Label>
+                    <ImageUploadField
+                      value={draft.coverImageUrl}
+                      onChange={(url) =>
+                        setDraft({ ...draft, coverImageUrl: url })
+                      }
+                      uploadType="thumbnails"
+                      previewClassName="h-16 w-24"
+                    />
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
 
-          <Card>
-            <CardContent className="space-y-4 pt-5">
-              <p className="text-sm font-medium">SEO</p>
-              <div className="space-y-1.5">
-                <Label htmlFor="post-meta-title">Meta title</Label>
-                <Input
-                  id="post-meta-title"
-                  value={draft.metaTitle}
-                  placeholder="Defaults to the post title"
-                  onChange={(e) => setDraft({ ...draft, metaTitle: e.target.value })}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="post-meta-description">Meta description</Label>
-                <Textarea
-                  id="post-meta-description"
-                  rows={3}
-                  value={draft.metaDescription}
-                  placeholder="Defaults to the excerpt."
-                  onChange={(e) =>
-                    setDraft({ ...draft, metaDescription: e.target.value })
-                  }
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="post-canonical">Canonical URL</Label>
-                <Input
-                  id="post-canonical"
-                  value={draft.canonicalUrl}
-                  placeholder="https://…"
-                  className="font-mono text-xs"
-                  onChange={(e) =>
-                    setDraft({ ...draft, canonicalUrl: e.target.value })
-                  }
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Social share image</Label>
-                <ImageUploadField
-                  value={draft.ogImageUrl}
-                  onChange={(url) => setDraft({ ...draft, ogImageUrl: url })}
-                  uploadType="thumbnails"
-                  previewClassName="h-16 w-24"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Defaults to the cover image when left empty.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+              <AccordionItem value="seo" className="border-border last:border-b-0">
+                <AccordionTrigger className="py-3 text-sm hover:no-underline">
+                  SEO
+                </AccordionTrigger>
+                <AccordionContent className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="post-meta-title">Meta title</Label>
+                    <Input
+                      id="post-meta-title"
+                      className="h-9"
+                      value={draft.metaTitle}
+                      placeholder="Defaults to the post title"
+                      onChange={(e) =>
+                        setDraft({ ...draft, metaTitle: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="post-meta-description">Meta description</Label>
+                    <Textarea
+                      id="post-meta-description"
+                      rows={3}
+                      value={draft.metaDescription}
+                      placeholder="Defaults to the excerpt."
+                      onChange={(e) =>
+                        setDraft({ ...draft, metaDescription: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="post-canonical">Canonical URL</Label>
+                    <Input
+                      id="post-canonical"
+                      value={draft.canonicalUrl}
+                      placeholder="https://…"
+                      className="h-9 font-mono text-xs"
+                      onChange={(e) =>
+                        setDraft({ ...draft, canonicalUrl: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Social share image</Label>
+                    <ImageUploadField
+                      value={draft.ogImageUrl}
+                      onChange={(url) =>
+                        setDraft({ ...draft, ogImageUrl: url })
+                      }
+                      uploadType="thumbnails"
+                      previewClassName="h-16 w-24"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Defaults to the cover image when left empty.
+                    </p>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </CardContent>
+        </Card>
       </div>
     </PageLayout>
   );

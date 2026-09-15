@@ -42,6 +42,10 @@ async function resolveLanguageExtension(lang: string): Promise<Extension | null>
   return null;
 }
 
+const editorFont = EditorView.theme({
+  "&": { fontSize: "13.5px" },
+});
+
 interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -50,14 +54,21 @@ interface CodeEditorProps {
 }
 
 export function CodeEditor({ value, onChange, language, className }: CodeEditorProps) {
-  const [extensions, setExtensions] = useState<Extension[]>([EditorView.lineWrapping]);
+  const [extensions, setExtensions] = useState<Extension[]>([
+    EditorView.lineWrapping,
+    editorFont,
+  ]);
   const activeRef = useRef(true);
 
   useEffect(() => {
     activeRef.current = true;
     resolveLanguageExtension(language).then((ext) => {
       if (!activeRef.current) return;
-      setExtensions(ext !== null ? [EditorView.lineWrapping, ext] : [EditorView.lineWrapping]);
+      setExtensions(
+        ext !== null
+          ? [EditorView.lineWrapping, editorFont, ext]
+          : [EditorView.lineWrapping, editorFont],
+      );
     });
     return () => {
       activeRef.current = false;

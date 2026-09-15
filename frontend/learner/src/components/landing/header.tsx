@@ -37,7 +37,6 @@ const GUEST_PRIMARY = [
   { href: "/courses", label: "Courses" },
   { href: "/instructors", label: "Instructors" },
   { href: "/blog", label: "Blog" },
-  { href: "/become-teacher", label: "Teach" },
 ] as const;
 
 const LEARNER_PRIMARY = [

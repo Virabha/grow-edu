@@ -28,13 +28,17 @@ const CANONICAL_ORDER = [
   "stats",
   "brands",
   "banners",
+  "explore",
   "categories",
   "courses",
+  "coding",
   "why",
+  "about",
   "instructors",
   "testimonials",
   "workshop",
   "faq",
+  "services",
 ] as const;
 
 export default function HomeSectionsPage() {

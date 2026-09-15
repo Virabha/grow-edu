@@ -1,7 +1,7 @@
 import { getTestimonials, getHomeSections } from "@/lib/public-content";
 import { homeCopy } from "@/lib/home-copy";
 import { LandingSection } from "./landing-section";
-import { TestimonialsGrid } from "./testimonials-grid";
+import { TestimonialsCarousel } from "./testimonials-carousel";
 import { CopyHeading } from "./section-heading";
 
 export async function TestimonialsSection() {
@@ -15,7 +15,7 @@ export async function TestimonialsSection() {
   return (
     <LandingSection labelledBy={copy.title ? "testimonials-heading" : undefined}>
       <CopyHeading id="testimonials-heading" copy={copy} />
-      <TestimonialsGrid items={testimonials} />
+      <TestimonialsCarousel items={testimonials} />
     </LandingSection>
   );
 }

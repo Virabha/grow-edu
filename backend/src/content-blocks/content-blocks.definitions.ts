@@ -149,7 +149,7 @@ export const CONTENT_BLOCKS: Record<string, BlockDefinition> = {
     meta: {
       title: 'Page chrome',
       description:
-        'Headings and calls to action on About, Instructors, and Services pages.',
+        'Headings and calls to action on About, Instructors, Services, and Blog pages.',
     },
     fields: [
       { key: 'aboutKicker', label: 'About kicker', type: 'text' },
@@ -162,6 +162,12 @@ export const CONTENT_BLOCKS: Record<string, BlockDefinition> = {
       { key: 'aboutCtaPrimaryHref', label: 'About primary link', type: 'text' },
       { key: 'aboutCtaSecondaryLabel', label: 'About secondary button', type: 'text' },
       { key: 'aboutCtaSecondaryHref', label: 'About secondary link', type: 'text' },
+      { key: 'aboutValuesKicker', label: 'About values kicker', type: 'text' },
+      { key: 'aboutValuesTitle', label: 'About values heading', type: 'text' },
+      { key: 'aboutOfferingsKicker', label: 'About offerings kicker', type: 'text' },
+      { key: 'aboutOfferingsTitle', label: 'About offerings heading', type: 'text' },
+      { key: 'aboutLeadershipKicker', label: 'About leadership kicker', type: 'text' },
+      { key: 'aboutLeadershipTitle', label: 'About leadership heading', type: 'text' },
       { key: 'instructorsKicker', label: 'Instructors page kicker', type: 'text' },
       { key: 'instructorsTitle', label: 'Instructors page title', type: 'text' },
       { key: 'instructorsSubtitle', label: 'Instructors page subtitle', type: 'textarea' },
@@ -179,6 +185,9 @@ export const CONTENT_BLOCKS: Record<string, BlockDefinition> = {
       { key: 'servicesTitle', label: 'Services page title', type: 'text' },
       { key: 'servicesSubtitle', label: 'Services page subtitle', type: 'textarea' },
       { key: 'servicesApplyLabel', label: 'Services row action', type: 'text' },
+      { key: 'blogKicker', label: 'Blog page kicker', type: 'text' },
+      { key: 'blogTitle', label: 'Blog page title', type: 'text' },
+      { key: 'blogSubtitle', label: 'Blog page subtitle', type: 'textarea' },
     ],
     defaults: {
       aboutKicker: 'Institute',
@@ -191,6 +200,12 @@ export const CONTENT_BLOCKS: Record<string, BlockDefinition> = {
       aboutCtaPrimaryHref: '/batches',
       aboutCtaSecondaryLabel: 'Teach with us',
       aboutCtaSecondaryHref: '/become-teacher',
+      aboutValuesKicker: 'What We Stand For',
+      aboutValuesTitle: 'Our Core Values',
+      aboutOfferingsKicker: 'Our Services',
+      aboutOfferingsTitle: 'What We Offer',
+      aboutLeadershipKicker: 'People',
+      aboutLeadershipTitle: 'Leadership',
       instructorsKicker: 'Learn from the Best',
       instructorsTitle: 'Our Instructors',
       instructorsSubtitle:
@@ -210,6 +225,10 @@ export const CONTENT_BLOCKS: Record<string, BlockDefinition> = {
       servicesSubtitle:
         'Comprehensive learning solutions designed to help you succeed in your academic and professional journey.',
       servicesApplyLabel: 'Apply',
+      blogKicker: 'Writing',
+      blogTitle: 'The grotutor blog',
+      blogSubtitle:
+        'Study method, exam strategy, and what we are changing in the product.',
     },
   },
 };

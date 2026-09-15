@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, Phone, MapPin } from "lucide-react";
+import { Clock, Mail, Phone, MapPin } from "lucide-react";
 import {
   getSiteConfig,
   menuItems,
@@ -16,6 +16,39 @@ function footerKeys(config: SiteConfig): string[] {
     if (key.startsWith("footer")) keys.add(key);
   }
   return Array.from(keys).sort();
+}
+
+const HIDDEN_FOOTER_PATHS = new Set(["/careers", "/contact"]);
+const HIDDEN_FOOTER_LABELS = new Set(["careers", "help centre", "help center"]);
+
+function footerItemPath(url: string): string {
+  try {
+    return new URL(url.trim(), "https://grotutor.com").pathname.replace(/\/+$/, "").toLowerCase() || "/";
+  } catch {
+    const path = url.trim().split(/[?#]/)[0] ?? "";
+    return path.replace(/\/+$/, "").toLowerCase() || "/";
+  }
+}
+
+function isHiddenFooterItem(item: SiteMenuItem): boolean {
+  if (HIDDEN_FOOTER_LABELS.has(item.label.trim().toLowerCase())) return true;
+  return HIDDEN_FOOTER_PATHS.has(footerItemPath(item.url));
+}
+
+function isHoursColumn(key: string, heading: string): boolean {
+  if (key === "footer-3") return true;
+  return /hour/i.test(heading);
+}
+
+function isHoursLine(item: SiteMenuItem): boolean {
+  const label = item.label.trim();
+  if (!label) return false;
+  if (/join us/i.test(label)) return false;
+  const path = footerItemPath(item.url);
+  if (path === "#" || path === "/" || path === "/register" || path === "/contact") {
+    return /am|pm|closed|–|—|-/i.test(label);
+  }
+  return /(?:am|pm).*(?:am|pm)|closed/i.test(label);
 }
 
 function FooterColumn({ heading, items }: { heading: string; items: SiteMenuItem[] }) {
@@ -45,6 +78,58 @@ function FooterColumn({ heading, items }: { heading: string; items: SiteMenuItem
   );
 }
 
+function FooterHoursColumn({
+  heading,
+  items,
+}: {
+  heading: string;
+  items: SiteMenuItem[];
+}) {
+  if (items.length === 0) return null;
+
+  const hours = items.filter(isHoursLine);
+  const links = items.filter((item) => !isHoursLine(item));
+
+  return (
+    <div className="min-w-0 lg:col-span-2">
+      {heading ? (
+        <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          {heading}
+        </h4>
+      ) : null}
+      {hours.length > 0 ? (
+        <ul className="mt-2 space-y-1.5">
+          {hours.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-start gap-1.5 text-sm text-foreground/80"
+            >
+              <Clock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {links.length > 0 ? (
+        <ul className={hours.length > 0 ? "mt-3 space-y-1.5" : "mt-2 space-y-1.5"}>
+          {links.map((item) => (
+            <li key={item.id}>
+              <Link
+                href={item.url}
+                target={item.openInNewTab ? "_blank" : undefined}
+                rel={item.openInNewTab ? "noopener noreferrer" : undefined}
+                className="text-sm font-medium text-primary hover:opacity-90"
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 export async function Footer() {
   const config = await getSiteConfig();
   const { general, footer: footerSettings, logo } = config.settings;
@@ -57,11 +142,15 @@ export async function Footer() {
   const darkSrc = logo.darkLogo?.startsWith("http") ? logo.darkLogo : lightSrc;
 
   const columns = footerKeys(config)
-    .map((key) => ({
-      key,
-      heading: config.menuNames[key] || "",
-      items: menuItems(config, key),
-    }))
+    .map((key) => {
+      const heading = config.menuNames[key] || "";
+      const hours = isHoursColumn(key, heading);
+      const items = menuItems(config, key).filter((item) => {
+        if (hours && isHoursLine(item)) return true;
+        return !isHiddenFooterItem(item);
+      });
+      return { key, heading, items, hours };
+    })
     .filter((column) => column.items.length > 0);
 
   const socials = footerSettings.showSocialLinks
@@ -151,13 +240,21 @@ export async function Footer() {
               ) : null}
             </div>
           ) : null}
-          {columns.map((column) => (
-            <FooterColumn
-              key={column.key}
-              heading={column.heading}
-              items={column.items}
-            />
-          ))}
+          {columns.map((column) =>
+            column.hours ? (
+              <FooterHoursColumn
+                key={column.key}
+                heading={column.heading}
+                items={column.items}
+              />
+            ) : (
+              <FooterColumn
+                key={column.key}
+                heading={column.heading}
+                items={column.items}
+              />
+            ),
+          )}
         </div>
         {footerSettings.copyrightText || footerSettings.footerNote ? (
           <div className="mt-4 flex flex-col gap-1 border-t border-border py-3 font-mono text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">

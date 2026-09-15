@@ -34,7 +34,6 @@ const FOOTER_MENUS: { key: string; name: string; items: { label: string; url: st
     key: "footer-2",
     name: "Support",
     items: [
-      { label: "Help Centre", url: "/contact" },
       { label: "Become an Instructor", url: "/become-teacher" },
       { label: "Privacy Policy", url: "/privacy-policy" },
       { label: "Terms of Service", url: "/terms" },
@@ -45,9 +44,9 @@ const FOOTER_MENUS: { key: string; name: string; items: { label: string; url: st
     key: "footer-3",
     name: "School Hours",
     items: [
-      { label: "Monday – Friday: 9:00 AM – 6:00 PM", url: "/register" },
-      { label: "Saturday: 10:00 AM – 4:00 PM", url: "/register" },
-      { label: "Sunday: Closed", url: "/register" },
+      { label: "Monday – Friday: 9:00 AM – 6:00 PM", url: "#" },
+      { label: "Saturday: 10:00 AM – 4:00 PM", url: "#" },
+      { label: "Sunday: Closed", url: "#" },
       { label: "JOIN US NOW", url: "/register" },
     ],
   },

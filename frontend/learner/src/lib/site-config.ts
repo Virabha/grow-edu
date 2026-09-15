@@ -73,8 +73,14 @@ const EMPTY: SiteConfig = {
 
 export async function getSiteConfig(): Promise<SiteConfig> {
   const data = await getPublicJson<Partial<SiteConfig>>("/public/site-config", {});
+  const incoming = data.settings;
   return {
-    settings: { ...EMPTY.settings, ...data.settings } as SiteConfig["settings"],
+    settings: {
+      general: { ...EMPTY.settings.general, ...incoming?.general },
+      footer: { ...EMPTY.settings.footer, ...incoming?.footer },
+      logo: { ...EMPTY.settings.logo, ...incoming?.logo },
+      seo: { ...EMPTY.settings.seo, ...incoming?.seo },
+    },
     menus: data.menus ?? {},
     menuNames: data.menuNames ?? {},
     brands: data.brands ?? [],

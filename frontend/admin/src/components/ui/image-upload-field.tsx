@@ -114,14 +114,23 @@ export function ImageUploadField({
           onDragLeave={onDragLeave}
           onDrop={onDrop}
         >
-          <Image
-            src={value!}
-            alt="Preview"
-            fill
-            className="object-contain"
-            sizes="(max-width: 768px) 100vw, 280px"
-            unoptimized
-          />
+          {value!.startsWith("blob:") || value!.startsWith("data:") ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={value!}
+              alt="Preview"
+              className="absolute inset-0 h-full w-full object-contain"
+            />
+          ) : (
+            <Image
+              src={value!}
+              alt="Preview"
+              fill
+              className="object-contain"
+              sizes="(max-width: 768px) 100vw, 280px"
+              unoptimized
+            />
+          )}
 
           {!uploading && (
             <div

@@ -3,6 +3,9 @@ import { getPublicSiteSettings } from "@/lib/public-content";
 import { getSiteConfig } from "@/lib/site-config";
 import { HeroSearch } from "./hero-search";
 
+/** Repo asset only when CMS hero image is empty — not marketing copy. */
+const FALLBACK_HERO_IMAGE = "/images/landing/hero-student.jpg";
+
 export async function HeroSection() {
   const [settings, config] = await Promise.all([
     getPublicSiteSettings(),
@@ -13,16 +16,22 @@ export async function HeroSection() {
   const tagline =
     config.settings.general.tagline?.trim() || hero.subtitle || "";
   const headline = hero.headline || siteName;
-  if (!headline && !tagline && !hero.heroImageUrl && !hero.demoVideoUrl) {
+  const demoVideoUrl = hero.demoVideoUrl;
+  const useVideo = hero.mediaType === "video" && Boolean(demoVideoUrl);
+  const heroImageUrl = useVideo
+    ? undefined
+    : hero.heroImageUrl || FALLBACK_HERO_IMAGE;
+  if (!headline && !tagline && !heroImageUrl && !demoVideoUrl) {
     return null;
   }
 
   return (
     <HeroSearch
+      kicker={hero.kicker}
       headline={headline}
       tagline={tagline}
-      heroImageUrl={hero.heroImageUrl}
-      demoVideoUrl={hero.demoVideoUrl}
+      heroImageUrl={heroImageUrl}
+      demoVideoUrl={demoVideoUrl}
       mediaType={hero.mediaType}
       searchPlaceholder={hero.searchPlaceholder}
       searchButtonLabel={hero.searchButtonLabel}

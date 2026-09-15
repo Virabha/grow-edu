@@ -5,6 +5,7 @@ import {
   catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
 import { SectionHeading } from "@/components/landing/section-heading";
+import type { PageChrome } from "@/lib/public-content";
 
 function TopicGrid({ items }: { items: AboutValueItem[] }) {
   return (
@@ -39,9 +40,11 @@ function TopicGrid({ items }: { items: AboutValueItem[] }) {
 export function AboutTopics({
   values,
   offerings,
+  chrome,
 }: {
   values: AboutValueItem[];
   offerings: AboutValueItem[];
+  chrome: PageChrome;
 }) {
   if (values.length === 0 && offerings.length === 0) return null;
 
@@ -50,7 +53,10 @@ export function AboutTopics({
       {values.length > 0 ? (
         <section className={catalogSectionClass}>
           <div className={catalogContainerClass}>
-            <SectionHeading kicker="What We Stand For" title="Our Core Values" />
+            <SectionHeading
+              kicker={chrome.aboutValuesKicker || undefined}
+              title={chrome.aboutValuesTitle || undefined}
+            />
             <TopicGrid items={values} />
           </div>
         </section>
@@ -58,7 +64,10 @@ export function AboutTopics({
       {offerings.length > 0 ? (
         <section className={catalogSectionClass}>
           <div className={catalogContainerClass}>
-            <SectionHeading kicker="Our Services" title="What We Offer" />
+            <SectionHeading
+              kicker={chrome.aboutOfferingsKicker || undefined}
+              title={chrome.aboutOfferingsTitle || undefined}
+            />
             <TopicGrid items={offerings} />
           </div>
         </section>

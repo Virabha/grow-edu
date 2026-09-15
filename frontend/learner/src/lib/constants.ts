@@ -23,7 +23,6 @@ export const NAV_LINKS = [
   { href: "/batches", label: "Batches" },
   { href: "/instructors", label: "Instructors" },
   { href: "/blog", label: "Blog" },
-  { href: "/become-teacher", label: "Teach" },
 ] as const;
 
 // ── External URLs ────────────────────────────────────────────────

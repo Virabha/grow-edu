@@ -407,6 +407,45 @@ html {
   }
 }
 
+.quote-rail {
+  --swiper-pagination-bottom: 0;
+  --swiper-pagination-color: #171717;
+  --swiper-pagination-bullet-width: 1.75rem;
+  --swiper-pagination-bullet-height: 2px;
+  --swiper-pagination-bullet-border-radius: 999px;
+  --swiper-pagination-bullet-inactive-color: #171717;
+  --swiper-pagination-bullet-inactive-opacity: 0.22;
+  --swiper-pagination-bullet-horizontal-gap: 3px;
+}
+
+.dark .quote-rail {
+  --swiper-pagination-color: #fafaf8;
+  --swiper-pagination-bullet-inactive-color: #fafaf8;
+}
+
+.quote-rail .swiper-wrapper {
+  align-items: stretch;
+}
+
+.quote-rail .swiper-slide {
+  height: auto;
+}
+
+.quote-rail .swiper-pagination {
+  left: 50%;
+  width: auto;
+  transform: translateX(-50%);
+}
+
+.quote-rail .swiper-pagination-bullet {
+  pointer-events: auto;
+}
+
+.quote-rail .swiper-button-next,
+.quote-rail .swiper-button-prev {
+  display: none;
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   .site-header-row {
     height: 2.75rem;

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { AboutDirector, AboutEmployee } from "@/lib/cms-content";
+import type { PageChrome } from "@/lib/public-content";
 import {
   catalogContainerClass,
   catalogSectionClass,
@@ -11,16 +12,21 @@ import { SectionHeading } from "@/components/landing/section-heading";
 export function AboutPeople({
   directors,
   employees,
+  chrome,
 }: {
   directors: AboutDirector[];
   employees: AboutEmployee[];
+  chrome: PageChrome;
 }) {
   if (directors.length === 0 && employees.length === 0) return null;
 
   return (
     <section className={catalogSectionClass}>
       <div className={catalogContainerClass}>
-        <SectionHeading kicker="People" title="Leadership" />
+        <SectionHeading
+          kicker={chrome.aboutLeadershipKicker || undefined}
+          title={chrome.aboutLeadershipTitle || undefined}
+        />
         {directors.length > 0 ? (
           <div className="grid gap-2 sm:grid-cols-2">
             {directors.map((dir, i) => (

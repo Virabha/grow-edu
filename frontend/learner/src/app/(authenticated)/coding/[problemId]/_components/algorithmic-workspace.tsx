@@ -53,31 +53,38 @@ const LazyCodeEditor = dynamic(
 const VERDICT_COPY: Record<Verdict, { label: string; tone: string }> = {
   ACCEPTED: {
     label: "Accepted",
-    tone: "text-emerald-700 bg-emerald-50 border-emerald-200",
+    tone:
+      "text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950 dark:border-emerald-800",
   },
   WRONG_ANSWER: {
     label: "Wrong Answer",
-    tone: "text-red-700 bg-red-50 border-red-200",
+    tone:
+      "text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-950 dark:border-red-800",
   },
   TIME_LIMIT_EXCEEDED: {
     label: "Time Limit Exceeded",
-    tone: "text-amber-700 bg-amber-50 border-amber-200",
+    tone:
+      "text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-950 dark:border-amber-800",
   },
   MEMORY_LIMIT_EXCEEDED: {
     label: "Memory Limit Exceeded",
-    tone: "text-amber-700 bg-amber-50 border-amber-200",
+    tone:
+      "text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-950 dark:border-amber-800",
   },
   RUNTIME_ERROR: {
     label: "Runtime Error",
-    tone: "text-red-700 bg-red-50 border-red-200",
+    tone:
+      "text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-950 dark:border-red-800",
   },
   COMPILATION_ERROR: {
     label: "Compilation Error",
-    tone: "text-red-700 bg-red-50 border-red-200",
+    tone:
+      "text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-950 dark:border-red-800",
   },
   INTERNAL_ERROR: {
     label: "Judge Error",
-    tone: "text-zinc-700 bg-zinc-50 border-zinc-200",
+    tone:
+      "text-zinc-700 bg-zinc-50 border-zinc-200 dark:text-zinc-300 dark:bg-zinc-900 dark:border-zinc-700",
   },
 };
 
@@ -88,18 +95,20 @@ function difficultyLabel(d: number): string {
 }
 
 function difficultyClass(d: number): string {
-  if (d <= 3) return "bg-emerald-100 text-emerald-800 border-emerald-200";
-  if (d <= 7) return "bg-amber-100 text-amber-800 border-amber-200";
-  return "bg-red-100 text-red-800 border-red-200";
+  if (d <= 3)
+    return "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800";
+  if (d <= 7)
+    return "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800";
+  return "bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800";
 }
 
 function IoBlock({ label, value }: { label: string; value: string | null }) {
   return (
     <div>
-      <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      <p className="mb-1 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
         {label}
       </p>
-      <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-xs">
+      <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-sm">
         {value === null || value === "" ? "—" : value}
       </pre>
     </div>
@@ -217,14 +226,16 @@ export function AlgorithmicWorkspace({
   return (
     <div className="flex h-[calc(100dvh-0px)] flex-col bg-background">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <BackLink href="/coding">Problems</BackLink>
+        <BackLink href="/coding" className="text-sm">
+          Problems
+        </BackLink>
 
         <div className="mx-1 h-4 w-px bg-border" />
 
-        <h1 className="truncate text-sm font-semibold">{problem.title}</h1>
+        <h1 className="truncate text-[15px] font-semibold">{problem.title}</h1>
         <span
           className={cn(
-            "rounded-full border px-2 py-0.5 text-[10px] font-medium",
+            "rounded-full border px-2 py-0.5 text-xs font-medium",
             difficultyClass(problem.difficulty),
           )}
         >
@@ -233,7 +244,7 @@ export function AlgorithmicWorkspace({
 
         <div className="ml-auto flex items-center gap-2">
           <Select value={language} onValueChange={setLanguage}>
-            <SelectTrigger className="h-8 w-[8.5rem] text-xs" aria-label="Language">
+            <SelectTrigger className="h-9 w-[8.5rem] text-sm" aria-label="Language">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -310,7 +321,7 @@ export function AlgorithmicWorkspace({
                   if (key === "editorial") setEditorialOpen(true);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
+                  "inline-flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-sm font-medium transition-colors",
                   leftTab === key
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground",
@@ -329,7 +340,7 @@ export function AlgorithmicWorkspace({
 
                 {problem.constraints.length > 0 && (
                   <div>
-                    <h2 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <h2 className="mb-1.5 font-mono text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                       Constraints
                     </h2>
                     <ContentBlockList blocks={problem.constraints} rich={problem.constraintsRich} />
@@ -338,7 +349,7 @@ export function AlgorithmicWorkspace({
 
                 {visibleCases.length > 0 && (
                   <div className="space-y-3">
-                    <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <h2 className="font-mono text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                       Sample cases
                     </h2>
                     {visibleCases.map((testCase) => (
@@ -346,7 +357,7 @@ export function AlgorithmicWorkspace({
                         key={testCase.ordinal}
                         className="space-y-2 rounded-lg border border-border p-2.5"
                       >
-                        <p className="text-xs font-medium">
+                        <p className="text-sm font-medium">
                           Sample {testCase.ordinal}
                         </p>
                         <IoBlock label="Input" value={testCase.input} />
@@ -355,7 +366,7 @@ export function AlgorithmicWorkspace({
                           value={testCase.expectedOutput}
                         />
                         {testCase.explanation && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-sm text-muted-foreground">
                             {testCase.explanation}
                           </p>
                         )}
@@ -365,7 +376,7 @@ export function AlgorithmicWorkspace({
                 )}
 
                 {problem.hiddenCaseCount > 0 && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Submitting also runs {problem.hiddenCaseCount} hidden test
                     case{problem.hiddenCaseCount === 1 ? "" : "s"}.
                   </p>
@@ -376,7 +387,7 @@ export function AlgorithmicWorkspace({
             {leftTab === "submissions" && (
               <div className="space-y-2">
                 {!submissions || submissions.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     You have not submitted this problem yet.
                   </p>
                 ) : (
@@ -397,14 +408,14 @@ export function AlgorithmicWorkspace({
                       >
                         <span
                           className={cn(
-                            "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                            "rounded border px-1.5 py-0.5 text-xs font-medium",
                             copy?.tone ??
                               "border-zinc-200 bg-zinc-50 text-zinc-600",
                           )}
                         >
                           {copy?.label ?? entry.status}
                         </span>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {entry.language} ·{" "}
                           {new Date(entry.queuedAt).toLocaleString()}
                         </span>
@@ -420,17 +431,17 @@ export function AlgorithmicWorkspace({
                 {editorial ? (
                   <>
                     <ContentBlockList blocks={editorial.body} rich={editorial.bodyRich} />
-                    <div className="flex gap-3 text-xs text-muted-foreground">
+                    <div className="flex gap-3 text-sm text-muted-foreground">
                       <span>Time: {editorial.timeComplexity}</span>
                       <span>Space: {editorial.spaceComplexity}</span>
                     </div>
-                    <pre className="overflow-auto rounded-md border border-border bg-muted/40 p-2.5 font-mono text-xs">
+                    <pre className="overflow-auto rounded-md border border-border bg-muted/40 p-2.5 font-mono text-sm">
                       {editorial.modelSolution}
                     </pre>
                   </>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       The editorial unlocks once you solve the problem — or you
                       can give up to read it now.
                     </p>
@@ -441,7 +452,7 @@ export function AlgorithmicWorkspace({
                           onSuccess: () => setEditorialOpen(true),
                         })
                       }
-                      className="rounded-md border border-input px-2.5 py-1.5 text-xs hover:bg-muted"
+                      className="rounded-md border border-input px-2.5 py-1.5 text-sm hover:bg-muted"
                     >
                       Give up and show me
                     </button>
@@ -494,7 +505,7 @@ export function AlgorithmicWorkspace({
                     setConsoleOpen(true);
                   }}
                   className={cn(
-                    "border-b-2 px-2.5 py-2 text-xs font-medium transition-colors",
+                    "border-b-2 px-2.5 py-2 text-sm font-medium transition-colors",
                     consoleTab === key && consoleOpen
                       ? "border-primary text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground",
@@ -507,7 +518,7 @@ export function AlgorithmicWorkspace({
               {run?.status === "COMPLETE" && run.verdict && (
                 <span
                   className={cn(
-                    "ml-2 rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                    "ml-2 rounded border px-1.5 py-0.5 text-xs font-medium",
                     VERDICT_COPY[run.verdict].tone,
                   )}
                 >
@@ -535,7 +546,7 @@ export function AlgorithmicWorkspace({
                 {consoleTab === "cases" && (
                   <div className="space-y-3">
                     {visibleCases.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         This problem has no visible sample cases.
                       </p>
                     ) : (
@@ -547,7 +558,7 @@ export function AlgorithmicWorkspace({
                               type="button"
                               onClick={() => setSelectedCase(index)}
                               className={cn(
-                                "rounded-md border px-2.5 py-1 text-xs transition-colors",
+                                "rounded-md border px-2.5 py-1 text-sm transition-colors",
                                 selectedCase === index
                                   ? "border-primary bg-primary/10 text-foreground"
                                   : "border-border text-muted-foreground hover:bg-muted",
@@ -579,14 +590,14 @@ export function AlgorithmicWorkspace({
                 {consoleTab === "result" && (
                   <div className="space-y-3">
                     {!activeRunId && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         Press Run to try the sample cases, or Submit to be
                         judged against every case.
                       </p>
                     )}
 
                     {activeRunId && run?.status !== "COMPLETE" && (
-                      <p className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                      <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
                         <Loader2 className="size-3.5 animate-spin" />
                         {run?.status === "RUNNING"
                           ? "Running your code…"
@@ -600,7 +611,7 @@ export function AlgorithmicWorkspace({
                           {run.verdict && (
                             <span
                               className={cn(
-                                "rounded-md border px-2 py-1 text-xs font-semibold",
+                                "rounded-md border px-2 py-1 text-sm font-semibold",
                                 VERDICT_COPY[run.verdict].tone,
                               )}
                             >
@@ -608,26 +619,26 @@ export function AlgorithmicWorkspace({
                             </span>
                           )}
                           {runCases.length > 0 && (
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-sm text-muted-foreground">
                               {passedCount} / {runCases.length} passed
                             </span>
                           )}
                           {run.runtimeMs != null && (
-                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                              <Clock className="size-3" />
+                            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+                              <Clock className="size-3.5" />
                               {run.runtimeMs} ms
                             </span>
                           )}
                           {run.memoryKb != null && run.memoryKb > 0 && (
-                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                              <Cpu className="size-3" />
+                            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+                              <Cpu className="size-3.5" />
                               {(run.memoryKb / 1024).toFixed(1)} MB
                             </span>
                           )}
                         </div>
 
                         {run.failureDetail && (
-                          <pre className="whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-xs">
+                          <pre className="whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-sm">
                             {run.failureDetail}
                           </pre>
                         )}
@@ -639,8 +650,8 @@ export function AlgorithmicWorkspace({
                               className={cn(
                                 "rounded-lg border p-2.5",
                                 result.passed
-                                  ? "border-emerald-200 bg-emerald-50/50"
-                                  : "border-red-200 bg-red-50/50",
+                                  ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/40"
+                                  : "border-red-200 bg-red-50/50 dark:border-red-800 dark:bg-red-950/40",
                               )}
                             >
                               <div className="flex items-center gap-2">
@@ -649,14 +660,14 @@ export function AlgorithmicWorkspace({
                                 ) : (
                                   <XCircle className="size-3.5 text-red-600" />
                                 )}
-                                <span className="text-xs font-medium">
+                                <span className="text-sm font-medium">
                                   Case {result.ordinal}
                                   {result.visibility === "HIDDEN"
                                     ? " (hidden)"
                                     : ""}
                                 </span>
                                 {result.runtimeMs != null && (
-                                  <span className="ml-auto text-[11px] text-muted-foreground">
+                                  <span className="ml-auto text-xs text-muted-foreground">
                                     {result.runtimeMs} ms
                                   </span>
                                 )}

@@ -295,6 +295,12 @@ export const PAGE_CHROME_BLOCK = {
   aboutCtaPrimaryHref: "/batches",
   aboutCtaSecondaryLabel: "Teach with us",
   aboutCtaSecondaryHref: "/become-teacher",
+  aboutValuesKicker: "What We Stand For",
+  aboutValuesTitle: "Our Core Values",
+  aboutOfferingsKicker: "Our Services",
+  aboutOfferingsTitle: "What We Offer",
+  aboutLeadershipKicker: "People",
+  aboutLeadershipTitle: "Leadership",
   instructorsKicker: "Learn from the Best",
   instructorsTitle: "Our Instructors",
   instructorsSubtitle:
@@ -314,6 +320,10 @@ export const PAGE_CHROME_BLOCK = {
   servicesSubtitle:
     "Comprehensive learning solutions designed to help you succeed in your academic and professional journey.",
   servicesApplyLabel: "Apply",
+  blogKicker: "Writing",
+  blogTitle: "The grotutor blog",
+  blogSubtitle:
+    "Study method, exam strategy, and what we are changing in the product.",
 };
 
 export const HOME_SECTION_COPY: {

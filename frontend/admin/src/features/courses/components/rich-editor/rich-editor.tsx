@@ -4,7 +4,10 @@ import { useCallback, useMemo } from "react";
 import type { Value } from "platejs";
 import { Plate, PlateContent, usePlateEditor } from "platejs/react";
 import { cn } from "@/lib/utils";
-import { EMPTY_RICH_DOCUMENT, type RichNode } from "@/lib/rich-document";
+import {
+  normalizeRichDocument,
+  type RichNode,
+} from "@/lib/rich-document";
 import { richEditorPlugins } from "./plugins";
 import { RichEditorToolbar } from "./toolbar";
 
@@ -33,10 +36,10 @@ export function RichEditor({
   className,
   enableInlineQuestion,
 }: RichEditorProps) {
-  const initialValue = useMemo<Value>(() => {
-    if (!value || value.length === 0) return EMPTY_RICH_DOCUMENT as Value;
-    return value as Value;
-  }, [value]);
+  const initialValue = useMemo<Value>(
+    () => normalizeRichDocument(value) as Value,
+    [value],
+  );
 
   const editor = usePlateEditor({
     plugins: richEditorPlugins,
@@ -46,7 +49,7 @@ export function RichEditor({
 
   const handleChange = useCallback(
     ({ value: next }: { value: Value }) => {
-      onChange(next as RichNode[]);
+      onChange(normalizeRichDocument(next));
     },
     [onChange],
   );

@@ -12,16 +12,22 @@ import { AboutSettingsForm } from "@/features/cms/components/about-settings-form
 import { BannersSection } from "@/features/landing-hub/banners-section";
 import { FaqsSection } from "@/features/landing-hub/faqs-section";
 import { FooterSection } from "@/features/landing-hub/footer-section";
+import { HeadlinesSection } from "@/features/landing-hub/headlines-section";
+import { HeroSettingsForm } from "@/features/landing-hub/hero-settings-form";
 import { TestimonialsSection } from "@/features/landing-hub/testimonials-section";
 import { WhyChooseSection } from "@/features/landing-hub/why-choose-section";
 
 const TABS = [
   { value: "banners", label: "Banners" },
+  { value: "hero", label: "Hero" },
+  { value: "headlines", label: "Headlines" },
   { value: "stats", label: "Stats" },
   { value: "why", label: "Why choose us" },
   { value: "testimonials", label: "Testimonials" },
   { value: "about", label: "About" },
+  { value: "explore", label: "Explore" },
   { value: "workshop", label: "Workshop CTA" },
+  { value: "pages", label: "Pages" },
   { value: "faq", label: "FAQ" },
   { value: "footer", label: "Footer" },
 ] as const;
@@ -84,6 +90,12 @@ export function LandingHub() {
         <TabsContent value="banners" className="mt-3 min-h-0 flex-1">
           <BannersSection />
         </TabsContent>
+        <TabsContent value="hero" className="mt-3">
+          <HeroSettingsForm />
+        </TabsContent>
+        <TabsContent value="headlines" className="mt-3">
+          <HeadlinesSection />
+        </TabsContent>
         <TabsContent value="stats" className="mt-3">
           <ContentBlockForm blockKey="stats" />
         </TabsContent>
@@ -98,6 +110,12 @@ export function LandingHub() {
         </TabsContent>
         <TabsContent value="workshop" className="mt-3">
           <ContentBlockForm blockKey="workshop-cta" />
+        </TabsContent>
+        <TabsContent value="explore" className="mt-3">
+          <ContentBlockForm blockKey="explore" />
+        </TabsContent>
+        <TabsContent value="pages" className="mt-3">
+          <ContentBlockForm blockKey="page-chrome" />
         </TabsContent>
         <TabsContent value="faq" className="mt-3">
           <FaqsSection />

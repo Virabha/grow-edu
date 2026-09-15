@@ -52,22 +52,10 @@ interface PageFiltersProps {
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
   children?: ReactNode;
-  /**
-   * How many leading extras stay inline on lg+. Default 2.
-   * Ignored when `primaryFilters` / `secondaryFilters` are provided.
-   */
   primaryCount?: number;
-  /** Explicit primary (inline on lg) filters. */
   primaryFilters?: ReactNode;
-  /** Explicit overflow filters (always in the More menu). */
   secondaryFilters?: ReactNode;
-  /**
-   * Per-extra active flags in the same order as `children` (or
-   * primary+secondary when those props are used). Badge counts only
-   * filters currently inside the More menu.
-   */
   activeFlags?: boolean[];
-  /** Fallback badge count when `activeFlags` is omitted. */
   activeCount?: number;
   moreLabel?: string;
   className?: string;
@@ -92,7 +80,6 @@ export function PageFilters({
   onSearchChange,
   searchPlaceholder = "Search...",
   children,
-  primaryCount = 2,
   primaryFilters,
   secondaryFilters,
   activeFlags,
@@ -116,28 +103,20 @@ export function PageFilters({
     ? [...primaryExtras, ...secondaryExtras]
     : Children.toArray(children).filter(Boolean);
 
-  const splitAt = usingExplicitSplit
-    ? primaryExtras.length
-    : Math.min(primaryCount, childExtras.length);
-
-  const inlineExtras = isLg ? childExtras.slice(0, splitAt) : [];
-  const menuExtras = isLg ? childExtras.slice(splitAt) : childExtras;
-  const menuStartIndex = isLg ? splitAt : 0;
+  const inlineExtras = isLg ? childExtras : [];
+  const menuExtras = isLg ? [] : childExtras;
 
   const badgeCount = activeFlags
-    ? activeFlags
-        .slice(menuStartIndex, menuStartIndex + menuExtras.length)
-        .filter(Boolean).length
+    ? activeFlags.slice(0, menuExtras.length).filter(Boolean).length
     : (activeCount ?? 0);
 
   const showMore = menuExtras.length > 0;
-  const triggerLabel =
-    moreLabel ?? (isLg && inlineExtras.length > 0 ? "More filters" : "Filters");
+  const triggerLabel = moreLabel ?? "Filters";
 
   return (
     <div
       className={cn(
-        "flex w-full min-w-0 flex-nowrap items-center gap-2",
+        "flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto",
         className,
       )}
     >

@@ -9,7 +9,7 @@ import { MegaPanel, type MegaCategory, type MegaCourse } from "@/components/land
 const navLinkClass =
   "flex items-center gap-0.5 whitespace-nowrap px-2 py-1.5 text-[13px] font-medium";
 
-const OVERFLOW = new Set(["/instructors", "/blog", "/become-teacher"]);
+const OVERFLOW = new Set(["/instructors", "/blog"]);
 
 function isNavActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";

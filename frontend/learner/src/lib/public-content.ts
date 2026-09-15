@@ -226,10 +226,8 @@ export async function getExploreTiles(): Promise<ExploreTile[]> {
   return items
     .filter((row): row is Record<string, unknown> => typeof row === "object" && row !== null)
     .map((row) => {
-      const tone =
-        row.tone === "course" || row.tone === "neutral" || row.tone === "batch"
-          ? row.tone
-          : "neutral";
+      const tone: ExploreTile["tone"] =
+        row.tone === "course" || row.tone === "batch" ? row.tone : "neutral";
       return {
         href: str(row.href),
         mark: str(row.mark),

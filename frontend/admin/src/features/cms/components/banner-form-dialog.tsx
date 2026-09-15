@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
-import { FileUpload } from "@/components/ui/file-upload";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { FormSheet } from "@/components/ui/form-sheet";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
@@ -53,6 +53,8 @@ const schema = z.object({
 });
 
 type Values = z.infer<typeof schema>;
+
+const PENDING_IMAGE = "__pending__";
 
 const defaults: Values = {
   title: "",
@@ -106,6 +108,8 @@ export function BannerFormDialog(props: {
   const create = useCreateBanner();
   const update = useUpdateBanner();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const imageUploadRef = useRef<FileUploadHandle>(null);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
@@ -122,12 +126,27 @@ export function BannerFormDialog(props: {
 
   const onSubmit = async (values: Values) => {
     try {
+      setSaving(true);
+      let uploaded: { key: string; url: string } | null = null;
+      try {
+        uploaded = (await imageUploadRef.current?.flushUpload()) ?? null;
+      } catch {
+        return;
+      }
+      const imageUrl = (uploaded?.key ?? values.imageUrl).trim();
+      if (!imageUrl || imageUrl === PENDING_IMAGE) {
+        form.setError("imageUrl", {
+          type: "manual",
+          message: "Image URL is required",
+        });
+        return;
+      }
       const clean = (v: string | undefined) => v?.trim() || undefined;
       const payload = {
         title: values.title.trim(),
         subtitle: clean(values.subtitle),
         description: clean(values.description),
-        imageUrl: values.imageUrl.trim(),
+        imageUrl,
         overlayColor: clean(values.overlayColor),
         overlayOpacity: values.overlayOpacity,
         textColor: clean(values.textColor),
@@ -154,6 +173,8 @@ export function BannerFormDialog(props: {
       if (Object.keys(apiError.fieldErrors).length === 0) {
         toast.error(apiError.message);
       }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -169,7 +190,7 @@ export function BannerFormDialog(props: {
       }
       onSubmit={form.handleSubmit(onSubmit)}
       submitLabel={isEditing ? "Save changes" : "Create banner"}
-      submitting={create.isLoading || update.isLoading}
+      submitting={saving || create.isLoading || update.isLoading}
       size="lg"
     >
       <Form {...form}>
@@ -253,8 +274,21 @@ export function BannerFormDialog(props: {
                   <FormItem>
                     <FormLabel>Banner image *</FormLabel>
                     <FileUpload
+                      key={`${open ? "open" : "closed"}-${banner?.bannerId ?? "new"}`}
+                      ref={imageUploadRef}
                       preview={imagePreview}
-                      value={field.value}
+                      value={
+                        field.value && field.value !== PENDING_IMAGE
+                          ? field.value
+                          : null
+                      }
+                      deferUpload
+                      cropAspect={21 / 9}
+                      onPendingFile={(file) => {
+                        if (file && !field.value) {
+                          field.onChange(PENDING_IMAGE);
+                        }
+                      }}
                       onUploadComplete={(key, url) => {
                         field.onChange(key);
                         setImagePreview(url);

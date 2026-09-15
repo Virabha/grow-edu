@@ -44,9 +44,11 @@ function difficultyLabel(d: number): string {
 }
 
 function difficultyClass(d: number): string {
-  if (d <= 3) return "bg-emerald-100 text-emerald-800 border-emerald-200";
-  if (d <= 7) return "bg-amber-100 text-amber-800 border-amber-200";
-  return "bg-red-100 text-red-800 border-red-200";
+  if (d <= 3)
+    return "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800";
+  if (d <= 7)
+    return "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800";
+  return "bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800";
 }
 
 interface CheckResult {
@@ -204,9 +206,11 @@ export default function CodingProblemPage(props: {
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <div className="relative flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-card px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <div className="flex min-w-0 items-center gap-2">
-          <BackLink href="/coding">Problems</BackLink>
+          <BackLink href="/coding" className="text-sm">
+            Problems
+          </BackLink>
           <span className="h-4 w-px shrink-0 bg-border/60" aria-hidden />
-          <span className="truncate text-sm font-semibold text-foreground">
+          <span className="truncate text-[15px] font-semibold text-foreground">
             {problem.title}
           </span>
           <span
@@ -218,7 +222,7 @@ export default function CodingProblemPage(props: {
             {difficultyLabel(problem.difficulty)}
           </span>
           {isSolved && (
-            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-emerald-600">
+            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-emerald-600">
               <CheckCircle2 className="size-3.5" />
               Solved
             </span>
@@ -229,7 +233,7 @@ export default function CodingProblemPage(props: {
             type="button"
             onClick={handleRunChecks}
             disabled={isRunning || assertionsData === undefined}
-            className="flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isRunning ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -242,7 +246,7 @@ export default function CodingProblemPage(props: {
             type="button"
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className="flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {submitMutation.isPending ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -257,7 +261,7 @@ export default function CodingProblemPage(props: {
       <div className="flex min-h-0 flex-1 overflow-hidden max-md:flex-col">
         <div className="flex min-w-0 flex-col gap-5 overflow-y-auto border-border/60 px-4 py-4 max-md:max-h-[38%] max-md:border-b md:w-2/5 md:border-r md:px-5">
           <section>
-            <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+            <h2 className="mb-2.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-primary">
               Problem
             </h2>
             <ContentBlockList blocks={problem.statement} rich={problem.statementRich} />
@@ -265,7 +269,7 @@ export default function CodingProblemPage(props: {
 
           {problem.constraints.length > 0 && (
             <section>
-              <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+              <h2 className="mb-2.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-primary">
                 Constraints
               </h2>
               <ContentBlockList blocks={problem.constraints} rich={problem.constraintsRich} />
@@ -274,7 +278,7 @@ export default function CodingProblemPage(props: {
 
           {pastResults.length > 0 && (
             <section>
-              <h2 className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+              <h2 className="mb-2.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-primary">
                 Your submissions
               </h2>
               <div className="space-y-1.5">
@@ -282,9 +286,9 @@ export default function CodingProblemPage(props: {
                   <div
                     key={r.resultId}
                     className={cn(
-                      "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs",
+                      "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
                       r.passed
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                         : "border-border bg-muted/30 text-muted-foreground",
                     )}
                   >
@@ -311,7 +315,7 @@ export default function CodingProblemPage(props: {
               <button
                 type="button"
                 onClick={() => setEditorialOpen((v) => !v)}
-                className="flex w-full items-center justify-between py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"
+                className="flex w-full items-center justify-between py-1 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-primary"
               >
                 <span className="flex items-center gap-1.5">
                   <BookOpen className="size-3.5" />
@@ -343,7 +347,7 @@ export default function CodingProblemPage(props: {
                 type="button"
                 onClick={() => void handleGiveUp()}
                 disabled={giveUpMutation.isPending}
-                className="w-full rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-50"
+                className="w-full rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-50"
               >
                 {giveUpMutation.isPending
                   ? "Giving up…"
@@ -363,7 +367,7 @@ export default function CodingProblemPage(props: {
                     type="button"
                     onClick={() => setSelectedLanguage(lang.language)}
                     className={cn(
-                      "rounded px-3 py-1 text-xs font-medium transition-colors",
+                      "rounded px-3 py-1 text-sm font-medium transition-colors",
                       activeLanguage === lang.language
                         ? "bg-[#2d2d2d] text-[#d4d4d4]"
                         : "text-[#888] hover:text-[#ccc]",
@@ -395,7 +399,7 @@ export default function CodingProblemPage(props: {
                 type="button"
                 onClick={() => setRightTab("preview")}
                 className={cn(
-                  "rounded px-3 py-1 text-xs font-medium transition-colors",
+                  "rounded px-3 py-1 text-sm font-medium transition-colors",
                   rightTab === "preview"
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -407,7 +411,7 @@ export default function CodingProblemPage(props: {
                 type="button"
                 onClick={() => setRightTab("results")}
                 className={cn(
-                  "flex items-center gap-1.5 rounded px-3 py-1 text-xs font-medium transition-colors",
+                  "flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium transition-colors",
                   rightTab === "results"
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -417,7 +421,7 @@ export default function CodingProblemPage(props: {
                 {assertionCount > 0 && checkResults !== null && (
                   <span
                     className={cn(
-                      "inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white",
+                      "inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-xs font-bold text-white",
                       checkResults.every((r) => r.passed)
                         ? "bg-emerald-600"
                         : "bg-red-500",
@@ -443,7 +447,7 @@ export default function CodingProblemPage(props: {
                     <Loader2 className="size-5 animate-spin text-muted-foreground" />
                   </div>
                 ) : checkResults === null ? (
-                  <p className="py-8 text-center text-xs text-muted-foreground">
+                  <p className="py-8 text-center text-sm text-muted-foreground">
                     Click &ldquo;Run checks&rdquo; to test your solution.
                   </p>
                 ) : (
@@ -452,10 +456,10 @@ export default function CodingProblemPage(props: {
                       <div
                         key={r.ordinal}
                         className={cn(
-                          "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs",
+                          "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm",
                           r.passed
-                            ? "border-emerald-200 bg-emerald-50"
-                            : "border-red-200 bg-red-50",
+                            ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/50"
+                            : "border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/50",
                         )}
                       >
                         {r.passed ? (
@@ -466,14 +470,14 @@ export default function CodingProblemPage(props: {
                         <span
                           className={cn(
                             "leading-relaxed",
-                            r.passed ? "text-emerald-800" : "text-red-800",
+                            r.passed ? "text-emerald-800 dark:text-emerald-300" : "text-red-800 dark:text-red-300",
                           )}
                         >
                           {r.description}
                         </span>
                       </div>
                     ))}
-                    <p className="pt-1 text-center text-[11px] text-muted-foreground">
+                    <p className="pt-1 text-center text-xs text-muted-foreground">
                       {passedCount} of {checkResults.length} checks passed
                     </p>
                   </div>

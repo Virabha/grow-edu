@@ -6,6 +6,18 @@ const cacheBuster =
   process.env.SOURCE_VERSION ??
   String(Date.now());
 
+const bunnyStorageHosts = [
+  "storage.bunnycdn.com",
+  "sg.storage.bunnycdn.com",
+  "ny.storage.bunnycdn.com",
+  "la.storage.bunnycdn.com",
+  "syd.storage.bunnycdn.com",
+  "uk.storage.bunnycdn.com",
+  "se.storage.bunnycdn.com",
+  "br.storage.bunnycdn.com",
+  "jh.storage.bunnycdn.com",
+] as const;
+
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_CACHE_BUSTER: cacheBuster },
   // Pin the workspace root to THIS app.
@@ -16,12 +28,16 @@ const nextConfig: NextConfig = {
   turbopack: { root: __dirname },
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "*.s3.*.amazonaws.com" },
-      { protocol: "https", hostname: "*.amazonaws.com" },
-      { protocol: "https", hostname: "*.b-cdn.net" },
-      { protocol: "https", hostname: "*.bunny.net" },
-      { protocol: "https", hostname: "drive.google.com" },
+      { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
+      { protocol: "https", hostname: "*.amazonaws.com", pathname: "/**" },
+      ...bunnyStorageHosts.map((hostname) => ({
+        protocol: "https" as const,
+        hostname,
+        pathname: "/**",
+      })),
+      { protocol: "https", hostname: "*.b-cdn.net", pathname: "/**" },
+      { protocol: "https", hostname: "*.bunny.net", pathname: "/**" },
+      { protocol: "https", hostname: "drive.google.com", pathname: "/**" },
     ],
   },
   async redirects() {

@@ -14,6 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useSubmitServiceApplication } from "@/lib/hooks/use-cms";
 import { getApiError } from "@/lib/api/errors";
+import { pressClass } from "@/components/catalog/catalog-ui";
+import { cn } from "@/lib/utils";
 
 const applicationSchema = z.object({
   fullName: z.string().trim().min(2, "Name must be at least 2 characters"),
@@ -30,7 +32,7 @@ const applicationSchema = z.object({
 type ApplicationFormValues = z.infer<typeof applicationSchema>;
 
 const fieldClass =
-  "h-10 rounded-lg border-border/70 bg-muted/25 shadow-none focus-visible:border-primary/50 focus-visible:ring-1 focus-visible:ring-primary/35";
+  "h-10 rounded-md border-border bg-background shadow-none focus-visible:border-primary/50 focus-visible:ring-1 focus-visible:ring-primary/35";
 
 function Field({
   id,
@@ -47,7 +49,7 @@ function Field({
     <div className="space-y-1.5">
       <Label
         htmlFor={id}
-        className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+        className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
       >
         {label}
       </Label>
@@ -110,11 +112,11 @@ export function ApplicationForm({
 
   if (submitted) {
     return (
-      <div className="rounded-xl border border-primary/25 bg-card px-6 py-10 text-center shadow-[0_18px_40px_-22px_rgba(28,25,23,0.18)] sm:px-8">
-        <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <div className="rounded-md border border-border bg-card px-5 py-9 text-center sm:px-6">
+        <span className="mx-auto flex size-10 items-center justify-center rounded-md border border-border bg-muted/50 text-primary">
           <CheckCircle2 className="size-5" />
         </span>
-        <h3 className="font-display mt-4 text-xl font-medium tracking-tight">
+        <h3 className="mt-4 font-display text-xl font-semibold tracking-tight">
           Application received
         </h3>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -123,7 +125,7 @@ export function ApplicationForm({
         </p>
         <Button
           asChild
-          className="mt-6 h-10 rounded-full px-5"
+          className={cn("mt-6 h-9 rounded-md px-4", pressClass)}
           variant="outline"
         >
           <Link href="/">Back to home</Link>
@@ -133,18 +135,22 @@ export function ApplicationForm({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-border/80 bg-card p-5 shadow-[0_18px_40px_-22px_rgba(28,25,23,0.14)] sm:p-6">
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent"
-        aria-hidden
-      />
+    <div className="rounded-md border border-border bg-card p-4 sm:p-5">
+      <div className="mb-4 border-b border-border pb-3">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          Instructor intake
+        </p>
+        <p className="mt-1 text-sm text-foreground">
+          Tell us what you teach. We reply when the next cohort is hiring.
+        </p>
+      </div>
 
-      {!isLoading && !applicationsOpen && (
-        <p className="mb-5 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+      {!isLoading && !applicationsOpen ? (
+        <p className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
           Applications are not open at the moment. Write to us and we will let
           you know when the next intake begins.
         </p>
-      )}
+      ) : null}
 
       <form
         onSubmit={handleSubmit(onSubmit)}
@@ -205,7 +211,7 @@ export function ApplicationForm({
             id="about"
             rows={4}
             placeholder="Where have you taught, what results have your students seen, and how do you approach a topic students usually find hard?"
-            className="min-h-[96px] rounded-lg border-border/70 bg-muted/25 text-sm shadow-none focus-visible:border-primary/50 focus-visible:ring-1 focus-visible:ring-primary/35 focus-visible:ring-offset-0"
+            className="min-h-[96px] rounded-md border-border bg-background text-sm shadow-none focus-visible:border-primary/50 focus-visible:ring-1 focus-visible:ring-primary/35 focus-visible:ring-offset-0"
             {...register("about")}
           />
         </Field>
@@ -214,7 +220,7 @@ export function ApplicationForm({
           type="submit"
           size="lg"
           disabled={submit.isPending || !applicationsOpen}
-          className="h-10 w-full rounded-full sm:w-auto"
+          className={cn("h-10 w-full rounded-md sm:w-auto sm:px-5", pressClass)}
         >
           {submit.isPending ? (
             <>

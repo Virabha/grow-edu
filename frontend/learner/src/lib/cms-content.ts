@@ -14,24 +14,43 @@ export type HeroMedia = {
   heroImageUrl?: string;
   demoVideoUrl?: string;
   mediaType?: "image" | "video";
+  kicker?: string;
   headline?: string;
   subtitle?: string;
   searchPlaceholder?: string;
   searchButtonLabel?: string;
 };
 
+function firstUrl(...values: unknown[]): string | undefined {
+  for (const value of values) {
+    const next = str(value);
+    if (next) return next;
+  }
+  return undefined;
+}
+
 export function parseHeroMedia(value: unknown): HeroMedia {
   const rec = asRecord(value);
   if (!rec) return {};
+  const media = asRecord(rec.media);
   return {
-    heroImageUrl: str(rec.heroImageUrl) || undefined,
-    demoVideoUrl: str(rec.demoVideoUrl) || undefined,
+    heroImageUrl:
+      firstUrl(
+        rec.heroImageUrl,
+        rec.imageUrl,
+        media?.heroImageUrl,
+        media?.imageUrl,
+        media?.url,
+        media?.src,
+      ) || undefined,
+    demoVideoUrl: firstUrl(rec.demoVideoUrl, media?.demoVideoUrl, media?.videoUrl) || undefined,
     mediaType:
-      rec.mediaType === "video"
+      rec.mediaType === "video" || media?.type === "video"
         ? "video"
-        : rec.mediaType === "image"
+        : rec.mediaType === "image" || media?.type === "image"
           ? "image"
           : undefined,
+    kicker: str(rec.kicker) || undefined,
     headline: str(rec.headline) || undefined,
     subtitle: str(rec.subtitle) || undefined,
     searchPlaceholder: str(rec.searchPlaceholder) || undefined,

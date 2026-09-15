@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { aboutHasContent, type AboutContent } from "@/lib/cms-content";
-import type { PublicInstructor } from "@/lib/public-content";
+import type { PageChrome, PublicInstructor } from "@/lib/public-content";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { CatalogInstructorCard } from "@/components/catalog/catalog-instructor-card";
 import {
@@ -16,20 +16,25 @@ import { AboutTopics } from "./about-topics";
 export function AboutView({
   about,
   instructors,
+  chrome,
 }: {
   about: AboutContent;
   instructors: PublicInstructor[];
+  chrome: PageChrome;
 }) {
   const preview = instructors.slice(0, 4);
   const hasAbout = aboutHasContent(about);
+  const showHero = Boolean(chrome.aboutKicker || about.hero.title || about.hero.subtitle);
 
   return (
     <main className="bg-background">
-      <CatalogHero
-        eyebrow="Institute"
-        title={about.hero.title || "About"}
-        subtitle={about.hero.subtitle || undefined}
-      />
+      {showHero ? (
+        <CatalogHero
+          eyebrow={chrome.aboutKicker || undefined}
+          title={about.hero.title || undefined}
+          subtitle={about.hero.subtitle || undefined}
+        />
+      ) : null}
 
       {about.visionCards.length > 0 ? (
         <section className={catalogSectionClass}>
@@ -67,16 +72,26 @@ export function AboutView({
         </section>
       ) : null}
 
-      <AboutTopics values={about.values} offerings={about.offerings} />
+      <AboutTopics values={about.values} offerings={about.offerings} chrome={chrome} />
 
-      <AboutPeople directors={about.directors} employees={about.employees} />
+      <AboutPeople
+        directors={about.directors}
+        employees={about.employees}
+        chrome={chrome}
+      />
 
       {preview.length > 0 ? (
         <section className={catalogSectionClass}>
           <div className={catalogContainerClass}>
             <SectionHeading
-              title="Instructors"
-              action={<TextLink href="/instructors">All instructors</TextLink>}
+              title={chrome.aboutInstructorsTitle || undefined}
+              action={
+                chrome.aboutInstructorsAction && chrome.aboutInstructorsHref ? (
+                  <TextLink href={chrome.aboutInstructorsHref}>
+                    {chrome.aboutInstructorsAction}
+                  </TextLink>
+                ) : undefined
+              }
             />
             <div className={catalogGridClass}>
               {preview.map((instructor) => (
@@ -84,11 +99,7 @@ export function AboutView({
                   key={instructor.profileId}
                   href={`/instructors/${instructor.userId}`}
                   name={instructor.name}
-                  specialty={
-                    instructor.expertise?.[0] ??
-                    instructor.experience ??
-                    "Faculty"
-                  }
+                  specialty={instructor.expertise?.[0] ?? instructor.experience ?? ""}
                   avatarUrl={instructor.avatarUrl}
                 />
               ))}
@@ -97,32 +108,38 @@ export function AboutView({
         </section>
       ) : null}
 
-      {hasAbout || preview.length > 0 ? (
+      {(hasAbout || preview.length > 0) &&
+      (chrome.aboutCtaTitle || chrome.aboutCtaBody || chrome.aboutCtaPrimaryLabel) ? (
         <section className="pb-10">
           <div className={catalogContainerClass}>
             <div className="flex flex-col items-start justify-between gap-4 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center">
               <div className="max-w-xl">
-                <h2 className="text-sm font-semibold tracking-tight">
-                  Your Journey to Excellence Begins Here
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  At grotutor, we don&apos;t just teach — we transform potential into
-                  performance.
-                </p>
+                {chrome.aboutCtaTitle ? (
+                  <h2 className="text-sm font-semibold tracking-tight">
+                    {chrome.aboutCtaTitle}
+                  </h2>
+                ) : null}
+                {chrome.aboutCtaBody ? (
+                  <p className="mt-1 text-sm text-muted-foreground">{chrome.aboutCtaBody}</p>
+                ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link
-                  href="/courses"
-                  className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
-                >
-                  Browse Courses
-                </Link>
-                <Link
-                  href="/contact"
-                  className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
-                >
-                  Get in Touch
-                </Link>
+                {chrome.aboutCtaPrimaryLabel && chrome.aboutCtaPrimaryHref ? (
+                  <Link
+                    href={chrome.aboutCtaPrimaryHref}
+                    className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+                  >
+                    {chrome.aboutCtaPrimaryLabel}
+                  </Link>
+                ) : null}
+                {chrome.aboutCtaSecondaryLabel && chrome.aboutCtaSecondaryHref ? (
+                  <Link
+                    href={chrome.aboutCtaSecondaryHref}
+                    className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted"
+                  >
+                    {chrome.aboutCtaSecondaryLabel}
+                  </Link>
+                ) : null}
               </div>
             </div>
           </div>

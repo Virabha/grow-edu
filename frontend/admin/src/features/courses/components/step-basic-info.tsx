@@ -67,7 +67,7 @@ export function StepBasicInfo({
     let cursor: typeof cat | undefined = cat;
     while (cursor?.parentCategoryId) {
       rootId = cursor.parentCategoryId;
-      cursor = categories.find((c) => c.categoryId === cursor.parentCategoryId);
+      cursor = categories.find((c) => c.categoryId === cursor?.parentCategoryId);
     }
     setParentCatId(rootId);
   }, [categories, batch.categoryId, parentCatId]);

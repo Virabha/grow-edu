@@ -1,20 +1,28 @@
-import type { Metadata } from "next";
 import { parseAboutContent } from "@/lib/cms-content";
-import { getPublicInstructors, getPublicSiteSettings } from "@/lib/public-content";
+import {
+  getPageChrome,
+  getPublicInstructors,
+  getPublicSiteSettings,
+} from "@/lib/public-content";
+import { landingMetadata } from "@/lib/landing-meta";
 import { AboutView } from "./_components/about-view";
 
-export const metadata: Metadata = {
-  title: "About grotutor",
-  description:
-    "Redefining the future of learning — bridging aspiration and achievement through technology, innovation, and expert-led education.",
-};
+export async function generateMetadata() {
+  const settings = await getPublicSiteSettings();
+  const about = parseAboutContent(settings);
+  return landingMetadata({
+    title: about.hero.title,
+    description: about.hero.subtitle,
+  });
+}
 
 export default async function AboutUsPage() {
-  const [settings, instructors] = await Promise.all([
+  const [settings, instructors, chrome] = await Promise.all([
     getPublicSiteSettings(),
     getPublicInstructors(),
+    getPageChrome(),
   ]);
   const about = parseAboutContent(settings);
 
-  return <AboutView about={about} instructors={instructors} />;
+  return <AboutView about={about} instructors={instructors} chrome={chrome} />;
 }

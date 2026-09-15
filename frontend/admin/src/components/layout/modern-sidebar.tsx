@@ -379,12 +379,12 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           type="button"
           onClick={toggleCollapsed}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute top-1/2 right-0 z-50 hidden size-8 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-sm hover:bg-muted lg:flex"
+          className="absolute top-1/2 right-0 z-50 hidden size-6 -translate-y-1/2 translate-x-1/2 items-center justify-center overflow-visible rounded-md border border-border bg-background text-foreground shadow-sm hover:bg-muted lg:flex"
         >
           {collapsed ? (
-            <ChevronRight className="size-4" />
+            <ChevronRight className="size-3.5" />
           ) : (
-            <ChevronLeft className="size-4" />
+            <ChevronLeft className="size-3.5" />
           )}
         </button>
       </div>

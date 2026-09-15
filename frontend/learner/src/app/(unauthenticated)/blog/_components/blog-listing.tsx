@@ -6,13 +6,12 @@ import { CatalogToolbar } from "@/components/catalog/catalog-toolbar";
 import { CatalogListingCard } from "@/components/catalog/catalog-listing-card";
 import {
   catalogChipScrollerClass,
-  catalogContainerClass,
   catalogGridClass,
   catalogOverlayMetaClass,
   catalogPillActiveClass,
   catalogPillIdleClass,
-  catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
+import { MarketingSection } from "@/components/landing/marketing-section";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -79,46 +78,48 @@ export function BlogListing({
         trailing={<BlogSearch defaultValue={search} categorySlug={activeCategory} />}
       />
 
-      <section className={catalogSectionClass}>
-        <div className={catalogContainerClass}>
-          {posts.length === 0 ? (
-            <CatalogEmpty
-              icon={<Newspaper className="size-5" />}
-              title="Nothing here yet"
-              description={
-                hasFilters
-                  ? "No articles match those filters."
-                  : "The first article is on its way."
-              }
-              action={
-                hasFilters ? (
-                  <Button asChild variant="outline" size="sm" className="h-9 rounded-lg">
-                    <Link href="/blog">Clear filters</Link>
-                  </Button>
-                ) : null
-              }
-            />
-          ) : (
-            <ul className={cn(catalogGridClass, "[&>*]:min-w-0")}>
-              {posts.map((post) => (
-                <li key={post.id}>
-                  <CatalogListingCard
-                    tone="neutral"
-                    href={`/blog/${post.slug}`}
-                    title={post.title}
-                    thumbnail={post.coverImageUrl}
-                    eyebrow={post.categoryName ?? undefined}
-                    description={post.excerpt ?? undefined}
-                    meta={
-                      <p className={catalogOverlayMetaClass}>{postMeta(post)}</p>
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+      <MarketingSection
+        eyebrow="Articles"
+        title="Latest writing"
+        description="Method notes, exam strategy, and product updates."
+      >
+        {posts.length === 0 ? (
+          <CatalogEmpty
+            icon={<Newspaper className="size-5" />}
+            title="Nothing here yet"
+            description={
+              hasFilters
+                ? "No articles match those filters."
+                : "The first article is on its way."
+            }
+            action={
+              hasFilters ? (
+                <Button asChild variant="outline" size="sm" className="h-9 rounded-md">
+                  <Link href="/blog">Clear filters</Link>
+                </Button>
+              ) : null
+            }
+          />
+        ) : (
+          <ul className={cn(catalogGridClass, "[&>*]:min-w-0")}>
+            {posts.map((post) => (
+              <li key={post.id}>
+                <CatalogListingCard
+                  tone="neutral"
+                  href={`/blog/${post.slug}`}
+                  title={post.title}
+                  thumbnail={post.coverImageUrl}
+                  eyebrow={post.categoryName ?? undefined}
+                  description={post.excerpt ?? undefined}
+                  meta={
+                    <p className={catalogOverlayMetaClass}>{postMeta(post)}</p>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </MarketingSection>
     </>
   );
 }

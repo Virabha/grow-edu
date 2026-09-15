@@ -72,7 +72,7 @@ function itemActive(item: NavItem, pathname: string | null, allHrefs: string[]):
 }
 
 function isSingleLeaf(items: NavItem[]) {
-  return items.length === 1 && !(items[0].children?.length);
+  return items.length === 1 && !(items[0]?.children?.length);
 }
 
 function scaledIcon(icon: ReactNode, className: string) {
@@ -137,7 +137,7 @@ export function MobileBottomNav({
 
   const openTabSheet = (tab: Tab) => {
     if (isSingleLeaf(tab.items)) {
-      router.push(tab.items[0].href);
+      router.push(tab.items[0]!.href);
       return;
     }
     setStackItem(null);

@@ -82,7 +82,7 @@ export function AboutTopics({
           <ul className="grid gap-2 sm:grid-cols-2">
             {offerings.map((item, index) => {
               const Icon = item.iconName ? getLucideIcon(item.iconName) : null;
-              const tone = OFFERING_TONES[index % OFFERING_TONES.length];
+              const tone = OFFERING_TONES[index % OFFERING_TONES.length]!;
               return (
                 <motion.li
                   key={item.title || `offer-${index}`}

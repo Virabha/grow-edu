@@ -5,3 +5,5 @@ process.on("warning", (warning) => {
   }
   console.warn(warning.stack ?? `${warning.name}: ${warning.message}`);
 });
+
+export {};

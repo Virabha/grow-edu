@@ -42,7 +42,7 @@ export function HeaderNav({
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const overflow = links.filter((l) => OVERFLOW.has(l.href));
-  const showMore = overflow.length > 0;
+  const showMoreMenu = overflow.length > 1;
 
   return (
     <nav
@@ -53,7 +53,8 @@ export function HeaderNav({
     >
       {links.map((link) => {
         const overflowLink = OVERFLOW.has(link.href);
-        const wrapClass = overflowLink ? "hidden xl:block" : undefined;
+        const wrapClass =
+          overflowLink && showMoreMenu ? "hidden xl:block" : undefined;
 
         if (link.href === "/batches") {
           return (
@@ -98,7 +99,7 @@ export function HeaderNav({
         );
       })}
 
-      {showMore ? (
+      {showMoreMenu ? (
         <div className="relative xl:hidden">
           <button
             type="button"

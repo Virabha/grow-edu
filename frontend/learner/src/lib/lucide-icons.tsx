@@ -28,6 +28,7 @@ import {
   Twitter,
   Github,
   Send,
+  Bot,
   Link as LinkIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -62,6 +63,7 @@ const iconMap: Record<string, LucideIcon> = {
   Twitter,
   Github,
   Telegram: Send,
+  Bot,
   X: Twitter,
   Link: LinkIcon,
 };

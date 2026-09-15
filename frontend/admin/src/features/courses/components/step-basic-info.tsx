@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AlertCircle } from "lucide-react";
-import { ThumbnailUpload } from "@/components/ui/thumbnail-upload";
+import { FileUpload } from "@/components/ui/file-upload";
 import { useCategories } from "@/lib/hooks/use-data";
 import type { Batch } from "@/features/batches/types";
 import { useCourseLanguages } from "../hooks/use-course-taxonomy";
@@ -24,6 +24,8 @@ import type { CourseStepProps } from "./step-props";
 
 const NO_SELECTION = "__none__";
 
+const PENDING_IMAGE = "__pending__";
+
 export function StepBasicInfo({
   batch,
   editable,
@@ -31,12 +33,15 @@ export function StepBasicInfo({
   applyLocally,
   validity,
   readinessRequirements,
+  thumbnailUploadRef,
 }: CourseStepProps) {
   const { data: categories = [] } = useCategories();
   const { data: languages = [] } = useCourseLanguages();
   const { data: levels = [] } = useCourseLevels();
 
-  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
+    batch.thumbnail?.startsWith("http") ? batch.thumbnail : null,
+  );
   const [slug, setSlug] = useState(batch.slug ?? "");
   const slugTouched = useRef((batch.slug ?? "").trim().length > 0);
 
@@ -462,14 +467,28 @@ export function StepBasicInfo({
           <Label className="text-xs font-medium">
             Thumbnail<span className="ml-0.5 text-destructive">*</span>
           </Label>
-          <ThumbnailUpload
+          <FileUpload
+            ref={thumbnailUploadRef}
             className="w-full sm:max-w-none"
             preview={thumbnailPreview}
-            storageKey={batch.thumbnail ?? undefined}
-            onUploadComplete={(key, url) => {
-              validity.report("thumbnail", null);
+            value={
+              batch.thumbnail && batch.thumbnail !== PENDING_IMAGE
+                ? batch.thumbnail
+                : null
+            }
+            deferUpload
+            cropAspect={16 / 9}
+            aspectClassName="aspect-video"
+            folder="courses"
+            label="Upload thumbnail"
+            onPendingFile={(file) => {
+              if (file) {
+                applyLocally({ thumbnail: PENDING_IMAGE });
+                validity.report("thumbnail", null);
+              }
+            }}
+            onUploadComplete={(_key, url) => {
               setThumbnailPreview(url);
-              commitAndRender({ thumbnail: key });
             }}
             onRemove={() => {
               setThumbnailPreview(null);

@@ -314,10 +314,6 @@ export default function LoginPage() {
                 </form>
               </>
             )}
-
-            <p className="mt-10 text-[11px] uppercase tracking-[0.16em] text-muted-foreground/70">
-              Protected by industry-standard encryption.
-            </p>
           </motion.div>
     </AuthSplit>
   );

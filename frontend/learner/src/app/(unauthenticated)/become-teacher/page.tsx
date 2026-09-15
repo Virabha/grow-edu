@@ -1,10 +1,10 @@
 "use client";
 
 import { useService } from "@/lib/hooks/use-cms";
-import { TeachApply } from "./_components/teach-apply";
-import { TeachBrief } from "./_components/teach-brief";
-import { TeachHero } from "./_components/teach-hero";
-import { TeachHiring } from "./_components/teach-hiring";
+import { TeachApply } from "@/features/become-teacher/components/teach-apply";
+import { TeachBrief } from "@/features/become-teacher/components/teach-brief";
+import { TeachHero } from "@/features/become-teacher/components/teach-hero";
+import { TeachHiring } from "@/features/become-teacher/components/teach-hiring";
 
 const SERVICE_SLUG = "become-teacher";
 

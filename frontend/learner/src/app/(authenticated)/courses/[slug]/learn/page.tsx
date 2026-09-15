@@ -15,9 +15,9 @@ import {
 } from "@/lib/hooks/use-course-player";
 import { getApiError } from "@/lib/api/errors";
 import type { LessonProgressRow } from "@/lib/api/services/course-player";
-import { findResumeLessonId, flattenLessons, type PanelId } from "./_components/learn-helpers";
-import { LearnShell } from "./_components/learn-shell";
-import { playerShellClass } from "./_components/player-ui";
+import { findResumeLessonId, flattenLessons, type PanelId } from "@/features/courses/learn/lib/learn-helpers";
+import { LearnShell } from "@/features/courses/learn/components/learn-shell";
+import { playerShellClass } from "@/features/courses/learn/lib/player-ui";
 
 export default function CourseLearnPage(props: {
   params: Promise<{ slug: string }>;

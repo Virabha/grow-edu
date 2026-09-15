@@ -473,11 +473,7 @@ export default function InstructorProfilePage() {
           )}
         </TabsContent>
 
-        <TabsContent value="security" className="mt-4">
-          <SectionHeader
-            title="Sign-in and security"
-            description="Your password and the authenticator app that guards this account."
-          />
+        <TabsContent value="security" className="mt-3">
           <SecuritySection />
         </TabsContent>
       </Tabs>

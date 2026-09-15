@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { FormSheet } from "@/components/ui/form-sheet";
-import { ImageUploadField } from "@/components/ui/image-upload-field";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { toast } from "sonner";
 import type { FieldPath } from "react-hook-form";
 import { useCreateTestimonial, useUpdateTestimonial } from "../hooks/use-cms";
@@ -72,6 +72,7 @@ export function TestimonialFormDialog(props: {
   const isEditing = !!testimonial;
   const create = useCreateTestimonial();
   const update = useUpdateTestimonial();
+  const avatarUploadRef = useRef<FileUploadHandle>(null);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: defaults,
@@ -89,6 +90,13 @@ export function TestimonialFormDialog(props: {
 
   const onSubmit = async (values: Values) => {
     try {
+      let avatarUploaded: { key: string; url: string } | null = null;
+      try {
+        avatarUploaded = (await avatarUploadRef.current?.flushUpload()) ?? null;
+      } catch {
+        return;
+      }
+      const avatarUrl = avatarUploaded?.url ?? values.avatarUrl;
       const payload = {
         name: values.name.trim(),
         role: values.role?.trim() || undefined,
@@ -96,7 +104,7 @@ export function TestimonialFormDialog(props: {
         rating: values.rating,
         text: values.text.trim(),
         course: values.course?.trim() || undefined,
-        avatarUrl: values.avatarUrl?.trim() || undefined,
+        avatarUrl: avatarUrl?.trim() || undefined,
         displayOrder: values.displayOrder,
         isActive: values.isActive,
       };
@@ -251,11 +259,18 @@ export function TestimonialFormDialog(props: {
               <FormItem>
                 <FormLabel>Avatar (optional)</FormLabel>
                 <FormControl>
-                  <ImageUploadField
-                    value={field.value ?? ""}
-                    onChange={field.onChange}
-                    uploadType="profile"
-                    previewClassName="aspect-square size-24 rounded-full mx-auto"
+                  <FileUpload
+                    ref={avatarUploadRef}
+                    preview={field.value || null}
+                    value={null}
+                    deferUpload
+                    cropAspect={1}
+                    aspectClassName="aspect-square"
+                    folder="testimonials"
+                    label="Upload avatar"
+                    onUploadComplete={(_key, url) => field.onChange(url)}
+                    onRemove={() => field.onChange("")}
+                    className="w-full"
                   />
                 </FormControl>
                 <FormMessage />

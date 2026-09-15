@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { landingMetadata } from "@/lib/landing-meta";
 import { getPageChrome } from "@/lib/public-content";
-import { BatchesSkeleton, BatchesView } from "./_components/batches-view";
+import { BatchesSkeleton, BatchesView } from "@/features/batches/components/batches-view";
 
 export async function generateMetadata() {
   const chrome = await getPageChrome();

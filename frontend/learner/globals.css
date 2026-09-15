@@ -407,6 +407,12 @@ html {
   }
 }
 
+@property --quote-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .quote-rail {
   --swiper-pagination-bottom: 0;
   --swiper-pagination-color: #171717;
@@ -416,6 +422,40 @@ html {
   --swiper-pagination-bullet-inactive-color: #171717;
   --swiper-pagination-bullet-inactive-opacity: 0.22;
   --swiper-pagination-bullet-horizontal-gap: 3px;
+}
+
+.quote-card {
+  --quote-angle: 0deg;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    conic-gradient(
+      from var(--quote-angle),
+      color-mix(in srgb, var(--border) 80%, transparent) 0 48%,
+      color-mix(in srgb, var(--primary) 45%, transparent) 62%,
+      var(--primary) 74%,
+      #93c5fd 84%,
+      #60a5fa 91%,
+      var(--primary) 97%,
+      color-mix(in srgb, var(--border) 80%, transparent) 100%
+    )
+    border-box;
+  animation: quote-border-spin 4.2s linear infinite;
+}
+
+@keyframes quote-border-spin {
+  to {
+    --quote-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quote-card {
+    animation: none;
+    --quote-angle: 210deg;
+  }
 }
 
 .dark .quote-rail {

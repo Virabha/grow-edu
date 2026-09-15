@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { batchesApi } from "@/features/batches/api/batches.api";
 import type { Batch } from "@/features/batches/types";
+import type { FileUploadHandle } from "@/components/ui/file-upload";
 import { useCourseAutosave } from "../hooks/use-course-autosave";
 import {
   isEditableIn,
@@ -64,6 +65,7 @@ export function CourseWizard({
   const queryClient = useQueryClient();
   const [batch, setBatch] = useState<Batch>(initialBatch);
   const [step, setStep] = useState<StepId>(initialStep);
+  const thumbnailUploadRef = useRef<FileUploadHandle>(null);
 
   useEffect(() => {
     setBatch(initialBatch);
@@ -151,6 +153,7 @@ export function CourseWizard({
       applyLocally,
       validity,
       readinessRequirements: readiness?.missing ?? [],
+      thumbnailUploadRef,
     }),
     [batch, editable, capabilities, autosave, applyLocally, validity, readiness],
   );
@@ -304,8 +307,19 @@ export function CourseWizard({
         <Button
           className="h-9 w-full"
           disabled={step === 4}
-          onClick={() => {
+          onClick={async () => {
             if (!validateStep()) return;
+            if (step === 1 && thumbnailUploadRef.current) {
+              try {
+                const uploaded = await thumbnailUploadRef.current.flushUpload();
+                if (uploaded) {
+                  autosave.set({ thumbnail: uploaded.key });
+                  applyLocally({ thumbnail: uploaded.key });
+                }
+              } catch {
+                return;
+              }
+            }
             autosave.flush();
             setStep((s) => Math.min(4, s + 1) as StepId);
           }}

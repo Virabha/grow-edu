@@ -5,7 +5,6 @@ import { Laptop, Loader2, LogOut, Smartphone, Tablet } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApiError } from "@/lib/api/errors";
@@ -46,47 +45,37 @@ function DeviceRow({
     .join(" · ");
 
   return (
-    <li
-      className={cn(
-        "flex flex-col gap-3 rounded-lg border border-border/60 p-3 sm:flex-row sm:items-center",
-        device.current &&
-          "border-primary/25 bg-primary/[0.04] dark:bg-primary/[0.06]",
-      )}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <div
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg",
-            device.current
-              ? "bg-primary/10 text-primary"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
-          <IconComponent className="size-4" aria-hidden={true} />
-        </div>
+    <li className="flex items-center gap-2.5 py-2">
+      <div
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-md",
+          device.current
+            ? "bg-primary/10 text-primary"
+            : "bg-muted text-muted-foreground",
+        )}
+      >
+        <IconComponent className="size-4" aria-hidden />
+      </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <p className="text-sm font-medium text-foreground">
-              {device.browser} on {device.os}
-            </p>
-            {device.current && (
-              <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium leading-tight text-primary">
-                This device
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-            {subtitle}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <p className="truncate text-sm font-medium text-foreground">
+            {device.browser} on {device.os}
           </p>
+          {device.current && (
+            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium leading-tight text-primary">
+              This device
+            </span>
+          )}
         </div>
+        <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
       </div>
 
       {!device.current && (
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
-          className="h-8 w-full shrink-0 gap-1.5 border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/5 hover:text-destructive sm:w-auto"
+          className="h-8 shrink-0 px-2 text-destructive hover:bg-destructive/5 hover:text-destructive"
           onClick={() => {
             signOutDevice.mutate(device.deviceId, {
               onSuccess: () =>
@@ -105,7 +94,7 @@ function DeviceRow({
           ) : (
             <LogOut className="size-3.5" />
           )}
-          Sign out
+          <span className="hidden sm:inline">Sign out</span>
         </Button>
       )}
     </li>
@@ -135,82 +124,77 @@ export function DeviceList() {
             : "No other devices were signed in",
         ),
       onError: (err) =>
-        toast.error(
-          getApiError(err, "Could not sign the devices out").message,
-        ),
+        toast.error(getApiError(err, "Could not sign the devices out").message),
     });
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm">Active sessions</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {isLoading ? (
-          <div className="space-y-2">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-3 rounded-lg border border-border/60 p-3"
-              >
-                <Skeleton className="size-8 shrink-0 rounded-lg" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-44" />
-                  <Skeleton className="h-3 w-48" />
-                </div>
-                <Skeleton className="h-8 w-20 shrink-0 rounded-lg" />
-              </div>
-            ))}
-          </div>
-        ) : isError ? (
-          <p className="text-sm text-destructive">
-            Sessions could not be loaded. Refresh the page to try again.
+    <section className="px-3 py-3 sm:px-4 sm:py-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-medium text-foreground">Sessions</h2>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {isLoading
+              ? "Checking signed-in devices…"
+              : others.length === 0
+                ? "Only this device is signed in."
+                : `${others.length} other ${others.length === 1 ? "device" : "devices"} signed in.`}
           </p>
-        ) : deviceList.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No active sessions found.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {deviceList.map((device) => (
-              <DeviceRow
-                key={device.deviceId}
-                device={device}
-                signOutDevice={signOutDevice}
-              />
-            ))}
-          </ul>
-        )}
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setConfirmAll(true)}
+          disabled={
+            isLoading || others.length === 0 || signOutOthers.isPending
+          }
+          className={cn(
+            "h-8 shrink-0 gap-1.5",
+            others.length > 0 &&
+              "border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/5 hover:text-destructive",
+          )}
+        >
+          {signOutOthers.isPending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <LogOut className="size-3.5" />
+          )}
+          <span className="hidden sm:inline">Sign out others</span>
+          <span className="sm:hidden">Others</span>
+        </Button>
+      </div>
 
-        {!isLoading && !isError && (
-          <div className="flex flex-col gap-2.5 border-t border-border/50 pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] text-muted-foreground">
-              {others.length === 0
-                ? "You are only signed in on this device."
-                : `${others.length} other ${others.length === 1 ? "device" : "devices"} active.`}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmAll(true)}
-              disabled={others.length === 0 || signOutOthers.isPending}
-              className={cn(
-                "h-8 w-full gap-1.5 sm:w-auto",
-                others.length > 0 &&
-                  "border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/5 hover:text-destructive",
-              )}
-            >
-              {signOutOthers.isPending ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <LogOut className="size-3.5" />
-              )}
-              Sign out all other devices
-            </Button>
-          </div>
-        )}
-      </CardContent>
+      {isLoading ? (
+        <ul className="mt-1 divide-y divide-border/60">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <li key={i} className="flex items-center gap-2.5 py-2">
+              <Skeleton className="size-8 shrink-0 rounded-md" />
+              <div className="flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-3 w-52" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : isError ? (
+        <p className="mt-2 text-sm text-destructive">
+          Sessions could not be loaded. Refresh to try again.
+        </p>
+      ) : deviceList.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          No active sessions found.
+        </p>
+      ) : (
+        <ul className="mt-1 divide-y divide-border/60">
+          {deviceList.map((device) => (
+            <DeviceRow
+              key={device.deviceId}
+              device={device}
+              signOutDevice={signOutDevice}
+            />
+          ))}
+        </ul>
+      )}
 
       <ConfirmDialog
         open={confirmAll}
@@ -222,6 +206,6 @@ export function DeviceList() {
         variant="destructive"
         onConfirm={removeOthers}
       />
-    </Card>
+    </section>
   );
 }

@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { MarketingHero } from "@/components/landing/marketing-hero";
 import { getBlogCategories, getBlogPosts } from "@/lib/blog";
 import { getPageChrome } from "@/lib/public-content";
-import { BlogListing } from "../../_components/blog-listing";
-import { BlogSearch } from "../../_components/blog-search";
+import { BlogListing } from "@/features/blog/components/blog-listing";
+import { BlogSearch } from "@/features/blog/components/blog-search";
 
 export async function generateMetadata({
   params,

@@ -26,8 +26,8 @@ import {
 } from "@/lib/hooks/use-coding";
 import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
 import { AssertionRunner } from "@/components/sandbox/assertion-runner";
-import { ContentBlockList } from "./_components/content-block";
-import { AlgorithmicWorkspace } from "./_components/algorithmic-workspace";
+import { ContentBlockList } from "@/features/coding/components/content-block";
+import { AlgorithmicWorkspace } from "@/features/coding/components/algorithmic-workspace";
 
 const LazyCodeEditor = dynamic(
   () => import("@/components/editor/code-editor").then((m) => m.CodeEditor),

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { landingMetadata } from "@/lib/landing-meta";
 import { getPageChrome } from "@/lib/public-content";
-import { CoursesSkeleton, CoursesView } from "./_components/courses-view";
+import { CoursesSkeleton, CoursesView } from "@/features/courses/components/courses-view";
 
 export async function generateMetadata() {
   const chrome = await getPageChrome();

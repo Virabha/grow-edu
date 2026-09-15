@@ -5,9 +5,9 @@ import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v3";
 import { toast } from "sonner";
-import { useMutation } from "@tanstack/react-query";
 import {
   Camera,
+  Check,
   ExternalLink,
   Github,
   Globe,
@@ -19,6 +19,7 @@ import {
   Shield,
   Twitter,
   User,
+  X,
 } from "lucide-react";
 
 import { catalogContainerClass } from "@/components/catalog/catalog-ui";
@@ -36,7 +37,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { SecureImage } from "@/components/ui/secure-image";
-import { apiClient } from "@/lib/api/client";
+import { ImageUpload, type ImageUploadHandle } from "@/components/ui/image-upload";
 import { getApiError } from "@/lib/api/errors";
 import {
   useChangeEmail,
@@ -128,27 +129,6 @@ type SocialValues = z.infer<typeof socialSchema>;
 type EmailValues = z.infer<typeof emailSchema>;
 type PasswordValues = z.infer<typeof passwordSchema>;
 
-interface AvatarUploadResponse {
-  url: string;
-  key: string;
-}
-
-function useUploadAvatar() {
-  return useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "profiles");
-      const { data } = await apiClient.post<AvatarUploadResponse>(
-        "/files/storage/upload-url",
-        formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
-      );
-      return data;
-    },
-  });
-}
-
 type Section = "profile" | "account" | "location" | "security";
 
 interface NavItem {
@@ -233,45 +213,41 @@ export default function ProfilePage() {
 
 function ProfileHero({ profile }: { profile: Profile | undefined }) {
   const updateProfile = useUpdateProfile();
-  const uploadAvatar = useUploadAvatar();
-  const [preview, setPreview] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<ImageUploadHandle>(null);
+  const [stagedPreview, setStagedPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const displayImage = preview ?? profile?.profileImage ?? null;
-  const uploading = uploadAvatar.isPending;
+  const storedImage = profile?.profileImage ?? null;
+  const displayImage = stagedPreview ?? storedImage;
+  const hasPending = Boolean(stagedPreview);
   const firstName = profile?.firstName ?? "";
   const lastName = profile?.lastName ?? "";
   const fullName =
     [firstName, lastName].filter(Boolean).join(" ") || "Your Profile";
 
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error("Choose an image file");
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-    const localUrl = URL.createObjectURL(file);
-    setPreview(localUrl);
+  async function handleSavePhoto() {
+    setSaving(true);
     try {
-      const { key, url } = await uploadAvatar.mutateAsync(file);
-      await updateProfile.mutateAsync({ profileImage: key });
-      setPreview(url);
+      const result = await uploadRef.current?.flushUpload();
+      if (!result) return;
+      await updateProfile.mutateAsync({ profileImage: result.key });
+      setStagedPreview(null);
       toast.success("Profile photo updated");
     } catch (err) {
       toast.error(getApiError(err, "Could not upload that image").message);
-      setPreview(null);
     } finally {
-      URL.revokeObjectURL(localUrl);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      setSaving(false);
     }
+  }
+
+  function handleDiscard() {
+    uploadRef.current?.discardPending();
   }
 
   async function handleRemoveImage() {
     try {
       await updateProfile.mutateAsync({ profileImage: null });
-      setPreview(null);
+      setStagedPreview(null);
       toast.success("Profile photo removed");
     } catch (err) {
       toast.error(getApiError(err, "Could not remove the photo").message);
@@ -287,6 +263,19 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
             "radial-gradient(ellipse 120% 90% at top left, oklch(0.72 0.13 75 / 0.11), transparent 60%), radial-gradient(ellipse 80% 60% at bottom right, oklch(0.58 0.13 72 / 0.06), transparent 70%)",
         }}
         aria-hidden={true}
+      />
+
+      <ImageUpload
+        ref={uploadRef}
+        folder="profiles"
+        deferUpload
+        cropAspect={1}
+        value={storedImage}
+        onUploadComplete={() => {}}
+        onPendingFile={(_file, url) => {
+          setStagedPreview(url);
+        }}
+        className="sr-only"
       />
 
       <div className="relative flex flex-col items-center gap-2.5 px-3.5 py-3 sm:flex-row sm:items-start sm:gap-3 sm:px-4">
@@ -317,40 +306,63 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
 
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
+              onClick={() => uploadRef.current?.openFilePicker()}
+              disabled={saving}
               aria-label="Change profile photo"
               className="absolute bottom-0.5 right-0.5 flex size-7 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-md transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
             >
-              {uploading ? (
+              {saving ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
                 <Camera className="size-3.5" />
               )}
             </button>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="hidden"
-              aria-label="Upload profile photo"
-            />
           </div>
 
-          {displayImage && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              onClick={handleRemoveImage}
-              disabled={uploading || updateProfile.isPending}
-              className="h-auto px-1 py-0 text-[11px] font-normal text-muted-foreground hover:bg-transparent hover:text-destructive"
-            >
-              Remove photo
-            </Button>
-          )}
+          <div className="flex flex-col items-center gap-0.5">
+            {hasPending && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => void handleSavePhoto()}
+                disabled={saving}
+                className="h-auto px-1 py-0 text-[11px] font-medium text-primary hover:bg-transparent hover:text-primary/80"
+              >
+                {saving ? (
+                  <Loader2 className="size-3 animate-spin" />
+                ) : (
+                  <Check className="size-3" />
+                )}
+                Save photo
+              </Button>
+            )}
+            {hasPending && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleDiscard}
+                disabled={saving}
+                className="h-auto px-1 py-0 text-[11px] font-normal text-muted-foreground hover:bg-transparent hover:text-destructive"
+              >
+                <X className="size-3" />
+                Discard
+              </Button>
+            )}
+            {!hasPending && displayImage && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={handleRemoveImage}
+                disabled={saving || updateProfile.isPending}
+                className="h-auto px-1 py-0 text-[11px] font-normal text-muted-foreground hover:bg-transparent hover:text-destructive"
+              >
+                Remove photo
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="min-w-0 flex-1 text-center sm:text-left">

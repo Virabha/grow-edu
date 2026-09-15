@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FileUpload } from "@/components/ui/file-upload";
+import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import type { FieldPath } from "react-hook-form";
 import { useCreateCategory, useUpdateCategory, useAdminCategories } from "./hooks";
 import type { AdminCategory } from "./types";
@@ -87,6 +87,7 @@ export function CategoryFormDialog(props: {
   );
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const imageUploadRef = useRef<FileUploadHandle>(null);
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),

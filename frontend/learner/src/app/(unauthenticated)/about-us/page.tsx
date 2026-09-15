@@ -5,7 +5,7 @@ import {
   getPublicSiteSettings,
 } from "@/lib/public-content";
 import { landingMetadata } from "@/lib/landing-meta";
-import { AboutView } from "./_components/about-view";
+import { AboutView } from "@/features/about-us/components/about-view";
 
 export async function generateMetadata() {
   const settings = await getPublicSiteSettings();

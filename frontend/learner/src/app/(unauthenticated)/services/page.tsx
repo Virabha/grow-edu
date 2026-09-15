@@ -1,6 +1,6 @@
 import { getPageChrome } from "@/lib/public-content";
 import { landingMetadata } from "@/lib/landing-meta";
-import { ServicesView } from "./_components/services-view";
+import { ServicesView } from "@/features/services/components/services-view";
 
 export async function generateMetadata() {
   const chrome = await getPageChrome();

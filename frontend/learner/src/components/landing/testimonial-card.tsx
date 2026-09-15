@@ -1,14 +1,8 @@
+"use client";
+
 import { SecureImage } from "@/components/ui/secure-image";
 import { letterMark } from "@/components/catalog/letter-mark";
-import { cn } from "@/lib/utils";
 import type { PublicTestimonial } from "@/lib/public-content";
-
-const WASHES = [
-  "from-blue-500/35 via-indigo-500/10 to-fuchsia-500/20",
-  "from-violet-500/35 via-cyan-400/10 to-blue-600/20",
-  "from-fuchsia-500/30 via-amber-400/10 to-violet-600/20",
-  "from-cyan-400/30 via-blue-500/10 to-emerald-400/15",
-];
 
 function creditLine(item: PublicTestimonial) {
   return [item.role, item.company].filter(Boolean).join(" · ");
@@ -26,23 +20,10 @@ export function TestimonialCard({
 
   return (
     <figure
-      className={cn(
-        "relative flex h-full min-h-0 overflow-hidden rounded-md border border-white/10 bg-card px-3 py-2.5",
-        "shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]",
-      )}
+      className="quote-card relative flex h-full min-h-0 rounded-md px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+      style={{ animationDelay: `${(index % 4) * -1.15}s` }}
     >
-      <div
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-90",
-          WASHES[index % WASHES.length],
-        )}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-6 -top-8 size-20 rounded-full bg-primary/40 blur-2xl"
-      />
-      <div className="relative z-[1] flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <blockquote
           title={item.text}
           className="line-clamp-3 font-display text-[13px] font-medium leading-snug tracking-tight text-foreground"

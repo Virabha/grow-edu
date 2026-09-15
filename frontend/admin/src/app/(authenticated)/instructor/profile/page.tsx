@@ -109,9 +109,9 @@ export default function InstructorProfilePage() {
       description="Manage your public instructor profile and account information."
     >
       <Tabs id="instructor-profile" defaultValue="profile">
-        <TabsList>
+        <TabsList className="w-auto">
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="security">Sign-in and security</TabsTrigger>
+          <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-4">

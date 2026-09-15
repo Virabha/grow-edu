@@ -3,16 +3,16 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Trash2, User } from "lucide-react";
+import { Loader2, Trash2, User } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileUpload, type FileUploadHandle } from "@/components/ui/file-upload";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProfileSheet } from "@/features/profile/components/profile-sheet";
 import { SecuritySection } from "@/features/profile/components/security-section";
 import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/store/auth-store";
@@ -33,7 +33,9 @@ export default function AdminProfilePage() {
   const { user } = useAuthStore();
   const imageUploadRef = React.useRef<FileUploadHandle>(null);
   const [pendingFile, setPendingFile] = React.useState<File | null>(null);
-  const [pendingPreview, setPendingPreview] = React.useState<string | null>(null);
+  const [pendingPreview, setPendingPreview] = React.useState<string | null>(
+    null,
+  );
 
   const { data, isLoading } = useQuery({
     queryKey: ["users", "me"],
@@ -68,21 +70,37 @@ export default function AdminProfilePage() {
     onError: (err) => toast.error(getApiError(err, "Could not save").message),
   });
 
+  const saving = save.isLoading;
+  const dirty = Boolean(form) || Boolean(pendingFile);
+
   function clearPending() {
     if (pendingPreview) URL.revokeObjectURL(pendingPreview);
     setPendingFile(null);
     setPendingPreview(null);
   }
 
-  async function savePhoto() {
-    if (!imageUploadRef.current) return;
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const body: Record<string, unknown> = {
+      firstName: current.firstName,
+      lastName: current.lastName,
+    };
+    if (pendingFile) {
+      if (!imageUploadRef.current) return;
+      try {
+        const uploaded = await imageUploadRef.current.flushUpload();
+        if (!uploaded) return;
+        body.profileImage = uploaded.url;
+      } catch (err) {
+        toast.error(getApiError(err, "Upload failed").message);
+        return;
+      }
+    }
     try {
-      const uploaded = await imageUploadRef.current.flushUpload();
-      if (!uploaded) return;
-      await save.mutateAsync({ profileImage: uploaded.url });
+      await save.mutateAsync(body);
       clearPending();
-    } catch (err) {
-      toast.error(getApiError(err, "Upload failed").message);
+    } catch {
+      /* toast handled in onError */
     }
   }
 
@@ -90,97 +108,83 @@ export default function AdminProfilePage() {
 
   return (
     <PageLayout
-      header="Admin profile"
-      description="Your own details and sign-in credentials."
+      header="Profile"
+      description="Your details and how you sign in."
     >
       <Tabs id="admin-profile" defaultValue="profile">
-        <TabsList>
+        <TabsList className="w-auto">
           <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="security">Sign-in and security</TabsTrigger>
+          <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-3">
           {isLoading ? (
-            <Skeleton className="h-72 w-full max-w-3xl rounded-lg" />
+            <Skeleton className="h-44 w-full max-w-3xl rounded-md" />
           ) : (
-          <div className="grid gap-4 [&>*]:min-w-0 md:grid-cols-[240px_1fr]">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Photo</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col items-center gap-3">
-                <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-muted">
-                  {image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={image}
-                      alt="Your profile photo"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <User
-                      className="h-12 w-12 text-muted-foreground/50"
-                      aria-hidden="true"
-                    />
+            <ProfileSheet>
+              <form
+                className="flex flex-col gap-4 p-3 sm:flex-row sm:items-start sm:p-4"
+                onSubmit={onSubmit}
+              >
+                <div className="flex shrink-0 flex-col items-center gap-2 sm:w-36">
+                  <div className="relative flex size-20 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">
+                    {image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={image}
+                        alt="Your profile photo"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <User
+                        className="size-8 text-muted-foreground/50"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                  <FileUpload
+                    ref={imageUploadRef}
+                    compact
+                    deferUpload
+                    cropAspect={1}
+                    folder="profiles"
+                    label="Change"
+                    onPendingFile={(file) => {
+                      if (pendingPreview) URL.revokeObjectURL(pendingPreview);
+                      setPendingFile(file);
+                      setPendingPreview(
+                        file ? URL.createObjectURL(file) : null,
+                      );
+                    }}
+                    onUploadComplete={() => {}}
+                    className="w-full [&_span]:whitespace-nowrap"
+                  />
+                  {image && !pendingFile && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs text-destructive hover:text-destructive"
+                      onClick={() => {
+                        clearPending();
+                        save.mutate({ profileImage: null });
+                      }}
+                    >
+                      <Trash2 className="size-3.5" />
+                      Remove
+                    </Button>
                   )}
                 </div>
-                <FileUpload
-                  ref={imageUploadRef}
-                  compact
-                  deferUpload
-                  cropAspect={1}
-                  folder="profiles"
-                  label="Change photo"
-                  onPendingFile={(file) => {
-                    if (pendingPreview) URL.revokeObjectURL(pendingPreview);
-                    setPendingFile(file);
-                    setPendingPreview(file ? URL.createObjectURL(file) : null);
-                  }}
-                  onUploadComplete={() => {}}
-                  className="w-full"
-                />
-                {pendingFile && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={save.isLoading}
-                    onClick={savePhoto}
-                  >
-                    Save photo
-                  </Button>
-                )}
-                {image && !pendingFile && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => {
-                      clearPending();
-                      save.mutate({ profileImage: null });
-                    }}
-                  >
-                    <Trash2 className="mr-1 h-3.5 w-3.5" />
-                    Remove
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Your details</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form
-                  className="space-y-4"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    save.mutate(current);
-                  }}
-                >
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="admin-first">First name</Label>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="admin-first"
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        First name
+                      </Label>
                       <Input
                         id="admin-first"
                         value={current.firstName}
@@ -189,8 +193,13 @@ export default function AdminProfilePage() {
                         }
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="admin-last">Last name</Label>
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="admin-last"
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        Last name
+                      </Label>
                       <Input
                         id="admin-last"
                         value={current.lastName}
@@ -200,26 +209,37 @@ export default function AdminProfilePage() {
                       />
                     </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="admin-email">Email</Label>
+                  <div className="space-y-1">
+                    <Label
+                      htmlFor="admin-email"
+                      className="text-[11px] text-muted-foreground"
+                    >
+                      Email
+                    </Label>
                     <Input
                       id="admin-email"
                       value={data?.email ?? ""}
                       readOnly
                       className="bg-muted"
                     />
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground">
                       Signed in as{" "}
                       {user?.role?.replace(/_/g, " ").toLowerCase() ?? "admin"}.
                     </p>
                   </div>
-                  <Button type="submit" disabled={!form || save.isLoading}>
-                    {save.isLoading ? "Saving…" : "Save changes"}
+                  <Button type="submit" size="sm" disabled={!dirty || saving}>
+                    {saving ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        Saving…
+                      </>
+                    ) : (
+                      "Save changes"
+                    )}
                   </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </div>
+                </div>
+              </form>
+            </ProfileSheet>
           )}
         </TabsContent>
 

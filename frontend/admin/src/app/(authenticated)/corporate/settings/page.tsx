@@ -54,9 +54,9 @@ export default function CorporateSettingsPage() {
     const loadingCompany = isLoading && !!user?.companyId;
     return (<PageLayout header="Corporate Settings" description="Manage your company account information and preferences.">
       <Tabs id="corporate-settings" defaultValue="company">
-        <TabsList>
+        <TabsList className="w-auto">
           <TabsTrigger value="company">Company</TabsTrigger>
-          <TabsTrigger value="security">Sign-in and security</TabsTrigger>
+          <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
 
         <TabsContent value="company" className="mt-4">
@@ -87,7 +87,7 @@ export default function CorporateSettingsPage() {
       </Card>)}
         </TabsContent>
 
-        <TabsContent value="security" className="mt-4">
+        <TabsContent value="security" className="mt-3">
           <SecuritySection />
         </TabsContent>
       </Tabs>

@@ -17,11 +17,14 @@ import {
   ChangeAuthenticatorDialog,
   type RotationStep,
 } from "./change-authenticator-dialog";
+import { ProfileSheetBlock, StatusChip } from "./profile-sheet";
 
 export function TwoFactorPanel() {
   const { data, isLoading } = useSecondFactorStatus();
   const cancel = useCancelRotation();
   const beginSetup = useBeginSetup();
+  const starting = beginSetup.isLoading;
+  const discarding = cancel.isLoading;
   const [step, setStep] = React.useState<RotationStep>({ kind: "closed" });
 
   function startSetup() {
@@ -49,12 +52,12 @@ export function TwoFactorPanel() {
   const detail = enrolled
     ? `${data?.recoveryCodesRemaining ?? 0} recovery ${(data?.recoveryCodesRemaining ?? 0) === 1 ? "code" : "codes"} left${data?.required ? " · required for staff" : ""}`
     : data?.required
-      ? "Required for staff — set it up so you are not asked at the next sign-in."
+      ? "Required for staff. Turn it on now so the next sign-in stays smooth."
       : "Add an authenticator app for a one-time code at sign-in.";
 
   return (
-    <section className="px-3 py-3 sm:px-4 sm:py-3.5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <ProfileSheetBlock>
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex min-w-0 items-start gap-2.5">
           <div
             className={cn(
@@ -71,16 +74,7 @@ export function TwoFactorPanel() {
               <h2 className="text-sm font-medium text-foreground">
                 Two-factor
               </h2>
-              <span
-                className={cn(
-                  "rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-tight",
-                  enrolled
-                    ? "bg-primary/10 text-primary"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {enrolled ? "On" : "Off"}
-              </span>
+              <StatusChip active={enrolled}>{enrolled ? "On" : "Off"}</StatusChip>
             </div>
             <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
               {detail}
@@ -93,9 +87,9 @@ export function TwoFactorPanel() {
           size="sm"
           className="w-full shrink-0 sm:w-auto"
           onClick={enrolled ? () => setStep({ kind: "verify" }) : startSetup}
-          disabled={beginSetup.isPending}
+          disabled={starting}
         >
-          {beginSetup.isPending ? (
+          {starting ? (
             <>
               <Loader2 className="size-3.5 animate-spin" />
               Starting…
@@ -119,14 +113,14 @@ export function TwoFactorPanel() {
             size="sm"
             className="h-7 w-full sm:w-auto"
             onClick={() => cancel.mutate()}
-            disabled={cancel.isPending}
+            disabled={discarding}
           >
-            Discard
+            {discarding ? "Discarding…" : "Discard"}
           </Button>
         </div>
       )}
 
       <ChangeAuthenticatorDialog step={step} setStep={setStep} />
-    </section>
+    </ProfileSheetBlock>
   );
 }

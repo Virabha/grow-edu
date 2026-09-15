@@ -92,7 +92,7 @@ export function ChangeAuthenticatorDialog({
   function submitNewCode(code: string) {
     if (step.kind !== "scan") return;
     const trimmed = code.trim();
-    if (trimmed.length < 6 || confirming.isPending) return;
+    if (trimmed.length < 6 || confirming.isLoading) return;
     const isSetup = step.flow === "setup";
     confirming.mutate(trimmed, {
       onSuccess: (result) => {
@@ -126,7 +126,7 @@ export function ChangeAuthenticatorDialog({
         if (!open) close();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         {step.kind === "verify" && (
           <form onSubmit={onVerify} className="space-y-4">
             <DialogHeader>
@@ -147,7 +147,7 @@ export function ChangeAuthenticatorDialog({
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  disabled={begin.isPending}
+                  disabled={begin.isLoading}
                 />
               </div>
               <div className="space-y-1">
@@ -161,7 +161,7 @@ export function ChangeAuthenticatorDialog({
                   placeholder="000000"
                   value={currentCode}
                   onChange={(e) => setCurrentCode(e.target.value)}
-                  disabled={begin.isPending}
+                  disabled={begin.isLoading}
                   className="font-mono tracking-widest"
                 />
                 <p className="text-[11px] text-muted-foreground">
@@ -176,7 +176,7 @@ export function ChangeAuthenticatorDialog({
                 variant="ghost"
                 size="sm"
                 onClick={close}
-                disabled={begin.isPending}
+                disabled={begin.isLoading}
               >
                 Cancel
               </Button>
@@ -184,12 +184,12 @@ export function ChangeAuthenticatorDialog({
                 type="submit"
                 size="sm"
                 disabled={
-                  begin.isPending ||
+                  begin.isLoading ||
                   password.length === 0 ||
                   currentCode.trim().length < 6
                 }
               >
-                {begin.isPending ? (
+                {begin.isLoading ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
                     Checking…
@@ -249,7 +249,7 @@ export function ChangeAuthenticatorDialog({
                   placeholder="000000"
                   value={newCode}
                   onChange={(e) => onNewCodeChange(e.target.value)}
-                  disabled={confirming.isPending}
+                  disabled={confirming.isLoading}
                   className="h-11 text-center font-mono text-lg tracking-[0.4em]"
                 />
               </div>
@@ -261,16 +261,16 @@ export function ChangeAuthenticatorDialog({
                 variant="ghost"
                 size="sm"
                 onClick={close}
-                disabled={confirming.isPending}
+                disabled={confirming.isLoading}
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 size="sm"
-                disabled={confirming.isPending || newCode.trim().length < 6}
+                disabled={confirming.isLoading || newCode.trim().length < 6}
               >
-                {confirming.isPending ? (
+                {confirming.isLoading ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
                     Confirming…

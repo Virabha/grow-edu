@@ -16,6 +16,17 @@ import {
   useSignOutDevice,
   useSignOutOtherDevices,
 } from "../hooks/use-security";
+import { ProfileSheetBlock, StatusChip } from "./profile-sheet";
+
+function deviceTitle(device: Device) {
+  const browser =
+    device.browser && device.browser !== "Unknown" ? device.browser : null;
+  const os = device.os && device.os !== "Unknown" ? device.os : null;
+  if (browser && os) return `${browser} on ${os}`;
+  if (browser) return browser;
+  if (os) return os;
+  return device.current ? "This browser" : "Another device";
+}
 
 const DEVICE_ICON: Record<string, typeof Laptop> = {
   desktop: Laptop,
@@ -31,8 +42,8 @@ function DeviceRow({
   signOutDevice: ReturnType<typeof useSignOutDevice>;
 }) {
   const IconComponent = DEVICE_ICON[device.deviceType] ?? Laptop;
-  const isCurrentlySigningOut =
-    signOutDevice.isPending && signOutDevice.variables === device.deviceId;
+  const signingOut =
+    signOutDevice.isLoading && signOutDevice.variables === device.deviceId;
 
   const subtitle = [
     device.location,
@@ -60,13 +71,9 @@ function DeviceRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <p className="truncate text-sm font-medium text-foreground">
-            {device.browser} on {device.os}
+            {deviceTitle(device)}
           </p>
-          {device.current && (
-            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium leading-tight text-primary">
-              This device
-            </span>
-          )}
+          {device.current && <StatusChip active>This device</StatusChip>}
         </div>
         <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
       </div>
@@ -79,17 +86,17 @@ function DeviceRow({
           onClick={() => {
             signOutDevice.mutate(device.deviceId, {
               onSuccess: () =>
-                toast.success(`Signed out of ${device.browser} on ${device.os}`),
+                toast.success(`Signed out of ${deviceTitle(device)}`),
               onError: (err) =>
                 toast.error(
                   getApiError(err, "Could not sign that device out").message,
                 ),
             });
           }}
-          disabled={isCurrentlySigningOut}
-          aria-label={`Sign out of ${device.browser} on ${device.os}`}
+          disabled={signingOut}
+          aria-label={`Sign out of ${deviceTitle(device)}`}
         >
-          {isCurrentlySigningOut ? (
+          {signingOut ? (
             <Loader2 className="size-3.5 animate-spin" />
           ) : (
             <LogOut className="size-3.5" />
@@ -105,6 +112,7 @@ export function DeviceList() {
   const { data: devices, isLoading, isError } = useDevices();
   const signOutDevice = useSignOutDevice();
   const signOutOthers = useSignOutOtherDevices();
+  const signingOutOthers = signOutOthers.isLoading;
   const [confirmAll, setConfirmAll] = React.useState(false);
 
   const deviceList = devices ?? [];
@@ -129,7 +137,7 @@ export function DeviceList() {
   }
 
   return (
-    <section className="px-3 py-3 sm:px-4 sm:py-3.5">
+    <ProfileSheetBlock>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-sm font-medium text-foreground">Sessions</h2>
@@ -141,27 +149,23 @@ export function DeviceList() {
                 : `${others.length} other ${others.length === 1 ? "device" : "devices"} signed in.`}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setConfirmAll(true)}
-          disabled={
-            isLoading || others.length === 0 || signOutOthers.isPending
-          }
-          className={cn(
-            "h-8 shrink-0 gap-1.5",
-            others.length > 0 &&
-              "border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/5 hover:text-destructive",
-          )}
-        >
-          {signOutOthers.isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <LogOut className="size-3.5" />
-          )}
-          <span className="hidden sm:inline">Sign out others</span>
-          <span className="sm:hidden">Others</span>
-        </Button>
+        {others.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setConfirmAll(true)}
+            disabled={signingOutOthers}
+            className="h-8 shrink-0 gap-1.5 border-destructive/30 text-destructive hover:border-destructive/50 hover:bg-destructive/5 hover:text-destructive"
+          >
+            {signingOutOthers ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <LogOut className="size-3.5" />
+            )}
+            <span className="hidden sm:inline">Sign out others</span>
+            <span className="sm:hidden">Others</span>
+          </Button>
+        )}
       </div>
 
       {isLoading ? (
@@ -206,6 +210,6 @@ export function DeviceList() {
         variant="destructive"
         onConfirm={removeOthers}
       />
-    </section>
+    </ProfileSheetBlock>
   );
 }

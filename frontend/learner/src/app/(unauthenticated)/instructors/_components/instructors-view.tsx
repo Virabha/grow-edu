@@ -107,8 +107,6 @@ export function InstructorsView({ chrome }: { chrome: PageChrome }) {
       />
 
       <MarketingSection
-        eyebrow="Directory"
-        title="Meet the faculty"
       >
         {isLoading ? (
           <div className={catalogGridClass}>

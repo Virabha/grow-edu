@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsArray,
   IsDateString,
@@ -87,6 +88,8 @@ export class CreateBlogPostDto {
       'Plate JSONB rich document. Takes precedence over `content` when rendering the public post.',
   })
   @IsOptional()
+  @Transform(({ obj, key }) => obj[key])
+  @IsArray()
   contentRich?: RichDocument;
 
   @ApiPropertyOptional({ description: 'Post tags', type: [String] })

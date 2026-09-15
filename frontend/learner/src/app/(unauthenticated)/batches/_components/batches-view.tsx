@@ -93,10 +93,7 @@ export function BatchesView({ chrome }: { chrome: PageChrome }) {
         headingId="batches-hero-heading"
       />
 
-      <MarketingSection
-        eyebrow="Batches"
-        title="All batches"
-      >
+      <MarketingSection>
         <div className={catalogToolbarRowClass}>
           <form
             className={catalogToolbarSearchClass}

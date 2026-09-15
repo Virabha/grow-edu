@@ -49,8 +49,6 @@ export function BlogListing({
 
   return (
     <MarketingSection
-      eyebrow="Articles"
-      title="Latest writing"
     >
       {categories.length > 0 ? (
         <div className={cn(catalogChipScrollerClass, "mb-4")}>

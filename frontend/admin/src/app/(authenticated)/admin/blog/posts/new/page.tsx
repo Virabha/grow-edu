@@ -1,6 +1,6 @@
 "use client";
 
-import { BlogPostEditor } from "../_components/blog-post-editor";
+import { BlogPostEditor } from "@/features/blog/components/blog-post-editor";
 
 export default function NewBlogPostPage() {
   return <BlogPostEditor />;

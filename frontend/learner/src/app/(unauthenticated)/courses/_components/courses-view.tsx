@@ -133,10 +133,7 @@ export function CoursesView({ chrome }: { chrome: PageChrome }) {
         headingId="courses-hero-heading"
       />
 
-      <MarketingSection
-        eyebrow="Courses"
-        title="All courses"
-      >
+      <MarketingSection>
         <div className={catalogToolbarRowClass}>
           <form
             className={catalogToolbarSearchClass}

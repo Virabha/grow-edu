@@ -227,4 +227,28 @@ describe('blog articles', () => {
     expect(list.body.data).toHaveLength(1);
     expect(list.body.data[0].title).toBe('Published');
   });
+
+  it('contentRich survives create and update without being emptied', async () => {
+    const contentRich = [
+      { type: 'p', children: [{ text: 'Hello world' }] },
+      { type: 'h1', children: [{ text: 'A heading' }] },
+    ];
+
+    const created = await createPost({ ...BASE_POST, contentRich });
+    expect(created.body.contentRich).toEqual(contentRich);
+
+    const updatedContentRich = [{ type: 'p', children: [{ text: 'Updated body' }] }];
+    const updated = await request(app.getHttpServer())
+      .patch(`/blog/posts/${created.body.id}`)
+      .set(...authHeader(app, admin))
+      .send({ contentRich: updatedContentRich })
+      .expect(200);
+    expect(updated.body.contentRich).toEqual(updatedContentRich);
+
+    const fetched = await request(app.getHttpServer())
+      .get(`/blog/posts/${created.body.id}`)
+      .set(...authHeader(app, admin))
+      .expect(200);
+    expect(fetched.body.contentRich).toEqual(updatedContentRich);
+  });
 });

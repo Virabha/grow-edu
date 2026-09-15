@@ -67,10 +67,7 @@ export function MarketingHero({
       <div
         className={cn(
           catalogContainerClass,
-          "relative z-[1] flex min-h-[15rem] items-end py-7 sm:min-h-[16rem] sm:items-center sm:py-8 lg:min-h-0 lg:items-center lg:py-9",
-          search
-            ? "lg:h-[22rem] lg:max-h-[24rem]"
-            : "lg:h-[20rem] lg:max-h-[22.5rem]",
+          "relative z-[1] flex min-h-[15rem] items-end py-7 sm:min-h-[16rem] sm:items-center sm:py-8 lg:h-[20rem] lg:min-h-0 lg:max-h-[22.5rem] lg:items-center lg:py-9",
         )}
       >
         <motion.div

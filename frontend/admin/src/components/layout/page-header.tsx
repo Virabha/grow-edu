@@ -24,22 +24,21 @@ export function PageHeader({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold leading-tight tracking-tight text-foreground sm:text-xl">
+      <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-3 lg:gap-y-1">
+        <h1 className="min-w-0 truncate text-lg font-semibold leading-tight tracking-tight text-foreground sm:text-xl lg:flex-1">
           {title}
         </h1>
+        {description ? (
+          <p className="max-w-2xl text-pretty text-xs leading-relaxed text-muted-foreground sm:text-sm lg:order-last lg:max-w-none lg:basis-full">
+            {description}
+          </p>
+        ) : null}
         {actions ? (
-          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 max-lg:order-last lg:justify-end">
             {actions}
           </div>
         ) : null}
       </div>
-
-      {description ? (
-        <p className="max-w-2xl text-pretty text-xs leading-relaxed text-muted-foreground sm:text-sm">
-          {description}
-        </p>
-      ) : null}
     </header>
   );
 }

@@ -9,12 +9,14 @@ import {
   catalogOverlayMetaClass,
   catalogPillActiveClass,
   catalogPillIdleClass,
+  catalogToolbarRowClass,
 } from "@/components/catalog/catalog-ui";
 import { MarketingSection } from "@/components/landing/marketing-section";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { BlogCategory, BlogPostSummary } from "@/lib/blog";
+import { BlogSearch } from "@/features/blog/components/blog-search";
 
 function postMeta(post: BlogPostSummary) {
   return [
@@ -48,31 +50,35 @@ export function BlogListing({
   }
 
   return (
-    <MarketingSection
-    >
-      {categories.length > 0 ? (
-        <div className={cn(catalogChipScrollerClass, "mb-4")}>
-          <Link
-            href={href()}
-            className={!activeCategory ? catalogPillActiveClass : catalogPillIdleClass}
-          >
-            All
-          </Link>
-          {categories.map((category) => (
+    <MarketingSection>
+      <div className={catalogToolbarRowClass}>
+        <BlogSearch defaultValue={search} categorySlug={activeCategory} />
+        {categories.length > 0 ? (
+          <div className={cn(catalogChipScrollerClass, "flex-1")}>
             <Link
-              key={category.id}
-              href={href(category.slug)}
+              href={href()}
               className={
-                activeCategory === category.slug
-                  ? catalogPillActiveClass
-                  : catalogPillIdleClass
+                !activeCategory ? catalogPillActiveClass : catalogPillIdleClass
               }
             >
-              {category.name}
+              All
             </Link>
-          ))}
-        </div>
-      ) : null}
+            {categories.map((category) => (
+              <Link
+                key={category.id}
+                href={href(category.slug)}
+                className={
+                  activeCategory === category.slug
+                    ? catalogPillActiveClass
+                    : catalogPillIdleClass
+                }
+              >
+                {category.name}
+              </Link>
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       {posts.length === 0 ? (
         <CatalogEmpty

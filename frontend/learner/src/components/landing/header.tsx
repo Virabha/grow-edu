@@ -58,7 +58,7 @@ const gutter =
 export function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user } = useAuthStore();
+  const { user, isHydrated } = useAuthStore();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,7 +70,8 @@ export function Header() {
 
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  const isLoggedIn = !!user;
+  // Match SSR (guest chrome) until persist rehydrates — avoids nav tree mismatches.
+  const isLoggedIn = isHydrated && !!user;
   const primaryLinks = isLoggedIn ? LEARNER_PRIMARY : GUEST_PRIMARY;
 
   const { data: categories = [] } = useCategories();

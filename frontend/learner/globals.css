@@ -535,6 +535,14 @@ html {
   display: none;
 }
 
+.catalog-swiper .swiper-wrapper {
+  align-items: stretch;
+}
+
+.catalog-swiper .swiper-slide {
+  height: auto;
+}
+
 @media (orientation: landscape) and (max-height: 500px) {
   .site-header-row {
     height: 2.75rem;

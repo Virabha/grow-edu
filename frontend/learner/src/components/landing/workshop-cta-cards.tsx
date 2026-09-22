@@ -68,14 +68,16 @@ function CtaCard({
 
 export function WorkshopCtaCards({ block }: { block: WorkshopCtaBlock }) {
   return (
-    <section className="bg-background py-5">
+    <section className="bg-background py-12 md:py-16">
       <div className={catalogContainerClass}>
         <SectionHeading
           kicker={block.headingKicker || undefined}
           title={block.heading || undefined}
           description={block.subheading || undefined}
+          align="center"
+          size="marketing"
         />
-        <div className="grid gap-2 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           <CtaCard
             kicker={block.instructorKicker}
             title={block.instructorTitle}

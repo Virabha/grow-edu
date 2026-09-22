@@ -56,7 +56,7 @@ function FooterColumn({ heading, items }: { heading: string; items: SiteMenuItem
   return (
     <div className="min-w-0 lg:col-span-2">
       {heading ? (
-        <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <h4 className="text-xs font-bold uppercase tracking-widest text-white">
           {heading}
         </h4>
       ) : null}
@@ -67,7 +67,7 @@ function FooterColumn({ heading, items }: { heading: string; items: SiteMenuItem
               href={item.url}
               target={item.openInNewTab ? "_blank" : undefined}
               rel={item.openInNewTab ? "noopener noreferrer" : undefined}
-              className="text-sm text-foreground/80 hover:text-primary"
+              className="text-sm text-white/70 transition-colors hover:text-white"
             >
               {item.label}
             </Link>
@@ -93,7 +93,7 @@ function FooterHoursColumn({
   return (
     <div className="min-w-0 lg:col-span-2">
       {heading ? (
-        <h4 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <h4 className="text-xs font-bold uppercase tracking-widest text-white">
           {heading}
         </h4>
       ) : null}
@@ -102,9 +102,9 @@ function FooterHoursColumn({
           {hours.map((item) => (
             <li
               key={item.id}
-              className="flex items-start gap-1.5 text-sm text-foreground/80"
+              className="flex items-start gap-1.5 text-sm text-white/70"
             >
-              <Clock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+              <Clock className="mt-0.5 size-3.5 shrink-0 text-white/50" />
               <span>{item.label}</span>
             </li>
           ))}
@@ -118,7 +118,7 @@ function FooterHoursColumn({
                 href={item.url}
                 target={item.openInNewTab ? "_blank" : undefined}
                 rel={item.openInNewTab ? "noopener noreferrer" : undefined}
-                className="text-sm font-medium text-primary hover:opacity-90"
+                className="text-sm font-medium text-white hover:text-primary"
               >
                 {item.label}
               </Link>
@@ -160,64 +160,55 @@ export async function Footer() {
   const hasBrand = Boolean(lightSrc || darkSrc || siteName || tagline || email || phone || address || socials.length);
 
   return (
-    <footer className="border-t border-border bg-card pb-[calc(var(--learner-tabbar-offset)+0.75rem)] lg:pb-4">
-      <div className={`${catalogContainerClass} pt-5`}>
+    <footer className="bg-[#0A0A0A] pb-[calc(var(--learner-tabbar-offset)+0.75rem)] text-white lg:pb-4">
+      <div className={`${catalogContainerClass} py-12 sm:py-16`}>
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:grid-cols-12">
           {hasBrand ? (
             <div className="col-span-2 min-w-0 sm:col-span-4 lg:col-span-4">
               <Link href="/" className="inline-flex items-center gap-2">
-                {lightSrc ? (
+                {darkSrc || lightSrc ? (
                   <Image
-                    src={lightSrc}
+                    src={darkSrc || lightSrc}
                     alt={logo.logoAlt || siteName}
-                    width={32}
-                    height={32}
-                    className="rounded-md dark:hidden"
-                  />
-                ) : null}
-                {darkSrc ? (
-                  <Image
-                    src={darkSrc}
-                    alt={logo.logoAlt || siteName}
-                    width={32}
-                    height={32}
-                    className="hidden rounded-md dark:block"
+                    width={48}
+                    height={48}
+                    className="rounded-md"
                   />
                 ) : null}
                 {siteName ? (
-                  <span className="text-sm font-semibold tracking-tight">{siteName}</span>
+                  <span className="text-xl font-black tracking-tight text-white">{siteName}</span>
                 ) : null}
               </Link>
               {tagline ? (
-                <p className="mt-2 max-w-sm text-sm text-muted-foreground">{tagline}</p>
+                <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/70">{tagline}</p>
               ) : null}
               {email || phone || address ? (
-                <div className="mt-3 space-y-1 font-mono text-xs text-muted-foreground">
+                <div className="mt-5 space-y-2.5 text-sm text-white/70">
                   {email ? (
-                    <a href={`mailto:${email}`} className="flex items-center gap-1.5 hover:text-foreground">
-                      <Mail className="size-3.5 shrink-0" />
+                    <a href={`mailto:${email}`} className="flex items-center gap-2.5 hover:text-white">
+                      <Mail className="size-4 shrink-0" />
                       {email}
                     </a>
                   ) : null}
                   {phone ? (
                     <a
                       href={`tel:${phone.replace(/[^+\d]/g, "")}`}
-                      className="flex items-center gap-1.5 hover:text-foreground"
+                      className="flex items-center gap-2.5 hover:text-white"
                     >
-                      <Phone className="size-3.5 shrink-0" />
+                      <Phone className="size-4 shrink-0" />
                       {phone}
                     </a>
                   ) : null}
                   {address ? (
-                    <p className="flex items-start gap-1.5">
-                      <MapPin className="mt-0.5 size-3.5 shrink-0" />
+                    <p className="flex items-start gap-2.5">
+                      <MapPin className="mt-0.5 size-4 shrink-0" />
                       {address}
                     </p>
                   ) : null}
                 </div>
               ) : null}
               {socials.length > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-5 flex flex-wrap gap-2.5">
                   {socials.map((social) => {
                     const Icon = getSocialIcon(social.icon ?? social.platform);
                     return (
@@ -227,9 +218,9 @@ export async function Footer() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={social.platform}
-                        className="grid size-8 place-items-center rounded-md border border-border text-muted-foreground hover:border-primary hover:text-primary"
+                        className="grid size-9 place-items-center rounded-full border border-white/30 text-white/80 hover:border-primary hover:bg-primary hover:text-white"
                       >
-                        <Icon className="size-3.5" />
+                        <Icon className="size-4" />
                       </a>
                     );
                   })}
@@ -254,7 +245,7 @@ export async function Footer() {
           )}
         </div>
         {footerSettings.copyrightText || footerSettings.footerNote ? (
-          <div className="mt-4 flex flex-col gap-1 border-t border-border py-3 font-mono text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/50 sm:flex-row">
             {footerSettings.copyrightText ? <p>{footerSettings.copyrightText}</p> : null}
             {footerSettings.footerNote ? <p>{footerSettings.footerNote}</p> : null}
           </div>

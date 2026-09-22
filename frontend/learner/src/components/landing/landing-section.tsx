@@ -16,7 +16,7 @@ export function LandingSection({
 }) {
   return (
     <section
-      className={cn("bg-background py-5", className)}
+      className={cn("bg-background py-12 md:py-16", className)}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : label}
     >

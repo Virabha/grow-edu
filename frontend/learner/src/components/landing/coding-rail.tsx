@@ -28,7 +28,7 @@ export function CodingRail({ copy }: { copy: SectionCopy }) {
 
   return (
     <section
-      className="bg-background py-5"
+      className="bg-background py-12 md:py-16"
       aria-labelledby={copy.title ? "coding-heading" : undefined}
     >
       <div className={catalogContainerClass}>

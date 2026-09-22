@@ -6,9 +6,9 @@ export function StatsStripGrid({ items }: { items: StatItem[] }) {
       {items.map(({ value, suffix, label }, i) => (
         <div
           key={`${label}-${i}`}
-          className="flex flex-col items-start gap-0.5 px-3 py-3.5 first:pl-0 last:pr-0 sm:px-5 sm:py-4"
+          className="flex flex-col items-center gap-1 px-3 py-6 text-center first:pl-0 last:pr-0 sm:px-5 sm:py-8"
         >
-          <span className="font-mono text-xl font-medium leading-none tracking-tight text-foreground sm:text-2xl">
+            <span className="font-mono text-2xl font-black leading-none tracking-tight text-foreground sm:text-3xl">
             {value}
             <span className="text-primary">{suffix}</span>
           </span>

@@ -332,23 +332,23 @@ export const HOME_SECTION_COPY: {
   subtitle: string | null;
   config: Record<string, string>;
 }[] = [
-  { key: "hero", title: "", subtitle: null, config: {} },
-  { key: "stats", title: "Platform statistics", subtitle: null, config: {} },
-  { key: "brands", title: "Partners", subtitle: null, config: {} },
-  {
-    key: "banners",
-    title: "Transform Your Learning Journey",
-    subtitle: null,
-    config: { kicker: "Offers" },
-  },
-  {
-    key: "explore",
-    title: "Explore",
-    subtitle: null,
-    config: { kicker: "Start" },
-  },
-  {
-    key: "categories",
+    { key: "hero", title: "", subtitle: null, config: {} },
+    { key: "stats", title: "Platform statistics", subtitle: null, config: {} },
+    { key: "brands", title: "Partners", subtitle: null, config: {} },
+    {
+      key: "banners",
+      title: "Transform Your Learning Journey",
+      subtitle: null,
+      config: { kicker: "Offers" },
+    },
+    {
+      key: "explore",
+      title: "Explore",
+      subtitle: null,
+      config: { kicker: "Start" },
+    },
+    {
+      key: "categories",
     title: "Our Best Categories",
     subtitle: "Explore our wide range of courses across different domains",
     config: {

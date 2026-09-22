@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SectionCopy } from "@/lib/home-copy";
 
@@ -9,6 +10,7 @@ export function SectionHeading({
   description,
   action,
   align = "left",
+  size = "default",
 }: {
   id?: string;
   kicker?: string;
@@ -16,14 +18,17 @@ export function SectionHeading({
   description?: string;
   action?: React.ReactNode;
   align?: "left" | "center";
+  size?: "default" | "marketing";
 }) {
   const hasTitle = title !== undefined && title !== null && title !== "";
   if (!kicker && !hasTitle && !description && !action) return null;
+  const marketing = size === "marketing";
 
   return (
     <div
       className={cn(
-        "mb-3 flex flex-col gap-2 border-b border-border pb-2",
+        "mb-3 flex flex-col gap-2",
+        marketing ? "mb-8" : "border-b border-border pb-2",
         align === "center"
           ? "mx-auto max-w-2xl items-center text-center"
           : "sm:flex-row sm:items-end sm:justify-between",
@@ -31,17 +36,32 @@ export function SectionHeading({
     >
       <div className={cn(align === "left" && "max-w-xl")}>
         {kicker ? (
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <p
+            className={cn(
+              "font-semibold uppercase tracking-widest text-primary",
+              marketing ? "text-xs" : "font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground",
+            )}
+          >
             {kicker}
           </p>
         ) : null}
         {hasTitle ? (
-          <h2 id={id} className="text-base font-semibold tracking-tight text-foreground">
+          <h2
+            id={id}
+            className={cn(
+              "tracking-tight text-foreground",
+              marketing
+                ? "mt-1 text-xl font-bold sm:text-2xl md:text-3xl"
+                : "text-base font-semibold",
+            )}
+          >
             {title}
           </h2>
         ) : null}
         {description ? (
-          <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+          <p className={cn("text-sm text-muted-foreground", marketing ? "mt-1" : "mt-0.5")}>
+            {description}
+          </p>
         ) : null}
       </div>
       {action ? (
@@ -50,6 +70,24 @@ export function SectionHeading({
         </div>
       ) : null}
     </div>
+  );
+}
+
+export function ViewAllButton({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-2 rounded-md border-2 border-primary px-6 py-2.5 text-sm font-semibold text-primary transition-all hover:bg-primary hover:text-primary-foreground"
+    >
+      {children}
+      <ArrowRight className="size-4" />
+    </Link>
   );
 }
 
@@ -73,9 +111,11 @@ export function TextLink({
 export function CopyHeading({
   id,
   copy,
+  align = "left",
 }: {
   id?: string;
   copy: SectionCopy;
+  align?: "left" | "center";
 }) {
   const action =
     copy.actionLabel && copy.actionHref ? (
@@ -88,6 +128,8 @@ export function CopyHeading({
       title={copy.title || undefined}
       description={copy.description || undefined}
       action={action}
+      align={align}
+      size="marketing"
     />
   );
 }

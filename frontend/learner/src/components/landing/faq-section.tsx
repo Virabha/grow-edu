@@ -11,7 +11,7 @@ export async function FaqSection() {
 
   return (
     <LandingSection labelledBy={copy.title ? "faq-heading" : undefined}>
-      <CopyHeading id="faq-heading" copy={copy} />
+      <CopyHeading id="faq-heading" copy={copy} align="center" />
       <FaqList faqs={faqs} />
     </LandingSection>
   );

@@ -30,6 +30,7 @@ export function HeroSettingsForm() {
   const current = draft ?? {
     headline: asStr(stored.headline),
     subtitle: asStr(stored.subtitle),
+    kicker: asStr(stored.kicker),
     heroImageUrl: asStr(stored.heroImageUrl),
     demoVideoUrl: asStr(stored.demoVideoUrl),
     mediaType: asStr(stored.mediaType) || "image",
@@ -48,6 +49,14 @@ export function HeroSettingsForm() {
   return (
     <div className="space-y-3 rounded-md border border-border bg-card p-3">
       <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="hero-kicker">Kicker</Label>
+          <Input
+            id="hero-kicker"
+            value={current.kicker}
+            onChange={(e) => setField("kicker", e.target.value)}
+          />
+        </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="hero-headline">Headline</Label>
           <Input

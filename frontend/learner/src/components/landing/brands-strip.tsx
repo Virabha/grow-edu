@@ -16,7 +16,7 @@ export async function BrandsStrip() {
 
   return (
     <section
-      className="border-y border-border bg-card py-3"
+      className="border-y border-border bg-card py-6"
       aria-labelledby={heading ? "brands-heading" : undefined}
     >
       <div className={catalogContainerClass}>

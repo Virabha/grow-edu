@@ -23,7 +23,7 @@ export async function ExploreSection() {
 
   return (
     <section
-      className="bg-background py-5"
+      className="bg-background py-12 md:py-16"
       aria-labelledby={copy.title ? "explore-heading" : undefined}
     >
       <div className={catalogContainerClass}>

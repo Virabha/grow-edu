@@ -10,7 +10,7 @@ export async function StatsStrip() {
 
   return (
     <section
-      className="border-b border-border border-t-[3px] border-t-primary bg-card"
+      className="border-b border-border/30 bg-card"
       aria-label={copy.title || undefined}
     >
       <div className={catalogContainerClass}>

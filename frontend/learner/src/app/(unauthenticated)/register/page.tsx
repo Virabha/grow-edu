@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v3";
@@ -43,11 +43,17 @@ export default function RegisterPage() {
     register,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: "", email: "", password: "" },
   });
+
+  useEffect(() => {
+    const email = new URLSearchParams(window.location.search).get("email")?.trim();
+    if (email) setValue("email", email);
+  }, [setValue]);
 
   const onSubmit = async (data: RegisterFormValues) => {
     const nameParts = data.name.trim().split(/\s+/);

@@ -9,6 +9,7 @@ import * as schema from "../../database/schema";
 import { batchAttendance, batchSessions } from "../../database/schema";
 import { JOB_QUEUE, JobQueue, registerAndRepeat } from "../../jobs/job-queue";
 import { AttachRecordingDto } from "../dto/attach-recording.dto";
+import { RecordingUploadDto } from "./recording-upload.dto";
 import { RECORDING_PROVIDER, RecordingProvider } from "./recording-provider";
 
 export const RECORDING_RECONCILE_JOB = "batch.recording.reconcile";
@@ -248,5 +249,45 @@ export class RecordingService implements OnModuleInit {
     });
 
     return { success: true, alreadyAttached: false };
+  }
+
+  async updateRecordingUrl(
+    batchId: string,
+    sessionId: string,
+    dto: RecordingUploadDto,
+  ): Promise<{ success: boolean }> {
+    const now = this.clock.now();
+
+    const session = await this.db.query.batchSessions.findFirst({
+      where: and(eq(batchSessions.sessionId, sessionId), eq(batchSessions.batchId, batchId)),
+    });
+
+    if (!session) {
+      throw new NotFoundException(`Session ${sessionId} not found in batch ${batchId}`);
+    }
+
+    await this.db
+      .update(batchSessions)
+      .set({
+        recordingUrl: dto.bunnyUrl,
+        recordingStorageSize: dto.recordingSize || null,
+        recordingDuration: dto.recordingDuration || null,
+        recordingRetryAttempts: 0,
+        updatedAt: now,
+      })
+      .where(eq(batchSessions.sessionId, sessionId));
+
+    await this.auditLog.record({
+      action: "session.recording.url.updated",
+      targetType: "batchSession",
+      targetId: sessionId,
+      after: {
+        recordingUrl: dto.bunnyUrl,
+        bunnyVideoId: dto.bunnyVideoId,
+        batchId,
+      },
+    });
+
+    return { success: true };
   }
 }

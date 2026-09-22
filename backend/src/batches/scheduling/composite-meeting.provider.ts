@@ -9,6 +9,7 @@ import {
 } from "./meeting-provider";
 import { JitsiMeetingProvider } from "./jitsi-meeting.provider";
 import { ZoomMeetingProvider } from "./zoom-meeting.provider";
+import { GoogleMeetProvider } from "./google-meet.provider";
 
 @Injectable()
 export class CompositeMeetingProvider implements MeetingProvider {
@@ -17,10 +18,15 @@ export class CompositeMeetingProvider implements MeetingProvider {
   constructor(
     private readonly jitsi: JitsiMeetingProvider,
     private readonly zoom: ZoomMeetingProvider,
+    private readonly googleMeet: GoogleMeetProvider,
   ) {}
 
   supports(provider: LiveProvider): boolean {
-    return this.jitsi.supports(provider) || this.zoom.supports(provider);
+    return (
+      this.jitsi.supports(provider) ||
+      this.zoom.supports(provider) ||
+      this.googleMeet.supports(provider)
+    );
   }
 
   canRecord(provider: LiveProvider): boolean {
@@ -49,6 +55,7 @@ export class CompositeMeetingProvider implements MeetingProvider {
   private delegateFor(provider: LiveProvider): MeetingProvider {
     if (this.jitsi.supports(provider)) return this.jitsi;
     if (this.zoom.supports(provider)) return this.zoom;
+    if (this.googleMeet.supports(provider)) return this.googleMeet;
     return this.manual;
   }
 }

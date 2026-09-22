@@ -22,6 +22,7 @@ import { BatchAccess } from "../access/batch-access.decorator";
 import { CorrectAttendanceDto, RecordAttendanceDto } from "../dto/batch-attendance.dto";
 import { AttachRecordingDto } from "../dto/attach-recording.dto";
 import { CreateSessionRecordingUploadDto } from "../dto/create-session-recording-upload.dto";
+import { RecordingUploadDto } from "./recording-upload.dto";
 import {
   CreateBatchSessionDto,
   UpdateBatchSessionDto,
@@ -245,6 +246,17 @@ export class BatchSchedulingController {
     @Body() dto: CreateSessionRecordingUploadDto,
   ) {
     return this.videoEncoding.createSessionVideo(batchId, sessionId, dto.title ?? '');
+  }
+
+  @BatchAccess("MANAGE")
+  @ApiOperation({ summary: "Update recording URL after upload to Bunny CDN (Composio webhook)" })
+  @Patch(":batchId/sessions/:sessionId/recording")
+  updateRecordingUrl(
+    @Param("batchId") batchId: string,
+    @Param("sessionId") sessionId: string,
+    @Body() dto: RecordingUploadDto,
+  ) {
+    return this.recordingService.updateRecordingUrl(batchId, sessionId, dto);
   }
 
   @BatchAccess("MANAGE")

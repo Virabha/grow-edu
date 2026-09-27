@@ -11,6 +11,8 @@ export interface MeetingCredentialsSafeView {
   zoomSecretConfigured: boolean;
   jitsiAppId: string | null;
   jitsiSecretConfigured: boolean;
+  googleMeetConnected: boolean;
+  googleMeetConnectedAt?: string;
 }
 
 @Injectable()
@@ -27,6 +29,8 @@ export class MeetingCredentialsService {
         zoomClientSecret: schema.instructorMeetingCredentials.zoomClientSecret,
         jitsiAppId: schema.instructorMeetingCredentials.jitsiAppId,
         jitsiSecret: schema.instructorMeetingCredentials.jitsiSecret,
+        composioConnectionId: schema.instructorMeetingCredentials.composioConnectionId,
+        updatedAt: schema.instructorMeetingCredentials.updatedAt,
       })
       .from(schema.instructorMeetingCredentials)
       .where(eq(schema.instructorMeetingCredentials.userId, userId))
@@ -34,13 +38,21 @@ export class MeetingCredentialsService {
 
     const row = rows[0];
     if (!row) {
-      return { zoomClientId: null, zoomSecretConfigured: false, jitsiAppId: null, jitsiSecretConfigured: false };
+      return {
+        zoomClientId: null,
+        zoomSecretConfigured: false,
+        jitsiAppId: null,
+        jitsiSecretConfigured: false,
+        googleMeetConnected: false,
+      };
     }
     return {
       zoomClientId: row.zoomClientId,
       zoomSecretConfigured: row.zoomClientSecret !== null,
       jitsiAppId: row.jitsiAppId,
       jitsiSecretConfigured: row.jitsiSecret !== null,
+      googleMeetConnected: row.composioConnectionId !== null,
+      googleMeetConnectedAt: row.composioConnectionId ? row.updatedAt?.toISOString() : undefined,
     };
   }
 
@@ -112,6 +124,28 @@ export class MeetingCredentialsService {
     await this.db
       .update(schema.instructorMeetingCredentials)
       .set({ jitsiAppId: null, jitsiSecret: null, updatedAt: new Date() })
+      .where(eq(schema.instructorMeetingCredentials.userId, userId));
+    return this.getMeetingCredentials(userId);
+  }
+
+  async setComposioConnection(userId: string, connectionId: string): Promise<MeetingCredentialsSafeView> {
+    await this.db
+      .insert(schema.instructorMeetingCredentials)
+      .values({ userId, composioConnectionId: connectionId })
+      .onConflictDoUpdate({
+        target: [
+          schema.instructorMeetingCredentials.organizationId,
+          schema.instructorMeetingCredentials.userId,
+        ],
+        set: { composioConnectionId: connectionId, updatedAt: new Date() },
+      });
+    return this.getMeetingCredentials(userId);
+  }
+
+  async clearComposioConnection(userId: string): Promise<MeetingCredentialsSafeView> {
+    await this.db
+      .update(schema.instructorMeetingCredentials)
+      .set({ composioConnectionId: null, updatedAt: new Date() })
       .where(eq(schema.instructorMeetingCredentials.userId, userId));
     return this.getMeetingCredentials(userId);
   }

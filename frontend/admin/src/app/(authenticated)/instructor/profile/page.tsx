@@ -26,6 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { getApiError } from "@/lib/api/errors";
 import { SecuritySection } from "@/features/profile/components/security-section";
+import { GoogleMeetSection } from "@/features/profile/components/google-meet-section";
 import { useProfile, useUpdateMe } from "@/features/profile/hooks/use-profile";
 import {
   useProfileForm,
@@ -111,6 +112,7 @@ export default function InstructorProfilePage() {
       <Tabs id="instructor-profile" defaultValue="profile">
         <TabsList className="w-auto">
           <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="integrations">Integrations</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
 
@@ -461,6 +463,12 @@ export default function InstructorProfilePage() {
               </div>
             </form>
           )}
+        </TabsContent>
+
+        <TabsContent value="integrations" className="mt-4">
+          <div className="max-w-2xl space-y-4">
+            <GoogleMeetSection />
+          </div>
         </TabsContent>
 
         <TabsContent value="security" className="mt-3">

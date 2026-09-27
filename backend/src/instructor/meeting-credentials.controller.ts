@@ -53,4 +53,20 @@ export class MeetingCredentialsController {
   clearJitsi(@CurrentUser() user: { userId: string }) {
     return this.meetingCredentialsService.clearJitsiCredentials(user.userId);
   }
+
+  @Put('google')
+  @ApiOperation({ summary: 'Set Google Meet Composio connection ID' })
+  setGoogle(
+    @CurrentUser() user: { userId: string },
+    @Body() dto: { connectionId: string },
+  ) {
+    return this.meetingCredentialsService.setComposioConnection(user.userId, dto.connectionId);
+  }
+
+  @Delete('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Clear Google Meet connection' })
+  clearGoogle(@CurrentUser() user: { userId: string }) {
+    return this.meetingCredentialsService.clearComposioConnection(user.userId);
+  }
 }

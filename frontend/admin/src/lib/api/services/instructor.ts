@@ -26,6 +26,20 @@ export interface InstructorBatchesResponse {
         totalPages: number;
     };
 }
+export interface MeetingCredentialsResponse {
+    zoomClientId: string | null;
+    zoomSecretConfigured: boolean;
+    jitsiAppId: string | null;
+    jitsiSecretConfigured: boolean;
+    googleMeetConnected: boolean;
+    googleMeetConnectedAt?: string;
+}
+
+export interface GoogleConnectionResponse {
+    connectionId: string;
+    connectedAt: string;
+}
+
 export const instructorService = {
     getStats: async (): Promise<InstructorStats> => {
         const { data } = await apiClient.get<InstructorStats>("/instructor/stats");
@@ -36,5 +50,31 @@ export const instructorService = {
             params: { page, limit }
         });
         return data;
+    },
+    saveGoogleConnection: async (connectionId: string): Promise<MeetingCredentialsResponse> => {
+        const { data } = await apiClient.put<MeetingCredentialsResponse>(
+            "/instructor/meeting-credentials/google",
+            { connectionId }
+        );
+        return data;
+    },
+    getGoogleConnection: async (): Promise<GoogleConnectionResponse | null> => {
+        try {
+            const { data } = await apiClient.get<MeetingCredentialsResponse>(
+                "/instructor/meeting-credentials"
+            );
+            if (data.googleMeetConnected) {
+                return {
+                    connectionId: "", // connectionId is not returned for security
+                    connectedAt: data.googleMeetConnectedAt || new Date().toISOString(),
+                };
+            }
+            return null;
+        } catch {
+            return null;
+        }
+    },
+    disconnectGoogle: async (): Promise<void> => {
+        await apiClient.delete("/instructor/meeting-credentials/google");
     },
 };

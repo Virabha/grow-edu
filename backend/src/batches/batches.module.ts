@@ -4,10 +4,15 @@ import { AppCacheModule } from "../cache/cache.module";
 import { CdnModule } from "../cdn/cdn.module";
 import { CertificateTemplateModule } from "../certificate-template/certificate-template.module";
 import { DatabaseModule } from "../database/database.module";
+import { DatabaseService } from "../database/database.service";
 import { EmailModule } from "../email/email.module";
 import { FilesModule } from "../files/files.module";
 import { PaymentModule } from "../payment/payment.module";
+import { ComposioService } from "../common/composio.service";
+import { UserGoogleConnectionService } from "../users/google-connection.service";
 import { BatchAccessService } from "./access/batch-access.service";
+import { GoogleMeetProvider } from "./scheduling/google-meet.provider";
+import { GoogleDriveRecordingWatcherService } from "./scheduling/google-drive-recording-watcher.service";
 import { JitsiMeetingProvider } from "./scheduling/jitsi-meeting.provider";
 import { ZoomMeetingProvider } from "./scheduling/zoom-meeting.provider";
 import { ZoomConnectionService } from "./scheduling/zoom-connection.service";
@@ -148,6 +153,11 @@ import { RecordingArchiveService } from "./scheduling/recording-archive.service"
     CourseRatingService,
     ZoomRecordingProvider,
     { provide: RECORDING_PROVIDER, useExisting: ZoomRecordingProvider },
+    DatabaseService,
+    ComposioService,
+    UserGoogleConnectionService,
+    GoogleMeetProvider,
+    GoogleDriveRecordingWatcherService,
     JitsiMeetingProvider,
     ZoomMeetingProvider,
     ZoomConnectionService,

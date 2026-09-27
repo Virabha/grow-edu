@@ -1,0 +1,52 @@
+{{> header}}
+
+<tr>
+  <td style="padding: 40px 30px;">
+    <h2 style="color: #f87171; font-size: 24px; font-weight: 700; margin: 0 0 8px 0; text-align: center;">Recording Upload Failed</h2>
+    <p style="color: #94a3b8; font-size: 14px; text-align: center; margin: 0 0 32px 0;">We were unable to upload the recording for your session</p>
+
+    <div style="background-color: #112240; border-radius: 8px; padding: 24px; margin: 0 0 24px 0;">
+      <table role="presentation" style="width: 100%; border-collapse: collapse;">
+        <tr>
+          <td style="padding: 0 0 16px 0; border-bottom: 1px solid #1e293b;">
+            <p style="margin: 0 0 4px 0; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">Session</p>
+            <p style="margin: 0; color: #e2e8f0; font-size: 16px; font-weight: 600;">{{sessionTitle}}</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 16px 0 16px 0; border-bottom: 1px solid #1e293b;">
+            <p style="margin: 0 0 4px 0; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">Date</p>
+            <p style="margin: 0; color: #e2e8f0; font-size: 15px;">{{sessionDate}}</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 16px 0 0 0;">
+            <p style="margin: 0 0 4px 0; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">Attempts</p>
+            <p style="margin: 0; color: #f87171; font-size: 15px; font-weight: 600;">{{attemptCount}}/{{attemptCount}} attempts failed</p>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="background-color: #1c0a0a; border-left: 4px solid #dc2626; border-radius: 0 6px 6px 0; padding: 16px 20px; margin: 0 0 24px 0;">
+      <p style="margin: 0 0 6px 0; color: #f87171; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;">Error Details</p>
+      <p style="margin: 0; color: #fca5a5; font-size: 14px; line-height: 1.6; word-break: break-word;">{{error}}</p>
+    </div>
+
+    <div style="background-color: #0f2335; border-radius: 8px; padding: 20px 24px; margin: 0 0 32px 0;">
+      <p style="margin: 0 0 8px 0; color: #e2e8f0; font-size: 15px; font-weight: 600;">What you can do</p>
+      <ul style="margin: 0; padding: 0 0 0 20px; color: #94a3b8; font-size: 14px; line-height: 1.8;">
+        <li>Check that the recording file is not corrupted</li>
+        <li>Ensure you have a stable internet connection and retry</li>
+        <li>Contact support if the problem continues</li>
+      </ul>
+    </div>
+
+    <div style="text-align: center; padding: 24px; background-color: #112240; border-radius: 8px;">
+      <p style="margin: 0 0 6px 0; color: #94a3b8; font-size: 13px;">Need help? Reach out to our support team</p>
+      <a href="mailto:{{supportEmail}}" style="color: #3b82f6; font-size: 15px; font-weight: 600; text-decoration: none;">{{supportEmail}}</a>
+    </div>
+  </td>
+</tr>
+
+{{> footer}}

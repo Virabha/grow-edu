@@ -1,9 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import { ComposioService } from '../../common/composio.service';
 import { EmailService } from '../../email/email.service';
 import { UserGoogleConnectionService } from '../../users/google-connection.service';
-import { BunnyUploadService } from '../../storage/bunny-upload.service';
 
 interface RecordingWatchRecord {
   sessionId: string;
@@ -20,7 +19,9 @@ const MAX_RETRY_ATTEMPTS = 5;
 const POLLING_INTERVAL_MINUTES = 5;
 
 @Injectable()
-export class GoogleDriveRecordingWatcherService {
+export class GoogleDriveRecordingWatcherService
+  implements OnApplicationBootstrap
+{
   private readonly logger = new Logger(GoogleDriveRecordingWatcherService.name);
   private isRunning = false;
 
@@ -28,9 +29,12 @@ export class GoogleDriveRecordingWatcherService {
     private readonly db: DatabaseService,
     private readonly composio: ComposioService,
     private readonly googleConnections: UserGoogleConnectionService,
-    private readonly bunnyUpload: BunnyUploadService,
     private readonly email: EmailService,
   ) {}
+
+  onApplicationBootstrap(): void {
+    this.startWatcher();
+  }
 
   /**
    * Start the polling watcher (should be called once at app startup)

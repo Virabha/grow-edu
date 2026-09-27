@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+
 import { DatabaseService } from '../database/database.service';
+import { instructorMeetingCredentials } from '../database/schema';
 import { GoogleOAuthNotConfiguredError } from './errors/google-oauth.error';
+
+const REFRESH_MARGIN_MS = 120 * 1000;
 
 @Injectable()
 export class UserGoogleConnectionService {
@@ -8,10 +13,6 @@ export class UserGoogleConnectionService {
 
   constructor(private readonly db: DatabaseService) {}
 
-  /**
-   * Store Google OAuth tokens for a user
-   * Called after user successfully authenticates with Google and grants scopes for Calendar + Drive
-   */
   async storeTokens(
     userId: string,
     accessToken: string,
@@ -19,22 +20,27 @@ export class UserGoogleConnectionService {
     expiresAt: Date,
   ): Promise<void> {
     try {
-      // Store in database - you'll need to create a table like:
-      // CREATE TABLE user_google_oauth (
-      //   id UUID PRIMARY KEY,
-      //   userId UUID NOT NULL UNIQUE,
-      //   accessToken TEXT NOT NULL,
-      //   refreshToken TEXT NOT NULL,
-      //   expiresAt TIMESTAMP NOT NULL,
-      //   createdAt TIMESTAMP DEFAULT NOW(),
-      //   updatedAt TIMESTAMP DEFAULT NOW()
-      // );
-
-      // TODO: Replace with your actual database schema
-      // await this.db.query(
-      //   'INSERT INTO user_google_oauth (userId, accessToken, refreshToken, expiresAt) VALUES ($1, $2, $3, $4)',
-      //   [userId, accessToken, refreshToken, expiresAt]
-      // );
+      await this.db
+        .getDb()
+        .insert(instructorMeetingCredentials)
+        .values({
+          userId,
+          googleAccessToken: accessToken,
+          googleRefreshToken: refreshToken,
+          googleTokenExpiresAt: expiresAt,
+        })
+        .onConflictDoUpdate({
+          target: [
+            instructorMeetingCredentials.organizationId,
+            instructorMeetingCredentials.userId,
+          ],
+          set: {
+            googleAccessToken: accessToken,
+            googleRefreshToken: refreshToken,
+            googleTokenExpiresAt: expiresAt,
+            updatedAt: new Date(),
+          },
+        });
 
       this.logger.log(`Stored Google OAuth tokens for user ${userId}`);
     } catch (error) {
@@ -43,32 +49,35 @@ export class UserGoogleConnectionService {
     }
   }
 
-  /**
-   * Get valid access token for a user (refresh if needed)
-   */
   async getAccessToken(userId: string): Promise<string> {
     try {
-      // TODO: Fetch from database
-      // const record = await this.db.query(
-      //   'SELECT accessToken, refreshToken, expiresAt FROM user_google_oauth WHERE userId = $1',
-      //   [userId]
-      // );
+      const [row] = await this.db
+        .getDb()
+        .select({
+          accessToken: instructorMeetingCredentials.googleAccessToken,
+          refreshToken: instructorMeetingCredentials.googleRefreshToken,
+          expiresAt: instructorMeetingCredentials.googleTokenExpiresAt,
+        })
+        .from(instructorMeetingCredentials)
+        .where(eq(instructorMeetingCredentials.userId, userId))
+        .limit(1);
 
-      // if (!record) {
-      //   throw new GoogleOAuthNotConfiguredError(`User ${userId} has not connected Google`);
-      // }
+      if (!row?.accessToken || !row.refreshToken) {
+        throw new GoogleOAuthNotConfiguredError(
+          `User ${userId} has not connected Google`,
+        );
+      }
 
-      // if (record.expiresAt < new Date()) {
-      //   const newAccessToken = await this.refreshAccessToken(record.refreshToken);
-      //   await this.updateAccessToken(userId, newAccessToken);
-      //   return newAccessToken;
-      // }
+      const stillValid =
+        row.expiresAt !== null &&
+        row.expiresAt.getTime() - REFRESH_MARGIN_MS > Date.now();
 
-      // return record.accessToken;
+      if (stillValid) return row.accessToken;
 
-      throw new GoogleOAuthNotConfiguredError(
-        `Google OAuth not configured for user ${userId}`,
-      );
+      const { accessToken: newAccessToken, expiresAt: newExpiresAt } =
+        await this.refreshAccessToken(row.refreshToken);
+      await this.updateAccessToken(userId, newAccessToken, newExpiresAt);
+      return newAccessToken;
     } catch (error) {
       if (error instanceof GoogleOAuthNotConfiguredError) {
         throw error;
@@ -78,10 +87,9 @@ export class UserGoogleConnectionService {
     }
   }
 
-  /**
-   * Refresh access token using refresh token
-   */
-  private async refreshAccessToken(refreshToken: string): Promise<string> {
+  private async refreshAccessToken(
+    refreshToken: string,
+  ): Promise<{ accessToken: string; expiresAt: Date }> {
     try {
       const response = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
@@ -104,26 +112,29 @@ export class UserGoogleConnectionService {
         access_token: string;
         expires_in: number;
       };
-      return data.access_token;
+      const expiresAt = new Date(Date.now() + data.expires_in * 1000);
+      return { accessToken: data.access_token, expiresAt };
     } catch (error) {
       this.logger.error(`Failed to refresh Google access token: ${error}`);
       throw error;
     }
   }
 
-  /**
-   * Update access token in database after refresh
-   */
   private async updateAccessToken(
     userId: string,
     accessToken: string,
+    expiresAt: Date,
   ): Promise<void> {
     try {
-      // TODO: Update in database
-      // await this.db.query(
-      //   'UPDATE user_google_oauth SET accessToken = $1, updatedAt = NOW() WHERE userId = $2',
-      //   [accessToken, userId]
-      // );
+      await this.db
+        .getDb()
+        .update(instructorMeetingCredentials)
+        .set({
+          googleAccessToken: accessToken,
+          googleTokenExpiresAt: expiresAt,
+          updatedAt: new Date(),
+        })
+        .where(eq(instructorMeetingCredentials.userId, userId));
     } catch (error) {
       this.logger.error(`Failed to update Google access token: ${error}`);
       throw error;

@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProfileSheet } from "@/features/profile/components/profile-sheet";
 import { SecuritySection } from "@/features/profile/components/security-section";
+import { GoogleMeetSection } from "@/features/profile/components/google-meet-section";
 import { apiClient } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { useQuery } from "@tanstack/react-query";
@@ -114,6 +115,7 @@ export default function AdminProfilePage() {
       <Tabs id="admin-profile" defaultValue="profile">
         <TabsList className="w-auto">
           <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="integrations">Integrations</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
 
@@ -241,6 +243,12 @@ export default function AdminProfilePage() {
               </form>
             </ProfileSheet>
           )}
+        </TabsContent>
+
+        <TabsContent value="integrations" className="mt-4">
+          <div className="max-w-2xl space-y-4">
+            <GoogleMeetSection />
+          </div>
         </TabsContent>
 
         <TabsContent value="security" className="mt-3">

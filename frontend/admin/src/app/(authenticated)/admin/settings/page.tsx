@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   User,
   Users,
+  Video,
   Wrench,
 } from "lucide-react";
 
@@ -48,6 +49,12 @@ const GROUPS: SettingGroup[] = [
       { href: "/admin/settings/general", label: "General", description: "Site identity, contact details and platform switches.", icon: <SettingsIcon className="h-4 w-4" /> },
       { href: "/admin/settings/logo", label: "Logo and favicon", description: "Marks used in the app, browser tab and social shares.", icon: <ImageIcon className="h-4 w-4" /> },
       { href: "/admin/settings/maintenance", label: "Maintenance mode", description: "Take the site offline for learners while you work.", icon: <Wrench className="h-4 w-4" /> },
+    ],
+  },
+  {
+    title: "Integrations",
+    items: [
+      { href: "/admin/profile?tab=integrations", label: "Google Meet", description: "Connect your Google Calendar to create live sessions with Google Meet.", icon: <Video className="h-4 w-4" /> },
     ],
   },
   {

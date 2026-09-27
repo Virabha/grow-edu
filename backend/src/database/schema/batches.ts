@@ -437,6 +437,12 @@ export const batchSessions = pgTable(
       .default(0),
     recordingGivenUp: boolean("recording_given_up").notNull().default(false),
     recordingSkippedReason: text("recording_skipped_reason"),
+    recordingUrl: text("recording_url"),
+    recordingStorageSize: integer("recording_storage_size"),
+    recordingDuration: text("recording_duration"),
+    recordingRetryAttempts: integer("recording_retry_attempts")
+      .notNull()
+      .default(0),
     resources: jsonb("resources").$type<{ label: string; url: string }[]>(),
     seriesId: text("series_id"),
     occurrenceIndex: integer("occurrence_index"),

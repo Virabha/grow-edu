@@ -1,8 +1,9 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service';
 import { ComposioService } from '../../common/composio.service';
 import { EmailService } from '../../email/email.service';
-import { UserGoogleConnectionService } from '../../users/google-connection.service';
+import { instructorMeetingCredentials } from '../../database/schema';
 
 interface RecordingWatchRecord {
   sessionId: string;
@@ -28,7 +29,6 @@ export class GoogleDriveRecordingWatcherService
   constructor(
     private readonly db: DatabaseService,
     private readonly composio: ComposioService,
-    private readonly googleConnections: UserGoogleConnectionService,
     private readonly email: EmailService,
   ) {}
 
@@ -102,10 +102,24 @@ export class GoogleDriveRecordingWatcherService
     try {
       this.logger.log(`Processing recording for session ${session.sessionId}`);
 
-      // Get teacher's Google access token
-      const accessToken = await this.googleConnections.getAccessToken(
-        session.userId,
-      );
+      // Get teacher's Composio connection ID
+      const [row] = await this.db
+        .getDb()
+        .select({
+          connectionId: instructorMeetingCredentials.composioConnectionId,
+        })
+        .from(instructorMeetingCredentials)
+        .where(eq(instructorMeetingCredentials.userId, session.userId))
+        .limit(1);
+
+      if (!row?.connectionId) {
+        this.logger.warn(
+          `No Composio connection for user ${session.userId}, skipping recording`,
+        );
+        return;
+      }
+
+      const connectionId = row.connectionId;
 
       // TODO: Implement finding recording in Google Drive
       // Search for files in "My Drive" or a specific folder that match:
@@ -114,7 +128,7 @@ export class GoogleDriveRecordingWatcherService
       // - In .mp4 or video format
 
       // const recording = await this.composio.findRecordingInDrive({
-      //   accessToken,
+      //   connectionId,
       //   sessionTitle: session.sessionTitle,
       //   minCreatedTime: session.sessionEndTime,
       //   maxCreatedTime: new Date(session.sessionEndTime.getTime() + 30 * 60 * 1000), // 30 min window
@@ -127,7 +141,7 @@ export class GoogleDriveRecordingWatcherService
 
       // Download from Google Drive
       // const buffer = await this.composio.downloadFromDrive({
-      //   accessToken,
+      //   connectionId,
       //   fileId: recording.id,
       // });
 
@@ -148,7 +162,7 @@ export class GoogleDriveRecordingWatcherService
 
       // Delete from Google Drive (optional)
       // await this.composio.deleteFromDrive({
-      //   accessToken,
+      //   connectionId,
       //   fileId: recording.id,
       // });
 

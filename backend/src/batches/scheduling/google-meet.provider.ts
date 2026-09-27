@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 import {
   MeetingProvider,
@@ -8,7 +8,9 @@ import {
   type LiveProvider,
 } from './meeting-provider';
 import { ComposioService } from '../../common/composio.service';
-import { UserGoogleConnectionService } from '../../users/google-connection.service';
+import { DatabaseService } from '../../database/database.service';
+import { instructorMeetingCredentials } from '../../database/schema';
+import { eq } from 'drizzle-orm';
 
 const DEFAULT_DURATION_MINUTES = 60;
 
@@ -18,7 +20,7 @@ export class GoogleMeetProvider implements MeetingProvider {
 
   constructor(
     private readonly composio: ComposioService,
-    private readonly googleConnections: UserGoogleConnectionService,
+    private readonly db: DatabaseService,
   ) {}
 
   supports(provider: LiveProvider): boolean {
@@ -30,12 +32,12 @@ export class GoogleMeetProvider implements MeetingProvider {
   }
 
   async provision(request: MeetingRequest): Promise<ProvisionedMeeting> {
-    const accessToken = await this.tokenFor(request.hostUserId);
-    if (accessToken === null) return UNPROVISIONED;
+    const connectionId = await this.getComposioConnectionId(request.hostUserId);
+    if (connectionId === null) return UNPROVISIONED;
 
     try {
       const event = await this.composio.createCalendarEventWithMeet({
-        accessToken,
+        connectionId,
         title: request.title,
         description: `groEdu Session - Batch: ${request.batchId || 'N/A'}`,
         startsAt: request.startsAt,
@@ -46,7 +48,7 @@ export class GoogleMeetProvider implements MeetingProvider {
       return {
         joinUrl: event.meetLink || null,
         meetingId: event.id || null,
-        meetingPasscode: null, // Google Meet doesn't have passcodes
+        meetingPasscode: null,
         externalRef: event.id,
         autoRecordHonoured: request.autoRecord,
       };
@@ -62,12 +64,12 @@ export class GoogleMeetProvider implements MeetingProvider {
     request: MeetingRequest,
     externalRef: string,
   ): Promise<ProvisionedMeeting> {
-    const accessToken = await this.tokenFor(request.hostUserId);
-    if (accessToken === null) return UNPROVISIONED;
+    const connectionId = await this.getComposioConnectionId(request.hostUserId);
+    if (connectionId === null) return UNPROVISIONED;
 
     try {
       const event = await this.composio.updateCalendarEventWithMeet({
-        accessToken,
+        connectionId,
         eventId: externalRef,
         title: request.title,
         startsAt: request.startsAt,
@@ -97,12 +99,12 @@ export class GoogleMeetProvider implements MeetingProvider {
   ): Promise<void> {
     if (!this.supports(provider)) return;
 
-    const accessToken = await this.tokenFor(hostUserId);
-    if (accessToken === null) return;
+    const connectionId = await this.getComposioConnectionId(hostUserId);
+    if (connectionId === null) return;
 
     try {
       await this.composio.deleteCalendarEvent({
-        accessToken,
+        connectionId,
         eventId: externalRef,
       });
     } catch (error) {
@@ -112,13 +114,31 @@ export class GoogleMeetProvider implements MeetingProvider {
     }
   }
 
-  private async tokenFor(hostUserId: string | null): Promise<string | null> {
+  private async getComposioConnectionId(
+    hostUserId: string | null,
+  ): Promise<string | null> {
     if (hostUserId === null) return null;
     try {
-      return await this.googleConnections.getAccessToken(hostUserId);
+      const [row] = await this.db
+        .getDb()
+        .select({
+          connectionId: instructorMeetingCredentials.composioConnectionId,
+        })
+        .from(instructorMeetingCredentials)
+        .where(eq(instructorMeetingCredentials.userId, hostUserId))
+        .limit(1);
+
+      if (!row?.connectionId) {
+        this.logger.warn(
+          `No Composio connection for user ${hostUserId}; the session stays un-provisioned`,
+        );
+        return null;
+      }
+
+      return row.connectionId;
     } catch (error) {
       this.logger.warn(
-        `No Google connection for ${hostUserId}; the session stays un-provisioned`,
+        `Failed to get Composio connection for ${hostUserId}: ${error instanceof Error ? error.message : error}`,
       );
       return null;
     }

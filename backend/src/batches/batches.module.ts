@@ -9,7 +9,6 @@ import { EmailModule } from "../email/email.module";
 import { FilesModule } from "../files/files.module";
 import { PaymentModule } from "../payment/payment.module";
 import { ComposioService } from "../common/composio.service";
-import { UserGoogleConnectionService } from "../users/google-connection.service";
 import { BatchAccessService } from "./access/batch-access.service";
 import { GoogleMeetProvider } from "./scheduling/google-meet.provider";
 import { GoogleDriveRecordingWatcherService } from "./scheduling/google-drive-recording-watcher.service";
@@ -155,7 +154,6 @@ import { RecordingArchiveService } from "./scheduling/recording-archive.service"
     { provide: RECORDING_PROVIDER, useExisting: ZoomRecordingProvider },
     DatabaseService,
     ComposioService,
-    UserGoogleConnectionService,
     GoogleMeetProvider,
     GoogleDriveRecordingWatcherService,
     JitsiMeetingProvider,

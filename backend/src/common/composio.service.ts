@@ -11,7 +11,7 @@ interface ComposioCalendarEvent {
 }
 
 interface CreateEventDto {
-  accessToken: string;
+  connectionId: string;
   title: string;
   description?: string;
   startsAt?: Date | null;
@@ -24,7 +24,7 @@ interface UpdateEventDto extends CreateEventDto {
 }
 
 interface DeleteEventDto {
-  accessToken: string;
+  connectionId: string;
   eventId: string;
 }
 
@@ -68,7 +68,7 @@ export class ComposioService {
             },
             auto_recording: dto.autoRecord ? 'on' : 'off',
           },
-          auth_token: dto.accessToken,
+          connectionId: dto.connectionId,
         },
         {
           headers: {
@@ -105,7 +105,7 @@ export class ComposioService {
             },
             auto_recording: dto.autoRecord ? 'on' : 'off',
           },
-          auth_token: dto.accessToken,
+          connectionId: dto.connectionId,
         },
         {
           headers: {
@@ -132,7 +132,7 @@ export class ComposioService {
             event_id: dto.eventId,
             calendar_id: 'primary',
           },
-          auth_token: dto.accessToken,
+          connectionId: dto.connectionId,
         },
         {
           headers: {

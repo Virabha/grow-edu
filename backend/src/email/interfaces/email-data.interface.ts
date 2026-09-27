@@ -74,6 +74,15 @@ export interface VideoEncodingFailedEmailData {
   errorMessage: string;
 }
 
+export interface RecordingUploadFailedEmailData {
+  email: string;
+  sessionTitle: string;
+  sessionDate: string;
+  attemptCount: number;
+  error: string;
+  supportEmail: string;
+}
+
 export interface RoleChangeEmailData {
   firstName?: string | null;
   email: string;

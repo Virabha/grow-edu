@@ -130,6 +130,17 @@ export const configSchema = z
     CODE_EXECUTION_URL: z.string().url().optional(),
     CODE_EXECUTION_TOKEN: z.string().optional(),
     CODE_EXECUTION_PROVIDER: z.enum(["judge0", "http"]).default("judge0"),
+
+    // Google Meet + Composio Integration
+    COMPOSIO_API_KEY: z.string().min(1).optional(),
+    COMPOSIO_API_URL: z
+      .string()
+      .url()
+      .default("https://api.composio.dev/api/v1"),
+    SUPPORT_EMAIL: z
+      .string()
+      .email()
+      .default("support@example.com"),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production") {

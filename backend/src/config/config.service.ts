@@ -272,6 +272,18 @@ export class AppConfigService {
     );
   }
 
+  get composioApiKey(): string | undefined {
+    return this.configService.get("COMPOSIO_API_KEY", { infer: true });
+  }
+
+  get composioApiUrl(): string {
+    return this.configService.get("COMPOSIO_API_URL", { infer: true });
+  }
+
+  get supportEmail(): string {
+    return this.configService.get("SUPPORT_EMAIL", { infer: true });
+  }
+
   isDevelopment(): boolean {
     return this.nodeEnv === "development";
   }

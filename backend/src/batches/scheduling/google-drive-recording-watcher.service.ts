@@ -212,17 +212,13 @@ export class GoogleDriveRecordingWatcherService
     attemptCount: number,
   ): Promise<void> {
     try {
-      await this.email.send({
-        to: session.userEmail,
-        subject: `Recording Upload Failed: ${session.sessionTitle}`,
-        template: 'recording-upload-failed',
-        context: {
-          sessionTitle: session.sessionTitle,
-          sessionDate: session.sessionEndTime.toLocaleDateString(),
-          attemptCount,
-          error,
-          supportEmail: process.env.SUPPORT_EMAIL || 'support@grotutor.com',
-        },
+      await this.email.sendRecordingUploadFailedEmail({
+        email: session.userEmail,
+        sessionTitle: session.sessionTitle,
+        sessionDate: session.sessionEndTime.toLocaleDateString(),
+        attemptCount,
+        error,
+        supportEmail: process.env.SUPPORT_EMAIL || 'support@grotutor.com',
       });
 
       this.logger.log(

@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import axios, { AxiosInstance } from 'axios';
 
 interface ComposioCalendarEvent {
   id: string;
@@ -28,10 +27,12 @@ interface DeleteEventDto {
   eventId: string;
 }
 
+const COMPOSIO_BASE_URL = 'https://api.composio.dev/api/v1';
+const REQUEST_TIMEOUT_MS = 30_000;
+
 @Injectable()
 export class ComposioService {
   private readonly logger = new Logger(ComposioService.name);
-  private readonly client: AxiosInstance;
   private readonly composioApiKey: string;
 
   constructor() {
@@ -39,22 +40,13 @@ export class ComposioService {
     if (!this.composioApiKey) {
       this.logger.warn('COMPOSIO_API_KEY not set');
     }
-
-    this.client = axios.create({
-      baseURL: 'https://api.composio.dev/api/v1',
-      headers: {
-        'X-API-Key': this.composioApiKey,
-        'Content-Type': 'application/json',
-      },
-      timeout: 30000,
-    });
   }
 
   async createCalendarEventWithMeet(
     dto: CreateEventDto,
   ): Promise<ComposioCalendarEvent> {
     try {
-      const response = await this.client.post(
+      const data = await this.post(
         '/integrations/google-calendar/actions/create-event',
         {
           input: {
@@ -70,14 +62,9 @@ export class ComposioService {
           },
           connectionId: dto.connectionId,
         },
-        {
-          headers: {
-            Authorization: `Bearer ${this.composioApiKey}`,
-          },
-        },
       );
 
-      return this.parseCalendarEvent(response.data);
+      return this.parseCalendarEvent(data);
     } catch (error) {
       this.logger.error(
         `Composio: Failed to create calendar event with Meet: ${this.errorMessage(error)}`,
@@ -90,7 +77,7 @@ export class ComposioService {
     dto: UpdateEventDto,
   ): Promise<ComposioCalendarEvent> {
     try {
-      const response = await this.client.post(
+      const data = await this.post(
         '/integrations/google-calendar/actions/update-event',
         {
           input: {
@@ -107,14 +94,9 @@ export class ComposioService {
           },
           connectionId: dto.connectionId,
         },
-        {
-          headers: {
-            Authorization: `Bearer ${this.composioApiKey}`,
-          },
-        },
       );
 
-      return this.parseCalendarEvent(response.data);
+      return this.parseCalendarEvent(data);
     } catch (error) {
       this.logger.error(
         `Composio: Failed to update calendar event: ${this.errorMessage(error)}`,
@@ -125,27 +107,49 @@ export class ComposioService {
 
   async deleteCalendarEvent(dto: DeleteEventDto): Promise<void> {
     try {
-      await this.client.post(
-        '/integrations/google-calendar/actions/delete-event',
-        {
-          input: {
-            event_id: dto.eventId,
-            calendar_id: 'primary',
-          },
-          connectionId: dto.connectionId,
+      await this.post('/integrations/google-calendar/actions/delete-event', {
+        input: {
+          event_id: dto.eventId,
+          calendar_id: 'primary',
         },
-        {
-          headers: {
-            Authorization: `Bearer ${this.composioApiKey}`,
-          },
-        },
-      );
+        connectionId: dto.connectionId,
+      });
     } catch (error) {
       this.logger.error(
         `Composio: Failed to delete calendar event: ${this.errorMessage(error)}`,
       );
       throw error;
     }
+  }
+
+  private async post(path: string, body: unknown): Promise<unknown> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let response: Response;
+    try {
+      response = await fetch(`${COMPOSIO_BASE_URL}${path}`, {
+        method: 'POST',
+        headers: {
+          'X-API-Key': this.composioApiKey,
+          Authorization: `Bearer ${this.composioApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 500);
+      throw new Error(
+        `Composio POST ${path} failed (${response.status}): ${detail}`,
+      );
+    }
+
+    if (response.status === 204) return {};
+    return response.json();
   }
 
   private parseCalendarEvent(data: any): ComposioCalendarEvent {

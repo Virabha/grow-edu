@@ -14,6 +14,7 @@ import {
   CourseCompletionEmailData,
   VideoEncodingCompleteEmailData,
   VideoEncodingFailedEmailData,
+  RecordingUploadFailedEmailData,
   RoleChangeEmailData,
   CourseApprovedEmailData,
   CourseRejectedEmailData,
@@ -327,6 +328,26 @@ export class EmailService {
     });
     const html = template(templateData);
     await this.sendEmail(data.email, "Video Encoding Failed", html);
+  }
+
+  async sendRecordingUploadFailedEmail(
+    data: RecordingUploadFailedEmailData
+  ): Promise<void> {
+    const template = await this.getCompiledTemplate("recording-upload-failed");
+    const templateData = this.prepareTemplateData({
+      email: data.email,
+      sessionTitle: data.sessionTitle,
+      sessionDate: data.sessionDate,
+      attemptCount: data.attemptCount,
+      error: data.error,
+      supportEmail: data.supportEmail,
+    });
+    const html = template(templateData);
+    await this.sendEmail(
+      data.email,
+      `Recording Upload Failed: ${data.sessionTitle}`,
+      html
+    );
   }
 
   async sendRoleChangeEmail(data: RoleChangeEmailData): Promise<void> {

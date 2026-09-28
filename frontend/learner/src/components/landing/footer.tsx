@@ -18,7 +18,13 @@ function footerKeys(config: SiteConfig): string[] {
   return Array.from(keys).sort();
 }
 
-const HIDDEN_FOOTER_PATHS = new Set(["/careers", "/contact"]);
+const HIDDEN_FOOTER_PATHS = new Set([
+  "/careers",
+  "/contact",
+  "/certificates",
+  "/enrollments",
+  "/notifications",
+]);
 const HIDDEN_FOOTER_LABELS = new Set(["careers", "help centre", "help center"]);
 
 function footerItemPath(url: string): string {

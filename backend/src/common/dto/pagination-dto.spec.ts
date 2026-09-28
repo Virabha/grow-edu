@@ -10,15 +10,15 @@ describe('PaginationDto › limit cap', () => {
     expect(limitErrors.length).toBeGreaterThan(0);
   });
 
-  it('rejects limit: 101 (one above max)', async () => {
-    const dto = plainToInstance(PaginationDto, { limit: 101 });
+  it('rejects limit: 501 (one above max)', async () => {
+    const dto = plainToInstance(PaginationDto, { limit: 501 });
     const errors = await validate(dto);
     const limitErrors = errors.filter((e) => e.property === 'limit');
     expect(limitErrors.length).toBeGreaterThan(0);
   });
 
-  it('accepts limit: 100 (at max)', async () => {
-    const dto = plainToInstance(PaginationDto, { limit: 100 });
+  it('accepts limit: 500 (at max)', async () => {
+    const dto = plainToInstance(PaginationDto, { limit: 500 });
     const errors = await validate(dto);
     const limitErrors = errors.filter((e) => e.property === 'limit');
     expect(limitErrors).toHaveLength(0);

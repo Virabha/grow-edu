@@ -18,10 +18,17 @@ export class StorageService {
     this.apiKey = this.configService.bunnyStorageApiKey || "";
     this.cdnHostname = this.configService.bunnyCdnHostname || "";
 
-    const region = this.configService.bunnyStorageRegion;
-    // Bunny Storage regions: empty = Falkenstein, ny = New York, la = Los Angeles, sg = Singapore, etc.
-    const regionPrefix = region ? `${region.toLowerCase()}.` : "";
-    this.storageBaseUrl = `https://${regionPrefix}storage.bunnycdn.com`;
+    const explicitBase = this.configService.bunnyStorageBaseUrl;
+    if (explicitBase) {
+      const withoutTrailingSlash = explicitBase.replace(/\/$/, "");
+      this.storageBaseUrl = /^https?:\/\//.test(withoutTrailingSlash)
+        ? withoutTrailingSlash
+        : `https://${withoutTrailingSlash}`;
+    } else {
+      const region = this.configService.bunnyStorageRegion;
+      const regionPrefix = region ? `${region.toLowerCase()}.` : "";
+      this.storageBaseUrl = `https://${regionPrefix}storage.bunnycdn.com`;
+    }
   }
 
   async uploadFile(

@@ -1,6 +1,71 @@
+import { IncomingMessage, request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 
 import { AppConfigService } from "../../config";
+
+interface NodeFetchResponse {
+  status: number;
+  ok: boolean;
+  headers: { get(name: string): string | null };
+  text(): Promise<string>;
+  json<T = unknown>(): Promise<T>;
+}
+
+function httpFetch(
+  url: string,
+  init: { method: string; headers: Record<string, string>; body: string },
+  timeoutMs: number,
+): Promise<NodeFetchResponse> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const fn = parsed.protocol === "https:" ? httpsRequest : httpRequest;
+    const req = fn(url, { method: init.method, headers: init.headers });
+
+    const timer = setTimeout(() => {
+      const err = new Error("TimeoutError");
+      err.name = "TimeoutError";
+      req.destroy(err);
+    }, timeoutMs);
+
+    req.on("error", (err: Error) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+
+    req.on("response", (res: IncomingMessage) => {
+      clearTimeout(timer);
+      const status = res.statusCode ?? 0;
+      const rawHeaders = res.headers;
+
+      const readBody = (): Promise<string> =>
+        new Promise((bodyResolve, bodyReject) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (chunk: Buffer) => chunks.push(chunk));
+          res.on("end", () => bodyResolve(Buffer.concat(chunks).toString("utf8")));
+          res.on("error", bodyReject);
+        });
+
+      resolve({
+        status,
+        ok: status >= 200 && status < 300,
+        headers: {
+          get: (name: string): string | null => {
+            const val = rawHeaders[name.toLowerCase()];
+            if (!val) return null;
+            return Array.isArray(val) ? val[0] : val;
+          },
+        },
+        text: readBody,
+        json: async <T = unknown>(): Promise<T> => JSON.parse(await readBody()) as T,
+      });
+    });
+
+    req.write(init.body);
+    req.end();
+  });
+}
 
 export const EXECUTION_PROVIDER = "EXECUTION_PROVIDER";
 
@@ -84,15 +149,18 @@ export class HttpExecutionProvider implements ExecutionProvider {
         "Running code is not available: no execution service is configured. Front-end problems, which run in the browser, are unaffected.",
       );
     }
-    const response = await fetch(`${baseUrl.replace(/\/$/, "")}/executions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.config.codeExecutionToken ?? ""}`,
-        "Content-Type": "application/json",
+    const response = await httpFetch(
+      `${baseUrl.replace(/\/$/, "")}/executions`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.config.codeExecutionToken ?? ""}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(request),
       },
-      body: JSON.stringify(request),
-      signal: AbortSignal.timeout(budgetMsFor(request)),
-    });
+      budgetMsFor(request),
+    );
 
     if (response.status === 429 || response.status === 503) {
       const header = Number(response.headers.get("retry-after"));

@@ -296,7 +296,13 @@ export interface CurriculumFullSubject {
   items: CurriculumFullItem[];
 }
 
-export type QuizQuestionType = "MCQ_SINGLE" | "MCQ_MULTI" | "NUMERICAL";
+export type QuizQuestionType =
+  | "MCQ_SINGLE"
+  | "MCQ_MULTI"
+  | "NUMERICAL"
+  | "TRUE_FALSE"
+  | "SHORT_ANSWER"
+  | "FILL_BLANK";
 
 export interface QuizOption {
   id: string;

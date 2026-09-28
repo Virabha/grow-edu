@@ -51,7 +51,13 @@ function initialBody(problem: ProblemDetail): RichNode[] {
   return rich && rich.length > 0 ? rich : EMPTY_RICH_DOCUMENT;
 }
 
-export function EditorialSection({ problem }: { problem: ProblemDetail }) {
+export function EditorialSection({
+  problem,
+  readOnly = false,
+}: {
+  problem: ProblemDetail;
+  readOnly?: boolean;
+}) {
   const upsert = useUpsertEditorial(problem.problemId);
   const [body, setBody] = useState<RichNode[]>(() => initialBody(problem));
   const [bodyError, setBodyError] = useState<string | null>(null);
@@ -179,7 +185,7 @@ export function EditorialSection({ problem }: { problem: ProblemDetail }) {
             )}
           </div>
           <div className="flex justify-end border-t border-border pt-4">
-            <Button type="submit" className="h-9" disabled={upsert.isLoading}>
+            <Button type="submit" className="h-9" disabled={upsert.isLoading || readOnly}>
               {upsert.isLoading ? "Saving…" : "Save editorial"}
             </Button>
           </div>

@@ -231,7 +231,13 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
   );
 }
 
-export function LanguagesSection({ problem }: { problem: ProblemDetail }) {
+export function LanguagesSection({
+  problem,
+  readOnly = false,
+}: {
+  problem: ProblemDetail;
+  readOnly?: boolean;
+}) {
   const { data: availableLanguages, isLoading } = useCodingLanguages();
   const [addingNew, setAddingNew] = useState(false);
   const [editingLang, setEditingLang] = useState<string | null>(null);
@@ -263,7 +269,7 @@ export function LanguagesSection({ problem }: { problem: ProblemDetail }) {
 
       <div className="flex items-center justify-between gap-2">
         <p className={LABEL_CLS}>Languages ({problem.languages.length})</p>
-        {!addingNew && (
+        {!readOnly && !addingNew && (
           <Button
             size="icon"
             variant="ghost"
@@ -307,22 +313,24 @@ export function LanguagesSection({ problem }: { problem: ProblemDetail }) {
                     {l.referenceSolution !== null && <span>Has reference solution</span>}
                   </div>
                 </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-9 shrink-0"
-                  aria-label={`Edit ${l.language}`}
-                  onClick={() => setEditingLang(l.language)}
-                >
-                  <Pencil />
-                </Button>
+                {!readOnly && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-9 shrink-0"
+                    aria-label={`Edit ${l.language}`}
+                    onClick={() => setEditingLang(l.language)}
+                  >
+                    <Pencil />
+                  </Button>
+                )}
               </div>
             ),
           )}
         </div>
       )}
 
-      {addingNew && (
+      {!readOnly && addingNew && (
         <LangForm
           problemId={problem.problemId}
           availableLanguages={langs}

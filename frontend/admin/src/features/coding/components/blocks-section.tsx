@@ -20,6 +20,7 @@ interface BlocksSectionProps {
   label: string;
   placeholder: string;
   requireNonEmpty?: boolean;
+  readOnly?: boolean;
 }
 
 function initialValue(problem: ProblemDetail, field: BlocksSectionProps["field"]): RichNode[] {
@@ -33,6 +34,7 @@ export function BlocksSection({
   label,
   placeholder,
   requireNonEmpty = false,
+  readOnly = false,
 }: BlocksSectionProps) {
   const update = useUpdateProblem(problem.problemId);
   const [value, setValue] = useState<RichNode[]>(() => initialValue(problem, field));
@@ -77,7 +79,7 @@ export function BlocksSection({
         </p>
       )}
       <div className="flex justify-end border-t border-border pt-4">
-        <Button className="h-9" onClick={handleSave} disabled={update.isLoading}>
+        <Button className="h-9" onClick={handleSave} disabled={update.isLoading || readOnly}>
           {update.isLoading ? "Saving…" : `Save ${label.toLowerCase()}`}
         </Button>
       </div>

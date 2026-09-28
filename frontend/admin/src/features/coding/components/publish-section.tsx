@@ -24,7 +24,13 @@ function CheckItem({ ok, label }: CheckItemProps) {
   );
 }
 
-export function PublishSection({ problem }: { problem: ProblemDetail }) {
+export function PublishSection({
+  problem,
+  readOnly = false,
+}: {
+  problem: ProblemDetail;
+  readOnly?: boolean;
+}) {
   const publish = usePublishProblem(problem.problemId);
 
   const isFrontend = problem.kind === "FRONTEND";
@@ -61,7 +67,7 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
           ) : (
             <Button
               className="h-9"
-              disabled={!canPublishFrontend || publish.isLoading}
+              disabled={!canPublishFrontend || publish.isLoading || readOnly}
               onClick={() => publish.mutate()}
             >
               {publish.isLoading ? "Publishing…" : "Publish problem"}
@@ -104,7 +110,7 @@ export function PublishSection({ problem }: { problem: ProblemDetail }) {
             <>
               <Button
                 className="h-9"
-                disabled={!canPublishAlgorithmic || publish.isLoading}
+                disabled={!canPublishAlgorithmic || publish.isLoading || readOnly}
                 onClick={() => publish.mutate()}
               >
                 {publish.isLoading ? "Publishing…" : "Publish problem"}

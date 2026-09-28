@@ -32,7 +32,7 @@ export default function InstructorAssignmentsPage() {
       searchPlaceholder="Search assignments…"
       columns={[
         { key: "title", header: "Assignment" },
-        { key: "courseTitle", header: "Course" },
+        { key: "batchTitle", header: "Course" },
         { key: "submissionType", header: "Submit as" },
         {
           key: "dueAt",
@@ -68,7 +68,7 @@ export default function InstructorAssignmentsPage() {
       ]}
       fields={[
         { key: "title", label: "Assignment title", type: "text", required: true },
-        { key: "courseId", label: "Course", type: "select", required: true, options: courseOptions },
+        { key: "batchId", label: "Course", type: "select", required: true, options: courseOptions },
         { key: "instructions", label: "Instructions", type: "textarea", required: true, help: "Say exactly what a complete submission looks like." },
         { key: "submissionType", label: "Submit as", type: "select", required: true, options: SUBMISSION_TYPES },
         { key: "maxMarks", label: "Maximum marks", type: "number", required: true },

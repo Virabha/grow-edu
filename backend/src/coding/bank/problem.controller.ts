@@ -8,7 +8,6 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { isStaffRole } from "../../auth/staff";
 
 import { Authenticated } from "../../auth/decorators/authenticated.decorator";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
@@ -29,6 +28,10 @@ interface AuthedUser {
   role: string;
 }
 
+function viewerFrom(user: AuthedUser) {
+  return { isAdmin: user.role === UserRole.PLATFORM_ADMIN, userId: user.userId };
+}
+
 @ApiTags("coding")
 @ApiBearerAuth()
 @Controller("coding/problems")
@@ -42,7 +45,7 @@ export class ProblemController {
   @ApiOperation({ summary: "List coding problems" })
   @Get()
   list(@CurrentUser() user: AuthedUser) {
-    return this.problems.list(isStaffRole(user.role));
+    return this.problems.list(viewerFrom(user));
   }
 
   @Authenticated()
@@ -56,7 +59,9 @@ export class ProblemController {
   @ApiOperation({ summary: "Read a coding problem" })
   @Get(":problemId")
   read(@Param("problemId") problemId: string, @CurrentUser() user: AuthedUser) {
-    return this.problems.read(problemId, isStaffRole(user.role));
+    const isStaff =
+      user.role === UserRole.PLATFORM_ADMIN || user.role === UserRole.INSTRUCTOR;
+    return this.problems.read(problemId, isStaff);
   }
 
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
@@ -79,8 +84,9 @@ export class ProblemController {
     @Body() dto: UpdateProblemDto,
     @Body("statement") statement: unknown,
     @Body("constraints") constraints: unknown,
+    @CurrentUser() user: AuthedUser,
   ) {
-    return this.problems.update(problemId, dto, statement, constraints);
+    return this.problems.update(problemId, dto, statement, constraints, viewerFrom(user));
   }
 
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
@@ -89,8 +95,9 @@ export class ProblemController {
   upsertLanguage(
     @Param("problemId") problemId: string,
     @Body() dto: UpsertLanguageDto,
+    @CurrentUser() user: AuthedUser,
   ) {
-    return this.problems.upsertLanguage(problemId, dto);
+    return this.problems.upsertLanguage(problemId, dto, viewerFrom(user));
   }
 
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
@@ -99,8 +106,9 @@ export class ProblemController {
   upsertCase(
     @Param("problemId") problemId: string,
     @Body() dto: UpsertTestCaseDto,
+    @CurrentUser() user: AuthedUser,
   ) {
-    return this.problems.upsertCase(problemId, dto);
+    return this.problems.upsertCase(problemId, dto, viewerFrom(user));
   }
 
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
@@ -109,8 +117,9 @@ export class ProblemController {
   upsertAssertion(
     @Param("problemId") problemId: string,
     @Body() dto: UpsertAssertionDto,
+    @CurrentUser() user: AuthedUser,
   ) {
-    return this.problems.upsertAssertion(problemId, dto);
+    return this.problems.upsertAssertion(problemId, dto, viewerFrom(user));
   }
 
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
@@ -120,24 +129,27 @@ export class ProblemController {
     @Param("problemId") problemId: string,
     @Body() dto: UpsertEditorialDto,
     @Body("body") body: unknown,
+    @CurrentUser() user: AuthedUser,
   ) {
-    return this.problems.upsertEditorial(problemId, dto, body);
+    return this.problems.upsertEditorial(problemId, dto, body, viewerFrom(user));
   }
 
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: "Validate the reference solution against every case" })
   @Post(":problemId/validate")
-  validate(
+  async validate(
     @Param("problemId") problemId: string,
     @Query("language") language: string,
+    @CurrentUser() user: AuthedUser,
   ) {
+    await this.problems.requireOwned(problemId, viewerFrom(user));
     return this.validation.validate(problemId, language);
   }
 
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
   @ApiOperation({ summary: "Publish a validated problem" })
   @Post(":problemId/publish")
-  publish(@Param("problemId") problemId: string) {
-    return this.problems.publish(problemId);
+  publish(@Param("problemId") problemId: string, @CurrentUser() user: AuthedUser) {
+    return this.problems.publish(problemId, viewerFrom(user));
   }
 }

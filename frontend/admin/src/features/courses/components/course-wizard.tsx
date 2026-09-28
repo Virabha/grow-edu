@@ -119,14 +119,12 @@ export function CourseWizard({
         language: batch.language?.trim()
           ? null
           : "Language is required",
-        thumbnail: batch.thumbnail ? null : "Thumbnail is required",
       });
     }
     return !validity.hasErrors;
   }, [
     batch.language,
     batch.slug,
-    batch.thumbnail,
     batch.title,
     mode,
     step,

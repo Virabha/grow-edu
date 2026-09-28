@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
@@ -63,7 +64,10 @@ export class ValidationService {
           expectedOutput: testCase.expectedOutput,
         })),
       });
-    } catch {
+    } catch (err) {
+      if (err instanceof ServiceUnavailableException) {
+        throw err;
+      }
       await this.problems.markValidated(problemId, false);
       return {
         problemId,

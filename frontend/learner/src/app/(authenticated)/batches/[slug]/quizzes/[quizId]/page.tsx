@@ -184,6 +184,45 @@ function AttemptView({ batchId, attempt, questions, onSubmitted }: AttemptViewPr
                 />
               </div>
             )}
+
+            {q.type === "TRUE_FALSE" && (
+              <RadioGroup
+                className="mt-3 space-y-2"
+                value={
+                  answers[q.questionId] === undefined
+                    ? ""
+                    : String(answers[q.questionId])
+                }
+                onValueChange={(value) =>
+                  setAnswers((p) => ({ ...p, [q.questionId]: value }))
+                }
+              >
+                {(["true", "false"] as const).map((val) => (
+                  <label
+                    key={val}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
+                  >
+                    <RadioGroupItem value={val} />
+                    <span className="text-sm">
+                      {val === "true" ? "True" : "False"}
+                    </span>
+                  </label>
+                ))}
+              </RadioGroup>
+            )}
+
+            {(q.type === "SHORT_ANSWER" || q.type === "FILL_BLANK") && (
+              <div className="mt-3">
+                <Input
+                  type="text"
+                  value={(answers[q.questionId] as string) ?? ""}
+                  onChange={(e) =>
+                    setAnswers((p) => ({ ...p, [q.questionId]: e.target.value }))
+                  }
+                  placeholder="Your answer"
+                />
+              </div>
+            )}
           </li>
         ))}
       </ol>
@@ -274,7 +313,7 @@ function ResultView(props: {
                   <p className="mb-2 font-medium">
                     Q{idx + 1}. {q.prompt}
                   </p>
-                  {q.type !== "NUMERICAL" && (
+                  {(q.type === "MCQ_SINGLE" || q.type === "MCQ_MULTI") && (
                     <ul className="space-y-1 text-sm">
                       {q.options.map((o) => {
                         const isCorrect =
@@ -321,6 +360,31 @@ function ResultView(props: {
                       Correct:{" "}
                       <span className="font-medium text-emerald-600">
                         {(q.correctAnswer as { value: number }).value}
+                      </span>
+                    </p>
+                  )}
+                  {q.type === "TRUE_FALSE" && (
+                    <p className="text-sm">
+                      Your answer:{" "}
+                      <span className="font-medium">
+                        {userAnswer === undefined || userAnswer === null
+                          ? "—"
+                          : userAnswer === true || userAnswer === "true"
+                            ? "True"
+                            : "False"}
+                      </span>
+                      {" · "}
+                      Correct:{" "}
+                      <span className="font-medium text-emerald-600">
+                        {q.correctAnswer === true ? "True" : "False"}
+                      </span>
+                    </p>
+                  )}
+                  {(q.type === "SHORT_ANSWER" || q.type === "FILL_BLANK") && (
+                    <p className="text-sm">
+                      Your answer:{" "}
+                      <span className="font-medium">
+                        {String(userAnswer ?? "—")}
                       </span>
                     </p>
                   )}

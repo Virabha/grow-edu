@@ -26,10 +26,11 @@ export class AppConfigService {
   get corsOrigins(): string[] {
     const raw = this.configService.get("CORS_ORIGINS", { infer: true });
     if (raw) {
-      return raw
+      const origins = raw
         .split(",")
         .map((o) => o.trim())
-        .filter((o) => o.length > 0);
+        .filter((o) => o.length > 0 && !o.includes("*"));
+      if (origins.length > 0) return origins;
     }
     return [this.frontendUrl];
   }
@@ -186,6 +187,10 @@ export class AppConfigService {
 
   get bunnyStorageRegion(): string | undefined {
     return this.configService.get("BUNNY_STORAGE_REGION", { infer: true });
+  }
+
+  get bunnyStorageBaseUrl(): string | undefined {
+    return this.configService.get("BUNNY_STORAGE_BASE_URL", { infer: true });
   }
 
   get bunnyCdnHostname(): string | undefined {

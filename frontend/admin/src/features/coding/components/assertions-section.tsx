@@ -159,7 +159,13 @@ function AssertionForm({ ordinal, initial, problemId, onDone }: AssertionFormPro
   );
 }
 
-export function AssertionsSection({ problem }: { problem: ProblemDetail }) {
+export function AssertionsSection({
+  problem,
+  readOnly = false,
+}: {
+  problem: ProblemDetail;
+  readOnly?: boolean;
+}) {
   const [addingNew, setAddingNew] = useState(false);
   const [editingOrdinal, setEditingOrdinal] = useState<number | null>(null);
 
@@ -176,7 +182,7 @@ export function AssertionsSection({ problem }: { problem: ProblemDetail }) {
         <p className={LABEL_CLS}>
           Assertions ({problem.assertions.length})
         </p>
-        {!addingNew && (
+        {!readOnly && !addingNew && (
           <Button
             size="icon"
             variant="ghost"
@@ -219,22 +225,24 @@ export function AssertionsSection({ problem }: { problem: ProblemDetail }) {
                     {a.script}
                   </pre>
                 </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-9 shrink-0"
-                  aria-label={`Edit assertion ${a.ordinal}`}
-                  onClick={() => setEditingOrdinal(a.ordinal)}
-                >
-                  <Pencil />
-                </Button>
+                {!readOnly && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-9 shrink-0"
+                    aria-label={`Edit assertion ${a.ordinal}`}
+                    onClick={() => setEditingOrdinal(a.ordinal)}
+                  >
+                    <Pencil />
+                  </Button>
+                )}
               </div>
             ),
           )}
         </div>
       )}
 
-      {addingNew && (
+      {!readOnly && addingNew && (
         <AssertionForm
           ordinal={nextOrdinal}
           problemId={problem.problemId}

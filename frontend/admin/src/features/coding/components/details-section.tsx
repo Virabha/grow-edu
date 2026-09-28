@@ -52,7 +52,13 @@ function problemToValues(p: ProblemDetail): Values {
   };
 }
 
-export function DetailsSection({ problem }: { problem: ProblemDetail }) {
+export function DetailsSection({
+  problem,
+  readOnly = false,
+}: {
+  problem: ProblemDetail;
+  readOnly?: boolean;
+}) {
   const update = useUpdateProblem(problem.problemId);
 
   const form = useForm<Values>({
@@ -176,7 +182,7 @@ export function DetailsSection({ problem }: { problem: ProblemDetail }) {
             />
           </div>
           <div className="flex justify-end border-t border-border pt-4">
-            <Button type="submit" className="h-9" disabled={update.isLoading}>
+            <Button type="submit" className="h-9" disabled={update.isLoading || readOnly}>
               {update.isLoading ? "Saving…" : "Save details"}
             </Button>
           </div>

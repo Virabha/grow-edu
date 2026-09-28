@@ -40,8 +40,59 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "drive.google.com", pathname: "/**" },
     ],
   },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "X-DNS-Prefetch-Control",
+            value: "on",
+          },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+          {
+            key: "X-XSS-Protection",
+            value: "1; mode=block",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      {
+        source: "/live-class/:batchId/:sessionId",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=*, microphone=*, display-capture=*, fullscreen=*, autoplay=*, geolocation=()",
+          },
+        ],
+      },
+    ];
+  },
   async redirects() {
-    return [{ source: "/about", destination: "/about-us", permanent: false }];
+    return [
+      { source: "/about", destination: "/about-us", permanent: false },
+      { source: "/enrollments", destination: "/my-courses", permanent: false },
+      { source: "/certificates", destination: "/dashboard", permanent: false },
+      { source: "/notifications", destination: "/dashboard", permanent: false },
+    ];
   },
   async rewrites() {
     const backendBase = (

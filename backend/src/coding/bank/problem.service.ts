@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -41,6 +42,7 @@ import {
 } from "./dto/problem.dto";
 
 type ProblemRow = typeof codingProblems.$inferSelect;
+type Viewer = { isAdmin: boolean; userId: string };
 
 @Injectable()
 export class ProblemService {
@@ -82,8 +84,10 @@ export class ProblemService {
     dto: UpdateProblemDto,
     statement: unknown,
     constraintsText: unknown,
+    viewer: Viewer,
   ) {
     const existing = await this.require(problemId);
+    this.assertOwner(existing, viewer);
     const now = this.clock.now();
     const authoredStatement =
       statement === undefined ? null : this.authored(statement, "statement");
@@ -113,16 +117,16 @@ export class ProblemService {
     return updated;
   }
 
-  async list(viewerIsStaff: boolean) {
+  async list(viewer: Viewer) {
     const rows = await this.db
       .select()
       .from(codingProblems)
       .where(
-        viewerIsStaff
+        viewer.isAdmin
           ? eq(codingProblems.isDeleted, false)
           : and(
               eq(codingProblems.isDeleted, false),
-              eq(codingProblems.status, "PUBLISHED"),
+              eq(codingProblems.createdBy, viewer.userId),
             ),
       )
       .orderBy(asc(codingProblems.difficulty), asc(codingProblems.title));
@@ -206,8 +210,9 @@ export class ProblemService {
     };
   }
 
-  async upsertLanguage(problemId: string, dto: UpsertLanguageDto) {
+  async upsertLanguage(problemId: string, dto: UpsertLanguageDto, viewer: Viewer) {
     const existing = await this.require(problemId);
+    this.assertOwner(existing, viewer);
     await this.assertLanguageSupported(dto.language);
     const defaults = await this.executionDefaults();
     const now = this.clock.now();
@@ -247,8 +252,9 @@ export class ProblemService {
     return saved;
   }
 
-  async upsertCase(problemId: string, dto: UpsertTestCaseDto) {
+  async upsertCase(problemId: string, dto: UpsertTestCaseDto, viewer: Viewer) {
     const existing = await this.require(problemId);
+    this.assertOwner(existing, viewer);
     if (existing.kind !== "ALGORITHMIC") {
       throw new BadRequestException(
         "Only an algorithmic problem carries input and output test cases",
@@ -283,8 +289,9 @@ export class ProblemService {
     return saved;
   }
 
-  async upsertAssertion(problemId: string, dto: UpsertAssertionDto) {
+  async upsertAssertion(problemId: string, dto: UpsertAssertionDto, viewer: Viewer) {
     const existing = await this.require(problemId);
+    this.assertOwner(existing, viewer);
     if (existing.kind !== "FRONTEND") {
       throw new BadRequestException(
         "Only a front-end problem carries assertions",
@@ -322,8 +329,10 @@ export class ProblemService {
     problemId: string,
     dto: UpsertEditorialDto,
     body: unknown,
+    viewer: Viewer,
   ) {
-    await this.require(problemId);
+    const existing = await this.require(problemId);
+    this.assertOwner(existing, viewer);
     const now = this.clock.now();
     const { blocks: parsedBody, rich: bodyRich } = this.authored(
       body,
@@ -387,6 +396,12 @@ export class ProblemService {
       throw new BadRequestException("That problem does not support that language");
     }
     return row;
+  }
+
+  async requireOwned(problemId: string, viewer: Viewer): Promise<ProblemRow> {
+    const problem = await this.require(problemId);
+    this.assertOwner(problem, viewer);
+    return problem;
   }
 
   async require(problemId: string): Promise<ProblemRow> {
@@ -454,8 +469,9 @@ export class ProblemService {
       .where(eq(codingProblems.problemId, problemId));
   }
 
-  async publish(problemId: string) {
+  async publish(problemId: string, viewer: Viewer) {
     const problem = await this.require(problemId);
+    this.assertOwner(problem, viewer);
     if (problem.status === "PUBLISHED") return problem;
 
     if (problem.kind === "FRONTEND") {
@@ -507,6 +523,13 @@ export class ProblemService {
       .where(inArray(codingProblems.problemId, problemIds));
   }
 
+  private assertOwner(problem: ProblemRow, viewer: Viewer): void {
+    if (viewer.isAdmin) return;
+    if (problem.createdBy !== viewer.userId) {
+      throw new ForbiddenException("You do not have permission to modify this problem");
+    }
+  }
+
   private authored(
     raw: unknown,
     where: string,
@@ -552,6 +575,7 @@ export class ProblemService {
       difficulty: problem.difficulty,
       status: problem.status,
       publishedAt: problem.publishedAt,
+      createdBy: problem.createdBy,
     };
   }
 }

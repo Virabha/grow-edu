@@ -14,6 +14,11 @@ import { Type } from "class-transformer";
 export class UpdateAssignmentDto {
   @ApiProperty({ required: false })
   @IsString()
+  @IsOptional()
+  batchId?: string;
+
+  @ApiProperty({ required: false })
+  @IsString()
   @MinLength(1)
   @IsOptional()
   title?: string;

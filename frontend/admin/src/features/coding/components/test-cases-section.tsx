@@ -182,7 +182,13 @@ function CaseForm({ ordinal, initial, problemId, onDone }: CaseFormProps) {
   );
 }
 
-export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
+export function TestCasesSection({
+  problem,
+  readOnly = false,
+}: {
+  problem: ProblemDetail;
+  readOnly?: boolean;
+}) {
   const [addingNew, setAddingNew] = useState(false);
   const [editingOrdinal, setEditingOrdinal] = useState<number | null>(null);
 
@@ -202,7 +208,7 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
 
       <div className="flex items-center justify-between gap-2">
         <p className={LABEL_CLS}>Test cases ({problem.cases.length})</p>
-        {!addingNew && (
+        {!readOnly && !addingNew && (
           <Button
             size="icon"
             variant="ghost"
@@ -262,22 +268,24 @@ export function TestCasesSection({ problem }: { problem: ProblemDetail }) {
                     <p className="text-xs text-muted-foreground">{c.explanation}</p>
                   )}
                 </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-9 shrink-0"
-                  aria-label={`Edit test case ${c.ordinal}`}
-                  onClick={() => setEditingOrdinal(c.ordinal)}
-                >
-                  <Pencil />
-                </Button>
+                {!readOnly && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-9 shrink-0"
+                    aria-label={`Edit test case ${c.ordinal}`}
+                    onClick={() => setEditingOrdinal(c.ordinal)}
+                  >
+                    <Pencil />
+                  </Button>
+                )}
               </div>
             ),
           )}
         </div>
       )}
 
-      {addingNew && (
+      {!readOnly && addingNew && (
         <CaseForm
           ordinal={nextOrdinal}
           problemId={problem.problemId}

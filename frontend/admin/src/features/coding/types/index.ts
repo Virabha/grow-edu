@@ -60,6 +60,7 @@ export interface ProblemDetail {
   difficulty: number | null;
   status: ProblemStatus;
   topicId: string | null;
+  createdBy: string;
   statement: ContentBlock[];
   statementRich: RichNode[] | null;
   constraints: ContentBlock[];

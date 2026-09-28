@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft } from "lucide-react";
 import { useProblem } from "@/features/coding/hooks/use-coding";
+import { useAuthStore } from "@/lib/store/auth-store";
 import { DetailsSection } from "@/features/coding/components/details-section";
 import { BlocksSection } from "@/features/coding/components/blocks-section";
 import { AssertionsSection } from "@/features/coding/components/assertions-section";
@@ -40,6 +41,7 @@ export default function EditCodingProblemPage({
 }) {
   const { problemId } = use(params);
   const { data: problem, isLoading } = useProblem(problemId);
+  const { user } = useAuthStore();
   const [tab, setTab] = useState("details");
 
   const backButton = (
@@ -120,48 +122,59 @@ export default function EditCodingProblemPage({
             </div>
 
             <div className="p-4 sm:p-5">
-              <TabsContent value="details" className="mt-0">
-                <DetailsSection problem={problem} />
-              </TabsContent>
+              {(() => {
+                const isOwner =
+                  user?.role === "PLATFORM_ADMIN" || user?.id === problem.createdBy;
+                const readOnly = !isOwner;
+                return (
+                  <>
+                    <TabsContent value="details" className="mt-0">
+                      <DetailsSection problem={problem} readOnly={readOnly} />
+                    </TabsContent>
 
-              <TabsContent value="statement" className="mt-0">
-                <BlocksSection
-                  problem={problem}
-                  field="statement"
-                  label="Statement"
-                  placeholder="What the learner has to build or work out, with any worked examples."
-                  requireNonEmpty
-                />
-              </TabsContent>
+                    <TabsContent value="statement" className="mt-0">
+                      <BlocksSection
+                        problem={problem}
+                        field="statement"
+                        label="Statement"
+                        placeholder="What the learner has to build or work out, with any worked examples."
+                        requireNonEmpty
+                        readOnly={readOnly}
+                      />
+                    </TabsContent>
 
-              <TabsContent value="constraints" className="mt-0">
-                <BlocksSection
-                  problem={problem}
-                  field="constraints"
-                  label="Constraints"
-                  placeholder="Input ranges, time and memory limits, and anything the solution may not use."
-                />
-              </TabsContent>
+                    <TabsContent value="constraints" className="mt-0">
+                      <BlocksSection
+                        problem={problem}
+                        field="constraints"
+                        label="Constraints"
+                        placeholder="Input ranges, time and memory limits, and anything the solution may not use."
+                        readOnly={readOnly}
+                      />
+                    </TabsContent>
 
-              <TabsContent value="assertions" className="mt-0">
-                <AssertionsSection problem={problem} />
-              </TabsContent>
+                    <TabsContent value="assertions" className="mt-0">
+                      <AssertionsSection problem={problem} readOnly={readOnly} />
+                    </TabsContent>
 
-              <TabsContent value="cases" className="mt-0">
-                <TestCasesSection problem={problem} />
-              </TabsContent>
+                    <TabsContent value="cases" className="mt-0">
+                      <TestCasesSection problem={problem} readOnly={readOnly} />
+                    </TabsContent>
 
-              <TabsContent value="languages" className="mt-0">
-                <LanguagesSection problem={problem} />
-              </TabsContent>
+                    <TabsContent value="languages" className="mt-0">
+                      <LanguagesSection problem={problem} readOnly={readOnly} />
+                    </TabsContent>
 
-              <TabsContent value="editorial" className="mt-0">
-                <EditorialSection problem={problem} />
-              </TabsContent>
+                    <TabsContent value="editorial" className="mt-0">
+                      <EditorialSection problem={problem} readOnly={readOnly} />
+                    </TabsContent>
 
-              <TabsContent value="publish" className="mt-0">
-                <PublishSection problem={problem} />
-              </TabsContent>
+                    <TabsContent value="publish" className="mt-0">
+                      <PublishSection problem={problem} readOnly={readOnly} />
+                    </TabsContent>
+                  </>
+                );
+              })()}
             </div>
           </Tabs>
         </div>

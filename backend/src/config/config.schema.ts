@@ -22,7 +22,18 @@ export const configSchema = z
       .default("6000"),
     FRONTEND_URL: z.string().url().default("http://localhost:6002"),
     BACKEND_URL: z.string().url().default("http://localhost:6000"),
-    CORS_ORIGINS: z.string().optional(),
+    CORS_ORIGINS: z
+      .string()
+      .optional()
+      .refine(
+        (val) =>
+          !val ||
+          val
+            .split(",")
+            .map((o) => o.trim())
+            .every((o) => o.length === 0 || (o !== "*" && !o.includes("*"))),
+        "CORS_ORIGINS must not contain wildcard entries; list explicit origins",
+      ),
 
     DATABASE_URL: z
       .string({ required_error: "DATABASE_URL is required" })
@@ -103,6 +114,7 @@ export const configSchema = z
     BUNNY_STORAGE_ZONE_NAME: z.string().min(1).optional(),
     BUNNY_STORAGE_API_KEY: z.string().min(1).optional(),
     BUNNY_STORAGE_REGION: z.string().optional(),
+    BUNNY_STORAGE_BASE_URL: z.string().min(1).optional(),
     BUNNY_CDN_HOSTNAME: z.string().min(1).optional(),
 
     // Bunny Stream

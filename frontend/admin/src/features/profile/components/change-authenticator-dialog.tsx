@@ -24,6 +24,7 @@ import {
   useCancelRotation,
   useConfirmRotation,
   useConfirmSetup,
+  useDisableSecondFactor,
 } from "../hooks/use-security";
 import { CopyButton } from "./copy-button";
 
@@ -32,6 +33,7 @@ type Flow = "setup" | "rotate";
 export type RotationStep =
   | { kind: "closed" }
   | { kind: "verify" }
+  | { kind: "disable" }
   | { kind: "scan"; flow: Flow; setup: SecondFactorSetup }
   | { kind: "done"; flow: Flow; recoveryCodes: string[] };
 
@@ -45,11 +47,13 @@ export function ChangeAuthenticatorDialog({
   const [password, setPassword] = React.useState("");
   const [currentCode, setCurrentCode] = React.useState("");
   const [newCode, setNewCode] = React.useState("");
+  const [disableCode, setDisableCode] = React.useState("");
 
   const begin = useBeginRotation();
   const confirm = useConfirmRotation();
   const confirmSetup = useConfirmSetup();
   const cancel = useCancelRotation();
+  const disable = useDisableSecondFactor();
 
   const flow = step.kind === "scan" || step.kind === "done" ? step.flow : null;
   const confirming = flow === "setup" ? confirmSetup : confirm;
@@ -58,6 +62,7 @@ export function ChangeAuthenticatorDialog({
     setPassword("");
     setCurrentCode("");
     setNewCode("");
+    setDisableCode("");
   }
 
   function close() {
@@ -87,6 +92,19 @@ export function ChangeAuthenticatorDialog({
           toast.error(getApiError(err, "Could not start the change").message),
       },
     );
+  }
+
+  function onDisable(e: React.FormEvent) {
+    e.preventDefault();
+    disable.mutate(disableCode.trim(), {
+      onSuccess: () => {
+        reset();
+        setStep({ kind: "closed" });
+        toast.success("Two-factor is off for this account");
+      },
+      onError: (err) =>
+        toast.error(getApiError(err, "That code was not accepted").message),
+    });
   }
 
   function submitNewCode(code: string) {
@@ -196,6 +214,64 @@ export function ChangeAuthenticatorDialog({
                   </>
                 ) : (
                   "Continue"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+
+        {step.kind === "disable" && (
+          <form onSubmit={onDisable} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Turn off two-factor</DialogTitle>
+              <DialogDescription>
+                Enter a code from your authenticator to confirm. You can turn it
+                back on any time.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-1">
+              <Label htmlFor="disable-code" className="text-[11px] text-muted-foreground">
+                Current code
+              </Label>
+              <Input
+                id="disable-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="000000"
+                value={disableCode}
+                onChange={(e) => setDisableCode(e.target.value)}
+                disabled={disable.isLoading}
+                className="font-mono tracking-widest"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Lost the device? Paste a recovery code instead.
+              </p>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={close}
+                disabled={disable.isLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="destructive"
+                size="sm"
+                disabled={disable.isLoading || disableCode.trim().length < 6}
+              >
+                {disable.isLoading ? (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin" />
+                    Turning off…
+                  </>
+                ) : (
+                  "Turn off"
                 )}
               </Button>
             </DialogFooter>

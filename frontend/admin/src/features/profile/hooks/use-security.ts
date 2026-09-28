@@ -66,6 +66,22 @@ export function useConfirmSetup() {
   });
 }
 
+export function useDisableSecondFactor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const res = await axiosPost<{ enrolled: boolean }>(
+        "auth/second-factor/disable",
+        { code },
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: SECOND_FACTOR_KEY });
+    },
+  });
+}
+
 export function useBeginRotation() {
   const queryClient = useQueryClient();
   return useMutation({

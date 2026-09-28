@@ -82,24 +82,42 @@ export function TwoFactorPanel() {
           </div>
         </div>
 
-        <Button
-          variant={enrolled ? "outline" : "default"}
-          size="sm"
-          className="w-full shrink-0 sm:w-auto"
-          onClick={enrolled ? () => setStep({ kind: "verify" }) : startSetup}
-          disabled={starting}
-        >
-          {starting ? (
-            <>
-              <Loader2 className="size-3.5 animate-spin" />
-              Starting…
-            </>
-          ) : enrolled ? (
-            "Change device"
-          ) : (
-            "Turn on"
-          )}
-        </Button>
+        {enrolled ? (
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => setStep({ kind: "verify" })}
+            >
+              Change device
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive sm:w-auto"
+              onClick={() => setStep({ kind: "disable" })}
+            >
+              Turn off
+            </Button>
+          </div>
+        ) : (
+          <Button
+            size="sm"
+            className="w-full shrink-0 sm:w-auto"
+            onClick={startSetup}
+            disabled={starting}
+          >
+            {starting ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                Starting…
+              </>
+            ) : (
+              "Turn on"
+            )}
+          </Button>
+        )}
       </div>
 
       {enrolled && data?.rotationPending && (

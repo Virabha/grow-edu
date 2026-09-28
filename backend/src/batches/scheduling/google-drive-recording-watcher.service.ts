@@ -1,9 +1,13 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, ne, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service';
 import { ComposioService } from '../../common/composio.service';
 import { EmailService } from '../../email/email.service';
-import { instructorMeetingCredentials } from '../../database/schema';
+import {
+  batchSessions,
+  instructorMeetingCredentials,
+  users,
+} from '../../database/schema';
 
 interface RecordingWatchRecord {
   sessionId: string;
@@ -18,6 +22,9 @@ interface RecordingWatchRecord {
 
 const MAX_RETRY_ATTEMPTS = 5;
 const POLLING_INTERVAL_MINUTES = 5;
+const RECORDING_READY_GRACE_MINUTES = 10;
+const MAX_LOOKBACK_DAYS = 7;
+const MAX_SESSIONS_PER_POLL = 10;
 
 @Injectable()
 export class GoogleDriveRecordingWatcherService
@@ -55,44 +62,95 @@ export class GoogleDriveRecordingWatcherService
   }
 
   /**
-   * Poll for new recordings and process them
+   * Poll for recordings of sessions whose meeting has already finished.
    */
   private async pollForRecordings(): Promise<void> {
     try {
-      // TODO: Query database for sessions that:
-      // 1. Have provider = "GOOGLE_MEET"
-      // 2. Have endTime < now (meeting has ended)
-      // 3. Don't have bunnyUrl yet
-      // 4. Have attemptCount < 5
+      const sessions = await this.findCompletedSessionsAwaitingRecording();
 
-      // const sessionsToProcess = await this.db.query(`
-      //   SELECT
-      //     id as sessionId,
-      //     hostUserId as userId,
-      //     batchId,
-      //     startsAt as sessionStartTime,
-      //     endsAt as sessionEndTime,
-      //     title as sessionTitle,
-      //     COALESCE(recordingRetryAttempts, 0) as attemptCount
-      //   FROM sessions
-      //   WHERE provider = 'GOOGLE_MEET'
-      //     AND endsAt < NOW()
-      //     AND bunnyUrl IS NULL
-      //     AND COALESCE(recordingRetryAttempts, 0) < $1
-      //   ORDER BY endsAt DESC
-      //   LIMIT 10
-      // `, [MAX_RETRY_ATTEMPTS]);
+      if (sessions.length === 0) {
+        this.logger.debug('No completed Google Meet sessions awaiting a recording');
+        return;
+      }
 
-      // for (const session of sessionsToProcess) {
-      //   await this.processSession(session);
-      // }
+      this.logger.log(
+        `Found ${sessions.length} completed session(s) awaiting a recording`,
+      );
 
-      this.logger.debug('Recording poll completed (DB query needs to be implemented)');
+      for (const session of sessions) {
+        await this.processSession(session);
+      }
     } catch (error) {
       this.logger.error(
         `Failed to poll for recordings: ${error instanceof Error ? error.message : error}`,
       );
     }
+  }
+
+  /**
+   * A session is only eligible once its meeting has ended: we take the real
+   * end time when the provider reported one, otherwise the scheduled end,
+   * and wait a grace period for Google to finish writing the Drive file.
+   * Sessions with no end time at all are never eligible.
+   */
+  private async findCompletedSessionsAwaitingRecording(): Promise<
+    RecordingWatchRecord[]
+  > {
+    const now = Date.now();
+    const endedBefore = new Date(
+      now - RECORDING_READY_GRACE_MINUTES * 60 * 1000,
+    );
+    const endedAfter = new Date(now - MAX_LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
+    const meetingEnd = sql`coalesce(${batchSessions.actualEndAt}, ${batchSessions.scheduledEndAt})`;
+
+    const rows = await this.db
+      .getDb()
+      .select({
+        sessionId: batchSessions.sessionId,
+        userId: batchSessions.teacherId,
+        batchId: batchSessions.batchId,
+        scheduledStartAt: batchSessions.scheduledStartAt,
+        scheduledEndAt: batchSessions.scheduledEndAt,
+        actualEndAt: batchSessions.actualEndAt,
+        sessionTitle: batchSessions.title,
+        attemptCount: batchSessions.recordingRetryAttempts,
+        userEmail: users.email,
+      })
+      .from(batchSessions)
+      .innerJoin(users, eq(users.userId, batchSessions.teacherId))
+      .where(
+        and(
+          eq(batchSessions.liveProvider, 'GOOGLE_MEET'),
+          eq(batchSessions.autoRecord, true),
+          eq(batchSessions.isDeleted, false),
+          eq(batchSessions.recordingGivenUp, false),
+          ne(batchSessions.status, 'CANCELLED'),
+          isNull(batchSessions.recordingUrl),
+          isNull(batchSessions.recordingVideoId),
+          lt(batchSessions.recordingRetryAttempts, MAX_RETRY_ATTEMPTS),
+          sql`${meetingEnd} <= ${endedBefore}`,
+          sql`${meetingEnd} >= ${endedAfter}`,
+        ),
+      )
+      .orderBy(desc(batchSessions.scheduledEndAt))
+      .limit(MAX_SESSIONS_PER_POLL);
+
+    return rows.flatMap((row) => {
+      const sessionEndTime = row.actualEndAt ?? row.scheduledEndAt;
+      if (!row.userId || !row.batchId || !sessionEndTime) return [];
+      return [
+        {
+          sessionId: row.sessionId,
+          userId: row.userId,
+          batchId: row.batchId,
+          sessionStartTime: row.scheduledStartAt ?? sessionEndTime,
+          sessionEndTime,
+          sessionTitle: row.sessionTitle,
+          userEmail: row.userEmail,
+          attemptCount: row.attemptCount,
+        },
+      ];
+    });
   }
 
   /**
@@ -189,16 +247,26 @@ export class GoogleDriveRecordingWatcherService
       `Failed to process recording for session ${session.sessionId} (attempt ${newAttemptCount}/${MAX_RETRY_ATTEMPTS}): ${errorMessage}`,
     );
 
-    // TODO: Update attempt count in database
-    // await this.db.query(
-    //   `UPDATE sessions
-    //    SET recordingRetryAttempts = $1
-    //    WHERE id = $2`,
-    //   [newAttemptCount, session.sessionId]
-    // );
+    const givenUp = newAttemptCount >= MAX_RETRY_ATTEMPTS;
 
-    // If max retries exceeded, send email notification
-    if (newAttemptCount >= MAX_RETRY_ATTEMPTS) {
+    try {
+      await this.db
+        .getDb()
+        .update(batchSessions)
+        .set({
+          recordingRetryAttempts: newAttemptCount,
+          recordingGivenUp: givenUp,
+          recordingSkippedReason: givenUp ? errorMessage.slice(0, 500) : null,
+          updatedAt: new Date(),
+        })
+        .where(eq(batchSessions.sessionId, session.sessionId));
+    } catch (dbError) {
+      this.logger.error(
+        `Failed to persist retry state for session ${session.sessionId}: ${dbError instanceof Error ? dbError.message : dbError}`,
+      );
+    }
+
+    if (givenUp) {
       await this.sendFailureNotification(session, errorMessage, newAttemptCount);
     }
   }

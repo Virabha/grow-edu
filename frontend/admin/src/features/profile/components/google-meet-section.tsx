@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, LogOut, Video } from "lucide-react";
+import { Loader2, Video } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -144,9 +144,6 @@ export function GoogleMeetSection() {
                     <div className="rounded-md bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 p-3">
                         <p className="text-sm text-green-800 dark:text-green-200">
                             ✓ Connected
-                            {connection.userEmail && (
-                                <span className="ml-2 font-medium">{connection.userEmail}</span>
-                            )}
                         </p>
                         <p className="text-xs text-green-700 dark:text-green-300 mt-1">
                             Connected on {new Date(connection.connectedAt).toLocaleDateString()}

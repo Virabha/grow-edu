@@ -92,7 +92,7 @@ export class SecondFactorController {
   }
 
   @Authenticated()
-  @ApiOperation({ summary: 'Turn off your own second factor (students only)' })
+  @ApiOperation({ summary: 'Turn off your own second factor' })
   @HttpCode(HttpStatus.OK)
   @Post('disable')
   disable(

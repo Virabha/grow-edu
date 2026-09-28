@@ -13,6 +13,8 @@ export default function EditCoursePage(props: {
       batchId={batchId}
       backHref="/admin/courses"
       backLabel="All courses"
+      classesHref={`/admin/batches/${batchId}`}
+      classesLabel="Run batch"
     />
   );
 }

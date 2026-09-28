@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useBatch } from "@/features/batches/hooks/use-batches";
+import { env } from "@/lib/env";
 import { InstructorReviewNotes } from "@/features/course-review/components/instructor-review-notes";
 import { CourseWizard, type CourseWizardMode } from "./course-wizard";
 
@@ -16,6 +17,7 @@ interface CourseEditorPageProps {
   backLabel: string;
   mode?: CourseWizardMode;
   classesHref?: string;
+  classesLabel?: string;
 }
 
 export function CourseEditorPage({
@@ -24,6 +26,7 @@ export function CourseEditorPage({
   backLabel,
   mode = "author",
   classesHref,
+  classesLabel = "Classes",
 }: CourseEditorPageProps) {
   const { data: batch, isLoading } = useBatch(batchId);
 
@@ -50,6 +53,12 @@ export function CourseEditorPage({
   }
 
   const isPublished = !!batch.publishedAt && batch.isActive;
+  const cohortBack =
+    backHref === "/admin/courses" && batch.deliveryMode === "LIVE"
+      ? { href: "/admin/courses?delivery=LIVE", label: "Live batches" }
+      : backHref === "/admin/courses" && batch.deliveryMode === "HYBRID"
+        ? { href: "/admin/courses?delivery=HYBRID", label: "Hybrid batches" }
+        : null;
 
   return (
     <PageLayout
@@ -58,19 +67,19 @@ export function CourseEditorPage({
       scrollable={false}
       actions={
         <div className="flex items-center gap-2">
-          {classesHref && (
+          {classesHref && batch.deliveryMode !== "RECORDED" && (
             <Button asChild size="sm" className="h-9 gap-1.5 sm:h-8">
               <Link href={classesHref}>
                 <CalendarPlus className="size-3.5 shrink-0" />
-                <span className="hidden sm:inline">Classes</span>
-                <span className="sm:hidden">Class</span>
+                <span className="hidden sm:inline">{classesLabel}</span>
+                <span className="sm:hidden">Classes</span>
               </Link>
             </Button>
           )}
           {isPublished && (
             <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-8">
               <Link
-                href={`/courses/${batch.slug}`}
+                href={`${env.NEXT_PUBLIC_LEARNER_URL}/courses/${batch.slug}`}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -81,9 +90,9 @@ export function CourseEditorPage({
             </Button>
           )}
           <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-8">
-            <Link href={backHref}>
+            <Link href={cohortBack?.href ?? backHref}>
               <ArrowLeft className="size-3.5 shrink-0" />
-              <span className="hidden sm:inline">{backLabel}</span>
+              <span className="hidden sm:inline">{cohortBack?.label ?? backLabel}</span>
               <span className="sm:hidden">Back</span>
             </Link>
           </Button>

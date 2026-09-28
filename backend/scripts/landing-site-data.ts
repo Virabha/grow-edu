@@ -332,21 +332,13 @@ export const HOME_SECTION_COPY: {
   subtitle: string | null;
   config: Record<string, string>;
 }[] = [
-    { key: "hero", title: "", subtitle: null, config: {} },
-    { key: "stats", title: "Platform statistics", subtitle: null, config: {} },
-    { key: "brands", title: "Partners", subtitle: null, config: {} },
     {
       key: "banners",
       title: "Transform Your Learning Journey",
       subtitle: null,
       config: { kicker: "Offers" },
     },
-    {
-      key: "explore",
-      title: "Explore",
-      subtitle: null,
-      config: { kicker: "Start" },
-    },
+    { key: "hero", title: "", subtitle: null, config: {} },
     {
       key: "categories",
     title: "Our Best Categories",
@@ -366,24 +358,12 @@ export const HOME_SECTION_COPY: {
       kicker: "Featured Courses",
       actionLabel: "See all courses",
       actionHref: "/batches",
+      cardStyle: "portrait",
+      layout: "showcase",
       libraryKicker: "Library",
       libraryTitle: "Most Popular Courses",
       libraryActionLabel: "See all courses",
       libraryActionHref: "/courses",
-    },
-  },
-  {
-    key: "coding",
-    title: "Coding tests",
-    subtitle: null,
-    config: {
-      kicker: "Lab",
-      actionLabel: "View all",
-      actionHref: "/coding",
-      guestTitle: "Sign in to open the problem set",
-      guestBody: "Guest listing needs a public problems API.",
-      guestCta: "Sign in",
-      guestHref: "/login?redirect=/coding",
     },
   },
   {
@@ -393,16 +373,6 @@ export const HOME_SECTION_COPY: {
       "We combine expert instruction, cutting-edge technology, and a supportive community to create learning experiences that truly transform careers. Our students consistently achieve top ranks and land dream roles. Join With Us to Learn Future-Ready Skills — become part of our learning community and gain access to industry-relevant courses designed by experts.",
     config: {
       kicker: "Campus",
-      actionLabel: "More About Us",
-      actionHref: "/about-us",
-    },
-  },
-  {
-    key: "about",
-    title: ABOUT_HERO.title,
-    subtitle: ABOUT_HERO.subtitle,
-    config: {
-      kicker: "Institute",
       actionLabel: "More About Us",
       actionHref: "/about-us",
     },
@@ -418,12 +388,6 @@ export const HOME_SECTION_COPY: {
     },
   },
   {
-    key: "testimonials",
-    title: "What Our Learners Say",
-    subtitle: null,
-    config: { kicker: "Notes" },
-  },
-  {
     key: "workshop",
     title: WORKSHOP_CTA_BLOCK.heading,
     subtitle: WORKSHOP_CTA_BLOCK.subheading,
@@ -436,6 +400,23 @@ export const HOME_SECTION_COPY: {
     config: { kicker: "FAQ" },
   },
   {
+    key: "testimonials",
+    title: "What Our Learners Say",
+    subtitle: null,
+    config: { kicker: "Notes" },
+  },
+  {
+    key: "about",
+    title: ABOUT_HERO.title,
+    subtitle: ABOUT_HERO.subtitle,
+    config: {
+      kicker: "Institute",
+      actionLabel: "More About Us",
+      actionHref: "/about-us",
+    },
+  },
+  { key: "stats", title: "Platform statistics", subtitle: null, config: {} },
+  {
     key: "services",
     title: "Our Services",
     subtitle:
@@ -445,6 +426,27 @@ export const HOME_SECTION_COPY: {
       actionLabel: "All services",
       actionHref: "/services",
       rowAction: "Open",
+    },
+  },
+  { key: "brands", title: "Partners", subtitle: null, config: {} },
+  {
+    key: "explore",
+    title: "Explore",
+    subtitle: null,
+    config: { kicker: "Start" },
+  },
+  {
+    key: "coding",
+    title: "Coding tests",
+    subtitle: null,
+    config: {
+      kicker: "Lab",
+      actionLabel: "View all",
+      actionHref: "/coding",
+      guestTitle: "Sign in to open the problem set",
+      guestBody: "Guest listing needs a public problems API.",
+      guestCta: "Sign in",
+      guestHref: "/login?redirect=/coding",
     },
   },
 ];

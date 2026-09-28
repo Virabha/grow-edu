@@ -244,7 +244,7 @@ export function CourseWizard({
                   : "border-border bg-muted text-muted-foreground"
               }
             >
-              {batch.status}
+              {batch.status.charAt(0) + batch.status.slice(1).toLowerCase()}
             </Badge>
           </div>
         </div>

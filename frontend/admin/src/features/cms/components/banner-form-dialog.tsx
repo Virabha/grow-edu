@@ -31,6 +31,7 @@ import type { FieldPath } from "react-hook-form";
 import { useCreateBanner, useUpdateBanner } from "../hooks/use-cms";
 import type { Banner } from "../types";
 import { getApiError } from "@/lib/api/errors";
+import { LinkTargetField } from "@/components/admin/link-target-field";
 
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -478,9 +479,12 @@ export function BannerFormDialog(props: {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Button link</FormLabel>
-                      <FormControl>
-                        <Input className="h-9" placeholder="/courses" {...field} />
-                      </FormControl>
+                      <LinkTargetField
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        placeholder="/batches"
+                      />
                       <FormMessage />
                     </FormItem>
                   )}
@@ -541,13 +545,12 @@ export function BannerFormDialog(props: {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Button link</FormLabel>
-                        <FormControl>
-                          <Input
-                            className="h-9"
-                            placeholder="/about-us"
-                            {...field}
-                          />
-                        </FormControl>
+                        <LinkTargetField
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          placeholder="/about-us"
+                        />
                         <FormMessage />
                       </FormItem>
                     )}

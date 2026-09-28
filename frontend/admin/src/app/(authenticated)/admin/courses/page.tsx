@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
   BookOpen,
   Eye,
@@ -170,7 +171,14 @@ type PendingAction =
 
 const PAGE_LIMIT = 20;
 
-export default function AdminCoursesPage() {
+function deliveryFromQuery(value: string | null): BatchDeliveryMode | "ALL" {
+  if (value === "LIVE" || value === "HYBRID" || value === "RECORDED") return value;
+  return "ALL";
+}
+
+function AdminCoursesPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuthStore();
   const isAdmin = user?.role === "PLATFORM_ADMIN";
 
@@ -178,7 +186,9 @@ export default function AdminCoursesPage() {
   const debouncedSearch = useDebounce(search, 400);
   const [status, setStatus] = useState<BatchStatus | "ALL">("ALL");
   const [reviewState, setReviewState] = useState<CourseReviewState | "ALL">("ALL");
-  const [delivery, setDelivery] = useState<BatchDeliveryMode | "ALL">("ALL");
+  const [delivery, setDelivery] = useState<BatchDeliveryMode | "ALL">(() =>
+    deliveryFromQuery(searchParams.get("delivery")),
+  );
   const [orderBy, setOrderBy] = useState<BatchOrderBy>("newest");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -187,15 +197,18 @@ export default function AdminCoursesPage() {
   const [pending, setPending] = useState<PendingAction | null>(null);
 
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("delivery");
-    if (
-      requested === "LIVE" ||
-      requested === "HYBRID" ||
-      requested === "RECORDED"
-    ) {
-      setDelivery(requested);
-    }
-  }, []);
+    setDelivery(deliveryFromQuery(searchParams.get("delivery")));
+  }, [searchParams]);
+
+  function chooseDelivery(value: BatchDeliveryMode | "ALL") {
+    setDelivery(value);
+    resetPage();
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === "ALL") params.delete("delivery");
+    else params.set("delivery", value);
+    const query = params.toString();
+    router.replace(query ? `/admin/courses?${query}` : "/admin/courses");
+  }
 
   const { data, isLoading, isFetching } = useBatches({
     search: debouncedSearch || undefined,
@@ -222,6 +235,9 @@ export default function AdminCoursesPage() {
   const totalItems = data?.pagination?.total ?? 0;
 
   const awaitingReview = queue?.length ?? 0;
+  const cohort =
+    delivery === "LIVE" ? "live" : delivery === "HYBRID" ? "hybrid" : null;
+  const listNoun = cohort ? "batches" : "courses";
   const filterActiveFlags = [
     status !== "ALL",
     reviewState !== "ALL",
@@ -288,7 +304,7 @@ export default function AdminCoursesPage() {
     totalPages,
     onPageChange: setPage,
     totalItems,
-    itemLabel: "courses" as const,
+    itemLabel: listNoun,
     disabled: isFetching,
   };
 
@@ -296,8 +312,18 @@ export default function AdminCoursesPage() {
     <PageLayout
       scrollable={false}
       className="flex min-h-0 flex-1 flex-col"
-      header="Courses"
-      description="Review state and catalogue status."
+      header={
+        cohort === "live"
+          ? "Live batches"
+          : cohort === "hybrid"
+            ? "Hybrid batches"
+            : "Courses"
+      }
+      description={
+        cohort
+          ? "Cohorts with a run window, classes, and enrollments."
+          : "Review state and catalogue status."
+      }
       actions={
         <div className="flex items-center gap-2">
           {awaitingReview > 0 && (
@@ -312,9 +338,9 @@ export default function AdminCoursesPage() {
             </Button>
           )}
           <Button asChild size="sm" className="gap-1.5">
-            <Link href="/admin/courses/new">
+            <Link href={cohort ? `/admin/courses/new?delivery=${delivery}` : "/admin/courses/new"}>
               <Plus className="size-3.5" />
-              New course
+              {cohort ? "New batch" : "New course"}
             </Link>
           </Button>
         </div>
@@ -323,7 +349,7 @@ export default function AdminCoursesPage() {
         <PageFilters
           search={search}
           onSearchChange={(v) => { setSearch(v); resetPage(); }}
-          searchPlaceholder="Search courses…"
+          searchPlaceholder={cohort ? "Search batches…" : "Search courses…"}
           primaryCount={2}
           activeFlags={filterActiveFlags}
         >
@@ -362,7 +388,7 @@ export default function AdminCoursesPage() {
           </Select>
           <Select
             value={delivery}
-            onValueChange={(v) => { setDelivery(v as BatchDeliveryMode | "ALL"); resetPage(); }}
+            onValueChange={(v) => chooseDelivery(v as BatchDeliveryMode | "ALL")}
           >
             <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Delivery" />
@@ -413,8 +439,12 @@ export default function AdminCoursesPage() {
       ) : items.length === 0 ? (
         <EmptyState
           className="md:hidden"
-          title="No courses match this view"
-          description="Change the filters, or create a course to get started."
+          title={cohort ? "No batches match this view" : "No courses match this view"}
+          description={
+            cohort
+              ? "Change the filters, or create a batch to get started."
+              : "Change the filters, or create a course to get started."
+          }
           icon={<BookOpen className="h-12 w-12" />}
         />
       ) : (
@@ -488,10 +518,12 @@ export default function AdminCoursesPage() {
           data={items}
           columns={COURSE_COLUMNS}
           rowKey={(course) => course.batchId}
-          isLoading={isLoading && !isFetching}
+          isLoading={isLoading}
           empty={{
-            title: "No courses match this view",
-            description: "Change the filters, or create a course to get started.",
+            title: cohort ? "No batches match this view" : "No courses match this view",
+            description: cohort
+              ? "Change the filters, or create a batch to get started."
+              : "Change the filters, or create a course to get started.",
             icon: <BookOpen className="h-12 w-12" />,
           }}
           rowActions={(course) => (
@@ -533,6 +565,14 @@ export default function AdminCoursesPage() {
         onConfirm={runPending}
       />
     </PageLayout>
+  );
+}
+
+export default function AdminCoursesRoute() {
+  return (
+    <Suspense>
+      <AdminCoursesPage />
+    </Suspense>
   );
 }
 

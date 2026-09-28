@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { Image as ImageIcon, Power, PowerOff } from "lucide-react";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { DataTableColumn } from "@/components/ui/data-table";
 import { CmsListPanel } from "@/features/cms/components/cms-list-panel";
 import { BannerFormDialog } from "@/features/cms/components/banner-form-dialog";
-import { VisibilityBadge } from "@/features/cms/components/visibility-summary";
 import {
   useBannersAdmin,
   useDeleteBanner,
@@ -14,25 +12,7 @@ import {
 } from "@/features/cms/hooks/use-cms";
 import type { Banner } from "@/features/cms/types";
 
-const columns: DataTableColumn<Banner>[] = [
-  { key: "title", header: "Title", className: "font-medium", cell: (b) => b.title },
-  {
-    key: "imageUrl",
-    header: "Image",
-    cell: (b) =>
-      b.imageUrl ? (
-        <a href={b.imageUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-primary">
-          View
-        </a>
-      ) : (
-        "—"
-      ),
-  },
-  { key: "displayOrder", header: "Order", cell: (b) => b.displayOrder },
-  { key: "isActive", header: "Status", cell: (b) => <VisibilityBadge isActive={b.isActive} /> },
-];
-
-export function BannersSection({ fillHeight = false }: { fillHeight?: boolean }) {
+export function BannersSection() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Banner | null>(null);
   const { data: banners = [], isLoading, isError, error, refetch } = useBannersAdmin();
@@ -43,8 +23,16 @@ export function BannersSection({ fillHeight = false }: { fillHeight?: boolean })
     <>
       <CmsListPanel
         items={banners}
-        columns={columns}
         rowKey={(b) => b.bannerId}
+        itemView={(banner) => ({
+          title: banner.title,
+          detail: banner.subtitle || banner.ctaText || undefined,
+          media: banner.imageUrl ? (
+            <img src={banner.imageUrl} alt="" className="size-12 rounded object-cover" />
+          ) : (
+            <ImageIcon className="size-12 rounded bg-muted p-3 text-muted-foreground" />
+          ),
+        })}
         isLoading={isLoading}
         isError={isError}
         error={error}
@@ -66,7 +54,6 @@ export function BannersSection({ fillHeight = false }: { fillHeight?: boolean })
         onDelete={(b) => deleteBanner.mutate(b.bannerId)}
         deleteTitle="Delete banner?"
         deleteDescription={() => "This banner will be removed. This cannot be undone."}
-        fillHeight={fillHeight}
         extraRowActions={(b) => (
           <DropdownMenuItem
             onClick={() =>

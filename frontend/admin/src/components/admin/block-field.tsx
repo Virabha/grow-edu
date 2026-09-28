@@ -11,6 +11,7 @@ import {
   type FieldSpec,
   type FieldValue,
 } from "@/components/admin/resource-field";
+import { isLinkFieldKey, LinkTargetField } from "@/components/admin/link-target-field";
 
 export type BlockScalar = string | number | boolean | null;
 export type BlockRow = Record<string, BlockScalar>;
@@ -52,11 +53,15 @@ export function BlockField({
   value,
   onChange,
   headerActions,
+  error,
+  itemErrors = {},
 }: {
   field: BlockFieldSpec;
   value: BlockValue;
   onChange: (next: BlockValue) => void;
   headerActions?: ReactNode;
+  error?: string;
+  itemErrors?: Record<string, string>;
 }) {
   if (field.type === "list") {
     return (
@@ -79,6 +84,7 @@ export function BlockField({
           items={asStringList(value)}
           onChange={(items) => onChange(items)}
         />
+        <FieldError message={error ?? Object.values(itemErrors)[0]} />
       </div>
     );
   }
@@ -98,6 +104,7 @@ export function BlockField({
             {field.help && (
               <p className="text-xs text-muted-foreground">{field.help}</p>
             )}
+            <FieldError message={error} />
           </div>
           {headerActions ? (
             <div className="flex shrink-0 items-center gap-2">{headerActions}</div>
@@ -112,19 +119,34 @@ export function BlockField({
             >
               <div className="grid flex-1 gap-2 sm:grid-cols-3">
                 {itemFields.map((item) => (
-                  <div key={item.key} className="space-y-1">
+                  <div
+                    key={item.key}
+                    className={
+                      isLinkFieldKey(item.key) ? "space-y-1 sm:col-span-3" : "space-y-1"
+                    }
+                  >
                     <Label
                       htmlFor={`${field.key}-${index}-${item.key}`}
                       className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
                     >
                       {item.label}
                     </Label>
-                    <Input
-                      id={`${field.key}-${index}-${item.key}`}
-                      value={String(row[item.key] ?? "")}
-                      placeholder={item.placeholder}
-                      onChange={(e) => update(index, item.key, e.target.value)}
-                    />
+                    {isLinkFieldKey(item.key) ? (
+                      <LinkTargetField
+                        id={`${field.key}-${index}-${item.key}`}
+                        value={String(row[item.key] ?? "")}
+                        placeholder={item.placeholder}
+                        onChange={(href) => update(index, item.key, href)}
+                      />
+                    ) : (
+                      <Input
+                        id={`${field.key}-${index}-${item.key}`}
+                        value={String(row[item.key] ?? "")}
+                        placeholder={item.placeholder}
+                        onChange={(e) => update(index, item.key, e.target.value)}
+                      />
+                    )}
+                    <FieldError message={itemErrors[`${index}.${item.key}`]} />
                   </div>
                 ))}
               </div>
@@ -160,6 +182,21 @@ export function BlockField({
     );
   }
 
+  if (field.type === "text" && isLinkFieldKey(field.key)) {
+    return (
+      <div className="space-y-1.5">
+        <Label>{field.label}</Label>
+        {field.help ? <p className="text-xs text-muted-foreground">{field.help}</p> : null}
+        <LinkTargetField
+          value={typeof value === "string" ? value : ""}
+          placeholder={field.placeholder}
+          onChange={(href) => onChange(href)}
+        />
+        <FieldError message={error} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-2">
       {headerActions ? (
@@ -170,6 +207,12 @@ export function BlockField({
         value={value as FieldValue}
         onChange={(next) => onChange(next as BlockValue)}
       />
+      <FieldError message={error} />
     </div>
   );
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return <p className="text-xs text-destructive">{message}</p>;
 }

@@ -58,6 +58,96 @@ export function parseHeroMedia(value: unknown): HeroMedia {
   };
 }
 
+export type HeroCard = {
+  iconName: string;
+  title: string;
+  tags: string[];
+};
+
+export type HeroSlide = {
+  badge: string;
+  heading: string;
+  sub: string;
+  accent: string;
+  ctaText: string;
+  ctaLink: string;
+  secondaryCtaText: string;
+  secondaryCtaLink: string;
+  rotatingWords: string[];
+  cards: HeroCard[];
+  mediaType: "image" | "video" | "cards";
+  mediaUrl: string;
+};
+
+export type HeroStat = { value: string; label: string };
+
+export type HeroShowcase = {
+  slides: HeroSlide[];
+  stats: HeroStat[];
+  trendTitle: string;
+  trendDetail: string;
+  demoVideoUrl?: string;
+};
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => str(item)).filter(Boolean);
+}
+
+function parseHeroCard(value: unknown): HeroCard | null {
+  const row = asRecord(value);
+  const title = str(row?.title);
+  if (!title) return null;
+  return {
+    iconName: str(row?.iconName) || "BookOpen",
+    title,
+    tags: stringList(row?.tags),
+  };
+}
+
+function parseHeroSlide(value: unknown): HeroSlide | null {
+  const row = asRecord(value);
+  const heading = str(row?.heading);
+  if (!heading) return null;
+  const mediaType = row?.mediaType;
+  return {
+    badge: str(row?.badge),
+    heading,
+    sub: str(row?.sub),
+    accent: str(row?.accent) || "#6366f1",
+    ctaText: str(row?.ctaText) || "Explore courses",
+    ctaLink: str(row?.ctaLink) || "/batches",
+    secondaryCtaText: str(row?.secondaryCtaText),
+    secondaryCtaLink: str(row?.secondaryCtaLink),
+    rotatingWords: stringList(row?.rotatingWords),
+    cards: Array.isArray(row?.cards)
+      ? row.cards.map(parseHeroCard).filter((card): card is HeroCard => card !== null)
+      : [],
+    mediaType: mediaType === "image" || mediaType === "video" ? mediaType : "cards",
+    mediaUrl: str(row?.mediaUrl),
+  };
+}
+
+export function parseHeroShowcase(value: unknown): HeroShowcase {
+  const rec = asRecord(value);
+  return {
+    slides: Array.isArray(rec?.slides)
+      ? rec.slides.map(parseHeroSlide).filter((slide): slide is HeroSlide => slide !== null)
+      : [],
+    stats: Array.isArray(rec?.stats)
+      ? rec.stats.flatMap((item) => {
+          const row = asRecord(item);
+          const statValue = str(row?.value);
+          const label = str(row?.label);
+          return statValue && label ? [{ value: statValue, label }] : [];
+        })
+      : [],
+    trendTitle: str(rec?.trendTitle),
+    trendDetail: str(rec?.trendDetail),
+    demoVideoUrl: str(rec?.demoVideoUrl) || undefined,
+  };
+}
+
 export type AboutHero = {
   title: string;
   subtitle: string;

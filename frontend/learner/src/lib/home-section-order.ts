@@ -1,19 +1,19 @@
 export const CANONICAL_HOME_ORDER = [
-  "hero",
-  "stats",
-  "brands",
   "banners",
-  "explore",
+  "hero",
   "categories",
   "courses",
-  "coding",
   "why",
-  "about",
   "instructors",
-  "testimonials",
   "workshop",
   "faq",
+  "testimonials",
+  "about",
+  "stats",
   "services",
+  "brands",
+  "explore",
+  "coding",
 ] as const;
 
 export type CanonicalHomeKey = (typeof CANONICAL_HOME_ORDER)[number];

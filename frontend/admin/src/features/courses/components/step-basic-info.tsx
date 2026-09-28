@@ -37,6 +37,13 @@ export function StepBasicInfo({
 }: CourseStepProps) {
   const { data: categories = [] } = useCategories();
   const { data: languages = [] } = useCourseLanguages();
+  const languageNames = useMemo(() => {
+    const names = languages.map((language) => language.name);
+    if (batch.language && !names.includes(batch.language)) {
+      return [batch.language, ...names];
+    }
+    return names;
+  }, [batch.language, languages]);
   const { data: levels = [] } = useCourseLevels();
 
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
@@ -363,9 +370,9 @@ export function StepBasicInfo({
               <SelectValue placeholder="Choose a language" />
             </SelectTrigger>
             <SelectContent>
-              {languages.map((language) => (
-                <SelectItem key={language.id} value={language.name}>
-                  {language.name}
+              {languageNames.map((name) => (
+                <SelectItem key={name} value={name}>
+                  {name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -375,7 +382,7 @@ export function StepBasicInfo({
               <AlertCircle className="size-3 shrink-0" />
               {validity.errors.language}
             </p>
-          ) : languages.length === 0 ? (
+          ) : languageNames.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               Add languages under Courses → Languages.
             </p>

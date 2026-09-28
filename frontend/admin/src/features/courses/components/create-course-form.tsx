@@ -22,16 +22,19 @@ import { slugify } from "./autosaved-field";
 interface CreateCourseFormProps {
   editorBaseHref?: string;
   recordedOnly?: boolean;
+  initialDelivery?: BatchDeliveryMode;
 }
 
 export function CreateCourseForm({
   editorBaseHref = "/admin/courses",
   recordedOnly = false,
+  initialDelivery = "RECORDED",
 }: CreateCourseFormProps = {}) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [deliveryMode, setDeliveryMode] =
-    useState<BatchDeliveryMode>("RECORDED");
+    useState<BatchDeliveryMode>(initialDelivery);
+  const liveBatch = !recordedOnly && deliveryMode !== "RECORDED";
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,10 +67,12 @@ export function CreateCourseForm({
     <div className="space-y-5 p-4 sm:p-5 md:p-6">
       <header className="space-y-1">
         <h2 className="font-display text-lg font-medium tracking-tight text-foreground">
-          Start with a title
+          {liveBatch ? "Start a live batch" : "Start with a title"}
         </h2>
         <p className="text-pretty text-xs text-muted-foreground sm:text-sm">
-          Everything else autosaves in the editor.
+          {liveBatch
+            ? "Set the cohort dates and classes after this. The title can change later."
+            : "Everything else autosaves in the editor."}
         </p>
       </header>
 
@@ -142,7 +147,7 @@ export function CreateCourseForm({
         className="h-9 w-full"
       >
         {working && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-        Create course
+        {liveBatch ? "Create batch" : "Create course"}
       </Button>
     </div>
   );

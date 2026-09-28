@@ -99,6 +99,11 @@ function formatDateTime(iso: string | null): string {
   });
 }
 
+function readableStatus(value: string) {
+  const words = value.toLowerCase().replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
     day: "numeric",
@@ -256,7 +261,7 @@ export default function AdminBatchDetailPage(props: {
       {
         key: "type",
         header: "Type",
-        cell: (s) => <Badge variant="outline">{s.type}</Badge>,
+        cell: (s) => <Badge variant="outline">{readableStatus(s.type)}</Badge>,
       },
       {
         key: "when",
@@ -281,7 +286,7 @@ export default function AdminBatchDetailPage(props: {
         header: "Status",
         cell: (s) => (
           <Badge className={SESSION_STATUS_TONE[s.status] ?? "bg-zinc-500"}>
-            {s.status}
+            {readableStatus(s.status)}
           </Badge>
         ),
       },
@@ -408,9 +413,21 @@ export default function AdminBatchDetailPage(props: {
       actions={
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Button asChild variant="outline" size="sm" className="h-9 gap-1.5">
-            <Link href="/admin/courses">
+            <Link
+              href={
+                batch.deliveryMode === "RECORDED"
+                  ? "/admin/courses"
+                  : `/admin/courses?delivery=${batch.deliveryMode}`
+              }
+            >
               <ArrowLeft className="size-3.5 shrink-0" />
-              <span className="hidden sm:inline">All courses</span>
+              <span className="hidden sm:inline">
+                {batch.deliveryMode === "LIVE"
+                  ? "Live batches"
+                  : batch.deliveryMode === "HYBRID"
+                    ? "Hybrid batches"
+                    : "All courses"}
+              </span>
               <span className="sm:hidden">Back</span>
             </Link>
           </Button>
@@ -426,7 +443,7 @@ export default function AdminBatchDetailPage(props: {
     >
       <div className="mx-auto w-full max-w-5xl min-w-0 space-y-3 sm:space-y-4">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCard label="Status" value={batch.status} tone="badge" />
+        <StatCard label="Status" value={readableStatus(batch.status)} tone="badge" />
         <StatCard
           label="Window"
           value={formatSchedule(batch.startDate, batch.endDate)}
@@ -576,15 +593,9 @@ export default function AdminBatchDetailPage(props: {
               action={
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="size-9 shrink-0"
-                      aria-label="Add session"
-                      title="Add session"
-                    >
-                      <Plus />
+                    <Button type="button" size="sm" className="h-9 gap-1.5">
+                      <Plus className="size-3.5" />
+                      Add session
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -623,9 +634,9 @@ export default function AdminBatchDetailPage(props: {
                               : formatDateTime(s.createdAt)}
                           </p>
                           <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <Badge variant="outline">{s.type}</Badge>
+                            <Badge variant="outline">{readableStatus(s.type)}</Badge>
                             <Badge className={SESSION_STATUS_TONE[s.status] ?? "bg-zinc-500"}>
-                              {s.status}
+                              {readableStatus(s.status)}
                             </Badge>
                           </div>
                         </div>

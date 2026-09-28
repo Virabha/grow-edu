@@ -1,7 +1,5 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { ContentBlockPage } from "@/components/admin/content-block-page";
-
-export default function StatsBlockPage() {
-  return <ContentBlockPage blockKey="stats" />;
+export default function Page() {
+  redirect("/admin/landing?section=stats");
 }

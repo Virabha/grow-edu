@@ -17,6 +17,10 @@ import {
   Star,
   TrendingUp,
   Zap,
+  Code2,
+  Blocks,
+  Microscope,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -38,6 +42,10 @@ const ICONS: Record<string, LucideIcon> = {
   Star,
   TrendingUp,
   Zap,
+  Code2,
+  Blocks,
+  Microscope,
+  Trophy,
 };
 
 const ICON_NAMES = Object.keys(ICONS);

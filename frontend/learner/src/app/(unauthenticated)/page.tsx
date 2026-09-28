@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { HeroSection } from "@/components/landing/hero-section";
 import { StatsStrip } from "@/components/landing/stats-strip";
 import { BrandsStrip } from "@/components/landing/brands-strip";
@@ -18,6 +17,8 @@ import { getBanners, getHomeSections } from "@/lib/public-content";
 import { homeCopy } from "@/lib/home-copy";
 import { mergeHomeSectionOrder } from "@/lib/home-section-order";
 import { landingMetadata } from "@/lib/landing-meta";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   return landingMetadata();
@@ -71,7 +72,11 @@ export default async function HomePage() {
     <div className="flex flex-col">
       {order.map((key) => {
         const render = SECTIONS[key];
-        return render ? <Fragment key={key}>{render()}</Fragment> : null;
+        return render ? (
+          <div id={`home-${key}`} key={key} className="scroll-mt-20">
+            {render()}
+          </div>
+        ) : null;
       })}
     </div>
   );

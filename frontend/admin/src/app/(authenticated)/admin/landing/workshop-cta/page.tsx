@@ -1,7 +1,5 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { ContentBlockPage } from "@/components/admin/content-block-page";
-
-export default function WorkshopCtaBlockPage() {
-  return <ContentBlockPage blockKey="workshop-cta" />;
+export default function Page() {
+  redirect("/admin/landing?section=workshop");
 }

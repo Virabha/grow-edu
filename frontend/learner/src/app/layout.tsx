@@ -10,6 +10,7 @@ import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ServiceWorkerRegister } from "@/components/providers/service-worker-register";
+import { PreviewBridge } from "@/components/landing/preview-bridge";
 
 const sora = Sora({
   subsets: ["latin"],
@@ -224,6 +225,7 @@ export default async function RootLayout({
         )}
         <QueryProvider>
           {children}
+          <PreviewBridge />
           <Toaster position="top-center" richColors closeButton />
           <ServiceWorkerRegister />
         </QueryProvider>

@@ -24,9 +24,9 @@ export async function WhyGrotutor() {
     >
       <div className={catalogContainerClass}>
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-primary/10">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-primary/10">
             <img
-              src="/images/landing/classroom-1.jpg"
+              src={extraStr(copy, "imageUrl") || "/images/landing/classroom-1.jpg"}
               alt=""
               className="absolute inset-0 size-full object-cover"
             />

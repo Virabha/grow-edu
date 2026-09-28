@@ -11,12 +11,19 @@ import {
   pressClass,
 } from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
-import { extraStr, type SectionCopy } from "@/lib/home-copy";
+import { extraStr, idList, type SectionCopy } from "@/lib/home-copy";
 import { CopyHeading, ViewAllButton } from "./section-heading";
 
 export function CategoriesSection({ copy }: { copy: SectionCopy }) {
   const { data: categories = [], isLoading } = useCategories();
-  const parentCategories = categories.filter((c) => !c.parentCategoryId);
+  const parents = categories.filter((c) => !c.parentCategoryId);
+  const picked = idList(copy, "categoryIds");
+  const parentCategories = picked.length
+    ? picked
+        .map((id) => parents.find((category) => category.categoryId === id))
+        .filter((category): category is (typeof parents)[number] => Boolean(category))
+    : parents;
+  const compact = extraStr(copy, "cardStyle") === "compact";
   const seeAll = copy.actionHref;
   const rowAction = extraStr(copy, "rowAction");
 
@@ -46,12 +53,17 @@ export function CategoriesSection({ copy }: { copy: SectionCopy }) {
                 <Link
                   href={`/batches?category=${cat.categoryId}`}
                   className={cn(
-                    "group block h-full overflow-hidden rounded-md border border-border bg-card shadow-sm transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg",
+                    "group block h-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg",
                     catalogRailClass.batch,
                     pressClass,
                   )}
                 >
-                  <div className="relative flex h-44 items-center justify-center overflow-hidden bg-muted sm:h-48">
+                  <div
+                    className={cn(
+                      "relative flex items-center justify-center overflow-hidden bg-muted",
+                      compact ? "h-28" : "h-44 sm:h-48",
+                    )}
+                  >
                     {cat.imageUrl ? (
                       <SecureImage
                         src={cat.imageUrl}

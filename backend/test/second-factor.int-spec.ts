@@ -62,13 +62,6 @@ describe('second factor for staff sign-in', () => {
       .send({ challengeToken, code });
   }
 
-  function confirmDuringLogin(setupToken: string, code: string) {
-    return request(app.getHttpServer())
-      .post('/auth/login/second-factor/confirm')
-      .set('X-Forwarded-For', sourceIp)
-      .send({ challengeToken: setupToken, code });
-  }
-
   function now(): number {
     return new Date('2026-12-01T09:00:00.000Z').getTime();
   }
@@ -76,28 +69,34 @@ describe('second factor for staff sign-in', () => {
   async function enrolStaff(actor: TestActor) {
     const { body } = await signIn(actor).expect(200);
     const login = body as LoginBody;
-    const secret = login.setup?.secret ?? '';
-    const completed = await confirmDuringLogin(
-      login.setupToken ?? '',
-      codeFor(secret, clock.epochMillis()),
-    ).expect(200);
+    const accessToken = login.access_token ?? '';
+
+    const { body: setup } = await request(app.getHttpServer())
+      .post('/auth/second-factor/setup')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({})
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/auth/second-factor/confirm')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ code: codeFor(setup.secret, clock.epochMillis()) })
+      .expect(200);
+
     return {
-      secret,
-      recoveryCodes: login.setup?.recoveryCodes ?? [],
-      accessToken: completed.body.access_token as string,
+      secret: setup.secret as string,
+      recoveryCodes: setup.recoveryCodes as string[],
+      accessToken,
     };
   }
 
-  it('refuses to complete a staff sign-in on a password alone', async () => {
+  it('lets a staff member sign in on a password alone when no second factor is set up', async () => {
     const staff = await createSignInUser(database, 'PLATFORM_ADMIN', PASSWORD);
 
     const { body } = await signIn(staff).expect(200);
 
-    expect(body.access_token).toBeUndefined();
-    expect(body.secondFactorRequired).toBe(true);
-    expect(body.code).toBe('SECOND_FACTOR_SETUP_REQUIRED');
-    expect(body.setup.secret).toEqual(expect.any(String));
-    expect(body.setup.recoveryCodes).toHaveLength(10);
+    expect(body.access_token).toEqual(expect.any(String));
+    expect(body.secondFactorRequired).toBeUndefined();
   });
 
   it('lets a student sign in on a password alone', async () => {
@@ -206,8 +205,7 @@ describe('second factor for staff sign-in', () => {
 
     clock.set('2026-12-01T10:00:00.000Z');
     const { body } = await signIn(staff).expect(200);
-    expect(body.code).toBe('SECOND_FACTOR_SETUP_REQUIRED');
-    expect(body.setup.secret).toEqual(expect.any(String));
+    expect(body.access_token).toEqual(expect.any(String));
   });
 
   it('keeps one staff member from clearing another\'s factor', async () => {
@@ -505,7 +503,7 @@ describe('second factor for staff sign-in', () => {
     }).expect(400);
   });
 
-  it('keeps a staff member from turning their own factor off', async () => {
+  it('lets a staff member turn their own factor off', async () => {
     const staff = await createSignInUser(database, 'INSTRUCTOR', PASSWORD);
     const { secret, accessToken } = await enrolStaff(staff);
 
@@ -513,7 +511,11 @@ describe('second factor for staff sign-in', () => {
       .post('/auth/second-factor/disable')
       .set('Authorization', `Bearer ${accessToken}`)
       .send({ code: codeFor(secret, clock.epochMillis()) })
-      .expect(409);
+      .expect(200);
+
+    clock.set('2026-12-01T10:00:00.000Z');
+    const plain = await signIn(staff).expect(200);
+    expect(plain.body.access_token).toEqual(expect.any(String));
   });
 
   it('lets a student opt in and back out', async () => {

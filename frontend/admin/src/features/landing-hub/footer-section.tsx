@@ -21,7 +21,7 @@ export function FooterSection() {
   const links = socials.data?.data ?? [];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4">
       <div className="space-y-2">
         <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
           Copy and switches

@@ -1,7 +1,6 @@
 import {
   Award,
   BarChart3,
-  Blocks,
   Building2,
   ClipboardCheck,
   Code2,
@@ -179,11 +178,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: "Services",
         href: "/admin/landing/services",
         icon: <Briefcase className="h-4 w-4" />,
-      },
-      {
-        label: "Home sections",
-        href: "/admin/home-sections",
-        icon: <Blocks className="h-4 w-4" />,
       },
       {
         label: "Menu builder",

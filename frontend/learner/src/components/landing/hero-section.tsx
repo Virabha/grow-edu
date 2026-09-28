@@ -1,7 +1,8 @@
-import { parseHeroMedia } from "@/lib/cms-content";
+import { parseHeroMedia, parseHeroShowcase } from "@/lib/cms-content";
 import { getPublicSiteSettings } from "@/lib/public-content";
 import { getSiteConfig } from "@/lib/site-config";
 import { HeroSearch } from "./hero-search";
+import { HeroSlides } from "./hero-slides";
 
 /** Repo asset only when CMS hero image is empty — not marketing copy. */
 const FALLBACK_HERO_IMAGE = "/images/landing/hero-student.jpg";
@@ -11,6 +12,10 @@ export async function HeroSection() {
     getPublicSiteSettings(),
     getSiteConfig(),
   ]);
+  const showcase = parseHeroShowcase(settings.heroConfig);
+  if (showcase.slides.length > 0) {
+    return <HeroSlides showcase={showcase} />;
+  }
   const hero = parseHeroMedia(settings.heroConfig);
   const siteName = config.settings.general.siteName?.trim() || "";
   const tagline =

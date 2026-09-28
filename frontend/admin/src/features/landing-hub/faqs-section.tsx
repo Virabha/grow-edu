@@ -2,37 +2,12 @@
 
 import { useState } from "react";
 import { HelpCircle } from "lucide-react";
-import { DataTableColumn } from "@/components/ui/data-table";
 import { CmsListPanel } from "@/features/cms/components/cms-list-panel";
 import { FaqFormDialog } from "@/features/cms/components/faq-form-dialog";
-import { VisibilityBadge } from "@/features/cms/components/visibility-summary";
 import { useDeleteFaq, useFaqsAdmin } from "@/features/cms/hooks/use-cms";
 import type { Faq } from "@/features/cms/types";
 
-const columns: DataTableColumn<Faq>[] = [
-  {
-    key: "question",
-    header: "Question",
-    className: "max-w-[300px] truncate font-medium",
-    cell: (faq) => faq.question,
-  },
-  {
-    key: "answer",
-    header: "Answer",
-    hideBelow: "md",
-    className: "max-w-[300px] truncate text-muted-foreground",
-    cell: (faq) => faq.answer,
-  },
-  { key: "displayOrder", header: "Order", width: "80px", cell: (faq) => faq.displayOrder },
-  {
-    key: "isActive",
-    header: "Status",
-    width: "80px",
-    cell: (faq) => <VisibilityBadge isActive={faq.isActive} />,
-  },
-];
-
-export function FaqsSection({ fillHeight = false }: { fillHeight?: boolean }) {
+export function FaqsSection() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Faq | null>(null);
   const { data: faqs = [], isLoading, isError, error, refetch } = useFaqsAdmin();
@@ -42,8 +17,8 @@ export function FaqsSection({ fillHeight = false }: { fillHeight?: boolean }) {
     <>
       <CmsListPanel
         items={faqs}
-        columns={columns}
         rowKey={(faq) => faq.faqId}
+        itemView={(faq) => ({ title: faq.question, detail: faq.answer })}
         isLoading={isLoading}
         isError={isError}
         error={error}
@@ -67,7 +42,6 @@ export function FaqsSection({ fillHeight = false }: { fillHeight?: boolean }) {
         deleteDescription={(item) =>
           `"${item?.question}" will be removed. This cannot be undone.`
         }
-        fillHeight={fillHeight}
       />
       <FaqFormDialog open={formOpen} onOpenChange={setFormOpen} faq={editing} />
     </>

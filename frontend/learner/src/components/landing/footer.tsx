@@ -160,7 +160,10 @@ export async function Footer() {
   const hasBrand = Boolean(lightSrc || darkSrc || siteName || tagline || email || phone || address || socials.length);
 
   return (
-    <footer className="bg-[#0A0A0A] pb-[calc(var(--learner-tabbar-offset)+0.75rem)] text-white lg:pb-4">
+    <footer
+      id="site-footer"
+      className="scroll-mt-20 bg-[#0A0A0A] pb-[calc(var(--learner-tabbar-offset)+0.75rem)] text-white lg:pb-4"
+    >
       <div className={`${catalogContainerClass} py-12 sm:py-16`}>
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:grid-cols-12">
           {hasBrand ? (

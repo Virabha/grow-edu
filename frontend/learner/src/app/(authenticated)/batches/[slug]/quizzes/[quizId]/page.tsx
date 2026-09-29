@@ -27,6 +27,7 @@ import {
 } from "@/lib/hooks/use-batches";
 import type { QuizAttempt, QuizQuestion } from "@/lib/api/services/batches";
 import { getApiError } from "@/lib/api/errors";
+import { describeAttemptLimit, describeAttemptsLeft } from "@/lib/attempts";
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
@@ -474,7 +475,10 @@ export default function LearnerQuizPage(props: {
     <PageLayout
       subtitle="Test"
       header={quiz.title}
-      description={quiz.description ?? `${quiz.durationMinutes} min, max ${quiz.maxAttempts} attempts`}
+      description={
+        quiz.description ??
+        `${quiz.durationMinutes} min, ${describeAttemptLimit(quiz.maxAttempts)}`
+      }
       back={<BackLink href={`/batches/${slug}`}>Back to batch</BackLink>}
     >
       {!attempt ? (
@@ -484,9 +488,18 @@ export default function LearnerQuizPage(props: {
             <p className="mt-1 font-display text-3xl font-semibold">
               {quiz.myBestAttempt.score} / {quiz.myBestAttempt.maxScore}
             </p>
-            <Button className="mt-4" onClick={start} disabled={startAttempt.isPending}>
-              Re-attempt
-            </Button>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {describeAttemptsLeft(quiz.maxAttempts, quiz.attemptsRemaining)}
+            </p>
+            {attemptsExhausted ? null : (
+              <Button
+                className="mt-4"
+                onClick={start}
+                disabled={startAttempt.isPending}
+              >
+                Re-attempt
+              </Button>
+            )}
           </div>
         ) : (
           <div className="rounded-2xl border border-border bg-card p-6 text-center">
@@ -499,8 +512,15 @@ export default function LearnerQuizPage(props: {
                 ? `−${quiz.negativeMarkPercent}% per wrong`
                 : "no negative marking"}
             </p>
-            <Button className="mt-4" onClick={start} disabled={startAttempt.isPending}>
-              Start attempt
+            <p className="mt-1 text-xs text-muted-foreground">
+              {describeAttemptsLeft(quiz.maxAttempts, quiz.attemptsRemaining)}
+            </p>
+            <Button
+              className="mt-4"
+              onClick={start}
+              disabled={startAttempt.isPending || attemptsExhausted}
+            >
+              {attemptsExhausted ? "No attempts remaining" : "Start attempt"}
             </Button>
           </div>
         )

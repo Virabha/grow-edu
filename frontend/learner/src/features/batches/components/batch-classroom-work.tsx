@@ -23,6 +23,7 @@ import type {
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "../lib/batch-helpers";
 import { batchRowClass, batchRowLinkClass, batchSectionLabelClass } from "../lib/batch-ui";
+import { describeAttemptLimit } from "@/lib/attempts";
 
 const DOUBT_STATUS_CLASS: Record<BatchDoubtStatus, string> = {
   ANSWERED: "border-primary/30 bg-primary/10 text-primary",
@@ -116,8 +117,7 @@ export function BatchQuizzesTab({
               <div className="min-w-0 flex-1">
                 <p className="font-display line-clamp-1 text-base font-medium">{q.title}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {q.durationMinutes} min · Max {q.maxAttempts} attempt
-                  {q.maxAttempts === 1 ? "" : "s"}
+                  {q.durationMinutes} min · {describeAttemptLimit(q.maxAttempts)}
                 </p>
               </div>
               {q.myBestAttempt && score != null && max != null ? (

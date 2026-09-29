@@ -22,6 +22,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { MaxAttemptsField } from "@/components/shared/max-attempts-field";
 import {
   Select,
   SelectContent,
@@ -69,7 +70,7 @@ const LABEL_CLS = "text-xs font-medium";
 const createSchema = z.object({
   title: z.string().min(1, "Title is required"),
   durationMinutes: z.coerce.number().int().min(1, "At least 1 minute"),
-  maxAttempts: z.coerce.number().int().min(1, "At least 1 attempt"),
+  maxAttempts: z.coerce.number().int().min(0),
   negativeMarkPercent: z.coerce.number().min(0).max(100),
   passingPercent: z.coerce.number().min(0).max(100),
 });
@@ -78,7 +79,7 @@ type CreateValues = z.infer<typeof createSchema>;
 
 const settingsSchema = z.object({
   durationMinutes: z.coerce.number().int().min(1, "At least 1 minute"),
-  maxAttempts: z.coerce.number().int().min(1, "At least 1 attempt"),
+  maxAttempts: z.coerce.number().int().min(0),
   passingPercent: z.coerce.number().min(0).max(100),
 });
 
@@ -148,13 +149,14 @@ function CreateQuizForm({
             control={form.control}
             name="maxAttempts"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel className={LABEL_CLS}>Max attempts</FormLabel>
-                <FormControl>
-                  <Input type="number" min={1} {...field} className={FIELD_CLS} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
+              <MaxAttemptsField
+                idPrefix="quiz-create"
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                inputClassName={FIELD_CLS}
+                labelClassName={LABEL_CLS}
+              />
             )}
           />
           <FormField
@@ -323,13 +325,14 @@ function QuizSettings({
             control={form.control}
             name="maxAttempts"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel className={LABEL_CLS}>Max attempts</FormLabel>
-                <FormControl>
-                  <Input type="number" min={1} {...field} className={FIELD_CLS} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
+              <MaxAttemptsField
+                idPrefix="quiz-settings"
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                inputClassName={FIELD_CLS}
+                labelClassName={LABEL_CLS}
+              />
             )}
           />
           <FormField

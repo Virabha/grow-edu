@@ -7,6 +7,7 @@ import {
 import { and, asc, eq, inArray, isNull, not, or } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import { UNLIMITED_ATTEMPTS } from '../../common/attempt-limit';
 import { CLOCK, Clock } from '../../common/clock';
 import { DATABASE_CONNECTION } from '../../database/database.module';
 import * as schema from '../../database/schema';
@@ -125,7 +126,7 @@ export class GenerationService {
         title: `Generated practice set – ${now.toISOString().slice(0, 10)}`,
         batchId: batchId ?? null,
         durationMinutes: 30,
-        maxAttempts: 999,
+        maxAttempts: UNLIMITED_ATTEMPTS,
         publishedAt: now,
         createdBy: actorId,
         createdAt: now,

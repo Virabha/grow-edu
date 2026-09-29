@@ -40,7 +40,7 @@ export class CreateBatchQuizDto {
 
   @ApiProperty({ default: 1 })
   @IsInt()
-  @Min(1)
+  @Min(0)
   maxAttempts: number;
 
   @ApiProperty({ default: 0, description: "Percent of marks deducted per wrong answer (0-100)" })

@@ -333,6 +333,8 @@ export interface BatchQuiz {
   passingPercent: string;
   showLeaderboard: boolean;
   showSolutions: boolean;
+  attemptsUsed?: number;
+  attemptsRemaining?: number | null;
   opensAt: string | null;
   closesAt: string | null;
   publishedAt: string | null;

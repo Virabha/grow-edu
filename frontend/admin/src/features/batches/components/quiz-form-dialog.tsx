@@ -32,6 +32,7 @@ import {
 } from "../hooks/use-batches";
 import type { BatchQuiz, BatchSubject } from "../types";
 import { getApiError } from "@/lib/api/errors";
+import { MaxAttemptsField } from "@/components/shared/max-attempts-field";
 
 const FIELD_CLS = "h-9 text-sm";
 const LABEL_CLS = "text-xs font-medium";
@@ -42,7 +43,7 @@ const schema = z
     description: z.string().optional(),
     subjectId: z.string().optional(),
     durationMinutes: z.coerce.number().int().min(1, "Min 1 minute").default(30),
-    maxAttempts: z.coerce.number().int().min(1, "Min 1 attempt").default(1),
+    maxAttempts: z.coerce.number().int().min(0).default(1),
     negativeMarkPercent: z.coerce.number().min(0).max(100).default(0),
     passingPercent: z.coerce.number().min(0).max(100).default(40),
     showLeaderboard: z.boolean().default(true),
@@ -263,18 +264,14 @@ export function QuizFormDialog(props: {
               control={form.control}
               name="maxAttempts"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel className={LABEL_CLS}>Max attempts</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={1}
-                      {...field}
-                      className={FIELD_CLS}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+                <MaxAttemptsField
+                  idPrefix="batch-quiz"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputClassName={FIELD_CLS}
+                  labelClassName={LABEL_CLS}
+                />
               )}
             />
             <FormField

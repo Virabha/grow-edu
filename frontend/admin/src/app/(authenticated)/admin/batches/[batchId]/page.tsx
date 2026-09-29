@@ -70,6 +70,7 @@ import { LiveDeliveryCard } from "@/features/batches/components/live-delivery-ca
 import { useAuthStore } from "@/lib/store/auth-store";
 import { formatSchedule } from "@/lib/format";
 import { staffSessionJoinHref } from "@/features/batches/lib/session-join";
+import { describeAttemptLimit } from "@/components/shared/max-attempts-field";
 import type {
   BatchAnnouncement,
   BatchDoubt,
@@ -366,7 +367,7 @@ export default function AdminBatchDetailPage(props: {
         header: "Attempts",
         hideBelow: "lg",
         className: "text-muted-foreground",
-        cell: (q) => `Max ${q.maxAttempts}`,
+        cell: (q) => describeAttemptLimit(q.maxAttempts),
       },
       {
         key: "status",
@@ -1065,7 +1066,7 @@ export default function AdminBatchDetailPage(props: {
                           {q.title}
                         </Link>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {q.durationMinutes} min · Max {q.maxAttempts} attempts
+                          {q.durationMinutes} min · {describeAttemptLimit(q.maxAttempts).toLowerCase()}
                         </p>
                         <Badge
                           className="mt-2"

@@ -30,7 +30,7 @@ export class CreateAssessmentTestDto {
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()
   @IsInt()
-  @Min(1)
+  @Min(0)
   maxAttempts?: number;
 
   @ApiPropertyOptional({ default: 0 })
@@ -98,7 +98,7 @@ export class UpdateAssessmentTestDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
-  @Min(1)
+  @Min(0)
   maxAttempts?: number;
 
   @ApiPropertyOptional()

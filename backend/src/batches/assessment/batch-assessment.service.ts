@@ -8,6 +8,11 @@ import {
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
+import {
+  attemptsRemaining,
+  describeAttemptLimit,
+  hasAttemptsLeft,
+} from "../../common/attempt-limit";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import {
@@ -146,7 +151,34 @@ export class BatchAssessmentService {
             explanation: null as string | null,
           }));
 
-    return { ...quiz, questions: safeQuestions };
+    const used =
+      viewer.userId === undefined
+        ? 0
+        : await this.consumedAttempts(quizId, viewer.userId);
+
+    return {
+      ...quiz,
+      questions: safeQuestions,
+      attemptsUsed: used,
+      attemptsRemaining: attemptsRemaining(used, quiz.maxAttempts),
+    };
+  }
+
+  private async consumedAttempts(
+    quizId: string,
+    userId: string,
+  ): Promise<number> {
+    const [{ used }] = await this.db
+      .select({ used: sql<number>`count(*)::int` })
+      .from(batchQuizAttempts)
+      .where(
+        and(
+          eq(batchQuizAttempts.quizId, quizId),
+          eq(batchQuizAttempts.userId, userId),
+          inArray(batchQuizAttempts.status, ["SUBMITTED", "EXPIRED"]),
+        ),
+      );
+    return used;
   }
 
   async createQuiz(
@@ -187,7 +219,7 @@ export class BatchAssessmentService {
       await this.notifications.fanout(enrolledIds, {
         type: "BATCH_QUIZ_PUBLISHED",
         title: `New test: ${dto.title}`,
-        body: `${dto.durationMinutes} min · max ${dto.maxAttempts} attempt${dto.maxAttempts === 1 ? "" : "s"}`,
+        body: `${dto.durationMinutes} min · ${describeAttemptLimit(dto.maxAttempts).toLowerCase()}`,
         link: `/batches/${batch.slug}/quizzes/${created.quizId}`,
         batchId,
       });
@@ -396,7 +428,7 @@ export class BatchAssessmentService {
           inArray(batchQuizAttempts.status, ["SUBMITTED", "EXPIRED"]),
         ),
       );
-    if (used >= quiz.maxAttempts) {
+    if (!hasAttemptsLeft(used, quiz.maxAttempts)) {
       throw new BadRequestException("Maximum attempts reached");
     }
 
@@ -528,7 +560,7 @@ export class BatchAssessmentService {
     }
 
     const rows = await this.db
-      .select({
+      .selectDistinctOn([batchQuizAttempts.userId], {
         attempt: batchQuizAttempts,
         user: {
           userId: users.userId,
@@ -545,15 +577,26 @@ export class BatchAssessmentService {
           eq(batchQuizAttempts.status, "SUBMITTED"),
         ),
       )
-      .orderBy(desc(batchQuizAttempts.score), asc(batchQuizAttempts.submittedAt))
-      .limit(50);
+      .orderBy(
+        asc(batchQuizAttempts.userId),
+        desc(batchQuizAttempts.score),
+        asc(batchQuizAttempts.submittedAt),
+      );
 
-    const seen = new Set<string>();
+    const ranked = [...rows]
+      .sort((a, b) => {
+        const byScore = Number(b.attempt.score ?? 0) - Number(a.attempt.score ?? 0);
+        if (byScore !== 0) return byScore;
+        return (
+          (a.attempt.submittedAt?.getTime() ?? 0) -
+          (b.attempt.submittedAt?.getTime() ?? 0)
+        );
+      })
+      .slice(0, 50);
+
     const leaderboard = [];
     let rank = 0;
-    for (const r of rows) {
-      if (seen.has(r.user.userId)) continue;
-      seen.add(r.user.userId);
+    for (const r of ranked) {
       rank++;
       leaderboard.push({
         userId: r.user.userId,

@@ -6,9 +6,10 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
+import { hasAttemptsLeft } from "../../common/attempt-limit";
 import { CLOCK, Clock } from "../../common/clock";
 import { isUniqueViolation } from "../../common/unique-violation";
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -107,6 +108,24 @@ export class AttemptService {
 
     const now = this.clock.now();
 
+    const [live] = await this.db
+      .select({ attemptId: assessmentAttempts.attemptId })
+      .from(assessmentAttempts)
+      .where(
+        and(
+          eq(assessmentAttempts.testId, testId),
+          eq(assessmentAttempts.userId, userId),
+          eq(assessmentAttempts.status, "IN_PROGRESS"),
+          gt(assessmentAttempts.expiresAt, now),
+        ),
+      )
+      .orderBy(desc(assessmentAttempts.startedAt))
+      .limit(1);
+
+    if (live) {
+      return this.view(live.attemptId, userId);
+    }
+
     const [{ used }] = await this.db
       .select({ used: sql<number>`count(*)::int` })
       .from(assessmentAttempts)
@@ -114,10 +133,14 @@ export class AttemptService {
         and(
           eq(assessmentAttempts.testId, testId),
           eq(assessmentAttempts.userId, userId),
+          or(
+            ne(assessmentAttempts.status, "IN_PROGRESS"),
+            lte(assessmentAttempts.expiresAt, now),
+          ),
         ),
       );
 
-    if (used >= test.maxAttempts) {
+    if (!hasAttemptsLeft(used, test.maxAttempts)) {
       throw new ConflictException("No attempts remaining on this test");
     }
 

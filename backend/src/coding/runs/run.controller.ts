@@ -10,6 +10,7 @@ import {
   RunCodeDto,
   SaveDraftDto,
 } from "../bank/dto/problem.dto";
+import { ExecutionStatusService } from "../execution/execution-status.service";
 import { FrontendService } from "./frontend.service";
 import { RunService } from "./run.service";
 
@@ -25,6 +26,7 @@ export class RunController {
   constructor(
     private readonly runs: RunService,
     private readonly frontend: FrontendService,
+    private readonly executionStatusService: ExecutionStatusService,
   ) {}
 
   @Authenticated()
@@ -168,6 +170,13 @@ export class RunController {
     @CurrentUser() user: AuthedUser,
   ) {
     return this.frontend.myResults(problemId, user.userId);
+  }
+
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)
+  @ApiOperation({ summary: "Whether code execution is configured and reachable" })
+  @Get("execution/status")
+  executionStatus() {
+    return this.executionStatusService.read();
   }
 
   @Authenticated()

@@ -26,7 +26,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Pencil, Plus } from "lucide-react";
 import { getApiError } from "@/lib/api/errors";
-import { useUpsertCase } from "../hooks/use-coding";
+import { useExecutionStatus, useUpsertCase } from "../hooks/use-coding";
 import type { BlockVisibility, ProblemCase, ProblemDetail } from "../types";
 import { FIELD_CLS, FORM_PANEL_CLS, LABEL_CLS, LIST_ROW_CLS } from "./form-styles";
 
@@ -53,6 +53,28 @@ function caseToValues(c: ProblemCase): Values {
     expectedOutput: c.expectedOutput,
     explanation: c.explanation ?? "",
   };
+}
+
+function ExecutionStatusNotice() {
+  const { data: status, isError } = useExecutionStatus();
+
+  if (isError || status === undefined) return null;
+  if (status.configured && status.reachable === true) return null;
+
+  return (
+    <Alert>
+      <AlertTriangle className="h-4 w-4" />
+      <AlertDescription>
+        <strong>
+          {status.configured
+            ? "Execution service unreachable."
+            : "Code execution not configured."}
+        </strong>{" "}
+        You can author test cases here, but validating and publishing an
+        algorithmic problem needs a working executor. {status.detail}
+      </AlertDescription>
+    </Alert>
+  );
 }
 
 interface CaseFormProps {
@@ -126,7 +148,7 @@ function CaseForm({ ordinal, initial, problemId, onDone }: CaseFormProps) {
                   {...field}
                   rows={3}
                   className="resize-y font-mono text-xs"
-                  placeholder="[2,7,11,15]\n9"
+                  placeholder={"[2,7,11,15]\n9"}
                 />
               </FormControl>
               <FormMessage />
@@ -196,15 +218,7 @@ export function TestCasesSection({
 
   return (
     <div className="space-y-4">
-      <Alert>
-        <AlertTriangle className="h-4 w-4" />
-        <AlertDescription>
-          <strong>Code execution not configured.</strong> You can author test cases here;
-          validation requires CODE_EXECUTION_URL and CODE_EXECUTION_TOKEN in backend/.env —
-          run bash infra/judge0-up.sh (needs Docker) for Judge0, or build services/executor
-          with CODE_EXECUTION_PROVIDER=http.
-        </AlertDescription>
-      </Alert>
+      <ExecutionStatusNotice />
 
       <div className="flex items-center justify-between gap-2">
         <p className={LABEL_CLS}>Test cases ({problem.cases.length})</p>

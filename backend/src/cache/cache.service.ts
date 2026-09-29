@@ -1,59 +1,102 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
 
-interface CacheEntry<T> {
-  value: T;
-  expiresAt: number;
-}
+import { CACHE_STORE, CacheStore } from "./cache-store";
+
+const DEGRADE_LOG_INTERVAL_MS = 60_000;
 
 @Injectable()
 export class CacheService implements OnModuleDestroy {
-  private store = new Map<string, CacheEntry<unknown>>();
-  private cleanupInterval: ReturnType<typeof setInterval>;
+  private readonly logger = new Logger(CacheService.name);
+  private readonly inFlight = new Map<string, Promise<unknown>>();
+  private lastDegradeLogAt = 0;
+  private hits = 0;
+  private misses = 0;
 
-  constructor() {
-    // Cleanup expired entries every 60s
-    this.cleanupInterval = setInterval(() => this.cleanup(), 60_000);
+  constructor(@Inject(CACHE_STORE) private readonly store: CacheStore) {}
+
+  async onModuleDestroy(): Promise<void> {
+    this.inFlight.clear();
+    await this.store.close().catch(() => undefined);
   }
 
-  onModuleDestroy() {
-    clearInterval(this.cleanupInterval);
+  get backend(): CacheStore["kind"] {
+    return this.store.kind;
+  }
+
+  stats(): { backend: CacheStore["kind"]; hits: number; misses: number } {
+    return { backend: this.store.kind, hits: this.hits, misses: this.misses };
   }
 
   async get<T>(key: string): Promise<T | null> {
-    const entry = this.store.get(key) as CacheEntry<T> | undefined;
-    if (!entry) return null;
-    if (Date.now() > entry.expiresAt) {
-      this.store.delete(key);
+    try {
+      const value = await this.store.get<T>(key);
+      if (value === null) this.misses += 1;
+      else this.hits += 1;
+      return value;
+    } catch (err) {
+      this.degraded("get", key, err);
+      this.misses += 1;
       return null;
     }
-    return entry.value;
   }
 
   async set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
-    this.store.set(key, {
-      value,
-      expiresAt: Date.now() + ttlSeconds * 1000,
-    });
+    try {
+      await this.store.set(key, value, ttlSeconds);
+    } catch (err) {
+      this.degraded("set", key, err);
+    }
   }
 
   async del(key: string): Promise<void> {
-    this.store.delete(key);
+    try {
+      await this.store.del(key);
+    } catch (err) {
+      this.degraded("del", key, err);
+    }
   }
 
   async delByPrefix(prefix: string): Promise<void> {
-    for (const key of this.store.keys()) {
-      if (key.startsWith(prefix)) {
-        this.store.delete(key);
-      }
+    try {
+      await this.store.delByPrefix(prefix);
+    } catch (err) {
+      this.degraded("delByPrefix", prefix, err);
     }
   }
 
-  private cleanup() {
-    const now = Date.now();
-    for (const [key, entry] of this.store.entries()) {
-      if (now > entry.expiresAt) {
-        this.store.delete(key);
+  async getOrSet<T>(
+    key: string,
+    ttlSeconds: number,
+    loader: () => Promise<T>,
+  ): Promise<T> {
+    const cached = await this.get<T>(key);
+    if (cached !== null) return cached;
+
+    const existing = this.inFlight.get(key);
+    if (existing !== undefined) return existing as Promise<T>;
+
+    const pending = (async () => {
+      try {
+        const loaded = await loader();
+        await this.set(key, loaded, ttlSeconds);
+        return loaded;
+      } finally {
+        this.inFlight.delete(key);
       }
-    }
+    })();
+
+    this.inFlight.set(key, pending);
+    return pending;
+  }
+
+  private degraded(operation: string, key: string, err: unknown): void {
+    const now = Date.now();
+    if (now - this.lastDegradeLogAt < DEGRADE_LOG_INTERVAL_MS) return;
+    this.lastDegradeLogAt = now;
+    this.logger.warn(
+      `Cache ${operation} failed for "${key}"; serving without cache: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
   }
 }

@@ -1,10 +1,13 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { CacheService } from '../cache/cache.service';
 import { CmsService } from '../cms/cms.service';
 import { GROUPS } from './settings.definitions';
 import type { FieldSpec, FieldValue, SettingsResponse } from './settings.types';
 import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 
 const SECRET_MASK = '**redacted**';
+export const SETTINGS_CACHE_PREFIX = 'settings:group:';
+const SETTINGS_CACHE_TTL = 60;
 
 function isValueRecord(v: unknown): v is Record<string, FieldValue> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -74,6 +77,7 @@ export class SettingsService {
   constructor(
     private readonly cmsService: CmsService,
     private readonly revalidation: RevalidationService,
+    private readonly cache: CacheService,
   ) {}
 
   async getGroup(group: string): Promise<SettingsResponse> {
@@ -82,17 +86,23 @@ export class SettingsService {
       throw new NotFoundException(`Unknown settings group: ${group}`);
     }
 
-    const stored = await this.loadStored(group);
+    return this.cache.getOrSet(
+      `${SETTINGS_CACHE_PREFIX}${group}`,
+      SETTINGS_CACHE_TTL,
+      async () => {
+        const stored = await this.loadStored(group);
 
-    const values = { ...definition.defaults, ...stored };
-    const masked = maskSecrets(definition.fields, values);
+        const values = { ...definition.defaults, ...stored };
+        const masked = maskSecrets(definition.fields, values);
 
-    return {
-      group,
-      meta: definition.meta,
-      fields: definition.fields,
-      values: masked,
-    };
+        return {
+          group,
+          meta: definition.meta,
+          fields: definition.fields,
+          values: masked,
+        };
+      },
+    );
   }
 
   async putGroup(
@@ -116,6 +126,7 @@ export class SettingsService {
       value: merged as Record<string, unknown>,
     });
 
+    await this.cache.del(`${SETTINGS_CACHE_PREFIX}${group}`);
     this.revalidation.trigger(REVALIDATE_TAGS.siteConfig);
 
     return this.getGroup(group);

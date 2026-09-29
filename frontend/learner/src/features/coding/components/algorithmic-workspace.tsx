@@ -150,14 +150,22 @@ export function AlgorithmicWorkspace({
   const languageEntry = languages.find((l) => l.language === language);
   const dragging = useRef(false);
   const shellRef = useRef<HTMLDivElement>(null);
+  const loadedForLanguage = useRef<string | null>(null);
+  const lastPersisted = useRef<string | null>(null);
 
   useEffect(() => {
-    if (draft) setCode(draft.sourceCode);
-  }, [draft]);
+    if (draft === undefined) return;
+    if (loadedForLanguage.current === language) return;
+    loadedForLanguage.current = language;
+    lastPersisted.current = draft.sourceCode;
+    setCode(draft.sourceCode);
+  }, [draft, language]);
 
   useEffect(() => {
-    if (!code) return;
+    if (loadedForLanguage.current !== language) return;
+    if (code === lastPersisted.current) return;
     const timer = setTimeout(() => {
+      lastPersisted.current = code;
       saveDraft.mutate({ language, sourceCode: code });
     }, 1200);
     return () => clearTimeout(timer);

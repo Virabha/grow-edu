@@ -18,7 +18,17 @@ const keys = {
   problems: () => [...keys.all(), "problems"] as const,
   problem: (id: string) => [...keys.all(), "problem", id] as const,
   languages: () => [...keys.all(), "languages"] as const,
+  executionStatus: () => [...keys.all(), "execution-status"] as const,
 };
+
+export function useExecutionStatus() {
+  return useQuery({
+    queryKey: keys.executionStatus(),
+    queryFn: () => codingApi.getExecutionStatus(),
+    staleTime: 30_000,
+    retry: false,
+  });
+}
 
 export function useProblems() {
   return useQuery({

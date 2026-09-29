@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api/client";
 import type {
+  ExecutionStatus,
   ProblemSummary,
   ProblemDetail,
   LanguageOption,
@@ -17,6 +18,9 @@ export const codingApi = {
 
   getLanguages: () =>
     apiClient.get<LanguageOption[]>("/coding/problems/languages").then((r) => r.data),
+
+  getExecutionStatus: () =>
+    apiClient.get<ExecutionStatus>("/coding/execution/status").then((r) => r.data),
 
   getProblem: (problemId: string) =>
     apiClient.get<ProblemDetail>(`/coding/problems/${problemId}`).then((r) => r.data),

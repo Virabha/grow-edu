@@ -67,6 +67,36 @@ function httpFetch(
   });
 }
 
+export function httpProbe(
+  url: string,
+  timeoutMs: number,
+): Promise<{ status: number }> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const fn = parsed.protocol === "https:" ? httpsRequest : httpRequest;
+    const req = fn(url, { method: "GET" });
+
+    const timer = setTimeout(() => {
+      const err = new Error("TimeoutError");
+      err.name = "TimeoutError";
+      req.destroy(err);
+    }, timeoutMs);
+
+    req.on("error", (err: Error) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+
+    req.on("response", (res: IncomingMessage) => {
+      clearTimeout(timer);
+      res.resume();
+      resolve({ status: res.statusCode ?? 0 });
+    });
+
+    req.end();
+  });
+}
+
 export const EXECUTION_PROVIDER = "EXECUTION_PROVIDER";
 
 export interface ExecutionCase {

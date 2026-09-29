@@ -76,6 +76,7 @@ describe('MeetingCredentialsService', () => {
         zoomSecretConfigured: false,
         jitsiAppId: null,
         jitsiSecretConfigured: false,
+        googleMeetConnected: false,
       });
     });
 

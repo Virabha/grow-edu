@@ -12,6 +12,7 @@ import {
   EXECUTION_PROVIDER,
   HttpExecutionProvider,
 } from "./execution/execution-provider";
+import { ExecutionStatusService } from "./execution/execution-status.service";
 import { Judge0ExecutionProvider } from "./execution/judge0-provider";
 import { AiHintController } from "./hint.controller";
 import { AiHintService } from "./hint.service";
@@ -27,6 +28,7 @@ import { RunService } from "./runs/run.service";
     ValidationService,
     RunService,
     FrontendService,
+    ExecutionStatusService,
     AiCodeReviewService,
     AiHintService,
     {

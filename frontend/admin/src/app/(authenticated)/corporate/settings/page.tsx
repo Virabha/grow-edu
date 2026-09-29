@@ -12,8 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SecuritySection } from "@/features/profile/components/security-section";
-import { useCompany, useUpdateCompany } from "@/features/companies/hooks/use-companies";
-import { useAuthStore } from "@/lib/store/auth-store";
+import { useMyCompany, useUpdateCompany } from "@/features/companies/hooks/use-companies";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -23,7 +22,6 @@ import { getApiError } from "@/lib/api/errors";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useEffect as useEffectLocal } from "react";
 
 const PHONE_RE = /^[+\d][\d\s\-().]{6,19}$/;
 
@@ -43,14 +41,11 @@ const companySchema = z.object({
 type CompanyFormData = z.infer<typeof companySchema>;
 
 export default function CorporateSettingsPage() {
-  const { user } = useAuthStore();
-  const companyId = user?.companyId ?? undefined;
-  const { data: company, isLoading, error } = useCompany({
-    enabled: true,
-    id: companyId,
-  });
-
+  const { data: myCompany, isLoading } = useMyCompany();
   const updateCompany = useUpdateCompany();
+
+  const company = myCompany?.company ?? null;
+  const companyId = company?.companyId;
 
   const {
     register,
@@ -66,7 +61,7 @@ export default function CorporateSettingsPage() {
     document.title = "Settings · Corporate · grotutor";
   }, []);
 
-  useEffectLocal(() => {
+  useEffect(() => {
     if (company) {
       reset({
         name: company.name || "",
@@ -104,10 +99,8 @@ export default function CorporateSettingsPage() {
     );
   };
 
-  const httpStatus = (error as { response?: { status?: number } } | null)?.response?.status;
-  const companyNotFound = !companyId || httpStatus === 404 || httpStatus === 403;
-
-  const loadingCompany = isLoading && !!companyId;
+  const notAvailable =
+    myCompany?.status === "not_linked" || myCompany?.status === "record_unavailable";
 
   return (
     <PageLayout header="Settings" description="Manage your company account information and preferences.">
@@ -118,9 +111,9 @@ export default function CorporateSettingsPage() {
         </TabsList>
 
         <TabsContent value="company" className="mt-4">
-          {loadingCompany ? (
+          {isLoading ? (
             <Skeleton className="h-64 w-full" />
-          ) : companyNotFound ? (
+          ) : notAvailable ? (
             <div className="flex items-start gap-3 rounded-md border border-border bg-card p-5">
               <AlertCircle className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
               <div>

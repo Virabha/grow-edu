@@ -38,12 +38,15 @@ export function isEditableIn(reviewState: CourseReviewState): boolean {
 
 export function readOnlyReasonFor(
   reviewState: CourseReviewState,
+  publishedAt?: string | null,
 ): string | undefined {
   if (reviewState === "PENDING_REVIEW") {
     return "Locked while under review";
   }
   if (reviewState === "APPROVED") {
-    return "Approved and visible to learners";
+    return publishedAt
+      ? "Approved and visible to learners"
+      : "Approved — not yet visible to learners until published";
   }
   return undefined;
 }

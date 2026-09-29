@@ -137,6 +137,7 @@ export function useRemoveRosterMember() {
     }) => {
       const res = await axiosDelete<unknown>(
         `corporate/me/contracts/${contractId}/roster/${userId}`,
+        reason ? { reason } : undefined,
       );
       return res.data;
     },

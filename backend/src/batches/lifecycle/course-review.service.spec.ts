@@ -327,3 +327,101 @@ describe("CourseReviewService — present() price type", () => {
     expect(result.price).not.toBe("0.00");
   });
 });
+
+describe("CourseReviewService — present() price type on all mutation paths", () => {
+  function buildMutationDb(batch: ReturnType<typeof makeBatch>) {
+    const updateChain = {
+      set: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      returning: jest.fn().mockResolvedValue([batch]),
+    };
+
+    const batchChain = {
+      from: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockResolvedValue([batch]),
+    };
+
+    const emptyChain = {
+      from: jest.fn().mockReturnThis(),
+      where: jest.fn().mockResolvedValue([]),
+    };
+
+    let selectCallIndex = 0;
+    const selectMock = jest.fn().mockImplementation(() => {
+      selectCallIndex += 1;
+      return selectCallIndex === 1 ? batchChain : emptyChain;
+    });
+
+    return {
+      select: selectMock,
+      update: jest.fn().mockReturnValue(updateChain),
+      insert: jest.fn().mockReturnValue({ values: jest.fn().mockResolvedValue([]) }),
+      delete: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue([]) }),
+    };
+  }
+
+  it("decide() APPROVE returns price as a number", async () => {
+    const batch = makeBatch({ price: "0.00", reviewState: "PENDING_REVIEW", submittedBy: "user-1" });
+    const db = buildMutationDb(batch);
+    const service = await buildService(db as unknown as Record<string, jest.Mock>);
+    const actor = { userId: "admin-1", role: "PLATFORM_ADMIN" };
+    const result = await service.decide("batch-1", { decision: "APPROVE" }, actor);
+    expect(typeof result.price).toBe("number");
+    expect(result.price).toBe(0);
+  });
+
+  it("decide() REQUEST_CHANGES returns price as a number", async () => {
+    const batch = makeBatch({ price: "500.00", reviewState: "PENDING_REVIEW", submittedBy: "user-1" });
+    const db = buildMutationDb(batch);
+    const service = await buildService(db as unknown as Record<string, jest.Mock>);
+    const actor = { userId: "admin-1", role: "PLATFORM_ADMIN" };
+    const result = await service.decide(
+      "batch-1",
+      { decision: "REQUEST_CHANGES", notes: "Please add more detail to section 2." },
+      actor,
+    );
+    expect(typeof result.price).toBe("number");
+    expect(result.price).toBe(500);
+  });
+
+  it("publish() returns price as a number", async () => {
+    const batch = makeBatch({ price: "0.00", reviewState: "APPROVED" });
+    const db = buildMutationDb(batch);
+    const service = await buildService(db as unknown as Record<string, jest.Mock>);
+    const actor = { userId: "admin-1", role: "PLATFORM_ADMIN" };
+    const result = await service.publish("batch-1", actor);
+    expect(typeof result.price).toBe("number");
+    expect(result.price).toBe(0);
+  });
+
+  it("unpublish() returns price as a number", async () => {
+    const batch = makeBatch({
+      price: "299.00",
+      reviewState: "APPROVED",
+      publishedAt: new Date("2024-03-01"),
+      isActive: true,
+    });
+    const db = buildMutationDb(batch);
+    const service = await buildService(db as unknown as Record<string, jest.Mock>);
+    const actor = { userId: "admin-1", role: "PLATFORM_ADMIN" };
+    const result = await service.unpublish("batch-1", actor);
+    expect(typeof result.price).toBe("number");
+    expect(result.price).toBe(299);
+  });
+
+  it("setActive() returns price as a number via the early-return path", async () => {
+    const batch = makeBatch({
+      price: "0.00",
+      reviewState: "APPROVED",
+      publishedAt: new Date("2024-03-01"),
+      isActive: false,
+    });
+    const db = buildMutationDb(batch);
+    const service = await buildService(db as unknown as Record<string, jest.Mock>);
+    const actor = { userId: "admin-1", role: "PLATFORM_ADMIN" };
+    const result = await service.setActive("batch-1", { isActive: false }, actor);
+    expect(typeof result.price).toBe("number");
+    expect(result.price).toBe(0);
+  });
+});

@@ -21,7 +21,11 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DatePicker, formatDateOnly, parseDateOnly } from "@/components/ui/date-picker";
+import {
+  DatePicker,
+  formatDateOnly,
+  parseDateOnly,
+} from "@/components/ui/date-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,10 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DataTable,
-  type DataTableColumn,
-} from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { DataTableSkeleton } from "@/components/ui/data-table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PaginationBar } from "@/components/ui/pagination";
@@ -146,7 +147,9 @@ const COURSE_COLUMNS: DataTableColumn<Batch>[] = [
           className={`mr-1.5 inline-block size-2 rounded-full ${STATUS_TONE[course.status]} align-middle`}
           aria-hidden="true"
         />
-        <span className="text-xs capitalize">{course.status.toLowerCase()}</span>
+        <span className="text-xs capitalize">
+          {course.status.toLowerCase()}
+        </span>
       </>
     ),
   },
@@ -172,7 +175,8 @@ type PendingAction =
 const PAGE_LIMIT = 20;
 
 function deliveryFromQuery(value: string | null): BatchDeliveryMode | "ALL" {
-  if (value === "LIVE" || value === "HYBRID" || value === "RECORDED") return value;
+  if (value === "LIVE" || value === "HYBRID" || value === "RECORDED")
+    return value;
   return "ALL";
 }
 
@@ -182,10 +186,12 @@ function AdminCoursesPage() {
   const { user } = useAuthStore();
   const isAdmin = user?.role === "PLATFORM_ADMIN";
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
   const debouncedSearch = useDebounce(search, 400);
   const [status, setStatus] = useState<BatchStatus | "ALL">("ALL");
-  const [reviewState, setReviewState] = useState<CourseReviewState | "ALL">("ALL");
+  const [reviewState, setReviewState] = useState<CourseReviewState | "ALL">(
+    "ALL",
+  );
   const [delivery, setDelivery] = useState<BatchDeliveryMode | "ALL">(() =>
     deliveryFromQuery(searchParams.get("delivery")),
   );
@@ -195,10 +201,6 @@ function AdminCoursesPage() {
   const [page, setPage] = useState(1);
   const [submitting, setSubmitting] = useState<Batch | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
-
-  useEffect(() => {
-    setDelivery(deliveryFromQuery(searchParams.get("delivery")));
-  }, [searchParams]);
 
   function chooseDelivery(value: BatchDeliveryMode | "ALL") {
     setDelivery(value);
@@ -308,6 +310,21 @@ function AdminCoursesPage() {
     disabled: isFetching,
   };
 
+  useEffect(() => {
+    setDelivery(deliveryFromQuery(searchParams.get("delivery")));
+    setSearch(searchParams.get("search") ?? "");
+  }, [searchParams]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    else params.delete("search");
+    const query = params.toString();
+    router.replace(query ? `/admin/courses?${query}` : "/admin/courses", {
+      scroll: false,
+    });
+  }, [debouncedSearch]);
+
   return (
     <PageLayout
       scrollable={false}
@@ -338,7 +355,13 @@ function AdminCoursesPage() {
             </Button>
           )}
           <Button asChild size="sm" className="gap-1.5">
-            <Link href={cohort ? `/admin/courses/new?delivery=${delivery}` : "/admin/courses/new"}>
+            <Link
+              href={
+                cohort
+                  ? `/admin/courses/new?delivery=${delivery}`
+                  : "/admin/courses/new"
+              }
+            >
               <Plus className="size-3.5" />
               {cohort ? "New batch" : "New course"}
             </Link>
@@ -348,14 +371,20 @@ function AdminCoursesPage() {
       filters={
         <PageFilters
           search={search}
-          onSearchChange={(v) => { setSearch(v); resetPage(); }}
+          onSearchChange={(v) => {
+            setSearch(v);
+            resetPage();
+          }}
           searchPlaceholder={cohort ? "Search batches…" : "Search courses…"}
           primaryCount={2}
           activeFlags={filterActiveFlags}
         >
           <Select
             value={status}
-            onValueChange={(v) => { setStatus(v as BatchStatus | "ALL"); resetPage(); }}
+            onValueChange={(v) => {
+              setStatus(v as BatchStatus | "ALL");
+              resetPage();
+            }}
           >
             <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Status" />
@@ -371,7 +400,10 @@ function AdminCoursesPage() {
           </Select>
           <Select
             value={reviewState}
-            onValueChange={(v) => { setReviewState(v as CourseReviewState | "ALL"); resetPage(); }}
+            onValueChange={(v) => {
+              setReviewState(v as CourseReviewState | "ALL");
+              resetPage();
+            }}
           >
             <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Review" />
@@ -388,7 +420,9 @@ function AdminCoursesPage() {
           </Select>
           <Select
             value={delivery}
-            onValueChange={(v) => chooseDelivery(v as BatchDeliveryMode | "ALL")}
+            onValueChange={(v) =>
+              chooseDelivery(v as BatchDeliveryMode | "ALL")
+            }
           >
             <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Delivery" />
@@ -402,7 +436,10 @@ function AdminCoursesPage() {
           </Select>
           <Select
             value={orderBy}
-            onValueChange={(v) => { setOrderBy(v as BatchOrderBy); resetPage(); }}
+            onValueChange={(v) => {
+              setOrderBy(v as BatchOrderBy);
+              resetPage();
+            }}
           >
             <SelectTrigger className="w-full text-xs">
               <SelectValue placeholder="Order by" />
@@ -416,12 +453,18 @@ function AdminCoursesPage() {
           </Select>
           <DatePicker
             value={parseDateOnly(dateFrom)}
-            onChange={(date) => { setDateFrom(date ? formatDateOnly(date) : ""); resetPage(); }}
+            onChange={(date) => {
+              setDateFrom(date ? formatDateOnly(date) : "");
+              resetPage();
+            }}
             placeholder="Created from"
           />
           <DatePicker
             value={parseDateOnly(dateTo)}
-            onChange={(date) => { setDateTo(date ? formatDateOnly(date) : ""); resetPage(); }}
+            onChange={(date) => {
+              setDateTo(date ? formatDateOnly(date) : "");
+              resetPage();
+            }}
             placeholder="Created to"
           />
         </PageFilters>
@@ -439,7 +482,9 @@ function AdminCoursesPage() {
       ) : items.length === 0 ? (
         <EmptyState
           className="md:hidden"
-          title={cohort ? "No batches match this view" : "No courses match this view"}
+          title={
+            cohort ? "No batches match this view" : "No courses match this view"
+          }
           description={
             cohort
               ? "Change the filters, or create a batch to get started."
@@ -520,7 +565,9 @@ function AdminCoursesPage() {
           rowKey={(course) => course.batchId}
           isLoading={isLoading}
           empty={{
-            title: cohort ? "No batches match this view" : "No courses match this view",
+            title: cohort
+              ? "No batches match this view"
+              : "No courses match this view",
             description: cohort
               ? "Change the filters, or create a batch to get started."
               : "Change the filters, or create a course to get started.",
@@ -657,9 +704,7 @@ function CourseActionsMenu({
               <>
                 {course.isActive ? (
                   <DropdownMenuItem
-                    onClick={() =>
-                      onPending({ kind: "deactivate", course })
-                    }
+                    onClick={() => onPending({ kind: "deactivate", course })}
                   >
                     <PowerOff className="mr-2 size-3.5" />
                     Make inactive

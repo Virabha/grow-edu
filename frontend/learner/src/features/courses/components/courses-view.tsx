@@ -54,7 +54,9 @@ export function CoursesView({ chrome }: { chrome: PageChrome }) {
   const router = useRouter();
   const categoryId = searchParams.get("category") ?? undefined;
 
-  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
+  const [search, setSearch] = useState(
+    () => searchParams.get("search") ?? searchParams.get("q") ?? "",
+  );
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
   const [sortBy, setSortBy] = useState<SortBy>("default");
   const [page, setPage] = useState(1);

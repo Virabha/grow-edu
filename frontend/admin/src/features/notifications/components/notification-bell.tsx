@@ -133,14 +133,25 @@ export function NotificationBell() {
                     </div>
                   </div>
                 );
+                const href = resolveNotificationLink(n, user?.role);
+                const handleActivate = () => {
+                  if (!n.read) markRead.mutate([n.notificationId]);
+                  setOpen(false);
+                };
                 return (
                   <li key={n.notificationId}>
-                    {n.link ? (
-                      <Link href={n.link} onClick={() => setOpen(false)}>
+                    {href ? (
+                      <Link href={href} onClick={handleActivate}>
                         {content}
                       </Link>
                     ) : (
-                      content
+                      <button
+                        type="button"
+                        onClick={handleActivate}
+                        className="w-full text-left"
+                      >
+                        {content}
+                      </button>
                     )}
                   </li>
                 );

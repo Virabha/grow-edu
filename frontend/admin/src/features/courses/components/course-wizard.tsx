@@ -87,6 +87,13 @@ const STEP_FOR: Record<
   publish: 4,
 };
 
+const READINESS_STEP_FOR: Record<StepId, "basic" | "more" | "curriculum" | "publish"> = {
+  1: "basic",
+  2: "more",
+  3: "curriculum",
+  4: "publish",
+};
+
 interface CourseWizardProps {
   initialBatch: Batch;
   initialStep?: StepId;
@@ -133,7 +140,7 @@ export function CourseWizard({
     readOnlyReason:
       mode === "review"
         ? "Read-only while you review"
-        : readOnlyReasonFor(batch.reviewState),
+        : readOnlyReasonFor(batch.reviewState, batch.publishedAt),
     partition: partitionCourseDraft,
     save,
     onSaved: () => {
@@ -205,7 +212,10 @@ export function CourseWizard({
           >
             {STEPS.map((s, idx) => {
               const Icon = s.icon;
-              const isDone = step > s.id;
+              const stepHasMissing = readiness?.missing.some(
+                (r) => r.step === READINESS_STEP_FOR[s.id],
+              ) ?? false;
+              const isDone = step > s.id && !stepHasMissing;
               const isCurrent = step === s.id;
               return (
                 <React.Fragment key={s.id}>
@@ -296,7 +306,7 @@ export function CourseWizard({
         <div className="shrink-0">
           <ReopenForEditingBanner
             batch={batch}
-            onReopened={(updated) => setBatch(updated)}
+            onReopened={(updated) => setBatch((c) => ({ ...c, ...updated }))}
           />
         </div>
       )}
@@ -312,7 +322,7 @@ export function CourseWizard({
             <StepPublish
               {...stepProps}
               onGoToStep={(target) => setStep(STEP_FOR[target])}
-              onBatchChanged={(updated) => setBatch(updated)}
+              onBatchChanged={(updated) => setBatch((c) => ({ ...c, ...updated }))}
             />
           )}
         </div>
@@ -322,7 +332,7 @@ export function CourseWizard({
         <div className="shrink-0">
           <ReviewDecisionBar
             batch={batch}
-            onDecided={(updated) => setBatch(updated)}
+            onDecided={(updated) => setBatch((c) => ({ ...c, ...updated }))}
             onGoToStep={(target) => setStep(STEP_FOR[target])}
           />
         </div>

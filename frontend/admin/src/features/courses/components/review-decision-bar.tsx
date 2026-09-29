@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Loader2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
+import { queryKeys } from "@/lib/query-keys";
 import type { Batch } from "@/features/batches/types";
 import { ReadinessChecklist } from "./readiness-checklist";
 import type { ReadinessStep } from "../hooks/use-course-readiness";
@@ -30,22 +32,34 @@ export function ReviewDecisionBar({
   onDecided,
   onGoToStep,
 }: ReviewDecisionBarProps) {
+  const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [notes, setNotes] = useState("");
+  const [approveNotes, setApproveNotes] = useState("");
   const [working, setWorking] = useState(false);
 
   const pending = batch.reviewState === "PENDING_REVIEW";
 
-  async function decide(decision: "APPROVE" | "REQUEST_CHANGES") {
+  async function decide(decision: "APPROVE" | "REQUEST_CHANGES", overrideNotes?: string) {
     setWorking(true);
     try {
+      const payload: Record<string, unknown> = { decision };
+      if (decision === "REQUEST_CHANGES") {
+        payload.notes = notes;
+      } else if (overrideNotes?.trim()) {
+        payload.notes = overrideNotes.trim();
+      }
       const { data } = await apiClient.post<Batch>(
         `/admin/courses/${batch.batchId}/review-decision`,
-        { decision, ...(decision === "REQUEST_CHANGES" ? { notes } : {}) },
+        payload,
       );
       onDecided(data);
+      void qc.invalidateQueries({ queryKey: queryKeys.batches.all() });
       setAsking(false);
+      setApproving(false);
       setNotes("");
+      setApproveNotes("");
       toast.success(
         decision === "APPROVE" ? "Course approved" : "Changes requested",
       );
@@ -57,6 +71,18 @@ export function ReviewDecisionBar({
       setWorking(false);
     }
   }
+
+  const pricingLabel =
+    batch.price === 0
+      ? "Free"
+      : `${batch.currency} ${batch.price}`;
+
+  const visibilityLabel =
+    batch.visibility === "PUBLIC"
+      ? "Public — listed in catalogue"
+      : batch.visibility === "UNLISTED"
+        ? "Unlisted — direct link only"
+        : "Corporate only";
 
   return (
     <>
@@ -76,7 +102,7 @@ export function ReviewDecisionBar({
           <Button
             className="h-9 w-full sm:w-auto"
             disabled={!pending || working}
-            onClick={() => void decide("APPROVE")}
+            onClick={() => setApproving(true)}
           >
             {working ? (
               <Loader2 className="animate-spin" />
@@ -92,6 +118,55 @@ export function ReviewDecisionBar({
           )}
         </div>
       </div>
+
+      <Dialog open={approving} onOpenChange={(open) => {
+        setApproving(open);
+        if (!open) setApproveNotes("");
+      }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Approve this course?</DialogTitle>
+            <DialogDescription>
+              It will be marked as approved. Publish it separately to make it visible to learners.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border bg-muted/40 p-3 text-xs space-y-1">
+            <p>
+              <span className="font-medium">Pricing: </span>
+              {pricingLabel}
+            </p>
+            <p>
+              <span className="font-medium">Visibility: </span>
+              {visibilityLabel}
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <Textarea
+              rows={3}
+              value={approveNotes}
+              placeholder="Optional note to the author…"
+              className="placeholder:text-muted-foreground"
+              onChange={(e) => setApproveNotes(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="h-9" onClick={() => {
+              setApproving(false);
+              setApproveNotes("");
+            }}>
+              Cancel
+            </Button>
+            <Button
+              className="h-9"
+              disabled={working}
+              onClick={() => void decide("APPROVE", approveNotes)}
+            >
+              {working && <Loader2 className="animate-spin" />}
+              Approve
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={asking} onOpenChange={(open) => {
         setAsking(open);
@@ -109,7 +184,8 @@ export function ReviewDecisionBar({
               rows={5}
               value={notes}
               autoFocus
-              placeholder="The second section has no assessment, and the intro video cuts off at 3:40."
+              placeholder="e.g. Section 2 needs an assessment, and the intro video cuts off early."
+              className="placeholder:text-muted-foreground"
               onChange={(e) => setNotes(e.target.value)}
             />
             {notes.trim().length > 0 && notes.trim().length < 20 && (

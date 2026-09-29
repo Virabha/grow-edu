@@ -1,3 +1,8 @@
+export interface MyCompanyResponse {
+    status: "ok" | "not_linked" | "record_unavailable";
+    company: Company | null;
+}
+
 export interface Company {
     companyId: string;
     name: string;

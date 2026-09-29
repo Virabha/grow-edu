@@ -33,7 +33,7 @@ export interface CourseLifecycle {
   startDate: string;
   endDate: string;
   thumbnail: string | null;
-  price: string | number;
+  price: number;
   currency: string;
   createdBy: string;
   createdAt: string;

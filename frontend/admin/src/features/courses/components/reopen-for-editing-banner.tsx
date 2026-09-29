@@ -47,7 +47,9 @@ export function ReopenForEditingBanner({
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">
           {underReview
             ? "This course is locked while it is under review. Withdraw the submission to keep editing."
-            : "This course is approved and visible to learners. Reopen it to make changes."}
+            : batch.publishedAt
+              ? "This course is approved and visible to learners. Reopen it to make changes."
+              : "This course is approved but not yet published. Reopen it to edit before publishing."}
         </p>
         {!underReview && (
           <Button className="h-9" variant="outline" onClick={() => setConfirming(true)}>

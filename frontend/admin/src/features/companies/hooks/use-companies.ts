@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { axiosGet, axiosPost, axiosPut, axiosDelete } from "@/lib/api/client";
 import { CreateCompanyDto, UpdateCompanyDto, CompanyFilters, Company } from "@/lib/api/services/companies";
+import { MyCompanyResponse } from "../types";
 interface UseCompaniesParams {
     enabled?: boolean;
     filters?: CompanyFilters;
@@ -51,6 +52,18 @@ export function useCompany({ enabled, id }: UseCompanyParams = {}) {
         },
     });
 }
+export function useMyCompany() {
+    return useQuery({
+        queryKey: ["companies", "me"],
+        queryFn: async (): Promise<MyCompanyResponse> => {
+            const res = await axiosGet<MyCompanyResponse>("companies/me");
+            return res.data;
+        },
+        retry: false,
+        staleTime: 30000,
+    });
+}
+
 export const useCreateCompany = () => {
     const queryClient = useQueryClient();
     const fetchCreateCompanyMutationFunction = async (data: CreateCompanyDto): Promise<Company> => {

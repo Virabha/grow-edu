@@ -334,10 +334,6 @@ describe('SecondFactorService — beginRotation()', () => {
 
 describe('SecondFactorService — acceptCode() in redeemChallenge() still uses UnauthorizedException', () => {
   const CHALLENGE_TOKEN = 'test-challenge-token-hex';
-  const CHALLENGE_HASH = (() => {
-    const { createHash } = jest.requireActual('node:crypto') as typeof import('node:crypto');
-    return createHash('sha256').update(CHALLENGE_TOKEN).digest('hex');
-  })();
 
   const CONFIRMED_ENROLMENT = {
     ...BASE_ENROLMENT,

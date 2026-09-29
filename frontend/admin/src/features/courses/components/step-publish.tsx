@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Loader2, Rocket, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
+import { queryKeys } from "@/lib/query-keys";
 import type { Batch } from "@/features/batches/types";
 import { CourseCertificateCard } from "@/features/certificates/components/course-certificate-card";
 import { courseNotReadyToastMessage } from "../lib/course-not-ready";
@@ -57,8 +59,10 @@ export function StepPublish({
   onBatchChanged,
   mode = "author",
 }: StepPublishProps) {
+  const qc = useQueryClient();
   const [working, setWorking] = useState<string | null>(null);
   const [publishAt, setPublishAt] = useState<Date | undefined>();
+  const [publishOpen, setPublishOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawNotes, setWithdrawNotes] = useState("");
   const { data: readiness } = useCourseReadiness(batch.batchId);
@@ -81,6 +85,7 @@ export function StepPublish({
     try {
       autosave.flush();
       onBatchChanged(await run());
+      void qc.invalidateQueries({ queryKey: queryKeys.batches.all() });
       toast.success(label);
     } catch (error) {
       const api = getApiError(error, `Could not ${label.toLowerCase()}`);
@@ -146,7 +151,7 @@ export function StepPublish({
             <Button
               className="h-9 w-full sm:w-auto"
               disabled={working !== null}
-              onClick={() => act("Published", () => post("publish"))}
+              onClick={() => setPublishOpen(true)}
             >
               <Rocket />
               Publish now
@@ -405,6 +410,45 @@ export function StepPublish({
           </section>
         </>
       )}
+
+      <AlertDialog open={publishOpen} onOpenChange={setPublishOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publish this course?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It will appear in the catalogue immediately.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="rounded-md border bg-muted/40 p-3 text-xs space-y-1">
+            <p>
+              <span className="font-medium">Pricing: </span>
+              {batch.price === 0
+                ? "Free"
+                : `${batch.currency} ${batch.price}`}
+            </p>
+            <p>
+              <span className="font-medium">Visibility: </span>
+              {batch.visibility === "PUBLIC"
+                ? "Public — listed in catalogue"
+                : batch.visibility === "UNLISTED"
+                  ? "Unlisted — direct link only"
+                  : "Corporate only"}
+            </p>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setPublishOpen(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                setPublishOpen(false);
+                void act("Published", () => post("publish"));
+              }}
+            >
+              Publish
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={withdrawOpen} onOpenChange={(open) => {
         setWithdrawOpen(open);

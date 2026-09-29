@@ -131,7 +131,11 @@ export const axiosPatch = async <T = unknown>(
 
 export const axiosDelete = async <T = unknown>(
   url: string,
+  body?: unknown,
 ): Promise<{ data: T }> => {
-  const response = await apiClient.delete<T>(url);
+  const response = await apiClient.delete<T>(
+    url,
+    body === undefined ? undefined : { data: body },
+  );
   return response;
 };

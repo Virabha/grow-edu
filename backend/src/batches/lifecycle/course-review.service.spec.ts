@@ -1,4 +1,3 @@
-import { BadRequestException } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { CourseReviewService } from "./course-review.service";
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -43,32 +42,6 @@ function makeBatch(overrides: Record<string, unknown> = {}) {
     scheduledPublishAt: null,
     ...overrides,
   };
-}
-
-function makeUpdateChain(returned: unknown[]) {
-  return {
-    set: jest.fn().mockReturnThis(),
-    where: jest.fn().mockReturnThis(),
-    returning: jest.fn().mockResolvedValue(returned),
-  };
-}
-
-function makeSelectChain(rows: unknown[]) {
-  const chain = {
-    from: jest.fn().mockReturnThis(),
-    where: jest.fn().mockReturnThis(),
-    limit: jest.fn().mockResolvedValue(rows),
-    orderBy: jest.fn().mockReturnThis(),
-  };
-  return chain;
-}
-
-function makeInsertChain() {
-  const chain = {
-    values: jest.fn().mockReturnThis(),
-    returning: jest.fn().mockResolvedValue([]),
-  };
-  return chain;
 }
 
 async function buildService(db: Record<string, jest.Mock>) {
@@ -176,10 +149,6 @@ describe("CourseReviewService — pricing fields are never mutated by review tra
   });
 
   it("present() returns price as a number, not a decimal string", async () => {
-    const batch = makeBatch({ price: "0.00", compareAtPrice: "99.00" });
-    const db = buildDb(batch);
-    const service = await buildService(db as unknown as Record<string, jest.Mock>);
-
     const pendingBatch = makeBatch({ reviewState: "PENDING_REVIEW", submittedBy: "user-1", price: "0.00" });
     const withdrawDb = buildDb(pendingBatch);
     const withdrawService = await buildService(withdrawDb as unknown as Record<string, jest.Mock>);
@@ -189,12 +158,137 @@ describe("CourseReviewService — pricing fields are never mutated by review tra
     try {
       result = await withdrawService.withdraw("batch-1", {}, actor);
     } catch {
+      result = undefined;
     }
 
     if (result) {
       expect(typeof result.price).toBe("number");
       expect(result.price).toBe(0);
     }
+  });
+});
+
+function buildHistoryDb(opts: {
+  events: Array<{
+    reviewEventId: string;
+    batchId: string;
+    event: string;
+    actorId: string;
+    notes: string | null;
+    createdAt: Date;
+  }>;
+  actorRows: Array<{
+    userId: string;
+    firstName: string | null;
+    lastName: string | null;
+    email: string;
+    role: string;
+  }>;
+}) {
+  const batch = makeBatch();
+  let callIdx = 0;
+
+  return {
+    select: jest.fn().mockImplementation(() => {
+      callIdx += 1;
+      if (callIdx === 1) {
+        return {
+          from: jest.fn().mockReturnValue({
+            where: jest.fn().mockReturnValue({
+              limit: jest.fn().mockResolvedValue([batch]),
+            }),
+          }),
+        };
+      }
+      if (callIdx === 2) {
+        return {
+          from: jest.fn().mockReturnValue({
+            where: jest.fn().mockReturnValue({
+              orderBy: jest.fn().mockResolvedValue(opts.events),
+            }),
+          }),
+        };
+      }
+      return {
+        from: jest.fn().mockReturnValue({
+          where: jest.fn().mockResolvedValue(opts.actorRows),
+        }),
+      };
+    }),
+    insert: jest.fn().mockReturnValue({ values: jest.fn().mockResolvedValue([]) }),
+    update: jest.fn().mockReturnValue({
+      set: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      returning: jest.fn().mockResolvedValue([]),
+    }),
+    delete: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue([]) }),
+  };
+}
+
+describe("CourseReviewService — history()", () => {
+  it("returns an empty array when no events exist", async () => {
+    const db = buildHistoryDb({ events: [], actorRows: [] });
+    const service = await buildService(db as unknown as Record<string, jest.Mock>);
+    const result = await service.history("batch-1");
+    expect(result).toEqual([]);
+  });
+
+  it("preserves DB order so newest-first ordering from orderBy is respected", async () => {
+    const events = [
+      {
+        reviewEventId: "evt-2",
+        batchId: "batch-1",
+        event: "APPROVED",
+        actorId: "user-2",
+        notes: null,
+        createdAt: new Date("2024-06-01"),
+      },
+      {
+        reviewEventId: "evt-1",
+        batchId: "batch-1",
+        event: "SUBMITTED",
+        actorId: "user-1",
+        notes: null,
+        createdAt: new Date("2024-01-01"),
+      },
+    ];
+    const actorRows = [
+      { userId: "user-1", firstName: "Alice", lastName: null, email: "alice@example.com", role: "INSTRUCTOR" },
+      { userId: "user-2", firstName: "Bob", lastName: null, email: "bob@example.com", role: "PLATFORM_ADMIN" },
+    ];
+    const db = buildHistoryDb({ events, actorRows });
+    const service = await buildService(db as unknown as Record<string, jest.Mock>);
+    const result = await service.history("batch-1");
+    expect(result[0].reviewEventId).toBe("evt-2");
+    expect(result[1].reviewEventId).toBe("evt-1");
+  });
+
+  it("resolves actor name and role from user table", async () => {
+    const events = [
+      {
+        reviewEventId: "evt-1",
+        batchId: "batch-1",
+        event: "CHANGES_REQUESTED",
+        actorId: "admin-1",
+        notes: "Fix the intro",
+        createdAt: new Date("2024-03-15"),
+      },
+    ];
+    const actorRows = [
+      {
+        userId: "admin-1",
+        firstName: "Carol",
+        lastName: "Lee",
+        email: "carol@example.com",
+        role: "PLATFORM_ADMIN",
+      },
+    ];
+    const db = buildHistoryDb({ events, actorRows });
+    const service = await buildService(db as unknown as Record<string, jest.Mock>);
+    const [entry] = await service.history("batch-1");
+    expect(entry.actorName).toBe("Carol Lee");
+    expect(entry.actorRole).toBe("PLATFORM_ADMIN");
+    expect(entry.notes).toBe("Fix the intro");
   });
 });
 

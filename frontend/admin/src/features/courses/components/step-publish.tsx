@@ -40,6 +40,7 @@ import {
 import { ReadinessChecklist } from "./readiness-checklist";
 import { CourseInstructors } from "./course-instructors";
 import type { CourseStepProps } from "./step-props";
+import { ReviewHistory } from "./review-history";
 
 interface StepPublishProps extends CourseStepProps {
   onGoToStep: (step: ReadinessStep) => void;
@@ -163,6 +164,17 @@ export function StepPublish({
             </p>
           </div>
         )}
+      </section>
+
+      <Separator />
+
+      <section className="space-y-3">
+        <header>
+          <h2 className="text-sm font-medium tracking-tight text-foreground">
+            Review history
+          </h2>
+        </header>
+        <ReviewHistory batchId={batch.batchId} />
       </section>
 
       <Separator />

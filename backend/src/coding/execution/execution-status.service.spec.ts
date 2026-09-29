@@ -44,8 +44,9 @@ describe("ExecutionStatusService", () => {
   let open: Server | null = null;
 
   afterEach(async () => {
-    if (open !== null) {
-      await new Promise<void>((resolve) => open!.close(() => resolve()));
+    const server = open;
+    if (server !== null) {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
       open = null;
     }
   });

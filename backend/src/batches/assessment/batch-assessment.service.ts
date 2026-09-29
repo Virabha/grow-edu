@@ -22,7 +22,6 @@ import {
   batchQuizzes,
   users,
 } from "../../database/schema";
-import { QuizCorrectAnswer } from "../../database/schema/batches";
 import { Queryable } from "../../database/transaction";
 import { NotificationsService } from "../../notifications/notifications.service";
 import { BatchAccessService, SignedInViewer, Viewer } from "../access/batch-access.service";

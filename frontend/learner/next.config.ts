@@ -15,7 +15,10 @@ function parseAdminOrigins(raw: string | undefined): string[] {
     if (!candidate) continue;
     try {
       const parsed = new URL(candidate);
-      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      if (
+        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        !/[;,\s]/.test(parsed.origin)
+      ) {
         results.push(parsed.origin);
       }
     } catch {}
@@ -23,7 +26,7 @@ function parseAdminOrigins(raw: string | undefined): string[] {
   return results;
 }
 
-const frameAncestors = ["'self'", ...parseAdminOrigins(process.env.ADMIN_URL)].join(" ");
+const frameAncestors = ["frame-ancestors", "'self'", ...parseAdminOrigins(process.env.ADMIN_URL)].join(" ");
 
 const bunnyStorageHosts = [
   "storage.bunnycdn.com",

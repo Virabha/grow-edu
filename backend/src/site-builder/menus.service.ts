@@ -49,15 +49,6 @@ function buildTree(items: MenuItemRow[]): MenuItemNode[] {
   return roots;
 }
 
-function collectIds(nodes: MenuItemNode[]): string[] {
-  const ids: string[] = [];
-  for (const node of nodes) {
-    ids.push(node.id);
-    ids.push(...collectIds(node.children));
-  }
-  return ids;
-}
-
 function detectCycle(
   itemId: string,
   newParentId: string,

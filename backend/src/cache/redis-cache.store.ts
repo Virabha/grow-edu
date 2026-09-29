@@ -62,11 +62,26 @@ export class RedisCacheStore implements CacheStore {
     } while (cursor !== "0");
   }
 
+  async epoch(): Promise<number> {
+    const raw = await this.client.get(this.epochKey());
+    if (raw === null) return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  async bumpEpoch(): Promise<number> {
+    return this.client.incr(this.epochKey());
+  }
+
   async close(): Promise<void> {
     await this.client.quit().catch(() => this.client.disconnect());
   }
 
   private scoped(key: string): string {
     return `${this.namespace}${key}`;
+  }
+
+  private epochKey(): string {
+    return `${this.namespace.replace(/:$/, "")}|epoch`;
   }
 }

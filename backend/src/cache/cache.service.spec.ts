@@ -9,6 +9,8 @@ function failingStore(): CacheStore {
     set: () => Promise.reject(new Error("redis is down")),
     del: () => Promise.reject(new Error("redis is down")),
     delByPrefix: () => Promise.reject(new Error("redis is down")),
+    epoch: () => Promise.reject(new Error("redis is down")),
+    bumpEpoch: () => Promise.reject(new Error("redis is down")),
     close: () => Promise.resolve(),
   };
 }
@@ -124,7 +126,7 @@ describe("CacheService", () => {
   });
 
   it("skips a manual set whose read predates an invalidation", async () => {
-    const guard = cache.epoch;
+    const guard = await cache.epochToken();
     await cache.delByPrefix("categories:");
     await cache.set("categories:all", ["stale"], 60, guard);
 
@@ -132,7 +134,7 @@ describe("CacheService", () => {
   });
 
   it("accepts a manual set whose read is still current", async () => {
-    const guard = cache.epoch;
+    const guard = await cache.epochToken();
     await cache.set("categories:all", ["fresh"], 60, guard);
 
     await expect(cache.get("categories:all")).resolves.toEqual(["fresh"]);
@@ -145,6 +147,28 @@ describe("CacheService", () => {
     await cache.getOrSet("k", 60, loader);
 
     expect(loader).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares invalidation across two instances of the same store", async () => {
+    const shared = new MemoryCacheStore();
+    const replicaA = new CacheService(shared);
+    const replicaB = new CacheService(shared);
+
+    const loader = jest.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          setTimeout(() => resolve("read-before-b-wrote"), 20);
+        }),
+    );
+
+    const pending = replicaA.getOrSet("batches:list", 300, loader);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await replicaB.delByPrefix("batches:");
+
+    await expect(pending).resolves.toBe("read-before-b-wrote");
+    await expect(replicaA.get("batches:list")).resolves.toBeNull();
+
+    await shared.close();
   });
 
   it("drops a prefix through to the store", async () => {

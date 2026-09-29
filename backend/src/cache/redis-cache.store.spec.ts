@@ -28,6 +28,12 @@ class FakeRedis {
     return Promise.resolve("OK");
   }
 
+  incr(key: string): Promise<number> {
+    const next = Number(this.entries.get(key) ?? "0") + 1;
+    this.entries.set(key, String(next));
+    return Promise.resolve(next);
+  }
+
   unlink(...keys: string[]): Promise<number> {
     this.unlinkCalls += 1;
     let removed = 0;
@@ -141,6 +147,26 @@ describe("RedisCacheStore", () => {
     await store.del("k");
 
     expect(client.entries.size).toBe(0);
+  });
+
+  it("starts its shared epoch at zero and bumps it monotonically", async () => {
+    const { store } = build();
+
+    await expect(store.epoch()).resolves.toBe(0);
+    await expect(store.bumpEpoch()).resolves.toBe(1);
+    await expect(store.bumpEpoch()).resolves.toBe(2);
+    await expect(store.epoch()).resolves.toBe(2);
+  });
+
+  it("keeps the epoch outside the namespace a prefix delete can reach", async () => {
+    const { store, client } = build();
+    await store.bumpEpoch();
+    await store.set("categories:a", 1, 60);
+
+    await store.delByPrefix("");
+
+    expect(await store.epoch()).toBe(1);
+    expect([...client.entries.keys()]).toEqual(["groedu|epoch"]);
   });
 
   it("closes the connection", async () => {

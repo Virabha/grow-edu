@@ -441,12 +441,13 @@ export class CourseReviewService implements OnModuleInit {
       .where(eq(batchReviewEvents.batchId, batchId))
       .orderBy(desc(batchReviewEvents.createdAt));
 
-    const names = await this.namesFor(rows.map((row) => row.actorId));
+    const info = await this.actorInfoFor(rows.map((row) => row.actorId));
     return rows.map((row) => ({
       reviewEventId: row.reviewEventId,
       event: row.event,
       actorId: row.actorId,
-      actorName: names.get(row.actorId) ?? null,
+      actorName: info.get(row.actorId)?.name ?? null,
+      actorRole: info.get(row.actorId)?.role ?? null,
       notes: row.notes,
       createdAt: row.createdAt,
     }));
@@ -640,6 +641,34 @@ export class CourseReviewService implements OnModuleInit {
     );
   }
 
+  private async actorInfoFor(
+    ids: (string | null)[],
+  ): Promise<Map<string, { name: string; role: string }>> {
+    const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+    if (unique.length === 0) return new Map();
+    const rows = await this.db
+      .select({
+        userId: users.userId,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        role: users.role,
+      })
+      .from(users)
+      .where(inArray(users.userId, unique));
+    return new Map(
+      rows.map((row) => [
+        row.userId,
+        {
+          name:
+            [row.firstName, row.lastName].filter(Boolean).join(" ").trim() ||
+            row.email,
+          role: row.role,
+        },
+      ]),
+    );
+  }
+
   private async reviewersFor(batchIds: string[]) {
     const map = new Map<
       string,
@@ -711,7 +740,7 @@ export class CourseReviewService implements OnModuleInit {
   async schedulePublication(
     batchId: string,
     publishAt: string,
-    actor: Actor,
+    _actor: Actor,
   ) {
     const batch = await this.requireBatch(batchId);
     if (batch.reviewState !== "APPROVED") {
@@ -743,7 +772,7 @@ export class CourseReviewService implements OnModuleInit {
     return this.present(updated);
   }
 
-  async cancelScheduledPublication(batchId: string, actor: Actor) {
+  async cancelScheduledPublication(batchId: string, _actor: Actor) {
     await this.requireBatch(batchId);
 
     const [updated] = await this.db

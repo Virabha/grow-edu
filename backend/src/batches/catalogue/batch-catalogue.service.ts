@@ -124,7 +124,7 @@ export class BatchCatalogueService {
       const cached = await this.cache.get(cacheKey);
       if (cached) return cached;
     }
-    const guardEpoch = this.cache.epoch;
+    const guardToken = await this.cache.epochToken();
 
     if (teachingScope !== null && teachingScope.length === 0) {
       return { data: [], pagination: { page, limit, total: 0, totalPages: 0 } };
@@ -224,7 +224,7 @@ export class BatchCatalogueService {
     };
 
     if (isPublic)
-      await this.cache.set(cacheKey, response, PUBLIC_LIST_TTL, guardEpoch);
+      await this.cache.set(cacheKey, response, PUBLIC_LIST_TTL, guardToken);
     return response;
   }
 

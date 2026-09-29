@@ -38,7 +38,10 @@ function retryAfterSeconds(): number {
   return Math.min(30, Math.max(2, perSlot * 2));
 }
 
-async function withSlot<T>(work: () => Promise<T>): Promise<T> {
+async function withSlot<T>(
+  work: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   if (running >= MAX_CONCURRENCY) {
     if (waiting.length >= MAX_QUEUE) {
       throw new Busy(
@@ -47,26 +50,37 @@ async function withSlot<T>(work: () => Promise<T>): Promise<T> {
       );
     }
 
+    if (signal?.aborted) {
+      throw new Busy("The client went away.", retryAfterSeconds());
+    }
+
     await new Promise<void>((resolve, reject) => {
-      const waiter: Waiter = {
-        admit: () => {
-          clearTimeout(timer);
-          resolve();
-        },
-        reject: (error) => {
-          clearTimeout(timer);
-          reject(error);
-        },
+      const settle = (finish: () => void) => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+        finish();
       };
-      const timer = setTimeout(() => {
+      const waiter: Waiter = {
+        admit: () => settle(resolve),
+        reject: (error) => settle(() => reject(error)),
+      };
+      const drop = (error: Error) => {
         waiting = waiting.filter((entry) => entry !== waiter);
-        reject(
-          new Busy(
-            "Timed out waiting for an execution slot.",
-            retryAfterSeconds(),
+        settle(() => reject(error));
+      };
+      const onAbort = () =>
+        drop(new Busy("The client went away.", retryAfterSeconds()));
+      const timer = setTimeout(
+        () =>
+          drop(
+            new Busy(
+              "Timed out waiting for an execution slot.",
+              retryAfterSeconds(),
+            ),
           ),
-        );
-      }, QUEUE_WAIT_TIMEOUT_MS);
+        QUEUE_WAIT_TIMEOUT_MS,
+      );
+      signal?.addEventListener("abort", onAbort, { once: true });
       waiting.push(waiter);
     });
   }
@@ -152,6 +166,11 @@ const server = createServer((request, response) => {
         return;
       }
 
+      const gone = new AbortController();
+      response.on("close", () => {
+        if (!response.writableFinished) gone.abort();
+      });
+
       try {
         const raw = await readBody(request);
         let parsed: ExecutionRequest;
@@ -161,9 +180,10 @@ const server = createServer((request, response) => {
           throw new BadRequest("Body must be valid JSON");
         }
 
-        const result = await withSlot(() => execute(parsed));
+        const result = await withSlot(() => execute(parsed), gone.signal);
         send(response, 200, result);
       } catch (error) {
+        if (response.writableFinished || response.destroyed) return;
         if (error instanceof Busy) {
           response.setHeader("Retry-After", String(error.retryAfterSeconds));
           send(response, 429, {

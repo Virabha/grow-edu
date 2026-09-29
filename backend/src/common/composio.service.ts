@@ -1,11 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-interface ComposioCalendarEvent {
-  id: string;
-  title: string;
+interface CalendarEventFields {
+  id?: string;
+  title?: string;
   description?: string;
-  startTime: string;
-  endTime: string;
+  start?: string;
+  end?: string;
+  hangoutLink?: string;
+}
+
+interface CalendarEventPayload extends CalendarEventFields {
+  meet_link?: string;
+  result?: CalendarEventFields;
+}
+
+interface ComposioCalendarEvent {
+  id?: string;
+  title?: string;
+  description?: string;
+  startTime?: string;
+  endTime?: string;
   meetLink?: string;
 }
 
@@ -64,7 +78,7 @@ export class ComposioService {
         },
       );
 
-      return this.parseCalendarEvent(data);
+      return this.parseCalendarEvent(data as CalendarEventPayload);
     } catch (error) {
       this.logger.error(
         `Composio: Failed to create calendar event with Meet: ${this.errorMessage(error)}`,
@@ -96,7 +110,7 @@ export class ComposioService {
         },
       );
 
-      return this.parseCalendarEvent(data);
+      return this.parseCalendarEvent(data as CalendarEventPayload);
     } catch (error) {
       this.logger.error(
         `Composio: Failed to update calendar event: ${this.errorMessage(error)}`,
@@ -152,7 +166,7 @@ export class ComposioService {
     return response.json();
   }
 
-  private parseCalendarEvent(data: any): ComposioCalendarEvent {
+  private parseCalendarEvent(data: CalendarEventPayload): ComposioCalendarEvent {
     return {
       id: data.id || data.result?.id,
       title: data.title || data.result?.title,
@@ -163,7 +177,7 @@ export class ComposioService {
     };
   }
 
-  private errorMessage(error: any): string {
+  private errorMessage(error: unknown): string {
     if (error instanceof Error) return error.message;
     if (typeof error === 'string') return error;
     return JSON.stringify(error);

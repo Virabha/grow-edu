@@ -6,6 +6,8 @@ export interface CacheStore {
   set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
   del(key: string): Promise<void>;
   delByPrefix(prefix: string): Promise<void>;
+  epoch(): Promise<number>;
+  bumpEpoch(): Promise<number>;
   close(): Promise<void>;
 }
 

@@ -12,7 +12,6 @@ import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import {
   batchCertificates,
-  batchCompletionCriteria,
   batchQuizAttempts,
   batchQuizzes,
   batches,

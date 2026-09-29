@@ -77,7 +77,7 @@ export class CategoriesService {
     const cacheKey = 'categories:public:all';
     const cached = await this.cacheService.get(cacheKey);
     if (cached) return cached;
-    const guardEpoch = this.cacheService.epoch;
+    const guardToken = await this.cacheService.epochToken();
 
     // Only return active, non-deleted categories for public API
     const flat = await this.db
@@ -127,7 +127,7 @@ export class CategoriesService {
       .filter((c) => !c.parentCategoryId)
       .map(toNode);
 
-    await this.cacheService.set(cacheKey, result, CACHE_TTL, guardEpoch);
+    await this.cacheService.set(cacheKey, result, CACHE_TTL, guardToken);
     return result;
   }
 

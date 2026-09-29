@@ -41,17 +41,25 @@ export class CacheService implements OnModuleDestroy {
     }
   }
 
-  get epoch(): number {
-    return this.invalidations;
+  async epochToken(): Promise<string> {
+    let shared = 0;
+    try {
+      shared = await this.store.epoch();
+    } catch (err) {
+      this.degraded("epoch", "-", err);
+    }
+    return `${this.invalidations}:${shared}`;
   }
 
   async set(
     key: string,
     value: unknown,
     ttlSeconds: number,
-    guardEpoch?: number,
+    guardToken?: string,
   ): Promise<void> {
-    if (guardEpoch !== undefined && guardEpoch !== this.invalidations) return;
+    if (guardToken !== undefined && guardToken !== (await this.epochToken())) {
+      return;
+    }
     try {
       await this.store.set(key, value, ttlSeconds);
     } catch (err) {
@@ -60,7 +68,7 @@ export class CacheService implements OnModuleDestroy {
   }
 
   async del(key: string): Promise<void> {
-    this.invalidations += 1;
+    await this.invalidated();
     try {
       await this.store.del(key);
     } catch (err) {
@@ -69,11 +77,20 @@ export class CacheService implements OnModuleDestroy {
   }
 
   async delByPrefix(prefix: string): Promise<void> {
-    this.invalidations += 1;
+    await this.invalidated();
     try {
       await this.store.delByPrefix(prefix);
     } catch (err) {
       this.degraded("delByPrefix", prefix, err);
+    }
+  }
+
+  private async invalidated(): Promise<void> {
+    this.invalidations += 1;
+    try {
+      await this.store.bumpEpoch();
+    } catch (err) {
+      this.degraded("bumpEpoch", "-", err);
     }
   }
 
@@ -88,11 +105,11 @@ export class CacheService implements OnModuleDestroy {
     const existing = this.inFlight.get(key);
     if (existing !== undefined) return existing as Promise<T>;
 
-    const guardEpoch = this.invalidations;
     const pending = (async () => {
       try {
+        const guardToken = await this.epochToken();
         const loaded = await loader();
-        await this.set(key, loaded, ttlSeconds, guardEpoch);
+        await this.set(key, loaded, ttlSeconds, guardToken);
         return loaded;
       } finally {
         this.inFlight.delete(key);

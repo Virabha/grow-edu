@@ -44,8 +44,8 @@ describe("MemoryCacheStore", () => {
     await store.set("k", { nested: { count: 1 } }, 60);
 
     const first = await store.get<{ nested: { count: number } }>("k");
-    expect(first).not.toBeNull();
-    first!.nested.count = 99;
+    if (first === null) throw new Error("expected a cached value");
+    first.nested.count = 99;
 
     await expect(store.get("k")).resolves.toEqual({ nested: { count: 1 } });
   });

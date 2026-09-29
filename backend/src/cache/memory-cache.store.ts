@@ -13,6 +13,7 @@ export class MemoryCacheStore implements CacheStore {
 
   private readonly entries = new Map<string, Entry>();
   private readonly sweeper: ReturnType<typeof setInterval>;
+  private epochValue = 0;
 
   constructor(private readonly maxEntries: number = DEFAULT_MAX_ENTRIES) {
     this.sweeper = setInterval(() => this.sweep(), SWEEP_INTERVAL_MS);
@@ -53,6 +54,15 @@ export class MemoryCacheStore implements CacheStore {
     for (const key of [...this.entries.keys()]) {
       if (key.startsWith(prefix)) this.entries.delete(key);
     }
+  }
+
+  async epoch(): Promise<number> {
+    return this.epochValue;
+  }
+
+  async bumpEpoch(): Promise<number> {
+    this.epochValue += 1;
+    return this.epochValue;
   }
 
   async close(): Promise<void> {

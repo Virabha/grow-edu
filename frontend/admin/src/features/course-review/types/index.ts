@@ -50,6 +50,7 @@ export interface ReviewHistoryEntry {
   event: ReviewEvent;
   actorId: string;
   actorName: string | null;
+  actorRole: string | null;
   notes: string | null;
   createdAt: string;
 }

@@ -35,7 +35,8 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    const missing = required.filter((p) => !user.permissions!.includes(p));
+    const permissions = user.permissions;
+    const missing = required.filter((p) => !permissions.includes(p));
     if (missing.length > 0) {
       throw new ForbiddenException(
         `Missing permission${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}`,

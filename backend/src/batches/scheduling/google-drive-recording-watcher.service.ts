@@ -177,8 +177,6 @@ export class GoogleDriveRecordingWatcherService
         return;
       }
 
-      const connectionId = row.connectionId;
-
       // TODO: Implement finding recording in Google Drive
       // Search for files in "My Drive" or a specific folder that match:
       // - Created after session end time
@@ -237,7 +235,7 @@ export class GoogleDriveRecordingWatcherService
    */
   private async handleProcessingError(
     session: RecordingWatchRecord,
-    error: any,
+    error: unknown,
   ): Promise<void> {
     const errorMessage =
       error instanceof Error ? error.message : JSON.stringify(error);

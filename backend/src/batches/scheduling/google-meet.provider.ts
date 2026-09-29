@@ -12,7 +12,6 @@ import { DatabaseService } from '../../database/database.service';
 import { instructorMeetingCredentials } from '../../database/schema';
 import { eq } from 'drizzle-orm';
 
-const DEFAULT_DURATION_MINUTES = 60;
 
 @Injectable()
 export class GoogleMeetProvider implements MeetingProvider {
@@ -49,7 +48,7 @@ export class GoogleMeetProvider implements MeetingProvider {
         joinUrl: event.meetLink || null,
         meetingId: event.id || null,
         meetingPasscode: null,
-        externalRef: event.id,
+        externalRef: event.id ?? null,
         autoRecordHonoured: request.autoRecord,
       };
     } catch (error) {
@@ -81,7 +80,7 @@ export class GoogleMeetProvider implements MeetingProvider {
         joinUrl: event.meetLink || null,
         meetingId: event.id || null,
         meetingPasscode: null,
-        externalRef: event.id,
+        externalRef: event.id ?? null,
         autoRecordHonoured: request.autoRecord,
       };
     } catch (error) {

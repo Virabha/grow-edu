@@ -7,10 +7,6 @@ function makeFilesService() {
   return { getDownloadUrl: jest.fn((key: string) => `https://cdn.example.com/${key}`) };
 }
 
-function makeBatchInstructorRows(batchIds: string[]) {
-  return batchIds.map((batchId) => ({ batchId }));
-}
-
 async function buildService(db: Record<string, jest.Mock>) {
   const moduleRef = await Test.createTestingModule({
     providers: [

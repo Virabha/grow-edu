@@ -152,6 +152,43 @@ export function useRemoveRosterMember() {
   });
 }
 
+export interface JoinLink {
+  joinLinkId: string;
+  generation: number;
+  expiresAt: string;
+  contractId: string;
+  token: string;
+}
+
+export function useIssueJoinLink() {
+  return useMutation({
+    mutationFn: async ({
+      contractId,
+      expiresAt,
+    }: {
+      contractId: string;
+      expiresAt?: string;
+    }) => {
+      const res = await axiosPost<JoinLink>(
+        `corporate/me/contracts/${contractId}/join-link`,
+        expiresAt ? { expiresAt } : {},
+      );
+      return res.data;
+    },
+  });
+}
+
+export function useRevokeJoinLinks() {
+  return useMutation({
+    mutationFn: async ({ contractId }: { contractId: string }) => {
+      const res = await axiosDelete<{ revoked: number }>(
+        `corporate/me/contracts/${contractId}/join-link`,
+      );
+      return res.data;
+    },
+  });
+}
+
 export function useBulkRosterUpload() {
   return useMutation({
     mutationFn: async ({

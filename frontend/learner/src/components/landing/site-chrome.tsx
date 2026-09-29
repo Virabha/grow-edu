@@ -7,6 +7,7 @@ const AUTH_PATHS = [
   "/register",
   "/forgot-password",
   "/reset-password",
+  "/join",
 ];
 
 export function SiteChrome({

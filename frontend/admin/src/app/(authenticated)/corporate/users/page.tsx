@@ -18,6 +18,7 @@ import {
   type MyContract,
 } from "@/features/corporate/hooks/use-corporate";
 import { AddUsersDialog } from "@/features/corporate/components/add-users-dialog";
+import { JoinLinkPanel } from "@/features/corporate/components/join-link-panel";
 
 function formatRole(role: string): string {
   if (role === "CORPORATE_ADMIN") return "Corporate admin";
@@ -242,7 +243,10 @@ export default function CorporateUserManagementPage() {
           </div>
         ) : activeContract ? (
           <>
-            <div className="mb-2 flex items-center justify-between px-3 pt-2.5 sm:px-4 md:px-5">
+            <div className="px-3 pt-2.5 sm:px-4 md:px-5">
+              <JoinLinkPanel contract={activeContract} />
+            </div>
+            <div className="mb-2 mt-3 flex items-center justify-between px-3 sm:px-4 md:px-5">
               <p className="text-xs text-muted-foreground">
                 {activeContract.seatsClaimed} / {activeContract.seatCount} seats claimed
                 {activeContract.seatsRemaining > 0 && (

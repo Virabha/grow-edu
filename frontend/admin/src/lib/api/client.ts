@@ -4,9 +4,8 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import { env } from "@/lib/env";
 
 const getBaseUrl = (): string => {
-  if (typeof window !== "undefined") {
-    return "/api";
-  }
+  if (typeof window !== "undefined") return "/api";
+
   return env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
 };
 
@@ -18,15 +17,12 @@ const getAuthToken = (): string | null => {
   }
 };
 
-// Feature APIs that use raw fetch (auth, categories, companies, enrollments,
-// analytics) need intercepting too, not just the axios client.
-
 export const apiClient = axios.create({
   baseURL: getBaseUrl(),
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 3600000, // 1 hour for large file uploads
+  timeout: 30000,
 });
 
 apiClient.interceptors.request.use(

@@ -38,8 +38,8 @@ async function bootstrap() {
     }),
   );
   app.enableCors({ origin: configService.corsOrigins, credentials: true });
-  app.use(json({ limit: "1.5gb", verify: captureRawBody }));
-  app.use(urlencoded({ extended: true, limit: "1.5gb" }));
+  app.use(json({ limit: "2mb", verify: captureRawBody }));
+  app.use(urlencoded({ extended: true, limit: "2mb" }));
 
   app.useGlobalPipes(
     new ValidationPipe({

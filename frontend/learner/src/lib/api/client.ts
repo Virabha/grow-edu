@@ -10,7 +10,7 @@ function getBaseUrl(): string {
 export const apiClient = axios.create({
   baseURL: getBaseUrl(),
   headers: { "Content-Type": "application/json" },
-  timeout: 3600000, // 1 hour for large file uploads
+  timeout: 30000,
 });
 
 apiClient.interceptors.request.use((config) => {

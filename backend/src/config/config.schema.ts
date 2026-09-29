@@ -37,7 +37,19 @@ export const configSchema = z
 
     DATABASE_URL: z
       .string({ required_error: "DATABASE_URL is required" })
-      .min(1, "DATABASE_URL cannot be empty"),
+      .min(1, "DATABASE_URL cannot be empty")
+      .refine(
+        (val) => !/^['"]|['"]$/.test(val.trim()),
+        "DATABASE_URL must not be wrapped in quotes; paste the bare connection string",
+      )
+      .refine((val) => {
+        try {
+          const { protocol } = new URL(val.trim());
+          return protocol === "postgres:" || protocol === "postgresql:";
+        } catch {
+          return false;
+        }
+      }, "DATABASE_URL must be a postgres:// or postgresql:// connection string"),
 
     JWT_SECRET: z
       .string({ required_error: "JWT_SECRET is required" })

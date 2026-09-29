@@ -213,6 +213,15 @@ export interface SubGroup {
   name: string;
   createdBy: string;
   createdAt: string;
+  memberCount: number;
+}
+
+export interface SubGroupMember {
+  userId: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  addedAt: string;
 }
 
 export function useSubGroups(contractId: string | null) {
@@ -275,6 +284,23 @@ export function useDeleteSubGroup() {
   });
 }
 
+export function useSubGroupMembers(
+  contractId: string,
+  subGroupId: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["corporate", "me", "sub-group-members", contractId, subGroupId],
+    queryFn: async () => {
+      const res = await axiosGet<SubGroupMember[]>(
+        `corporate/me/contracts/${contractId}/sub-groups/${subGroupId}/members`,
+      );
+      return res.data;
+    },
+    enabled: !!contractId && !!subGroupId && enabled,
+  });
+}
+
 export function useAddSubGroupMember() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -293,9 +319,12 @@ export function useAddSubGroupMember() {
       );
       return res.data;
     },
-    onSuccess: (_data, { contractId }) => {
+    onSuccess: (_data, { contractId, subGroupId }) => {
       void queryClient.invalidateQueries({
         queryKey: ["corporate", "me", "sub-groups", contractId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "sub-group-members", contractId, subGroupId],
       });
     },
   });
@@ -318,9 +347,12 @@ export function useRemoveSubGroupMember() {
       );
       return res.data;
     },
-    onSuccess: (_data, { contractId }) => {
+    onSuccess: (_data, { contractId, subGroupId }) => {
       void queryClient.invalidateQueries({
         queryKey: ["corporate", "me", "sub-groups", contractId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "sub-group-members", contractId, subGroupId],
       });
     },
   });

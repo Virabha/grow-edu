@@ -99,6 +99,17 @@ export class CorporateAdminController {
     return this.subGroups.delete(subGroupId, contractId);
   }
 
+  @ApiOperation({ summary: 'List members of a sub-group' })
+  @Get('contracts/:contractId/sub-groups/:subGroupId/members')
+  async listSubGroupMembers(
+    @CurrentUser() user: { userId: string },
+    @Param('contractId') contractId: string,
+    @Param('subGroupId') subGroupId: string,
+  ) {
+    await this.corporate.assertOwns(user.userId, contractId);
+    return this.subGroups.listMembers(subGroupId, contractId);
+  }
+
   @ApiOperation({ summary: 'Add a roster member to a sub-group' })
   @Post('contracts/:contractId/sub-groups/:subGroupId/members')
   async addSubGroupMember(

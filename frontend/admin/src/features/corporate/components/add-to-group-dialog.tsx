@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { getApiError } from "@/lib/api/errors";
 import {
   useAddSubGroupMember,
+  useSubGroupMembers,
   type RosterEntry,
   type SubGroup,
 } from "../hooks/use-corporate";
@@ -38,15 +39,25 @@ export function AddToGroupDialog({
   const [error, setError] = useState<string | null>(null);
   const addMember = useAddSubGroupMember();
 
-  const filtered = roster.filter((e) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      e.email.toLowerCase().includes(q) ||
-      (e.firstName ?? "").toLowerCase().includes(q) ||
-      (e.lastName ?? "").toLowerCase().includes(q)
-    );
-  });
+  const { data: currentMembers } = useSubGroupMembers(
+    contractId,
+    group.subGroupId,
+    open,
+  );
+
+  const currentMemberIds = new Set((currentMembers ?? []).map((m) => m.userId));
+
+  const filtered = roster
+    .filter((e) => !currentMemberIds.has(e.userId))
+    .filter((e) => {
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return (
+        e.email.toLowerCase().includes(q) ||
+        (e.firstName ?? "").toLowerCase().includes(q) ||
+        (e.lastName ?? "").toLowerCase().includes(q)
+      );
+    });
 
   function handleClose() {
     setSearch("");
@@ -74,14 +85,15 @@ export function AddToGroupDialog({
     );
   }
 
+  const allAlreadyMembers = roster.length > 0 && roster.every((e) => currentMemberIds.has(e.userId));
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Add member to {group.name}</DialogTitle>
           <DialogDescription>
-            Pick a roster member to add to this group. Members already in the
-            group will be rejected by the server if selected.
+            Pick a roster member to add to this group.
           </DialogDescription>
         </DialogHeader>
 
@@ -105,6 +117,13 @@ export function AddToGroupDialog({
             <UserPlus className="mx-auto size-8 text-muted-foreground/40" />
             <p className="mt-3 text-sm text-muted-foreground">
               No roster members yet. Add users to the roster first.
+            </p>
+          </div>
+        ) : allAlreadyMembers ? (
+          <div className="py-8 text-center">
+            <UserPlus className="mx-auto size-8 text-muted-foreground/40" />
+            <p className="mt-3 text-sm text-muted-foreground">
+              All roster members are already in this group.
             </p>
           </div>
         ) : filtered.length === 0 ? (

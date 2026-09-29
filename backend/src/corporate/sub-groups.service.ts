@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { AuditLogService } from '../audit/audit-log.service';
@@ -14,6 +14,7 @@ import {
   corporateSeats,
   corporateSubGroupMembers,
   corporateSubGroups,
+  users,
 } from '../database/schema';
 
 @Injectable()
@@ -42,10 +43,50 @@ export class SubGroupsService {
 
   async list(contractId: string) {
     return this.db
-      .select()
+      .select({
+        subGroupId: corporateSubGroups.subGroupId,
+        contractId: corporateSubGroups.contractId,
+        name: corporateSubGroups.name,
+        createdBy: corporateSubGroups.createdBy,
+        createdAt: corporateSubGroups.createdAt,
+        memberCount: sql<number>`count(${corporateSubGroupMembers.subGroupMemberId})::int`,
+      })
       .from(corporateSubGroups)
+      .leftJoin(
+        corporateSubGroupMembers,
+        eq(corporateSubGroupMembers.subGroupId, corporateSubGroups.subGroupId),
+      )
       .where(eq(corporateSubGroups.contractId, contractId))
+      .groupBy(corporateSubGroups.subGroupId)
       .orderBy(corporateSubGroups.name);
+  }
+
+  async listMembers(subGroupId: string, contractId: string) {
+    const [subGroup] = await this.db
+      .select({ subGroupId: corporateSubGroups.subGroupId })
+      .from(corporateSubGroups)
+      .where(
+        and(
+          eq(corporateSubGroups.subGroupId, subGroupId),
+          eq(corporateSubGroups.contractId, contractId),
+        ),
+      )
+      .limit(1);
+
+    if (!subGroup) throw new NotFoundException('Sub-group not found');
+
+    return this.db
+      .select({
+        userId: users.userId,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        addedAt: corporateSubGroupMembers.addedAt,
+      })
+      .from(corporateSubGroupMembers)
+      .innerJoin(users, eq(users.userId, corporateSubGroupMembers.userId))
+      .where(eq(corporateSubGroupMembers.subGroupId, subGroupId))
+      .orderBy(corporateSubGroupMembers.addedAt);
   }
 
   async delete(subGroupId: string, contractId: string) {

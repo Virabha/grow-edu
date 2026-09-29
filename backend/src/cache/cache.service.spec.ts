@@ -91,6 +91,62 @@ describe("CacheService", () => {
     expect(loader).toHaveBeenCalledTimes(2);
   });
 
+  it("does not cache a value that was loaded before an invalidation", async () => {
+    const loader = jest.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          setTimeout(() => resolve("read-before-the-write"), 20);
+        }),
+    );
+
+    const pending = cache.getOrSet("settings:group:payment", 60, loader);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await cache.delByPrefix("settings:group:");
+
+    await expect(pending).resolves.toBe("read-before-the-write");
+    await expect(cache.get("settings:group:payment")).resolves.toBeNull();
+  });
+
+  it("does not cache a value invalidated by a single-key delete mid-load", async () => {
+    const loader = jest.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          setTimeout(() => resolve("stale"), 20);
+        }),
+    );
+
+    const pending = cache.getOrSet("k", 60, loader);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await cache.del("k");
+
+    await pending;
+    await expect(cache.get("k")).resolves.toBeNull();
+  });
+
+  it("skips a manual set whose read predates an invalidation", async () => {
+    const guard = cache.epoch;
+    await cache.delByPrefix("categories:");
+    await cache.set("categories:all", ["stale"], 60, guard);
+
+    await expect(cache.get("categories:all")).resolves.toBeNull();
+  });
+
+  it("accepts a manual set whose read is still current", async () => {
+    const guard = cache.epoch;
+    await cache.set("categories:all", ["fresh"], 60, guard);
+
+    await expect(cache.get("categories:all")).resolves.toEqual(["fresh"]);
+  });
+
+  it("still caches normally when nothing invalidates during the load", async () => {
+    const loader = jest.fn().mockResolvedValue("fresh");
+
+    await cache.getOrSet("k", 60, loader);
+    await cache.getOrSet("k", 60, loader);
+
+    expect(loader).toHaveBeenCalledTimes(1);
+  });
+
   it("drops a prefix through to the store", async () => {
     await cache.set("categories:a", 1, 60);
     await cache.set("other:b", 2, 60);

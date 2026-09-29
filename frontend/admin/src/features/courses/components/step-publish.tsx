@@ -54,6 +54,7 @@ export function StepPublish({
   applyLocally,
   onGoToStep,
   onBatchChanged,
+  mode = "author",
 }: StepPublishProps) {
   const [working, setWorking] = useState<string | null>(null);
   const [publishAt, setPublishAt] = useState<Date | undefined>();
@@ -105,8 +106,9 @@ export function StepPublish({
         <ReadinessChecklist batchId={batch.batchId} onGoToStep={onGoToStep} />
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          {(batch.reviewState === "DRAFT" ||
-            batch.reviewState === "CHANGES_REQUESTED") && (
+          {mode !== "review" &&
+            (batch.reviewState === "DRAFT" ||
+              batch.reviewState === "CHANGES_REQUESTED") && (
             <Button
               className="h-9 w-full sm:w-auto"
               disabled={working !== null || !canSendForReview}
@@ -128,7 +130,7 @@ export function StepPublish({
             </Button>
           )}
 
-          {batch.reviewState === "PENDING_REVIEW" && (
+          {mode !== "review" && batch.reviewState === "PENDING_REVIEW" && (
             <Button
               variant="outline"
               className="h-9 w-full sm:w-auto"

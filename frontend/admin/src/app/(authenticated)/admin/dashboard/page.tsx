@@ -89,6 +89,8 @@ export default function AdminDashboardPage() {
     : [];
 
   const totalRevenue = revenueStats?.total ?? 0;
+  const txnCount =
+    (revenueStats as { transactions?: number } | undefined)?.transactions ?? 0;
   const totalEnrollments = enrollmentStats?.total ?? stats?.totalEnrollments ?? 0;
   const b2c = enrollmentStats?.b2c ?? 0;
   const b2b = enrollmentStats?.b2b ?? 0;
@@ -202,9 +204,7 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {(revenueStats as { transactions?: number } | undefined)
-                    ?.transactions ?? 0}{" "}
-                  transactions
+                  {txnCount} transaction{txnCount === 1 ? "" : "s"}
                 </p>
               </div>
               <SimpleLineChart

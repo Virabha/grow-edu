@@ -1,13 +1,15 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { CacheService } from '../cache/cache.service';
+import {
+  SETTINGS_CACHE_PREFIX,
+  SETTINGS_CACHE_TTL_SECONDS,
+} from './settings.cache';
 import { CmsService } from '../cms/cms.service';
 import { GROUPS } from './settings.definitions';
 import type { FieldSpec, FieldValue, SettingsResponse } from './settings.types';
 import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
 
 const SECRET_MASK = '**redacted**';
-export const SETTINGS_CACHE_PREFIX = 'settings:group:';
-const SETTINGS_CACHE_TTL = 60;
 
 function isValueRecord(v: unknown): v is Record<string, FieldValue> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -88,7 +90,7 @@ export class SettingsService {
 
     return this.cache.getOrSet(
       `${SETTINGS_CACHE_PREFIX}${group}`,
-      SETTINGS_CACHE_TTL,
+      SETTINGS_CACHE_TTL_SECONDS,
       async () => {
         const stored = await this.loadStored(group);
 

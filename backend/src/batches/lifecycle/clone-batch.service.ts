@@ -16,7 +16,9 @@ import {
   batchInstructors,
 } from "../../database/schema";
 import { AuditLogService } from "../../audit/audit-log.service";
+import { CacheService } from "../../cache/cache.service";
 import { CLOCK, Clock } from "../../common/clock";
+import { CACHE_PREFIX } from "../catalogue/batch-catalogue.service";
 
 @Injectable()
 export class CloneBatchService {
@@ -25,6 +27,7 @@ export class CloneBatchService {
     private readonly db: PostgresJsDatabase<typeof schema>,
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly auditLog: AuditLogService,
+    private readonly cache: CacheService,
   ) {}
 
   async clone(sourceBatchId: string, actorId: string, slugOverride?: string) {
@@ -318,6 +321,7 @@ export class CloneBatchService {
       return clone;
     });
 
+    await this.cache.delByPrefix(CACHE_PREFIX);
     return clonedBatch;
   }
 }

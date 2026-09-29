@@ -35,6 +35,8 @@ import { CreateServiceApplicationDto } from './dto/create-service-application.dt
 import { UpdateApplicationStatusDto } from './dto/update-application-status.dto';
 import { StorageService } from '../storage/storage.service';
 import { RevalidationService, REVALIDATE_TAGS } from '../site-config/revalidation.service';
+import { CacheService } from '../cache/cache.service';
+import { SETTINGS_CACHE_PREFIX } from '../settings/settings.cache';
 
 const ADMIN_SETTING_PREFIX = 'settings:';
 
@@ -45,6 +47,7 @@ export class CmsService {
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly storageService: StorageService,
     private readonly revalidation: RevalidationService,
+    private readonly cache: CacheService,
   ) {}
 
   /** Resolve a storage key to a full CDN URL. */
@@ -721,6 +724,7 @@ export class CmsService {
         },
       })
       .returning();
+    await this.cache.delByPrefix(SETTINGS_CACHE_PREFIX);
     return row;
   }
 

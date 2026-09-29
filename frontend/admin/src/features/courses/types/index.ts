@@ -1,5 +1,7 @@
 import type { CourseReviewState } from "@/features/batches/types";
 
+export type CourseWizardMode = "author" | "review";
+
 export type LessonType =
   | "VIDEO"
   | "TEXT"

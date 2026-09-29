@@ -9,6 +9,7 @@ export class CacheService implements OnModuleDestroy {
   private readonly logger = new Logger(CacheService.name);
   private readonly inFlight = new Map<string, Promise<unknown>>();
   private lastDegradeLogAt = 0;
+  private invalidations = 0;
   private hits = 0;
   private misses = 0;
 
@@ -40,7 +41,17 @@ export class CacheService implements OnModuleDestroy {
     }
   }
 
-  async set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+  get epoch(): number {
+    return this.invalidations;
+  }
+
+  async set(
+    key: string,
+    value: unknown,
+    ttlSeconds: number,
+    guardEpoch?: number,
+  ): Promise<void> {
+    if (guardEpoch !== undefined && guardEpoch !== this.invalidations) return;
     try {
       await this.store.set(key, value, ttlSeconds);
     } catch (err) {
@@ -49,6 +60,7 @@ export class CacheService implements OnModuleDestroy {
   }
 
   async del(key: string): Promise<void> {
+    this.invalidations += 1;
     try {
       await this.store.del(key);
     } catch (err) {
@@ -57,6 +69,7 @@ export class CacheService implements OnModuleDestroy {
   }
 
   async delByPrefix(prefix: string): Promise<void> {
+    this.invalidations += 1;
     try {
       await this.store.delByPrefix(prefix);
     } catch (err) {
@@ -75,10 +88,11 @@ export class CacheService implements OnModuleDestroy {
     const existing = this.inFlight.get(key);
     if (existing !== undefined) return existing as Promise<T>;
 
+    const guardEpoch = this.invalidations;
     const pending = (async () => {
       try {
         const loaded = await loader();
-        await this.set(key, loaded, ttlSeconds);
+        await this.set(key, loaded, ttlSeconds, guardEpoch);
         return loaded;
       } finally {
         this.inFlight.delete(key);

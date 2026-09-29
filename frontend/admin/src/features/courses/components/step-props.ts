@@ -5,6 +5,7 @@ import type { CourseCapabilities } from "../hooks/use-course-capabilities";
 import type { StepValidity } from "../hooks/use-step-validity";
 import type { MissingRequirement } from "../hooks/use-course-readiness";
 import type { FileUploadHandle } from "@/components/ui/file-upload";
+import type { CourseWizardMode } from "../types";
 
 export interface CourseStepProps {
   batch: Batch;
@@ -15,4 +16,5 @@ export interface CourseStepProps {
   validity: StepValidity;
   readinessRequirements: MissingRequirement[];
   thumbnailUploadRef?: RefObject<FileUploadHandle | null>;
+  mode?: CourseWizardMode;
 }

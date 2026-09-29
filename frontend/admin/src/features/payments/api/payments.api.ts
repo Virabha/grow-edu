@@ -24,12 +24,17 @@ export interface Payment {
     reviewedAt?: string | null;
     reviewedBy?: string | null;
     reviewNotes?: string | null;
+    learnerEmail?: string | null;
+    learnerFirstName?: string | null;
+    learnerLastName?: string | null;
+    batchTitle?: string | null;
 }
 
 export interface PaymentDetail extends Payment {
     user?: { userId: string; email: string; firstName?: string; lastName?: string };
     batch?: { batchId: string; title: string; slug: string };
     coupon?: { couponId: string; couponCode: string; discountType: string; discountValue: string };
+    reviewer?: { userId: string; firstName: string | null; lastName: string | null; email: string } | null;
 }
 
 export interface PaymentsResponse {
@@ -78,7 +83,7 @@ export const paymentsApi = {
         return data;
     },
     async reject(paymentId: string, notes: string) {
-        const { data } = await apiClient.post(`/payments/${paymentId}/reject`, { notes });
+        const { data } = await apiClient.post(`/payments/${paymentId}/reject`, { reason: notes });
         return data;
     },
     async getQRSettings(): Promise<QRPaymentSettings> {

@@ -93,7 +93,10 @@ export function ReviewDecisionBar({
         </div>
       </div>
 
-      <Dialog open={asking} onOpenChange={setAsking}>
+      <Dialog open={asking} onOpenChange={(open) => {
+        setAsking(open);
+        if (!open) setNotes("");
+      }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>What needs changing?</DialogTitle>
@@ -101,20 +104,30 @@ export function ReviewDecisionBar({
               The author sees this, so be specific enough to act on.
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            rows={5}
-            value={notes}
-            autoFocus
-            placeholder="The second section has no assessment, and the intro video cuts off at 3:40."
-            onChange={(e) => setNotes(e.target.value)}
-          />
+          <div className="space-y-1.5">
+            <Textarea
+              rows={5}
+              value={notes}
+              autoFocus
+              placeholder="The second section has no assessment, and the intro video cuts off at 3:40."
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            {notes.trim().length > 0 && notes.trim().length < 20 && (
+              <p className="text-xs text-muted-foreground">
+                {20 - notes.trim().length} more character{20 - notes.trim().length === 1 ? "" : "s"} needed.
+              </p>
+            )}
+          </div>
           <DialogFooter>
-            <Button variant="outline" className="h-9" onClick={() => setAsking(false)}>
+            <Button variant="outline" className="h-9" onClick={() => {
+              setAsking(false);
+              setNotes("");
+            }}>
               Cancel
             </Button>
             <Button
               className="h-9"
-              disabled={notes.trim().length === 0 || working}
+              disabled={notes.trim().length < 20 || working}
               onClick={() => void decide("REQUEST_CHANGES")}
             >
               {working && <Loader2 className="animate-spin" />}

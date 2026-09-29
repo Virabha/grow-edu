@@ -20,7 +20,7 @@ import {
   paymentGatewayEnum,
 } from '../database/schema';
 import { Queryable } from '../database/transaction';
-import { eq, and, inArray, desc, like, sql } from 'drizzle-orm';
+import { eq, and, inArray, desc, ilike, or, sql, SQL } from 'drizzle-orm';
 import { EmailService } from '../email/email.service';
 import { ContractsService } from '../corporate/contracts.service';
 import { AuditLogService } from '../audit/audit-log.service';
@@ -551,7 +551,21 @@ export class PaymentService {
       with: { user: true, batch: true },
     });
     if (!payment) throw new NotFoundException('Payment not found');
-    return payment;
+
+    if (!payment.reviewedBy) return payment;
+
+    const [reviewer] = await this.db
+      .select({
+        userId: users.userId,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+      })
+      .from(users)
+      .where(eq(users.userId, payment.reviewedBy))
+      .limit(1);
+
+    return { ...payment, reviewer: reviewer ?? null };
   }
 
   async getMyPayment(id: string, userId: string) {
@@ -576,9 +590,18 @@ export class PaymentService {
     const page = filters?.page || 1;
     const offset = (page - 1) * limit;
 
-    const conditions: ReturnType<typeof eq>[] = [];
+    const conditions: SQL<unknown>[] = [];
     if (filters?.search) {
-      conditions.push(like(payments.paymentId, `%${filters.search}%`));
+      const s = `%${filters.search}%`;
+      conditions.push(
+        or(
+          ilike(payments.paymentId, s),
+          ilike(payments.transactionId, s),
+          ilike(users.email, s),
+          ilike(users.firstName, s),
+          ilike(users.lastName, s),
+        ) as SQL<unknown>,
+      );
     }
     if (filters?.status) {
       conditions.push(eq(payments.status, filters.status as (typeof paymentStatusEnum.enumValues)[number]));
@@ -613,8 +636,14 @@ export class PaymentService {
           paymentProofUrl: payments.paymentProofUrl,
           proofUploadedAt: payments.proofUploadedAt,
           reviewedAt: payments.reviewedAt,
+          learnerEmail: users.email,
+          learnerFirstName: users.firstName,
+          learnerLastName: users.lastName,
+          batchTitle: batches.title,
         })
         .from(payments)
+        .leftJoin(users, eq(payments.userId, users.userId))
+        .leftJoin(batches, eq(payments.batchId, batches.batchId))
         .where(whereClause)
         .orderBy(desc(payments.createdAt))
         .limit(limit)
@@ -622,6 +651,7 @@ export class PaymentService {
       this.db
         .select({ count: sql<number>`count(*)::int` })
         .from(payments)
+        .leftJoin(users, eq(payments.userId, users.userId))
         .where(whereClause),
     ]);
 

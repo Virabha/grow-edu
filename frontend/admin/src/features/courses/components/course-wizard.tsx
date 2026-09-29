@@ -29,6 +29,9 @@ import { CurriculumTree } from "./curriculum/curriculum-tree";
 import { StepPublish } from "./step-publish";
 import { VideoEncodingMonitor } from "./video-encoding-monitor";
 import { useCourseReadiness, readinessKeys } from "../hooks/use-course-readiness";
+import type { CourseWizardMode } from "../types";
+
+export type { CourseWizardMode } from "../types";
 
 function lifecycleBadge(batch: { publishedAt: string | null; reviewState: string }): {
   label: string;
@@ -83,8 +86,6 @@ const STEP_FOR: Record<
   curriculum: 3,
   publish: 4,
 };
-
-export type CourseWizardMode = "author" | "review";
 
 interface CourseWizardProps {
   initialBatch: Batch;
@@ -187,8 +188,9 @@ export function CourseWizard({
       validity,
       readinessRequirements: readiness?.missing ?? [],
       thumbnailUploadRef,
+      mode,
     }),
-    [batch, editable, capabilities, autosave, applyLocally, validity, readiness],
+    [batch, editable, capabilities, autosave, applyLocally, validity, readiness, mode],
   );
 
   return (

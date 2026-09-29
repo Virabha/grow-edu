@@ -39,6 +39,12 @@ type Action = "approve" | "reject" | null;
 
 const LABEL_CLS = "text-xs font-medium text-muted-foreground";
 
+const REJECTION_PRESETS = [
+  "UTR mismatch",
+  "Amount mismatch",
+  "Unreadable proof",
+];
+
 function formatAmount(value: string | number) {
   return `₹${parseFloat(String(value)).toFixed(2)}`;
 }
@@ -147,11 +153,21 @@ export function PaymentDetailSheet({
           paymentId: payment.paymentId,
           notes: notes.trim() || undefined,
         });
-        toast.success(
+        const successMsg =
           payment.status === "PENDING"
             ? "Payment marked as paid."
-            : "Payment approved.",
-        );
+            : "Payment approved — learner enrolled.";
+        if (payment.batchId) {
+          toast.success(successMsg, {
+            action: {
+              label: "View batch",
+              onClick: () =>
+                window.open(`/admin/batches/${payment.batchId}`, "_blank"),
+            },
+          });
+        } else {
+          toast.success(successMsg);
+        }
       } else {
         await reject.mutateAsync({
           paymentId: payment.paymentId,
@@ -356,6 +372,16 @@ export function PaymentDetailSheet({
                       value={new Date(payment.reviewedAt).toLocaleString()}
                     />
                   )}
+                  {payment.reviewer && (
+                    <Row
+                      label="Reviewed by"
+                      value={
+                        [payment.reviewer.firstName, payment.reviewer.lastName]
+                          .filter(Boolean)
+                          .join(" ") || payment.reviewer.email
+                      }
+                    />
+                  )}
                   {payment.reviewNotes && (
                     <Row label="Review notes" value={payment.reviewNotes} />
                   )}
@@ -441,6 +467,20 @@ export function PaymentDetailSheet({
                 <span className="ml-0.5 text-destructive">*</span>
               )}
             </Label>
+            {action === "reject" && (
+              <div className="flex flex-wrap gap-1.5">
+                {REJECTION_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                    onClick={() => setNotes(preset)}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            )}
             <Textarea
               id="review-notes"
               value={notes}
@@ -467,7 +507,10 @@ export function PaymentDetailSheet({
             </Button>
             <Button
               onClick={onConfirm}
-              disabled={isSubmitting}
+              disabled={
+                isSubmitting ||
+                (action === "reject" && !notes.trim())
+              }
               variant={action === "reject" ? "destructive" : "default"}
               className="h-9 gap-1.5"
             >

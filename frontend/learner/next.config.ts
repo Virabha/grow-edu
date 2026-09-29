@@ -6,6 +6,25 @@ const cacheBuster =
   process.env.SOURCE_VERSION ??
   String(Date.now());
 
+function parseAdminOrigins(raw: string | undefined): string[] {
+  const value = (raw ?? "").trim();
+  const source = value || "http://localhost:6001";
+  const results: string[] = [];
+  for (const part of source.split(",")) {
+    const candidate = part.trim().replace(/\/+$/, "");
+    if (!candidate) continue;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        results.push(parsed.origin);
+      }
+    } catch {}
+  }
+  return results;
+}
+
+const frameAncestors = ["'self'", ...parseAdminOrigins(process.env.ADMIN_URL)].join(" ");
+
 const bunnyStorageHosts = [
   "storage.bunnycdn.com",
   "sg.storage.bunnycdn.com",
@@ -20,11 +39,6 @@ const bunnyStorageHosts = [
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_CACHE_BUSTER: cacheBuster },
-  // Pin the workspace root to THIS app.
-  // Next.js otherwise infers a root by walking up looking for lockfiles, and
-  // picking the wrong one resolves PostCSS/Tailwind from the wrong
-  // node_modules — which made Turbopack panic on globals.css. Keep this even
-  // though the repo-root workspace that first caused it has been removed.
   turbopack: { root: __dirname },
   images: {
     remotePatterns: [
@@ -58,8 +72,8 @@ const nextConfig: NextConfig = {
             value: "nosniff",
           },
           {
-            key: "X-Frame-Options",
-            value: "SAMEORIGIN",
+            key: "Content-Security-Policy",
+            value: frameAncestors,
           },
           {
             key: "X-XSS-Protection",
@@ -80,7 +94,8 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Permissions-Policy",
-            value: "camera=*, microphone=*, display-capture=*, fullscreen=*, autoplay=*, geolocation=()",
+            value:
+              "camera=*, microphone=*, display-capture=*, fullscreen=*, autoplay=*, geolocation=()",
           },
         ],
       },

@@ -16,6 +16,7 @@ import { AlertCircle } from "lucide-react";
 import { FileUpload } from "@/components/ui/file-upload";
 import { useCategories } from "@/lib/hooks/use-data";
 import type { Batch } from "@/features/batches/types";
+import { SecureImage } from "@/components/ui/secure-image";
 import { useCourseLanguages } from "../hooks/use-course-taxonomy";
 import { useCourseLevels } from "../hooks/use-course-taxonomy";
 import { AutosavedField, slugify } from "./autosaved-field";
@@ -458,43 +459,57 @@ export function StepBasicInfo({
           <Label className="text-xs font-medium">
             Thumbnail<span className="ml-0.5 text-destructive">*</span>
           </Label>
-          <FileUpload
-            ref={thumbnailUploadRef}
-            className="w-full sm:max-w-none"
-            preview={thumbnailPreview}
-            value={
-              batch.thumbnail && batch.thumbnail !== PENDING_IMAGE
-                ? batch.thumbnail
-                : null
-            }
-            deferUpload
-            cropAspect={16 / 9}
-            aspectClassName="aspect-video"
-            folder="courses"
-            label="Upload thumbnail"
-            onPendingFile={(file) => {
-              if (file) {
-                applyLocally({ thumbnail: PENDING_IMAGE });
-                validity.report("thumbnail", null);
+          {editable ? (
+            <FileUpload
+              ref={thumbnailUploadRef}
+              className="w-full sm:max-w-none"
+              preview={thumbnailPreview}
+              value={
+                batch.thumbnail && batch.thumbnail !== PENDING_IMAGE
+                  ? batch.thumbnail
+                  : null
               }
-            }}
-            onUploadComplete={(_key, url) => {
-              setThumbnailPreview(url);
-            }}
-            onRemove={() => {
-              setThumbnailPreview(null);
-              commitAndRender({ thumbnail: "" });
-              validity.report("thumbnail", "Thumbnail is required");
-            }}
-          />
+              deferUpload
+              cropAspect={16 / 9}
+              aspectClassName="aspect-video"
+              folder="courses"
+              label="Upload thumbnail"
+              onPendingFile={(file) => {
+                if (file) {
+                  applyLocally({ thumbnail: PENDING_IMAGE });
+                  validity.report("thumbnail", null);
+                }
+              }}
+              onUploadComplete={(_key, url) => {
+                setThumbnailPreview(url);
+              }}
+              onRemove={() => {
+                setThumbnailPreview(null);
+                commitAndRender({ thumbnail: "" });
+                validity.report("thumbnail", "Thumbnail is required");
+              }}
+            />
+          ) : (batch.thumbnail || thumbnailPreview) ? (
+            <div className="aspect-video w-full overflow-hidden rounded-md border border-border">
+              <SecureImage
+                src={thumbnailPreview ?? batch.thumbnail ?? ""}
+                alt="Course thumbnail"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="flex aspect-video w-full items-center justify-center rounded-md border border-dashed border-border bg-muted">
+              <p className="text-xs text-muted-foreground">No thumbnail</p>
+            </div>
+          )}
           {validity.errors.thumbnail ? (
             <p role="alert" className="flex items-center gap-1 text-xs text-destructive">
               <AlertCircle className="size-3 shrink-0" />
               {validity.errors.thumbnail}
             </p>
-          ) : (
+          ) : editable ? (
             <p className="text-xs text-muted-foreground">1280×720 · JPG or PNG</p>
-          )}
+          ) : null}
         </div>
 
         <PromoVideoField

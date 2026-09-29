@@ -58,6 +58,36 @@ const PAYMENT_COLUMNS: DataTableColumn<Payment>[] = [
     ),
   },
   {
+    key: "learner",
+    header: "Learner",
+    hideBelow: "md",
+    cell: (payment) =>
+      payment.learnerEmail ? (
+        <div className="max-w-[160px]">
+          <p className="truncate text-xs text-foreground">
+            {[payment.learnerFirstName, payment.learnerLastName]
+              .filter(Boolean)
+              .join(" ") || "—"}
+          </p>
+          <p className="truncate text-[10px] text-muted-foreground">
+            {payment.learnerEmail}
+          </p>
+        </div>
+      ) : (
+        <span className="text-xs text-muted-foreground">—</span>
+      ),
+  },
+  {
+    key: "course",
+    header: "Course",
+    hideBelow: "lg",
+    cell: (payment) => (
+      <p className="max-w-[140px] truncate text-xs text-muted-foreground">
+        {payment.batchTitle ?? "—"}
+      </p>
+    ),
+  },
+  {
     key: "amount",
     header: "Amount",
     cell: (payment) => `₹${parseFloat(String(payment.amount)).toFixed(2)}`,
@@ -113,6 +143,10 @@ export default function PaymentManagementPage() {
   const payments = paymentsData?.data ?? [];
   const pagination = paymentsData?.pagination;
   const totalPages = pagination?.totalPages ?? 0;
+  const isFiltered =
+    !!debouncedSearch ||
+    statusFilter !== "all" ||
+    gatewayFilter !== "all";
 
   const openDetail = useCallback((paymentId: string) => {
     setDetailPaymentId(paymentId);
@@ -155,7 +189,7 @@ export default function PaymentManagementPage() {
         <PageFilters
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search by payment / transaction id…"
+          searchPlaceholder="Search by ID, learner name or email…"
         >
           <Select
             value={statusFilter}
@@ -200,7 +234,7 @@ export default function PaymentManagementPage() {
           currentPage={page}
           totalPages={totalPages}
           totalItems={pagination?.total}
-          itemLabel="payments"
+          itemLabel={pagination?.total === 1 ? "payment" : "payments"}
           onPageChange={setPage}
           disabled={isFetching}
         />
@@ -211,11 +245,29 @@ export default function PaymentManagementPage() {
         columns={PAYMENT_COLUMNS}
         rowKey={(payment) => payment.paymentId}
         isLoading={isLoading}
-        empty={{
-          title: "No payments yet",
-          description: "Transactions appear here once learners purchase courses.",
-          icon: <CreditCard className="h-12 w-12" />,
-        }}
+        empty={
+          isFiltered
+            ? {
+                title: "No payments match your filters",
+                description: "Try adjusting your search or selecting a different status.",
+                icon: <CreditCard className="h-12 w-12" />,
+                action: {
+                  label: "Clear filters",
+                  onClick: () => {
+                    setSearch("");
+                    setStatusFilter("all");
+                    setGatewayFilter("all");
+                    setPage(1);
+                  },
+                },
+              }
+            : {
+                title: "No payments yet",
+                description:
+                  "Transactions appear here once learners purchase courses.",
+                icon: <CreditCard className="h-12 w-12" />,
+              }
+        }
         onRowClick={(payment) => openDetail(payment.paymentId)}
         rowActions={(payment) => (
           <Button

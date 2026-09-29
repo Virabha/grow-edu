@@ -3,11 +3,13 @@ import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { AuditLogService } from "../../audit/audit-log.service";
+import { CacheService } from "../../cache/cache.service";
 import { CLOCK, Clock } from "../../common/clock";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import { batches } from "../../database/schema";
 import { JOB_QUEUE, JobQueue, registerAndRepeat } from "../../jobs/job-queue";
+import { CACHE_PREFIX } from "../catalogue/batch-catalogue.service";
 
 export const BATCH_LIFECYCLE_JOB = "batch.lifecycle.advance";
 
@@ -25,6 +27,7 @@ export class BatchLifecycleService implements OnModuleInit {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     private readonly auditLog: AuditLogService,
+    private readonly cache: CacheService,
   ) {}
 
   onModuleInit(): void {
@@ -82,6 +85,10 @@ export class BatchLifecycleService implements OnModuleInit {
         targetId: batch.batchId,
         after: { status: "COMPLETED", at: now.toISOString() },
       });
+    }
+
+    if (started.length > 0 || completed.length > 0) {
+      await this.cache.delByPrefix(CACHE_PREFIX);
     }
 
     return {

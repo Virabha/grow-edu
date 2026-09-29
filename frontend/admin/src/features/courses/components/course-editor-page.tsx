@@ -63,7 +63,7 @@ export function CourseEditorPage({
   return (
     <PageLayout
       header={batch.title}
-      description="Edits save as you type."
+      description={mode === "review" ? "Read-only — you're reviewing this course." : "Edits save as you type."}
       scrollable={false}
       actions={
         <div className="flex items-center gap-2">

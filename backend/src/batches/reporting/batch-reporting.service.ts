@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
+import { hasAttemptsLeft } from "../../common/attempt-limit";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import {
@@ -307,7 +308,7 @@ export class BatchReportingService {
             ),
           )
           .orderBy(desc(batchQuizzes.createdAt))
-          .limit(10),
+          .limit(50),
         this.db
           .select({ announcement: batchAnnouncements, batch: batchColumns })
           .from(batchAnnouncements)
@@ -333,10 +334,42 @@ export class BatchReportingService {
           .limit(10),
       ]);
 
+    let filteredOpenQuizzes = openQuizzes;
+    if (openQuizzes.length > 0) {
+      const quizIds = openQuizzes.map((r) => r.quiz.quizId);
+      const attemptCounts = await this.db
+        .select({
+          quizId: batchQuizAttempts.quizId,
+          used: sql<number>`count(*)::int`,
+        })
+        .from(batchQuizAttempts)
+        .where(
+          and(
+            eq(batchQuizAttempts.userId, userId),
+            inArray(batchQuizAttempts.quizId, quizIds),
+            inArray(batchQuizAttempts.status, ["SUBMITTED", "EXPIRED"]),
+          ),
+        )
+        .groupBy(batchQuizAttempts.quizId);
+
+      const usedByQuiz = new Map(
+        attemptCounts.map((r) => [r.quizId, r.used]),
+      );
+
+      filteredOpenQuizzes = openQuizzes
+        .filter((r) =>
+          hasAttemptsLeft(
+            usedByQuiz.get(r.quiz.quizId) ?? 0,
+            r.quiz.maxAttempts,
+          ),
+        )
+        .slice(0, 10);
+    }
+
     return {
       batches: myBatches,
       upcomingLive: upcomingLive.map((r) => ({ ...r.session, batch: r.batch })),
-      openQuizzes: openQuizzes.map((r) => ({ ...r.quiz, batch: r.batch })),
+      openQuizzes: filteredOpenQuizzes.map((r) => ({ ...r.quiz, batch: r.batch })),
       recentAnnouncements: recentAnnouncements.map((r) => ({
         ...r.announcement,
         batch: r.batch,
@@ -424,15 +457,15 @@ export class BatchReportingService {
         ),
     ]);
 
-    const bestByQuiz = new Map<string, { score: number; max: number }>();
-    for (const a of myAttempts) {
-      const score = a.score ? Number(a.score) : 0;
-      const max = a.maxScore ? Number(a.maxScore) : 0;
-      const prev = bestByQuiz.get(a.quizId);
-      if (!prev || score > prev.score) bestByQuiz.set(a.quizId, { score, max });
-    }
-    const totalScore = [...bestByQuiz.values()].reduce((s, v) => s + v.score, 0);
-    const totalMax = [...bestByQuiz.values()].reduce((s, v) => s + v.max, 0);
+    const distinctQuizIds = new Set(myAttempts.map((a) => a.quizId));
+    const totalScore = myAttempts.reduce(
+      (s, a) => s + (a.score ? Number(a.score) : 0),
+      0,
+    );
+    const totalMax = myAttempts.reduce(
+      (s, a) => s + (a.maxScore ? Number(a.maxScore) : 0),
+      0,
+    );
     const avgPercent = totalMax > 0 ? (totalScore / totalMax) * 100 : null;
 
     return {
@@ -452,7 +485,7 @@ export class BatchReportingService {
       },
       quizzes: {
         total: quizTotal,
-        attempted: bestByQuiz.size,
+        attempted: distinctQuizIds.size,
         averageScorePercent:
           avgPercent != null ? Number(avgPercent.toFixed(1)) : null,
       },

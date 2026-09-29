@@ -123,5 +123,5 @@ export interface ExecutionStatus {
   provider: "judge0" | "http";
   configured: boolean;
   reachable: boolean | null;
-  detail: string;
+  message: string;
 }

@@ -37,7 +37,7 @@ export default function InstructorAssignmentsPage() {
         {
           key: "dueAt",
           header: "Due",
-          render: (row) => formatDate(String(row.dueAt ?? "")),
+          render: (row) => (row.dueAt ? formatDate(String(row.dueAt)) : "—"),
         },
         {
           key: "submissions",
@@ -73,7 +73,7 @@ export default function InstructorAssignmentsPage() {
         { key: "submissionType", label: "Submit as", type: "select", required: true, options: SUBMISSION_TYPES },
         { key: "maxMarks", label: "Maximum marks", type: "number", required: true },
         { key: "passMarks", label: "Pass mark", type: "number", required: true },
-        { key: "dueAt", label: "Due date", type: "text", placeholder: "2026-09-01T18:30:00.000Z" },
+        { key: "dueAt", label: "Due date", type: "datetime" },
         { key: "allowResubmission", label: "Allow resubmission after grading", type: "boolean" },
         { key: "isPublished", label: "Visible to learners", type: "boolean" },
       ]}

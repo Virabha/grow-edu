@@ -16,7 +16,9 @@ import type {
   LessonType,
 } from "@/lib/api/services/course-player";
 import {
+  AssignmentContent,
   AudioContent,
+  CodingContent,
   DocumentContent,
   LessonLoadingStage,
   LiveSessionContent,
@@ -55,6 +57,8 @@ const TYPE_LABELS: Record<LessonType, string> = {
   DOCUMENT: "Document",
   QUIZ: "Quiz",
   LIVE_SESSION: "Live",
+  CODING: "Coding",
+  ASSIGNMENT: "Assignment",
 };
 
 function lessonMetaLine(
@@ -92,17 +96,58 @@ export function LessonViewer({
   const isComplete = progress?.completed === true;
   const lessonType = lesson?.type ?? lessonMeta?.type ?? null;
 
+  if (lessonType === "CODING") {
+    if (!lesson) return <LessonLoadingStage />;
+    return <CodingContent lesson={lesson} />;
+  }
+
+  const sessionStartAt = lesson?.session?.scheduledStartAt
+    ? new Date(lesson.session.scheduledStartAt)
+    : null;
+  const sessionIsFuture = sessionStartAt !== null && sessionStartAt > new Date();
+
   const renderContent = () => {
     if (!lesson) return <LessonLoadingStage />;
-    if (lessonType === "VIDEO") return <VideoContent lesson={lesson} />;
-    if (lessonType === "AUDIO") return <AudioContent lesson={lesson} />;
-    if (lessonType === "TEXT") return <TextContent batchId={batchId} lesson={lesson} />;
-    if (lessonType === "RICH") return <RichContent batchId={batchId} lesson={lesson} />;
-    if (lessonType === "DOCUMENT") return <DocumentContent lesson={lesson} />;
-    if (lessonType === "QUIZ") return <QuizContent batchId={batchId} lesson={lesson} />;
-    if (lessonType === "LIVE_SESSION") {
+    if (lessonType === "VIDEO")
+      return (
+        <VideoContent
+          lesson={lesson}
+          batchId={batchId}
+          onSkip={nextLesson ? () => onSelectLesson(nextLesson.lessonId) : null}
+        />
+      );
+    if (lessonType === "AUDIO")
+      return (
+        <AudioContent
+          lesson={lesson}
+          onSkip={nextLesson ? () => onSelectLesson(nextLesson.lessonId) : null}
+        />
+      );
+    if (lessonType === "TEXT")
+      return <TextContent batchId={batchId} lesson={lesson} />;
+    if (lessonType === "RICH")
+      return <RichContent batchId={batchId} lesson={lesson} />;
+    if (lessonType === "DOCUMENT")
+      return (
+        <DocumentContent
+          lesson={lesson}
+          onSkip={nextLesson ? () => onSelectLesson(nextLesson.lessonId) : null}
+        />
+      );
+    if (lessonType === "QUIZ")
+      return <QuizContent batchId={batchId} lesson={lesson} />;
+    if (lessonType === "LIVE_SESSION")
       return <LiveSessionContent batchId={batchId} lesson={lesson} />;
-    }
+    if (lessonType === "ASSIGNMENT")
+      return (
+        <AssignmentContent
+          lesson={lesson}
+          nextLesson={nextLesson}
+          onSelectLesson={onSelectLesson}
+          onMarkComplete={onMarkComplete}
+          isMarkingComplete={isMarkingComplete}
+        />
+      );
     return <UnsupportedLessonStage />;
   };
 
@@ -110,7 +155,19 @@ export function LessonViewer({
     lesson !== null &&
     lessonType !== "VIDEO" &&
     lessonType !== "AUDIO" &&
+    lessonType !== "ASSIGNMENT" &&
+    !(lessonType === "LIVE_SESSION" && sessionIsFuture) &&
     !isComplete;
+
+  const liveSessionPendingMessage =
+    lessonType === "LIVE_SESSION" && sessionIsFuture && sessionStartAt !== null
+      ? `Session starts ${sessionStartAt.toLocaleString(undefined, {
+          day: "numeric",
+          month: "short",
+          hour: "numeric",
+          minute: "2-digit",
+        })}`
+      : null;
 
   const description = lesson?.description?.trim() || null;
   const metaLine = lesson ? lessonMetaLine(lesson, lessonMeta, lessonType) : null;
@@ -182,6 +239,12 @@ export function LessonViewer({
                   <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 text-[11px] font-medium text-primary">
                     <CheckCircle2 className="size-3.5" />
                     Completed
+                  </span>
+                ) : null}
+
+                {liveSessionPendingMessage ? (
+                  <span className="text-xs text-muted-foreground">
+                    {liveSessionPendingMessage}
                   </span>
                 ) : null}
 

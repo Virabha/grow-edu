@@ -8,7 +8,9 @@ export type LessonType =
   | "DOCUMENT"
   | "AUDIO"
   | "RICH"
-  | "LIVE_SESSION";
+  | "LIVE_SESSION"
+  | "CODING"
+  | "ASSIGNMENT";
 
 export interface CurriculumItem {
   kind: "LESSON" | "TEST";
@@ -62,6 +64,8 @@ export interface ContentSubject {
 
 export interface LessonDetail extends Omit<ContentLesson, "order"> {
   playbackUrl: string | null;
+  problemId: string | null;
+  assignmentId: string | null;
   session?: {
     sessionId: string;
     title: string;
@@ -172,4 +176,22 @@ export const coursePlayerApi = {
     apiClient
       .delete(`/batches/${batchId}/lessons/${lessonId}/note`)
       .then((r) => r.data),
+
+  submitAssignment: (
+    assignmentId: string,
+    dto: { fileKey?: string; textAnswer?: string; linkUrl?: string },
+  ) =>
+    apiClient
+      .post(`/assignments/${assignmentId}/submissions`, dto)
+      .then((r) => r.data),
+
+  uploadAssignmentFile: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return apiClient
+      .post<{ url: string; key: string }>("/files/storage/upload-url", fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
+      .then((r) => r.data);
+  },
 };

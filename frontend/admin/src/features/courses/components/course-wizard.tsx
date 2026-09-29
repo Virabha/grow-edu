@@ -30,6 +30,41 @@ import { StepPublish } from "./step-publish";
 import { VideoEncodingMonitor } from "./video-encoding-monitor";
 import { useCourseReadiness, readinessKeys } from "../hooks/use-course-readiness";
 
+function lifecycleBadge(batch: { publishedAt: string | null; reviewState: string }): {
+  label: string;
+  className: string;
+} {
+  if (batch.publishedAt !== null) {
+    return {
+      label: "Published",
+      className:
+        "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+    };
+  }
+  if (batch.reviewState === "PENDING_REVIEW") {
+    return {
+      label: "In review",
+      className: "border-primary/40 bg-primary/15 text-foreground",
+    };
+  }
+  if (batch.reviewState === "CHANGES_REQUESTED") {
+    return {
+      label: "Changes requested",
+      className: "border-destructive/40 bg-destructive/10 text-destructive",
+    };
+  }
+  if (batch.reviewState === "APPROVED") {
+    return {
+      label: "Approved",
+      className: "border-primary/40 bg-primary/15 text-foreground",
+    };
+  }
+  return {
+    label: "Draft",
+    className: "border-border bg-muted text-muted-foreground",
+  };
+}
+
 const STEPS = [
   { id: 1, label: "Basic info", shortLabel: "Basic", icon: BookOpen },
   { id: 2, label: "More info", shortLabel: "More", icon: Sparkles },
@@ -234,16 +269,14 @@ export function CourseWizard({
                 onOverwrite={autosave.overwrite}
               />
             )}
-            <Badge
-              variant="outline"
-              className={
-                batch.status === "ONGOING" || batch.status === "UPCOMING"
-                  ? "border-primary/40 bg-primary/15 text-foreground"
-                  : "border-border bg-muted text-muted-foreground"
-              }
-            >
-              {batch.status.charAt(0) + batch.status.slice(1).toLowerCase()}
-            </Badge>
+            {(() => {
+              const { label, className } = lifecycleBadge(batch);
+              return (
+                <Badge variant="outline" className={className}>
+                  {label}
+                </Badge>
+              );
+            })()}
           </div>
         </div>
 

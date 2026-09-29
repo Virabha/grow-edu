@@ -4,9 +4,20 @@ import { useCallback, useState } from "react";
 import { CalendarClock, Loader2, Rocket, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { DateTimePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -20,7 +31,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
 import type { Batch } from "@/features/batches/types";
-import { ReviewStateBadge } from "@/features/course-review/components/review-state-badge";
 import { CourseCertificateCard } from "@/features/certificates/components/course-certificate-card";
 import { courseNotReadyToastMessage } from "../lib/course-not-ready";
 import {
@@ -47,6 +57,8 @@ export function StepPublish({
 }: StepPublishProps) {
   const [working, setWorking] = useState<string | null>(null);
   const [publishAt, setPublishAt] = useState<Date | undefined>();
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawNotes, setWithdrawNotes] = useState("");
   const { data: readiness } = useCourseReadiness(batch.batchId);
 
   const isAdmin = capabilities.canEditCommercials;
@@ -88,7 +100,6 @@ export function StepPublish({
           <h2 className="text-sm font-medium tracking-tight text-foreground">
             Review
           </h2>
-          <ReviewStateBadge state={batch.reviewState} />
         </header>
 
         <ReadinessChecklist batchId={batch.batchId} onGoToStep={onGoToStep} />
@@ -122,7 +133,7 @@ export function StepPublish({
               variant="outline"
               className="h-9 w-full sm:w-auto"
               disabled={working !== null}
-              onClick={() => act("Withdrawn", () => post("withdraw-review"))}
+              onClick={() => setWithdrawOpen(true)}
             >
               Withdraw submission
             </Button>
@@ -380,6 +391,48 @@ export function StepPublish({
           </section>
         </>
       )}
+
+      <AlertDialog open={withdrawOpen} onOpenChange={(open) => {
+        setWithdrawOpen(open);
+        if (!open) setWithdrawNotes("");
+      }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Withdraw submission?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will move the course back to Draft. You can re-submit for review at any time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="withdraw-notes" className="text-sm font-medium">
+              Reason <span className="text-muted-foreground font-normal">(optional)</span>
+            </Label>
+            <Textarea
+              id="withdraw-notes"
+              rows={3}
+              placeholder="e.g. Need to update the pricing section first."
+              value={withdrawNotes}
+              onChange={(e) => setWithdrawNotes(e.target.value)}
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setWithdrawOpen(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                setWithdrawOpen(false);
+                const notes = withdrawNotes.trim();
+                void act("Withdrawn", () =>
+                  post("withdraw-review", notes ? { notes } : {}),
+                );
+                setWithdrawNotes("");
+              }}
+            >
+              Withdraw
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

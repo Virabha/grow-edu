@@ -145,7 +145,7 @@ export function ResourcePage({
     [fields],
   );
 
-  const saving = createItem.isLoading || updateItem.isLoading;
+  const saving = createItem.isPending || updateItem.isPending;
 
   function openCreate() {
     setEditing(null);
@@ -203,7 +203,7 @@ export function ResourcePage({
         }
       }
       if (
-        field.type === "date" &&
+        (field.type === "date" || field.type === "datetime") &&
         value !== "" &&
         value !== null &&
         value !== undefined
@@ -230,7 +230,7 @@ export function ResourcePage({
       }
     }
 
-    const payload = { ...defaults, ...flushed } as ResourceRow;
+    const payload = { ...flushed } as ResourceRow;
 
     if (editing) {
       updateItem.mutate(
@@ -289,8 +289,9 @@ export function ResourcePage({
     setPage(1);
   }
 
-  const filtersActive =
-    !!debounced || Object.values(filterValues).some((v) => v !== "all");
+  const searching = !!debounced;
+  const filtering = Object.values(filterValues).some((v) => v !== "all");
+  const filtersActive = searching || filtering;
 
   const tableColumns: DataTableColumn<ResourceRow>[] = columns.map((column) => ({
     key: column.key,
@@ -335,12 +336,16 @@ export function ResourcePage({
     : undefined;
 
   const emptyConfig = {
-    title: filtersActive ? `No ${plural} match those filters` : `No ${plural} yet`,
+    title: searching
+      ? `No ${plural} match "${debounced}"`
+      : filtering
+        ? `No ${plural} match those filters`
+        : `No ${plural} yet`,
     description: filtersActive
       ? "Try a different search term or clear the filters."
       : `Create your first ${noun} to get started.`,
     action: filtersActive
-      ? { label: "Clear filters", onClick: clearFilters }
+      ? { label: searching ? "Clear search" : "Clear filters", onClick: clearFilters }
       : canCreate
         ? { label: `New ${noun}`, onClick: openCreate }
         : undefined,
@@ -369,7 +374,7 @@ export function ResourcePage({
             currentPage={pagination.page}
             totalPages={pagination.totalPages}
             totalItems={pagination.total}
-            itemLabel={plural}
+            itemLabel={pagination.total === 1 ? noun : plural}
             onPageChange={setPage}
           />
         ) : undefined

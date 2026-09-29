@@ -77,10 +77,15 @@ async function checkCore(): Promise<void> {
     add(group, "PORT", "pass", port);
   }
 
-  for (const key of ["FRONTEND_URL", "BACKEND_URL"]) {
+  for (const key of ["FRONTEND_URL", "ADMIN_URL", "BACKEND_URL"]) {
     const value = env(key);
     if (value === "") {
-      add(group, key, "warn", "not set", "Falls back to a localhost default.");
+      if (key === "ADMIN_URL") {
+        add(group, key, "warn", "not set",
+          "Admin frontend origin is not explicitly configured. Add ADMIN_URL (e.g. https://admin.yourdomain.com) so the admin panel can make credentialed API requests. Without it you must include the admin origin in CORS_ORIGINS.");
+      } else {
+        add(group, key, "warn", "not set", "Falls back to a localhost default.");
+      }
       continue;
     }
     try {
@@ -613,7 +618,7 @@ async function checkCodeExecution(): Promise<void> {
 function checkUnknownKeys(): void {
   const group = "Schema drift";
   const known = new Set([
-    "NODE_ENV", "PORT", "FRONTEND_URL", "BACKEND_URL", "CORS_ORIGINS",
+    "NODE_ENV", "PORT", "FRONTEND_URL", "ADMIN_URL", "BACKEND_URL", "CORS_ORIGINS",
     "DATABASE_URL", "JWT_SECRET", "JWT_EXPIRES_IN",
     "BUNNY_STORAGE_ZONE_NAME", "BUNNY_STORAGE_API_KEY", "BUNNY_STORAGE_REGION", "BUNNY_CDN_HOSTNAME",
     "BUNNY_STREAM_LIBRARY_ID", "BUNNY_STREAM_API_KEY", "BUNNY_STREAM_CDN_HOSTNAME", "BUNNY_STREAM_TOKEN_KEY",

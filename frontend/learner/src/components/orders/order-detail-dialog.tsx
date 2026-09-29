@@ -166,7 +166,11 @@ export function OrderDetailDialog({
             <Row label="GST (18%)" value={formatMoney(order.tax, order.currency)} />
             <div className="!mt-2 border-t border-border/60 pt-2">
               <Row
-                label="Total paid"
+                label={
+                  order.status === "PROOF_UPLOADED" || order.status === "PENDING"
+                    ? "Awaiting verification"
+                    : "Total paid"
+                }
                 value={formatMoney(order.total, order.currency)}
                 emphasis
               />

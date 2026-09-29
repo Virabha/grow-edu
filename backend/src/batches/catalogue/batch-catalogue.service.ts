@@ -464,7 +464,12 @@ export class BatchCatalogueService {
         ...(dto.courseFamilyId !== undefined && {
           courseFamilyId: dto.courseFamilyId,
         }),
-        ...(dto.categoryId !== undefined && { categoryId: dto.categoryId }),
+        ...(dto.categoryId !== undefined && {
+          categoryId:
+            dto.categoryId === null || dto.categoryId.trim() === ""
+              ? null
+              : dto.categoryId,
+        }),
         ...(dto.visibility !== undefined && { visibility: dto.visibility }),
         ...(dto.certificateDesignId !== undefined && {
           certificateDesignId: dto.certificateDesignId,

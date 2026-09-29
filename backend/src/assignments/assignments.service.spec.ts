@@ -379,4 +379,62 @@ describe("AssignmentsService › createAssignment", () => {
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
+
+  it("passMarks > maxMarks error contains human-readable message", async () => {
+    const selectChain = jest
+      .fn()
+      .mockReturnValue(makeChain([{ batchId: "batch-001" }]));
+    const { service } = await makeService({ select: selectChain });
+
+    await expect(
+      service.createAssignment(INSTRUCTOR_ID, "INSTRUCTOR", {
+        title: "Marks test",
+        batchId: "batch-001",
+        submissionType: "TEXT",
+        maxMarks: 50,
+        passMarks: 60,
+      }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining("pass mark can't be greater than maximum marks"),
+    });
+  });
+
+  it("stores dueAt as a Date when a valid ISO string is provided", async () => {
+    const DUE_ISO = "2026-11-15T18:30:00.000Z";
+    const CREATED = {
+      id: "asgn-new",
+      batchId: "batch-001",
+      title: "ISO Date Test",
+      submissionType: "FILE",
+      maxMarks: 100,
+      passMarks: 40,
+      dueAt: new Date(DUE_ISO),
+    };
+
+    let selectCount = 0;
+    const selectChain = jest.fn().mockImplementation(() => {
+      selectCount += 1;
+      if (selectCount === 1) return makeChain([{ batchId: "batch-001" }]);
+      return makeChain([{ batchId: "batch-001", instructorId: INSTRUCTOR_ID }]);
+    });
+    const insertChain = makeChain([CREATED]);
+    const dbInsert = jest.fn().mockReturnValue(insertChain);
+
+    const { service } = await makeService({ select: selectChain, insert: dbInsert });
+
+    const result = await service.createAssignment(INSTRUCTOR_ID, "PLATFORM_ADMIN", {
+      title: "ISO Date Test",
+      batchId: "batch-001",
+      submissionType: "FILE",
+      maxMarks: 100,
+      passMarks: 40,
+      dueAt: DUE_ISO,
+    });
+
+    expect(dbInsert).toHaveBeenCalled();
+    const valuesArg = dbInsert.mock.calls[0]?.[0];
+    expect(valuesArg).toBeDefined();
+    expect(result.dueAt).toBeInstanceOf(Date);
+    expect((result.dueAt as Date).toISOString()).toBe(DUE_ISO);
+  });
 });

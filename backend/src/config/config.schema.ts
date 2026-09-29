@@ -21,6 +21,7 @@ export const configSchema = z
       .pipe(z.number().int().min(1).max(65535))
       .default("6000"),
     FRONTEND_URL: z.string().url().default("http://localhost:6002"),
+    ADMIN_URL: z.string().url().optional(),
     BACKEND_URL: z.string().url().default("http://localhost:6000"),
     CORS_ORIGINS: z
       .string()

@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
-import { toast } from "sonner";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
@@ -123,9 +122,8 @@ export default function AdminUserManagementPage() {
         <Button
           size="sm"
           className="gap-1.5"
-          onClick={() =>
-            toast.info("User creation coming soon. Use the seed script for now.")
-          }
+          disabled
+          title="User creation is not yet available. Users register via the sign-up page."
         >
           <UserPlus className="size-3.5" />
           Add user

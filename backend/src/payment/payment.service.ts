@@ -1,7 +1,9 @@
 import {
   Injectable,
   BadRequestException,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
   Inject,
 } from '@nestjs/common';
 import { AppConfigService } from '../config';
@@ -72,6 +74,7 @@ type BatchEnrolledNotifier = (
 
 @Injectable()
 export class PaymentService {
+  private readonly logger = new Logger(PaymentService.name);
   private razorpay: InstanceType<typeof Razorpay> | null = null;
   private batchEnrollHandler: BatchEnrollHandler | null = null;
   private batchEnrolledNotifier: BatchEnrolledNotifier | null = null;
@@ -101,6 +104,11 @@ export class PaymentService {
         key_id: razorpayKeyId,
         key_secret: razorpayKeySecret,
       });
+    } else {
+      this.logger.warn(
+        'Razorpay is not configured (RAZORPAY_KEY_ID and/or RAZORPAY_KEY_SECRET are missing). ' +
+        'Online card/UPI checkout will be unavailable; only manual-QR and free enrolments will work.',
+      );
     }
   }
 
@@ -455,7 +463,9 @@ export class PaymentService {
 
   async createRazorpayOrder(payload: { userId: string; batchId: string }) {
     if (!this.razorpay) {
-      throw new BadRequestException('Razorpay is not configured');
+      throw new ServiceUnavailableException(
+        'Online payment is not available. Please use a different payment method or contact support.',
+      );
     }
     const [batch] = await this.db
       .select({ price: batches.price, currency: batches.currency })

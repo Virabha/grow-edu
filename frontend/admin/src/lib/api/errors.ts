@@ -81,15 +81,29 @@ export function getApiError(err: unknown, fallback = "Something went wrong"): Ap
     if (messages.length > 0) break;
   }
 
+  const SEP = " — ";
   const fieldErrors: Record<string, string> = {};
+  const humanMessages: string[] = [];
+
   for (const entry of messages) {
-    const field = /^([A-Za-z_][A-Za-z0-9_]*)(?:\.[A-Za-z0-9_]+)*\s/.exec(entry)?.[1];
-    if (field !== undefined && fieldErrors[field] === undefined) {
-      fieldErrors[field] = capitalise(entry);
+    const sepIdx = entry.indexOf(SEP);
+    if (sepIdx !== -1) {
+      const field = entry.slice(0, sepIdx);
+      const human = capitalise(entry.slice(sepIdx + SEP.length));
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(field) && !(field in fieldErrors)) {
+        fieldErrors[field] = human;
+      }
+      humanMessages.push(human);
+    } else {
+      const field = /^([A-Za-z_][A-Za-z0-9_]*)(?:\.[A-Za-z0-9_]+)*\s/.exec(entry)?.[1];
+      if (field !== undefined && !(field in fieldErrors)) {
+        fieldErrors[field] = capitalise(entry);
+      }
+      humanMessages.push(entry);
     }
   }
 
-  const [first] = messages;
+  const [first] = humanMessages;
 
   return {
     message:

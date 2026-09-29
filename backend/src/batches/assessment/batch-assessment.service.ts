@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
@@ -37,6 +38,7 @@ import {
 import { fractionEarned, validateQuestionShape } from "./quiz-grading";
 import { richDocumentToPlainText } from "../../common/rich-document/rich-document";
 import type { RichDocument } from "../../database/schema/batches";
+import { LessonProgressService } from "../enrolment/lesson-progress.service";
 
 function plainTextOf(document: RichDocument | undefined): string {
   return document ? richDocumentToPlainText(document) : "";
@@ -44,6 +46,8 @@ function plainTextOf(document: RichDocument | undefined): string {
 
 @Injectable()
 export class BatchAssessmentService {
+  private readonly logger = new Logger(BatchAssessmentService.name);
+
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
@@ -51,6 +55,7 @@ export class BatchAssessmentService {
     private readonly media: BatchMediaService,
     private readonly notifications: NotificationsService,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly lessonProgress: LessonProgressService,
   ) {}
 
   async listQuizzes(batchId: string, viewer: SignedInViewer) {
@@ -156,11 +161,73 @@ export class BatchAssessmentService {
         ? 0
         : await this.consumedAttempts(quizId, viewer.userId);
 
+    const priorAttemptRows =
+      viewer.userId !== undefined
+        ? await this.db
+            .select({
+              attemptId: batchQuizAttempts.attemptId,
+              attemptNo: batchQuizAttempts.attemptNo,
+              submittedAt: batchQuizAttempts.submittedAt,
+              score: batchQuizAttempts.score,
+              maxScore: batchQuizAttempts.maxScore,
+            })
+            .from(batchQuizAttempts)
+            .where(
+              and(
+                eq(batchQuizAttempts.quizId, quizId),
+                eq(batchQuizAttempts.userId, viewer.userId),
+                inArray(batchQuizAttempts.status, ["SUBMITTED", "EXPIRED"]),
+              ),
+            )
+            .orderBy(asc(batchQuizAttempts.attemptNo))
+        : [];
+
+    const passingPercent = Number(quiz.passingPercent);
+
+    let bestScore: number | null = null;
+    const priorAttempts = priorAttemptRows.map((a) => {
+      const score = a.score ? Number(a.score) : 0;
+      const maxScore = a.maxScore ? Number(a.maxScore) : 0;
+      const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
+      if (bestScore === null || score > bestScore) bestScore = score;
+      return {
+        attemptId: a.attemptId,
+        attemptNo: a.attemptNo,
+        submittedAt: a.submittedAt,
+        score,
+        maxScore,
+        passed: pct >= passingPercent,
+      };
+    });
+
+    const now = this.clock.now();
+    let canStart = true;
+    let reason: string | undefined;
+
+    if (!quiz.publishedAt) {
+      canStart = false;
+      reason = "not_published";
+    } else if (quiz.opensAt && quiz.opensAt.getTime() > now.getTime()) {
+      canStart = false;
+      reason = "not_yet_open";
+    } else if (quiz.closesAt && quiz.closesAt.getTime() < now.getTime()) {
+      canStart = false;
+      reason = "quiz_closed";
+    } else if (!hasAttemptsLeft(used, quiz.maxAttempts)) {
+      canStart = false;
+      reason = "attempts_exhausted";
+    }
+
     return {
       ...quiz,
       questions: safeQuestions,
       attemptsUsed: used,
       attemptsRemaining: attemptsRemaining(used, quiz.maxAttempts),
+      passMark: passingPercent,
+      bestScore,
+      canStart,
+      ...(reason !== undefined && { reason }),
+      priorAttempts,
     };
   }
 
@@ -509,6 +576,8 @@ export class BatchAssessmentService {
       .where(eq(batchQuizAttempts.attemptId, attemptId))
       .returning();
 
+    await this.notifyQuizSubmitted(quizId, userId, batchId);
+
     return updated;
   }
 
@@ -550,6 +619,74 @@ export class BatchAssessmentService {
         ),
       )
       .orderBy(desc(batchQuizAttempts.startedAt));
+  }
+
+  async getSolutions(
+    batchId: string,
+    quizId: string,
+    attemptId: string,
+    viewer: SignedInViewer,
+  ) {
+    await this.access.require(batchId, viewer, "READ");
+    const quiz = await this.requireQuiz(batchId, quizId);
+
+    if (!quiz.showSolutions) {
+      throw new ForbiddenException("Solutions are not available for this quiz");
+    }
+
+    const [attempt] = await this.db
+      .select()
+      .from(batchQuizAttempts)
+      .where(
+        and(
+          eq(batchQuizAttempts.attemptId, attemptId),
+          eq(batchQuizAttempts.quizId, quizId),
+          eq(batchQuizAttempts.userId, viewer.userId),
+        ),
+      )
+      .limit(1);
+
+    if (!attempt) throw new NotFoundException("Attempt not found");
+    if (attempt.status === "IN_PROGRESS") {
+      throw new BadRequestException(
+        "Solutions are not available while the attempt is in progress",
+      );
+    }
+
+    const questions = await this.db
+      .select()
+      .from(batchQuizQuestions)
+      .where(
+        and(
+          eq(batchQuizQuestions.quizId, quizId),
+          eq(batchQuizQuestions.isDeleted, false),
+        ),
+      )
+      .orderBy(asc(batchQuizQuestions.order));
+
+    return {
+      attemptId: attempt.attemptId,
+      quizId,
+      status: attempt.status,
+      score: attempt.score ? Number(attempt.score) : null,
+      maxScore: attempt.maxScore ? Number(attempt.maxScore) : null,
+      correctCount: attempt.correctCount,
+      wrongCount: attempt.wrongCount,
+      skippedCount: attempt.skippedCount,
+      questions: questions.map((q) => ({
+        questionId: q.questionId,
+        type: q.type,
+        order: q.order,
+        prompt: q.prompt,
+        promptRich: q.promptRich ?? null,
+        options: q.options ?? [],
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation ?? null,
+        explanationRich: q.explanationRich ?? null,
+        marks: Number(q.marks),
+        userAnswer: attempt.answers[q.questionId] ?? null,
+      })),
+    };
   }
 
   async leaderboard(batchId: string, quizId: string, viewer: Viewer) {
@@ -654,6 +791,22 @@ export class BatchAssessmentService {
       wrongCount,
       skippedCount,
     };
+  }
+
+  private async notifyQuizSubmitted(
+    quizId: string,
+    userId: string,
+    batchId: string,
+  ): Promise<void> {
+    try {
+      await this.lessonProgress.markLessonCompleteForQuiz(batchId, quizId, userId);
+    } catch (err) {
+      this.logger.warn(
+        `Failed to sync lesson progress for quiz ${quizId}, user ${userId}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
+    }
   }
 
   private async bumpVersion(tx: Queryable, quizId: string): Promise<void> {

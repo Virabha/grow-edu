@@ -36,6 +36,7 @@ import {
   Viewer,
 } from "../access/batch-access.service";
 import { BatchMediaService } from "../batch-media.service";
+import { FilesService } from "../../files/files.service";
 import { CLOCK, Clock } from "../../common/clock";
 import {
   JOB_QUEUE,
@@ -101,6 +102,7 @@ export class BatchEngagementService implements OnModuleInit {
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly access: BatchAccessService,
     private readonly media: BatchMediaService,
+    private readonly files: FilesService,
     private readonly notifications: NotificationsService,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
@@ -251,7 +253,9 @@ export class BatchEngagementService implements OnModuleInit {
       )
       .limit(500);
 
-    return rows.map((r) => this.presentResource(r, isStaff));
+    const fileKeys = rows.map((r) => r.fileKey).filter((k): k is string => !!k);
+    const availability = await this.files.checkBulkAvailability(fileKeys);
+    return rows.map((r) => this.presentResource(r, isStaff, availability));
   }
 
   async resolveDoubt(
@@ -542,6 +546,9 @@ export class BatchEngagementService implements OnModuleInit {
         desc(batchResources.createdAt),
       );
 
+    const libFileKeys = rows.map((r) => r.fileKey).filter((k): k is string => !!k);
+    const libAvailability = await this.files.checkBulkAvailability(libFileKeys);
+
     type Row = (typeof rows)[number];
     const grouped = new Map<string | null, Map<string, Row[]>>();
 
@@ -564,7 +571,7 @@ export class BatchEngagementService implements OnModuleInit {
       subjectId,
       groups: [...typeMap.entries()].map(([type, resources]) => ({
         type,
-        resources: resources.map((r) => this.presentResource(r, isStaff)),
+        resources: resources.map((r) => this.presentResource(r, isStaff, libAvailability)),
       })),
     }));
   }
@@ -940,13 +947,17 @@ export class BatchEngagementService implements OnModuleInit {
   private presentResource(
     row: typeof batchResources.$inferSelect,
     isStaff: boolean,
+    availability: Map<string, boolean>,
   ) {
-    const url = this.media.url(row.fileKey);
+    const key = row.fileKey;
+    const fileMissing = !!key && availability.get(key) === false;
+    const url = fileMissing ? null : this.media.url(key);
     return {
       ...row,
       fileUrl: url,
       viewUrl: url,
       downloadUrl: row.isDownloadable || isStaff ? url : null,
+      fileMissing,
     };
   }
 

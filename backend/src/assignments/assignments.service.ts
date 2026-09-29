@@ -103,7 +103,9 @@ export class AssignmentsService {
 
   async createAssignment(userId: string, role: string, dto: CreateAssignmentDto) {
     if (dto.passMarks > dto.maxMarks) {
-      throw new BadRequestException("passMarks cannot exceed maxMarks");
+      throw new BadRequestException(
+        "passMarks — pass mark can't be greater than maximum marks",
+      );
     }
 
     const [batch] = await this.db
@@ -212,7 +214,9 @@ export class AssignmentsService {
     const resolvedMax = dto.maxMarks ?? existing.maxMarks;
     const resolvedPass = dto.passMarks ?? existing.passMarks;
     if (resolvedPass > resolvedMax) {
-      throw new BadRequestException("passMarks cannot exceed maxMarks");
+      throw new BadRequestException(
+        "passMarks — pass mark can't be greater than maximum marks",
+      );
     }
 
     const [updated] = await this.db

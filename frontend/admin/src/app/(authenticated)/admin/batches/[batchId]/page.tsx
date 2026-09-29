@@ -986,11 +986,20 @@ export default function AdminBatchDetailPage(props: {
                             )}
                           </div>
                           <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
-                            <Button asChild size="icon" variant="ghost" className="size-9">
-                              <a href={r.fileUrl} target="_blank" rel="noreferrer">
+                            {r.fileUrl ? (
+                              <Button asChild size="icon" variant="ghost" className="size-9">
+                                <a href={r.fileUrl} target="_blank" rel="noreferrer">
+                                  <ExternalLink className="size-4" />
+                                </a>
+                              </Button>
+                            ) : (
+                              <span
+                                className="inline-flex size-9 cursor-not-allowed items-center justify-center text-muted-foreground/40"
+                                title="File unavailable — no CDN URL for this resource"
+                              >
                                 <ExternalLink className="size-4" />
-                              </a>
-                            </Button>
+                              </span>
+                            )}
                             <Button
                               size="icon"
                               variant="ghost"

@@ -19,6 +19,10 @@ export class AppConfigService {
     return this.configService.get("FRONTEND_URL", { infer: true });
   }
 
+  get adminUrl(): string | undefined {
+    return this.configService.get("ADMIN_URL", { infer: true });
+  }
+
   get backendUrl(): string {
     return this.configService.get("BACKEND_URL", { infer: true });
   }
@@ -32,7 +36,10 @@ export class AppConfigService {
         .filter((o) => o.length > 0 && !o.includes("*"));
       if (origins.length > 0) return origins;
     }
-    return [this.frontendUrl];
+    const defaults: string[] = [this.frontendUrl];
+    const admin = this.adminUrl;
+    if (admin && !defaults.includes(admin)) defaults.push(admin);
+    return defaults;
   }
 
   get databaseUrl(): string {

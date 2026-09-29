@@ -61,7 +61,7 @@ export class ProblemController {
   read(@Param("problemId") problemId: string, @CurrentUser() user: AuthedUser) {
     const isStaff =
       user.role === UserRole.PLATFORM_ADMIN || user.role === UserRole.INSTRUCTOR;
-    return this.problems.read(problemId, isStaff);
+    return this.problems.read(problemId, viewerFrom(user), isStaff);
   }
 
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.INSTRUCTOR)

@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ImageCropDialog } from "@/components/ui/image-crop-dialog";
 import { useStorageUpload } from "@/components/ui/use-storage-upload";
 import { SecureImage } from "@/components/ui/secure-image";
-import { Loader2, Trash2, UploadCloud } from "lucide-react";
+import { ImageOff, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export { useStorageUpload } from "@/components/ui/use-storage-upload";
@@ -25,13 +26,33 @@ function ImagePreview({
   storageKey?: string | null;
   alt: string;
 }) {
-  const src = preview || storageKey || "";
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [preview]);
+
+  if (imgError) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-muted">
+        <ImageOff className="h-8 w-8 text-muted-foreground/40" />
+      </div>
+    );
+  }
+
   if (preview?.startsWith("http") || preview?.startsWith("blob:")) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={preview} alt={alt} className="h-full w-full object-cover" />
+      <img
+        src={preview}
+        alt={alt}
+        className="h-full w-full object-cover"
+        onError={() => setImgError(true)}
+      />
     );
   }
+
+  const src = preview || storageKey || "";
   return (
     <SecureImage src={src} alt={alt} className="h-full w-full object-cover" />
   );
@@ -135,6 +156,9 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
 
     const takePickedFile = (file: File) => {
       const isImage = file.type.startsWith("image/");
+      if (!isImage && (accept.startsWith("image/") || accept === "image/*")) {
+        return;
+      }
       const shouldCrop = isImage && (deferUpload || cropAspect != null);
       if (shouldCrop) {
         if (cropUrlRef.current) URL.revokeObjectURL(cropUrlRef.current);

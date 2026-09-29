@@ -133,10 +133,16 @@ export class ProblemService {
     return rows.map((row) => this.summarise(row));
   }
 
-  async read(problemId: string, viewerIsStaff: boolean) {
+  async read(problemId: string, viewer: Viewer, isStaff: boolean) {
     const problem = await this.require(problemId);
-    if (!viewerIsStaff && problem.status !== "PUBLISHED") {
-      throw new NotFoundException("No such problem");
+    if (!viewer.isAdmin) {
+      if (isStaff) {
+        if (problem.createdBy !== viewer.userId) {
+          throw new NotFoundException("No such problem");
+        }
+      } else if (problem.status !== "PUBLISHED") {
+        throw new NotFoundException("No such problem");
+      }
     }
 
     const [languages, cases, assertions, editorial] = await Promise.all([
@@ -155,7 +161,7 @@ export class ProblemService {
         .from(codingFrontendAssertions)
         .where(eq(codingFrontendAssertions.problemId, problemId))
         .orderBy(asc(codingFrontendAssertions.ordinal)),
-      viewerIsStaff ? this.editorialFor(problemId) : Promise.resolve(null),
+      isStaff ? this.editorialFor(problemId) : Promise.resolve(null),
     ]);
 
     return {
@@ -172,14 +178,14 @@ export class ProblemService {
         starterCode: language.starterCode,
         timeLimitMs: language.timeLimitMs,
         memoryLimitMb: language.memoryLimitMb,
-        ...(viewerIsStaff
+        ...(isStaff
           ? { referenceSolution: language.referenceSolution }
           : {}),
       })),
       cases: cases
-        .filter((testCase) => viewerIsStaff || testCase.visibility === "VISIBLE")
+        .filter((testCase) => isStaff || testCase.visibility === "VISIBLE")
         .map((testCase) =>
-          viewerIsStaff
+          isStaff
             ? testCase
             : {
                 ordinal: testCase.ordinal,
@@ -190,9 +196,9 @@ export class ProblemService {
         ),
       hiddenCaseCount: cases.filter((c) => c.visibility === "HIDDEN").length,
       assertions: assertions
-        .filter((a) => viewerIsStaff || a.visibility === "VISIBLE")
+        .filter((a) => isStaff || a.visibility === "VISIBLE")
         .map((a) =>
-          viewerIsStaff
+          isStaff
             ? a
             : { ordinal: a.ordinal, description: a.description },
         ),

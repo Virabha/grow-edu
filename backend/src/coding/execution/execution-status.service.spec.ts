@@ -77,7 +77,9 @@ describe("ExecutionStatusService", () => {
 
     const status = await service.read();
     expect(status.configured).toBe(false);
-    expect(status.detail).toContain("CODE_EXECUTION_TOKEN");
+    expect(status.message).not.toContain("CODE_EXECUTION_TOKEN");
+    expect(status.message).not.toContain("executor.internal");
+    expect(status.message).not.toContain("backend/.env");
   });
 
   it("reports reachable when the executor answers its health check", async () => {
@@ -106,7 +108,8 @@ describe("ExecutionStatusService", () => {
     const status = await service.read();
     expect(status.configured).toBe(true);
     expect(status.reachable).toBe(false);
-    expect(status.detail).toContain("/health");
+    expect(status.message).not.toContain("/health");
+    expect(status.message).not.toContain("127.0.0.1");
   });
 
   it("reports unreachable when the executor is failing", async () => {

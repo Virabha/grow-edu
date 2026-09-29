@@ -23,12 +23,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { getApiError } from "@/lib/api/errors";
-import { useExecutionStatus, useUpsertCase } from "../hooks/use-coding";
+import { useUpsertCase } from "../hooks/use-coding";
 import type { BlockVisibility, ProblemCase, ProblemDetail } from "../types";
 import { FIELD_CLS, FORM_PANEL_CLS, LABEL_CLS, LIST_ROW_CLS } from "./form-styles";
+import { ExecutionUnconfiguredNotice } from "./execution-unconfigured-notice";
 
 const schema = z.object({
   visibility: z.enum(["VISIBLE", "HIDDEN"]),
@@ -55,27 +55,6 @@ function caseToValues(c: ProblemCase): Values {
   };
 }
 
-function ExecutionStatusNotice() {
-  const { data: status, isError } = useExecutionStatus();
-
-  if (isError || status === undefined) return null;
-  if (status.configured && status.reachable === true) return null;
-
-  return (
-    <Alert>
-      <AlertTriangle className="h-4 w-4" />
-      <AlertDescription>
-        <strong>
-          {status.configured
-            ? "Execution service unreachable."
-            : "Code execution not configured."}
-        </strong>{" "}
-        You can author test cases here, but validating and publishing an
-        algorithmic problem needs a working executor. {status.detail}
-      </AlertDescription>
-    </Alert>
-  );
-}
 
 interface CaseFormProps {
   ordinal: number;
@@ -218,7 +197,7 @@ export function TestCasesSection({
 
   return (
     <div className="space-y-4">
-      <ExecutionStatusNotice />
+      <ExecutionUnconfiguredNotice />
 
       <div className="flex items-center justify-between gap-2">
         <p className={LABEL_CLS}>Test cases ({problem.cases.length})</p>

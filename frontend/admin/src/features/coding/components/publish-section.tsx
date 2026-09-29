@@ -2,9 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { usePublishProblem } from "../hooks/use-coding";
 import type { ProblemDetail } from "../types";
+import { ExecutionUnconfiguredNotice } from "./execution-unconfigured-notice";
 
 interface CheckItemProps {
   ok: boolean;
@@ -67,10 +68,10 @@ export function PublishSection({
           ) : (
             <Button
               className="h-9"
-              disabled={!canPublishFrontend || publish.isLoading || readOnly}
+              disabled={!canPublishFrontend || publish.isPending || readOnly}
               onClick={() => publish.mutate()}
             >
-              {publish.isLoading ? "Publishing…" : "Publish problem"}
+              {publish.isPending ? "Publishing…" : "Publish problem"}
             </Button>
           )}
           {!canPublishFrontend && !isAlreadyPublished && (
@@ -81,15 +82,7 @@ export function PublishSection({
         </>
       ) : (
         <>
-          <Alert>
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>
-              <strong>Code execution not configured.</strong> Validation requires
-              CODE_EXECUTION_URL and CODE_EXECUTION_TOKEN in backend/.env — run bash
-              infra/judge0-up.sh (needs Docker) for Judge0, or build services/executor
-              with CODE_EXECUTION_PROVIDER=http.
-            </AlertDescription>
-          </Alert>
+          <ExecutionUnconfiguredNotice />
           <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-4">
             <CheckItem
               ok={problem.statement.length > 0}
@@ -110,10 +103,10 @@ export function PublishSection({
             <>
               <Button
                 className="h-9"
-                disabled={!canPublishAlgorithmic || publish.isLoading || readOnly}
+                disabled={!canPublishAlgorithmic || publish.isPending || readOnly}
                 onClick={() => publish.mutate()}
               >
-                {publish.isLoading ? "Publishing…" : "Publish problem"}
+                {publish.isPending ? "Publishing…" : "Publish problem"}
               </Button>
               {!canPublishAlgorithmic && (
                 <p className="text-xs text-muted-foreground">

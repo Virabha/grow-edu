@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useState } from "react";
 import { Building2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
@@ -15,6 +14,7 @@ import {
   useDeleteCompany,
 } from "@/features/companies/hooks/use-companies";
 import type { Company } from "@/features/companies/types";
+import { AddCompanyDialog } from "@/features/companies/components/add-company-dialog";
 import { EditCompanyDialog } from "@/features/companies/components/edit-company-dialog";
 
 export default function CompanyManagementPage() {
@@ -23,6 +23,7 @@ export default function CompanyManagementPage() {
   const [page, setPage] = useState(1);
   const limit = 20;
 
+  const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [deletingCompany, setDeletingCompany] = useState<Company | null>(null);
@@ -85,7 +86,7 @@ export default function CompanyManagementPage() {
         <Button
           size="sm"
           className="gap-1.5"
-          onClick={() => toast.info("Add company coming soon.")}
+          onClick={() => setIsAddOpen(true)}
         >
           <Building2 className="size-3.5" />
           Add company
@@ -148,6 +149,7 @@ export default function CompanyManagementPage() {
         className={isFetching ? "pointer-events-none opacity-50" : undefined}
       />
 
+      <AddCompanyDialog open={isAddOpen} onOpenChange={setIsAddOpen} />
       <EditCompanyDialog
         open={isEditOpen}
         onOpenChange={setIsEditOpen}

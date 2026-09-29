@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -8,6 +8,7 @@ import {
   batchAttendance,
   assignmentSubmissions,
   batchQuizAttempts,
+  batchQuizzes,
   codingFrontendResults,
   codingRuns,
   lessonProgress,
@@ -29,7 +30,6 @@ import {
   CompletionThresholds,
   LessonKind,
   clampPosition,
-  honoursClientCompletion,
   isComplete,
   readThresholds,
 } from "./completion";
@@ -286,6 +286,83 @@ export class LessonProgressService {
     return row;
   }
 
+  async markLessonCompleteForQuiz(
+    batchId: string,
+    quizId: string,
+    userId: string,
+  ): Promise<void> {
+    const [lesson] = await this.db
+      .select({ lessonId: lessons.lessonId })
+      .from(lessons)
+      .where(and(eq(lessons.quizId, quizId), eq(lessons.isDeleted, false)))
+      .limit(1);
+
+    if (!lesson) return;
+
+    const existing = await this.existingProgress(userId, lesson.lessonId);
+    if (existing?.completed) return;
+
+    const [quiz] = await this.db
+      .select({ passingPercent: batchQuizzes.passingPercent })
+      .from(batchQuizzes)
+      .where(
+        and(
+          eq(batchQuizzes.batchId, batchId),
+          eq(batchQuizzes.quizId, quizId),
+        ),
+      )
+      .limit(1);
+
+    if (!quiz) return;
+
+    const [bestAttempt] = await this.db
+      .select({
+        score: batchQuizAttempts.score,
+        maxScore: batchQuizAttempts.maxScore,
+      })
+      .from(batchQuizAttempts)
+      .where(
+        and(
+          eq(batchQuizAttempts.quizId, quizId),
+          eq(batchQuizAttempts.userId, userId),
+          eq(batchQuizAttempts.status, "SUBMITTED"),
+        ),
+      )
+      .orderBy(desc(batchQuizAttempts.score))
+      .limit(1);
+
+    if (!bestAttempt) return;
+
+    const score = bestAttempt.score ? Number(bestAttempt.score) : 0;
+    const maxScore = bestAttempt.maxScore ? Number(bestAttempt.maxScore) : 0;
+    const passingPercent = Number(quiz.passingPercent);
+    const pct = maxScore > 0 ? (score / maxScore) * 100 : 100;
+
+    if (pct < passingPercent) return;
+
+    const now = this.clock.now();
+    await this.db
+      .insert(lessonProgress)
+      .values({
+        userId,
+        lessonId: lesson.lessonId,
+        batchId,
+        completed: true,
+        completedAt: now,
+        lastAccessed: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [lessonProgress.userId, lessonProgress.lessonId],
+        set: {
+          completed: true,
+          completedAt: now,
+          updatedAt: now,
+        },
+      })
+      .returning();
+  }
+
   private async evaluate(
     lesson: LessonRow,
     userId: string,
@@ -299,15 +376,6 @@ export class LessonProgressService {
     const thresholds = await this.thresholds();
     const type: LessonKind = lesson.type;
     const blockCount = await this.blockCountFor(lesson);
-
-    const markedComplete =
-      honoursClientCompletion(
-        type,
-        lesson.duration,
-        lesson.audioDuration,
-        lesson.documentPageCount,
-        blockCount,
-      ) && measured.markedComplete;
 
     return isComplete(
       {
@@ -331,7 +399,7 @@ export class LessonProgressService {
           type === "LIVE_SESSION"
             ? await this.attendanceSeconds(lesson, userId)
             : 0,
-        markedComplete,
+        markedComplete: measured.markedComplete,
       },
       thresholds,
     );

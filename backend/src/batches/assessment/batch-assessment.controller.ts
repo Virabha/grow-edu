@@ -164,6 +164,18 @@ export class BatchAssessmentController {
   }
 
   @BatchAccess("READ")
+  @ApiOperation({ summary: "Get solutions for a submitted attempt" })
+  @Get(":batchId/quizzes/:quizId/attempts/:attemptId/solutions")
+  getSolutions(
+    @Param("batchId") batchId: string,
+    @Param("quizId") quizId: string,
+    @Param("attemptId") attemptId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.assessment.getSolutions(batchId, quizId, attemptId, user);
+  }
+
+  @BatchAccess("READ")
   @ApiOperation({ summary: "Submit a quiz attempt (learner)" })
   @Post(":batchId/quizzes/:quizId/attempts/:attemptId/submit")
   submitAttempt(

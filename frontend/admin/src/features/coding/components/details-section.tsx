@@ -22,12 +22,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
 import { getApiError } from "@/lib/api/errors";
 import { useUpdateProblem } from "../hooks/use-coding";
 import type { ProblemDetail, ProblemKind } from "../types";
 import { FIELD_CLS, LABEL_CLS } from "./form-styles";
+import { ExecutionUnconfiguredNotice } from "./execution-unconfigured-notice";
 
 const DIFFICULTY_SENTINEL = "__none__";
 
@@ -94,17 +93,7 @@ export function DetailsSection({
 
   return (
     <div className="space-y-4">
-      {kind === "ALGORITHMIC" && (
-        <Alert>
-          <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            <strong>Code execution not configured.</strong> Validation and publishing
-            require CODE_EXECUTION_URL and CODE_EXECUTION_TOKEN in backend/.env — run
-            bash infra/judge0-up.sh (needs Docker) for Judge0, or build
-            services/executor with CODE_EXECUTION_PROVIDER=http.
-          </AlertDescription>
-        </Alert>
-      )}
+      {kind === "ALGORITHMIC" && <ExecutionUnconfiguredNotice />}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
           <FormField
@@ -182,8 +171,8 @@ export function DetailsSection({
             />
           </div>
           <div className="flex justify-end border-t border-border pt-4">
-            <Button type="submit" className="h-9" disabled={update.isLoading || readOnly}>
-              {update.isLoading ? "Saving…" : "Save details"}
+            <Button type="submit" className="h-9" disabled={update.isPending || readOnly}>
+              {update.isPending ? "Saving…" : "Save details"}
             </Button>
           </div>
         </form>

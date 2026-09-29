@@ -3,7 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { Lock, Pencil, Plus, Shield, Trash2 } from "lucide-react";
+import { AlertCircle, Lock, Pencil, Plus, Shield, Trash2 } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,7 @@ export default function AdminRolesPage() {
   });
 
   const rows = roles.data?.data ?? [];
-  const saving = create.isLoading || update.isLoading;
+  const saving = create.isPending || update.isPending;
 
   function toggle(permission: string) {
     if (!draft) return;
@@ -117,6 +117,26 @@ export default function AdminRolesPage() {
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-48 w-full rounded-lg" />
           ))}
+        </div>
+      ) : roles.isError ? (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-8 text-center">
+          <AlertCircle className="mx-auto mb-3 h-8 w-8 text-destructive/70" />
+          <p className="font-medium text-destructive">Failed to load roles</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {getApiError(roles.error, "Could not fetch admin roles.").message}
+          </p>
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border p-12 text-center">
+          <Shield className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50" />
+          <p className="font-medium text-foreground">No roles yet</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Create your first role to control what each group of admins can access.
+          </p>
+          <Button size="sm" className="mt-4" onClick={() => setDraft({ ...EMPTY })}>
+            <Plus className="mr-1.5 h-4 w-4" />
+            New role
+          </Button>
         </div>
       ) : (
         <div className="grid gap-4 [&>*]:min-w-0 sm:grid-cols-2 xl:grid-cols-3">

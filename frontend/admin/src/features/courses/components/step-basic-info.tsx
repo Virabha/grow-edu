@@ -129,23 +129,7 @@ export function StepBasicInfo({
         commitAndRender({ categoryId: "" });
         return;
       }
-      const descendants = categories.filter((c) => {
-        let cursor = c;
-        while (cursor.parentCategoryId) {
-          if (cursor.parentCategoryId === value) return true;
-          const parent = categories.find(
-            (p) => p.categoryId === cursor.parentCategoryId,
-          );
-          if (!parent) return false;
-          cursor = parent;
-        }
-        return false;
-      });
-      if (descendants.length === 0) {
-        commitAndRender({ categoryId: value });
-      } else {
-        commitAndRender({ categoryId: "" });
-      }
+      commitAndRender({ categoryId: value });
     },
     [categories, commitAndRender],
   );
@@ -509,7 +493,7 @@ export function StepBasicInfo({
               {validity.errors.thumbnail}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">16:9 · JPG or PNG</p>
+            <p className="text-xs text-muted-foreground">1280×720 · JPG or PNG</p>
           )}
         </div>
 

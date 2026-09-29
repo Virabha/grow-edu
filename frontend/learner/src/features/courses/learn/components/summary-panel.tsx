@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { AlertCircle, BookOpen, Loader2 } from "lucide-react";
 import { useLectureSummary } from "@/lib/hooks/use-lecture-summary";
 import { seekBunnyPlayer } from "@/components/player/seek";
 
@@ -15,7 +15,7 @@ function formatSeconds(totalSeconds: number): string {
 }
 
 export function SummaryPanel({ lessonId }: { lessonId: string }) {
-  const { data: summary, isLoading } = useLectureSummary(lessonId);
+  const { data: summary, isLoading, isError } = useLectureSummary(lessonId);
 
   if (isLoading) {
     return (
@@ -25,15 +25,52 @@ export function SummaryPanel({ lessonId }: { lessonId: string }) {
     );
   }
 
-  if (summary === null || summary === undefined || summary.status !== "READY") {
-    return null;
+  if (isError) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
+        <AlertCircle className="size-5 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Summary could not be loaded.</p>
+      </div>
+    );
+  }
+
+  if (summary === null || summary === undefined) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
+        <BookOpen className="size-5 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Summary not generated yet.</p>
+      </div>
+    );
+  }
+
+  if (summary.status === "PENDING" || summary.status === "PROCESSING") {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Summary is being generated…</p>
+      </div>
+    );
+  }
+
+  if (summary.status === "FAILED") {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
+        <AlertCircle className="size-5 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Summary generation failed.</p>
+      </div>
+    );
   }
 
   const hasKeyPoints = summary.keyPoints !== null && summary.keyPoints.length > 0;
   const hasChapters = summary.chapters !== null && summary.chapters.length > 0;
 
   if (!summary.summary && !hasKeyPoints && !hasChapters) {
-    return null;
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 p-4 text-center">
+        <BookOpen className="size-5 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Summary not generated yet.</p>
+      </div>
+    );
   }
 
   return (

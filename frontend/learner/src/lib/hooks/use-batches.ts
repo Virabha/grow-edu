@@ -277,3 +277,33 @@ export function useBatchCurriculum(batchId: string | null, enabled = true) {
     ...liveOpts(SLOW_REFETCH_MS),
   });
 }
+
+export function useMyQuizAttempts(batchId: string | null, quizId: string | null) {
+  return useQuery({
+    queryKey: ["batches", "my-attempts", batchId, quizId] as const,
+    queryFn: () => batchesApi.myAttempts(batchId!, quizId!),
+    enabled: !!batchId && !!quizId,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
+}
+
+export function useQuizAttemptSolutions(
+  batchId: string | null,
+  quizId: string | null,
+  attemptId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["batches", "solutions", batchId, quizId, attemptId] as const,
+    queryFn: () =>
+      batchesApi.getAttemptSolutions(batchId!, quizId!, attemptId!),
+    enabled: !!batchId && !!quizId && !!attemptId && enabled,
+    refetchOnWindowFocus: false,
+    retry: (count, error: unknown) => {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 403 || status === 404 || status === 400) return false;
+      return count < 2;
+    },
+  });
+}

@@ -347,8 +347,46 @@ export interface BatchQuiz {
   } | null;
 }
 
+export interface PriorAttempt {
+  attemptId: string;
+  attemptNo: number;
+  submittedAt: string | null;
+  score: number;
+  maxScore: number;
+  passed: boolean;
+}
+
+export interface QuizSolutionQuestion {
+  questionId: string;
+  type: QuizQuestionType;
+  order: number;
+  prompt: string;
+  options: QuizOption[];
+  correctAnswer: unknown;
+  explanation: string | null;
+  marks: number;
+  userAnswer: unknown;
+}
+
+export interface QuizSolutions {
+  attemptId: string;
+  quizId: string;
+  status: QuizAttemptStatus;
+  score: number | null;
+  maxScore: number | null;
+  correctCount: number | null;
+  wrongCount: number | null;
+  skippedCount: number | null;
+  questions: QuizSolutionQuestion[];
+}
+
 export interface BatchQuizDetail extends BatchQuiz {
   questions: QuizQuestion[];
+  passMark: number;
+  bestScore: number | null;
+  canStart: boolean;
+  reason?: string;
+  priorAttempts: PriorAttempt[];
 }
 
 export type QuizAttemptStatus = "IN_PROGRESS" | "SUBMITTED" | "EXPIRED";
@@ -499,6 +537,12 @@ export const batchesApi = {
   myAttempts: (batchId: string, quizId: string) =>
     apiClient
       .get<QuizAttempt[]>(`/batches/${batchId}/quizzes/${quizId}/attempts`)
+      .then((r) => r.data),
+  getAttemptSolutions: (batchId: string, quizId: string, attemptId: string) =>
+    apiClient
+      .get<QuizSolutions>(
+        `/batches/${batchId}/quizzes/${quizId}/attempts/${attemptId}/solutions`
+      )
       .then((r) => r.data),
   leaderboard: (batchId: string, quizId: string) =>
     apiClient

@@ -45,7 +45,9 @@ export class InstructorService {
 
     const [[students], [revenue], recentBatches] = await Promise.all([
       this.db
-        .select({ count: count() })
+        .select({
+          count: sql<number>`count(distinct ${schema.batchEnrollments.userId})::int`,
+        })
         .from(schema.batchEnrollments)
         .where(
           and(
@@ -125,7 +127,9 @@ export class InstructorService {
           ),
         ),
       this.db
-        .select({ count: count() })
+        .select({
+          count: sql<number>`count(distinct ${schema.batchEnrollments.userId})::int`,
+        })
         .from(schema.batchEnrollments)
         .where(
           and(

@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  NotFoundException,
   Param,
   Post,
 } from "@nestjs/common";
@@ -43,7 +42,7 @@ export class LectureSummaryController {
   async getSummary(@Param("lessonId") lessonId: string) {
     const summary = await this.summaries.getForLesson(lessonId);
     if (!summary) {
-      throw new NotFoundException("No summary found for this lesson");
+      return { status: "NOT_GENERATED" as const, summary: null };
     }
     return summary;
   }

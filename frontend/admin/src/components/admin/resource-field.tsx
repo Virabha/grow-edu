@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import {
   DatePicker,
+  DateTimePicker,
   formatDateOnly,
   parseDateOnly,
 } from "@/components/ui/date-picker";
@@ -29,6 +30,7 @@ export type FieldType =
   | "colour"
   | "password"
   | "date"
+  | "datetime"
   | "image";
 
 export interface FieldSpec {
@@ -175,6 +177,13 @@ export function ResourceField({
           value={parseDateOnly(String(value ?? ""))}
           placeholder={field.placeholder ?? "Pick a date"}
           onChange={(date) => onChange(date ? formatDateOnly(date) : "")}
+        />
+      ) : field.type === "datetime" ? (
+        <DateTimePicker
+          id={id}
+          value={value ? new Date(String(value)) : undefined}
+          placeholder={field.placeholder ?? "Pick date and time"}
+          onChange={(date) => onChange(date ? date.toISOString() : "")}
         />
       ) : (
         <Input

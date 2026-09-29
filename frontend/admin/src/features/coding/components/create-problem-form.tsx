@@ -23,9 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
 import { uploadFile } from "@/lib/api/upload";
@@ -38,6 +36,7 @@ import {
 import { useCreateProblem } from "../hooks/use-coding";
 import type { ProblemKind } from "../types";
 import { FIELD_CLS, LABEL_CLS } from "./form-styles";
+import { ExecutionUnconfiguredNotice } from "./execution-unconfigured-notice";
 
 const DIFFICULTY_SENTINEL = "__none__";
 
@@ -152,18 +151,7 @@ export function CreateProblemForm({
 
           <div className="p-4 sm:p-5">
             <TabsContent value="details" className="mt-0 space-y-4">
-              {kind === "ALGORITHMIC" && (
-                <Alert>
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>
-                    <strong>Code execution not configured.</strong> Validation
-                    and publishing require CODE_EXECUTION_URL and
-                    CODE_EXECUTION_TOKEN in backend/.env — run bash
-                    infra/judge0-up.sh (needs Docker) for Judge0, or build
-                    services/executor with CODE_EXECUTION_PROVIDER=http.
-                  </AlertDescription>
-                </Alert>
-              )}
+              {kind === "ALGORITHMIC" && <ExecutionUnconfiguredNotice />}
               <FormField
                 control={form.control}
                 name="title"
@@ -264,7 +252,7 @@ export function CreateProblemForm({
               <RichEditor
                 value={statement}
                 placeholder="What the learner has to build or work out, with any worked examples."
-                disabled={create.isLoading}
+                disabled={create.isPending}
                 uploadImage={(file) => uploadFile(file, "misc")}
                 onChange={(next) => {
                   setStatement(next);
@@ -282,7 +270,7 @@ export function CreateProblemForm({
               <RichEditor
                 value={constraints}
                 placeholder="Input ranges, time and memory limits, and anything the solution may not use."
-                disabled={create.isLoading}
+                disabled={create.isPending}
                 uploadImage={(file) => uploadFile(file, "misc")}
                 onChange={setConstraints}
               />
@@ -291,8 +279,8 @@ export function CreateProblemForm({
         </Tabs>
 
         <div className="sticky bottom-0 flex justify-end border-t border-border bg-card px-4 py-3 sm:px-5">
-          <Button type="submit" className="h-9" disabled={create.isLoading}>
-            {create.isLoading ? "Creating…" : "Create problem"}
+          <Button type="submit" className="h-9" disabled={create.isPending}>
+            {create.isPending ? "Creating…" : "Create problem"}
           </Button>
         </div>
       </form>

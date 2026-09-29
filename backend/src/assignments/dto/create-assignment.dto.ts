@@ -9,17 +9,16 @@ import {
   Min,
   MinLength,
 } from "class-validator";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 
 export class CreateAssignmentDto {
   @ApiProperty()
-  @IsString()
-  @MinLength(1)
+  @IsString({ message: "title — please enter an assignment title" })
+  @MinLength(1, { message: "title — assignment title cannot be empty" })
   title: string;
 
   @ApiProperty()
-  @IsString()
-  @MinLength(1)
+  @IsString({ message: "batchId — please select a course" })
   batchId: string;
 
   @ApiProperty({ required: false })
@@ -28,23 +27,26 @@ export class CreateAssignmentDto {
   instructions?: string;
 
   @ApiProperty({ enum: ["FILE", "TEXT", "LINK"] })
-  @IsEnum(["FILE", "TEXT", "LINK"])
+  @IsEnum(["FILE", "TEXT", "LINK"], {
+    message: "submissionType — please choose a submission type (FILE, TEXT, or LINK)",
+  })
   submissionType: "FILE" | "TEXT" | "LINK";
 
   @ApiProperty({ default: 100 })
-  @IsInt()
-  @Min(1)
+  @IsInt({ message: "maxMarks — maximum marks must be a whole number" })
+  @Min(1, { message: "maxMarks — maximum marks must be at least 1" })
   @Type(() => Number)
   maxMarks: number;
 
   @ApiProperty({ default: 40 })
-  @IsInt()
-  @Min(0)
+  @IsInt({ message: "passMarks — pass mark must be a whole number" })
+  @Min(0, { message: "passMarks — pass mark cannot be negative" })
   @Type(() => Number)
   passMarks: number;
 
   @ApiProperty({ required: false })
-  @IsDateString()
+  @Transform(({ value }) => (value === "" || value === null ? undefined : value))
+  @IsDateString({}, { message: "dueAt — please enter a valid due date" })
   @IsOptional()
   dueAt?: string;
 

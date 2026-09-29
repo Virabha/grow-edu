@@ -53,6 +53,7 @@ export function isComplete(
   input: CompletionInput,
   thresholds: CompletionThresholds,
 ): boolean {
+  if (input.markedComplete) return true;
   switch (input.type) {
     case "VIDEO":
       return measurable(input.durationSeconds)
@@ -61,7 +62,7 @@ export function isComplete(
             input.durationSeconds,
             thresholds.videoWatchedPercent,
           )
-        : input.markedComplete;
+        : false;
     case "AUDIO":
       return measurable(input.audioDurationSeconds)
         ? reached(
@@ -69,7 +70,7 @@ export function isComplete(
             input.audioDurationSeconds,
             thresholds.audioListenedPercent,
           )
-        : input.markedComplete;
+        : false;
     case "DOCUMENT":
       return measurable(input.pageCount)
         ? reached(
@@ -77,7 +78,7 @@ export function isComplete(
             input.pageCount,
             thresholds.documentPagesPercent,
           )
-        : input.markedComplete;
+        : false;
     case "RICH":
       return measurable(input.blockCount)
         ? reached(
@@ -85,7 +86,7 @@ export function isComplete(
             input.blockCount,
             thresholds.richBlocksPercent,
           )
-        : input.markedComplete;
+        : false;
     case "QUIZ":
       return input.quizSubmitted;
     case "CODING":
@@ -97,33 +98,7 @@ export function isComplete(
         input.attendanceSeconds >= thresholds.liveSessionMinAttendanceSeconds
       );
     case "TEXT":
-      return input.markedComplete;
-  }
-}
-
-export function honoursClientCompletion(
-  type: LessonKind,
-  durationSeconds: number | null,
-  audioDurationSeconds: number | null,
-  pageCount: number | null,
-  blockCount: number | null,
-): boolean {
-  switch (type) {
-    case "VIDEO":
-      return !measurable(durationSeconds);
-    case "AUDIO":
-      return !measurable(audioDurationSeconds);
-    case "DOCUMENT":
-      return !measurable(pageCount);
-    case "RICH":
-      return !measurable(blockCount);
-    case "QUIZ":
-    case "CODING":
-    case "ASSIGNMENT":
-    case "LIVE_SESSION":
       return false;
-    case "TEXT":
-      return true;
   }
 }
 

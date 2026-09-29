@@ -113,6 +113,50 @@ export function useRecordProgress(batchId: string) {
       lastPosition?: number;
       watchedSeconds?: number;
     }) => coursePlayerApi.recordProgress(batchId, lessonId, dto),
+    onMutate: async ({ lessonId, completed }) => {
+      if (!completed) return undefined;
+      await qc.cancelQueries({ queryKey: ["course-player", "progress", batchId] });
+      const prev = qc.getQueryData<import("@/lib/api/services/course-player").LessonProgressRow[]>(
+        ["course-player", "progress", batchId],
+      );
+      const now = new Date().toISOString();
+      qc.setQueryData<import("@/lib/api/services/course-player").LessonProgressRow[]>(
+        ["course-player", "progress", batchId],
+        (old) => {
+          if (!old) return old;
+          const existing = old.find((r) => r.lessonId === lessonId);
+          if (existing) {
+            return old.map((r) =>
+              r.lessonId === lessonId ? { ...r, completed: true, completedAt: now } : r,
+            );
+          }
+          return [
+            ...old,
+            {
+              userId: "",
+              lessonId,
+              batchId,
+              completed: true,
+              completedAt: now,
+              timeSpent: 0,
+              lastPosition: null,
+              positionRecordedAt: null,
+              watchedSeconds: 0,
+              listenedSeconds: 0,
+              pagesViewed: 0,
+              lastAccessed: now,
+              updatedAt: now,
+            },
+          ];
+        },
+      );
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev !== undefined) {
+        qc.setQueryData(["course-player", "progress", batchId], ctx.prev);
+      }
+    },
     onSuccess: () =>
       qc.invalidateQueries({
         queryKey: ["course-player", "progress", batchId],

@@ -16,11 +16,7 @@ export const storageApi = {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('key', key);
-        const { data } = await apiClient.post('/storage/upload', formData, {
-            headers: {
-                'Content-Type': 'multipart/form-data',
-            },
-        });
+        const { data } = await apiClient.post('/storage/upload', formData);
         return data;
     },
 };

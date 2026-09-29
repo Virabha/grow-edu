@@ -20,7 +20,7 @@ import {
 } from "@nestjs/swagger";
 import { Authenticated } from '../auth/decorators/authenticated.decorator';
 
-const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 1.2 * 1024 * 1024 * 1024; // 1.2gb for 1gb+ files
 
 interface MulterFile {
   fieldname: string;

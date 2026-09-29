@@ -36,7 +36,6 @@ export async function uploadFileWithKey(
     const uploadRes = await apiClient.post<{ url: string; key: string }>(
         "/storage/upload",
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
     );
     return { key: uploadRes.data.key ?? key, url: uploadRes.data.url };
 }
@@ -55,7 +54,6 @@ export async function uploadFile(file: File, type: UploadType = "misc"): Promise
     const uploadRes = await apiClient.post<{ url: string; key: string }>(
         "/storage/upload",
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
     );
     return uploadRes.data.url;
 }

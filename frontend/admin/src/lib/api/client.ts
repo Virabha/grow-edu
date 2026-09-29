@@ -26,7 +26,7 @@ export const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 30000,
+  timeout: 3600000, // 1 hour for large file uploads
 });
 
 apiClient.interceptors.request.use(
@@ -39,7 +39,7 @@ apiClient.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
 
 apiClient.interceptors.response.use(
@@ -80,14 +80,14 @@ apiClient.interceptors.response.use(
       }
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default apiClient;
 
 export const axiosGet = async <T = unknown>(
   url: string,
-  params?: Record<string, string | number | boolean | Date>
+  params?: Record<string, string | number | boolean | Date>,
 ): Promise<{ data: T }> => {
   const queryParams = new URLSearchParams();
 
@@ -111,7 +111,7 @@ export const axiosGet = async <T = unknown>(
 
 export const axiosPost = async <T = unknown>(
   url: string,
-  data?: unknown
+  data?: unknown,
 ): Promise<{ data: T }> => {
   const response = await apiClient.post<T>(url, data);
   return response;
@@ -119,7 +119,7 @@ export const axiosPost = async <T = unknown>(
 
 export const axiosPut = async <T = unknown>(
   url: string,
-  data?: unknown
+  data?: unknown,
 ): Promise<{ data: T }> => {
   const response = await apiClient.put<T>(url, data);
   return response;
@@ -127,14 +127,14 @@ export const axiosPut = async <T = unknown>(
 
 export const axiosPatch = async <T = unknown>(
   url: string,
-  data?: unknown
+  data?: unknown,
 ): Promise<{ data: T }> => {
   const response = await apiClient.patch<T>(url, data);
   return response;
 };
 
 export const axiosDelete = async <T = unknown>(
-  url: string
+  url: string,
 ): Promise<{ data: T }> => {
   const response = await apiClient.delete<T>(url);
   return response;

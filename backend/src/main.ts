@@ -37,7 +37,12 @@ async function bootstrap() {
       contentSecurityPolicy: configService.isProduction() ? undefined : false,
     }),
   );
-  app.enableCors({ origin: configService.corsOrigins, credentials: true });
+  app.enableCors({
+    origin: configService.corsOrigins,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    maxAge: 86400,
+  });
   app.use(json({ limit: "2mb", verify: captureRawBody }));
   app.use(urlencoded({ extended: true, limit: "2mb" }));
 

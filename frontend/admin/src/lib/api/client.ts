@@ -3,11 +3,7 @@ import axios, { AxiosError } from "axios";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { env } from "@/lib/env";
 
-const getBaseUrl = (): string => {
-  if (typeof window !== "undefined") return "/api";
-
-  return env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
-};
+const getBaseUrl = (): string => env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
 
 const getAuthToken = (): string | null => {
   try {

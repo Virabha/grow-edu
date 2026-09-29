@@ -3,7 +3,7 @@ import { parseJsonResponse, parseErrorResponse } from '@/lib/types/api';
 import { env } from '@/lib/env';
 const API_URL = env.NEXT_PUBLIC_API_URL;
 const getAuthHeaders = () => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('auth-token') : null;
+    const token = typeof window !== 'undefined' ? localStorage.getItem('admin-auth-token') : null;
     return {
         'Content-Type': 'application/json',
         ...(token && { Authorization: `Bearer ${token}` }),

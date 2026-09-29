@@ -3,7 +3,6 @@ import { env } from "@/lib/env";
 import { isProtectedPath } from "@/lib/auth/protected-paths";
 
 function getBaseUrl(): string {
-  if (typeof window !== "undefined") return "/api";
   return env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
 }
 

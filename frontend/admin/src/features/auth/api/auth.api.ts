@@ -13,7 +13,6 @@ import { parseJsonResponse, parseErrorResponse } from '@/lib/types/api';
 import { env } from '@/lib/env';
 
 function getAuthBaseUrl(): string {
-    if (typeof window !== 'undefined') return '/api';
     return env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
 }
 

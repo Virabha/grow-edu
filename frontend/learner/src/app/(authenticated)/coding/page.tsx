@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Circle, Code2, Lock } from "lucide-react";
+import { Binary, Circle, Code2 } from "lucide-react";
 import { toast } from "sonner";
 import { FilterChips } from "@/components/layout/filter-bar";
 import { PageLayout } from "@/components/layout/page-layout";
@@ -51,8 +51,8 @@ function KindIndicator({ kind }: { kind: ProblemKind }) {
   }
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-      <Lock className="size-3" />
-      Coming soon
+      <Binary className="size-3" />
+      Algorithmic
     </span>
   );
 }
@@ -110,12 +110,10 @@ export default function CodingPage() {
       ) : (
         <ul className="space-y-2">
           {filtered.map((problem, idx) => {
-            const isFrontend = problem.kind === "FRONTEND";
             return (
               <li key={problem.problemId}>
                 <ListRow
-                  href={isFrontend ? `/coding/${problem.problemId}` : undefined}
-                  disabled={!isFrontend}
+                  href={`/coding/${problem.problemId}`}
                   leading={
                     <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-muted-foreground sm:w-7">
                       {idx + 1}

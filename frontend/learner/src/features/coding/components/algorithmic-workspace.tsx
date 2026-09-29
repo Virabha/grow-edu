@@ -82,7 +82,7 @@ const VERDICT_COPY: Record<Verdict, { label: string; tone: string }> = {
       "text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-950 dark:border-red-800",
   },
   INTERNAL_ERROR: {
-    label: "Judge Error",
+    label: "Unavailable",
     tone:
       "text-zinc-700 bg-zinc-50 border-zinc-200 dark:text-zinc-300 dark:bg-zinc-900 dark:border-zinc-700",
   },
@@ -645,11 +645,15 @@ export function AlgorithmicWorkspace({
                           )}
                         </div>
 
-                        {run.failureDetail && (
+                        {run.verdict === "INTERNAL_ERROR" ? (
+                          <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                            Code execution is temporarily unavailable. Please try again later or contact your instructor.
+                          </p>
+                        ) : run.failureDetail ? (
                           <pre className="whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-sm">
                             {run.failureDetail}
                           </pre>
-                        )}
+                        ) : null}
 
                         <div className="space-y-2">
                           {runCases.map((result) => (

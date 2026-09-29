@@ -206,3 +206,122 @@ export function useBulkRosterUpload() {
     },
   });
 }
+
+export interface SubGroup {
+  subGroupId: string;
+  contractId: string;
+  name: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export function useSubGroups(contractId: string | null) {
+  return useQuery({
+    queryKey: ["corporate", "me", "sub-groups", contractId],
+    queryFn: async () => {
+      const res = await axiosGet<SubGroup[]>(
+        `corporate/me/contracts/${contractId}/sub-groups`,
+      );
+      return res.data;
+    },
+    enabled: !!contractId,
+  });
+}
+
+export function useCreateSubGroup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      contractId,
+      name,
+    }: {
+      contractId: string;
+      name: string;
+    }) => {
+      const res = await axiosPost<SubGroup>(
+        `corporate/me/contracts/${contractId}/sub-groups`,
+        { name },
+      );
+      return res.data;
+    },
+    onSuccess: (_data, { contractId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "sub-groups", contractId],
+      });
+    },
+  });
+}
+
+export function useDeleteSubGroup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      contractId,
+      subGroupId,
+    }: {
+      contractId: string;
+      subGroupId: string;
+    }) => {
+      const res = await axiosDelete<{ deleted: boolean }>(
+        `corporate/me/contracts/${contractId}/sub-groups/${subGroupId}`,
+      );
+      return res.data;
+    },
+    onSuccess: (_data, { contractId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "sub-groups", contractId],
+      });
+    },
+  });
+}
+
+export function useAddSubGroupMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      contractId,
+      subGroupId,
+      userId,
+    }: {
+      contractId: string;
+      subGroupId: string;
+      userId: string;
+    }) => {
+      const res = await axiosPost(
+        `corporate/me/contracts/${contractId}/sub-groups/${subGroupId}/members`,
+        { userId },
+      );
+      return res.data;
+    },
+    onSuccess: (_data, { contractId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "sub-groups", contractId],
+      });
+    },
+  });
+}
+
+export function useRemoveSubGroupMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      contractId,
+      subGroupId,
+      userId,
+    }: {
+      contractId: string;
+      subGroupId: string;
+      userId: string;
+    }) => {
+      const res = await axiosDelete<{ removed: boolean }>(
+        `corporate/me/contracts/${contractId}/sub-groups/${subGroupId}/members/${userId}`,
+      );
+      return res.data;
+    },
+    onSuccess: (_data, { contractId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "sub-groups", contractId],
+      });
+    },
+  });
+}

@@ -75,12 +75,10 @@ const STEPS = [
   { id: 4, label: "Publish", shortLabel: "Publish", icon: Rocket },
 ] as const;
 
-type StepId = (typeof STEPS)[number]["id"];
+export type StepId = (typeof STEPS)[number]["id"];
+export type StepKey = "basic" | "more" | "curriculum" | "publish";
 
-const STEP_FOR: Record<
-  "basic" | "more" | "curriculum" | "publish",
-  StepId
-> = {
+export const STEP_FOR: Record<StepKey, StepId> = {
   basic: 1,
   more: 2,
   curriculum: 3,

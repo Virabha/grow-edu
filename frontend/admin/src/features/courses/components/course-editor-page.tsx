@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CalendarPlus, ExternalLink } from "lucide-react";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useBatch } from "@/features/batches/hooks/use-batches";
 import { env } from "@/lib/env";
 import { InstructorReviewNotes } from "@/features/course-review/components/instructor-review-notes";
-import { CourseWizard, type CourseWizardMode } from "./course-wizard";
+import { CourseWizard, STEP_FOR, type CourseWizardMode, type StepKey } from "./course-wizard";
 
 interface CourseEditorPageProps {
   batchId: string;
@@ -20,6 +21,8 @@ interface CourseEditorPageProps {
   classesLabel?: string;
 }
 
+const VALID_STEP_KEYS = Object.keys(STEP_FOR) as StepKey[];
+
 export function CourseEditorPage({
   batchId,
   backHref,
@@ -28,6 +31,11 @@ export function CourseEditorPage({
   classesHref,
   classesLabel = "Classes",
 }: CourseEditorPageProps) {
+  const searchParams = useSearchParams();
+  const stepParam = searchParams.get("step");
+  const stepKey = VALID_STEP_KEYS.find((k) => k === stepParam) ?? null;
+  const initialStep = stepKey !== null ? STEP_FOR[stepKey] : 1;
+
   const { data: batch, isLoading } = useBatch(batchId);
 
   if (isLoading) {
@@ -102,7 +110,7 @@ export function CourseEditorPage({
       <div className="mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col gap-3 sm:gap-4 [&>*]:min-w-0">
         <InstructorReviewNotes batchId={batchId} />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-card">
-          <CourseWizard initialBatch={batch} initialStep={1} mode={mode} />
+          <CourseWizard initialBatch={batch} initialStep={initialStep} mode={mode} />
         </div>
       </div>
     </PageLayout>

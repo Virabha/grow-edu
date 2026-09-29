@@ -17,7 +17,12 @@ import {
   useNotifications,
   useUnreadCount,
 } from "../hooks/use-notifications";
-import type { Notification } from "../types";
+import type { Notification, NotificationType } from "../types";
+
+const PUBLISH_STEP_TYPES = new Set<NotificationType>([
+  "COURSE_APPROVED",
+  "COURSE_CHANGES_REQUESTED",
+]);
 
 function resolveNotificationLink(
   n: Notification,
@@ -26,17 +31,26 @@ function resolveNotificationLink(
   const link = n.link;
   if (!link) return null;
 
+  const withPublishStep = (url: string) =>
+    PUBLISH_STEP_TYPES.has(n.type) ? `${url}?step=publish` : url;
+
   const semanticMatch = link.match(/^course-edit:(.+)$/);
   if (semanticMatch) {
     const batchId = semanticMatch[1];
-    return role === "INSTRUCTOR"
-      ? `/instructor/courses/${batchId}/edit`
-      : `/admin/courses/${batchId}/edit`;
+    const base =
+      role === "INSTRUCTOR"
+        ? `/instructor/courses/${batchId}/edit`
+        : `/admin/courses/${batchId}/edit`;
+    return withPublishStep(base);
   }
 
   const legacyMatch = link.match(/^\/admin\/courses\/([^/]+)\/edit$/);
-  if (legacyMatch && role === "INSTRUCTOR") {
-    return `/instructor/courses/${legacyMatch[1]}/edit`;
+  if (legacyMatch) {
+    const base =
+      role === "INSTRUCTOR"
+        ? `/instructor/courses/${legacyMatch[1]}/edit`
+        : link;
+    return withPublishStep(base);
   }
 
   return link;

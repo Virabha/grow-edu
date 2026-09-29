@@ -841,7 +841,7 @@ export class CourseReviewService implements OnModuleInit {
           ? `${after.title} was approved.`
           : `${after.title} needs changes: ${notes ?? ""}`.trim(),
       },
-      link: `/admin/courses/${after.batchId}/edit`,
+      link: `course-edit:${after.batchId}`,
       dedupeKey: `course-decision:${after.batchId}:${after.reviewedAt?.toISOString() ?? ""}`,
     });
   }

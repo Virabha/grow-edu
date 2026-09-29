@@ -10,11 +10,37 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useAuthStore } from "@/lib/store/auth-store";
 import {
   useMarkAllRead,
+  useMarkRead,
   useNotifications,
   useUnreadCount,
 } from "../hooks/use-notifications";
+import type { Notification } from "../types";
+
+function resolveNotificationLink(
+  n: Notification,
+  role: string | undefined,
+): string | null {
+  const link = n.link;
+  if (!link) return null;
+
+  const semanticMatch = link.match(/^course-edit:(.+)$/);
+  if (semanticMatch) {
+    const batchId = semanticMatch[1];
+    return role === "INSTRUCTOR"
+      ? `/instructor/courses/${batchId}/edit`
+      : `/admin/courses/${batchId}/edit`;
+  }
+
+  const legacyMatch = link.match(/^\/admin\/courses\/([^/]+)\/edit$/);
+  if (legacyMatch && role === "INSTRUCTOR") {
+    return `/instructor/courses/${legacyMatch[1]}/edit`;
+  }
+
+  return link;
+}
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -33,6 +59,8 @@ export function NotificationBell() {
   const { data: unread } = useUnreadCount();
   const { data: list, isLoading } = useNotifications({ limit: 15 });
   const markAllRead = useMarkAllRead();
+  const markRead = useMarkRead();
+  const user = useAuthStore((s) => s.user);
 
   const items = list?.data ?? [];
   const unreadCount = unread?.count ?? 0;

@@ -121,7 +121,7 @@ export class SecondFactorService {
       throw new ConflictException("A second factor is already set up");
     }
     if (!verifyCode(enrolment.secret, code, this.clock.epochMillis())) {
-      throw new UnauthorizedException({
+      throw new BadRequestException({
         code: SECOND_FACTOR_INVALID,
         message: "That code is not right. Try the current one.",
       });
@@ -294,17 +294,25 @@ export class SecondFactorService {
     }
 
     if (!(await bcrypt.compare(password, account.password))) {
-      throw new UnauthorizedException({
+      throw new BadRequestException({
         code: SECOND_FACTOR_INVALID,
         message: "That password is not right.",
       });
     }
 
     const offered = code.trim();
-    const { byRecovery, remainingRecoveryCodes } = this.acceptCode(
-      enrolment,
-      offered,
-    );
+    const { byRecovery, remainingRecoveryCodes } = (() => {
+      try {
+        return this.acceptCode(enrolment, offered);
+      } catch (err) {
+        if (err instanceof UnauthorizedException) {
+          throw new BadRequestException(
+            (err as UnauthorizedException).getResponse(),
+          );
+        }
+        throw err;
+      }
+    })();
 
     const secret = generateSecret();
     const recoveryCodes = generateRecoveryCodes();
@@ -349,7 +357,7 @@ export class SecondFactorService {
 
     const offered = code.trim();
     if (!verifyCode(enrolment.pendingSecret, offered, this.clock.epochMillis())) {
-      throw new UnauthorizedException({
+      throw new BadRequestException({
         code: SECOND_FACTOR_INVALID,
         message: "That code is not right. Use the code from your new device.",
       });
@@ -442,7 +450,7 @@ export class SecondFactorService {
     }
 
     if (!verifyCode(enrolment.secret, code, this.clock.epochMillis())) {
-      throw new UnauthorizedException({
+      throw new BadRequestException({
         code: SECOND_FACTOR_INVALID,
         message: "That code is not right.",
       });

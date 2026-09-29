@@ -36,21 +36,25 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ message?: string | string[]; error?: string }>) => {
+  (error: AxiosError<{ message?: string | string[]; error?: string; code?: string }>) => {
     if (error.response?.status === 401) {
-      useAuthStore.getState().logout();
-      if (typeof window !== "undefined") {
-        const { pathname, search } = window.location;
-        const isAuthPage = [
-          "/login",
-          "/signup",
-          "/forgot-password",
-          "/reset-password",
-          "/verify-email",
-          "/verify-email-pending",
-        ].some((p) => pathname.startsWith(p));
-        if (!isAuthPage) {
-          window.location.href = `/login?redirect=${encodeURIComponent(pathname + search)}`;
+      const responseCode = error.response.data?.code;
+      const isSubflowFailure = responseCode === "SECOND_FACTOR_INVALID";
+      if (!isSubflowFailure) {
+        useAuthStore.getState().logout();
+        if (typeof window !== "undefined") {
+          const { pathname, search } = window.location;
+          const isAuthPage = [
+            "/login",
+            "/signup",
+            "/forgot-password",
+            "/reset-password",
+            "/verify-email",
+            "/verify-email-pending",
+          ].some((p) => pathname.startsWith(p));
+          if (!isAuthPage) {
+            window.location.href = `/login?redirect=${encodeURIComponent(pathname + search)}`;
+          }
         }
       }
     }

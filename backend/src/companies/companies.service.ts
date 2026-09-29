@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { eq, like, desc, sql } from 'drizzle-orm';
 import { companies, users } from '../database/schema';
@@ -10,6 +10,10 @@ import { UpdateCompanyDto } from './dto/update-company.dto';
 
 const MAX_PAGE_LIMIT = 100;
 const MAX_COMPANY_USERS = 50;
+
+export function escapeLikePattern(term: string): string {
+  return term.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+}
 
 @Injectable()
 export class CompaniesService {
@@ -23,7 +27,9 @@ export class CompaniesService {
     const limit = Math.min(filters?.limit || 10, MAX_PAGE_LIMIT);
     const offset = (page - 1) * limit;
 
-    const whereClause = filters?.search ? like(companies.name, `%${filters.search}%`) : undefined;
+    const whereClause = filters?.search
+      ? like(companies.name, `%${escapeLikePattern(filters.search)}%`)
+      : undefined;
 
     const [allCompanies, total] = await Promise.all([
       this.db
@@ -63,7 +69,6 @@ export class CompaniesService {
       throw new NotFoundException(`Company with ID ${id} not found`);
     }
 
-    // Get admins
     const admins = await this.db
       .select({
         id: users.userId,
@@ -82,9 +87,45 @@ export class CompaniesService {
     };
   }
 
+  async findMyCompany(userId: string) {
+    const [userRow] = await this.db
+      .select({ companyId: users.companyId })
+      .from(users)
+      .where(eq(users.userId, userId))
+      .limit(1);
+
+    if (!userRow?.companyId) {
+      return { status: 'not_linked' as const, company: null };
+    }
+
+    const [company] = await this.db
+      .select()
+      .from(companies)
+      .where(eq(companies.companyId, userRow.companyId))
+      .limit(1);
+
+    if (!company) {
+      return { status: 'record_unavailable' as const, company: null };
+    }
+
+    const admins = await this.db
+      .select({
+        id: users.userId,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      })
+      .from(users)
+      .where(eq(users.companyId, company.companyId))
+      .orderBy(desc(users.createdAt), desc(users.userId))
+      .limit(MAX_COMPANY_USERS);
+
+    return { status: 'ok' as const, company: { ...company, admins } };
+  }
+
   async create(dto: CreateCompanyDto, userRole: string) {
     if (userRole !== 'PLATFORM_ADMIN') {
-      throw new ForbiddenException('Only platform admins can create companies');
+      throw new NotFoundException('Company not found');
     }
 
     const [newCompany] = await this.db
@@ -95,9 +136,35 @@ export class CompaniesService {
     return this.findOne(newCompany.companyId);
   }
 
-  async update(id: string, dto: UpdateCompanyDto, userRole: string) {
+  async update(id: string, dto: UpdateCompanyDto, userId: string, userRole: string) {
+    if (userRole === 'CORPORATE_ADMIN') {
+      const [userRow] = await this.db
+        .select({ companyId: users.companyId })
+        .from(users)
+        .where(eq(users.userId, userId))
+        .limit(1);
+
+      if (!userRow?.companyId || userRow.companyId !== id) {
+        throw new NotFoundException('Company not found');
+      }
+
+      const [updated] = await this.db
+        .update(companies)
+        .set({
+          name: dto.name,
+          email: dto.email,
+          phone: dto.phone,
+          address: dto.address,
+          updatedAt: new Date(),
+        })
+        .where(eq(companies.companyId, id))
+        .returning({ companyId: companies.companyId });
+
+      return this.findOne(updated.companyId);
+    }
+
     if (userRole !== 'PLATFORM_ADMIN') {
-      throw new ForbiddenException('Only platform admins can update companies');
+      throw new NotFoundException('Company not found');
     }
 
     const [updated] = await this.db
@@ -114,7 +181,7 @@ export class CompaniesService {
 
   async delete(id: string, userRole: string) {
     if (userRole !== 'PLATFORM_ADMIN') {
-      throw new ForbiddenException('Only platform admins can delete companies');
+      throw new NotFoundException('Company not found');
     }
 
     await this.db.delete(companies).where(eq(companies.companyId, id));
@@ -122,4 +189,3 @@ export class CompaniesService {
     return { message: 'Company deleted successfully' };
   }
 }
-

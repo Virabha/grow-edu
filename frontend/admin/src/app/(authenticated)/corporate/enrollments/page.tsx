@@ -1,15 +1,18 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GraduationCap, Users } from "lucide-react";
+import { toast } from "sonner";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getApiError } from "@/lib/api/errors";
 import {
   useContractRoster,
   useMyContracts,
+  useRemoveRosterMember,
   type ContractStatus,
 } from "@/features/corporate/hooks/use-corporate";
 
@@ -26,16 +29,35 @@ function fullName(entry: { firstName: string | null; lastName: string | null }) 
   return [entry.firstName, entry.lastName].filter(Boolean).join(" ");
 }
 
-export default function CorporateEnrollmentsPage() {
+export default function CorporateEnrolmentsPage() {
   const { data: contracts, isLoading } = useMyContracts();
   const [openContractId, setOpenContractId] = useState<string | null>(null);
-  const { data: roster, isLoading: rosterLoading } =
-    useContractRoster(openContractId);
+  const { data: roster, isLoading: rosterLoading } = useContractRoster(openContractId);
+  const removeMember = useRemoveRosterMember();
+
+  useEffect(() => {
+    document.title = "Enrolments · Corporate · grotutor";
+  }, []);
+
+  function handleRemove(userId: string, email: string) {
+    if (!openContractId) return;
+    if (!confirm(`Remove ${email} from the roster? Their seat will be freed.`)) return;
+    removeMember.mutate(
+      { contractId: openContractId, userId },
+      {
+        onSuccess: () => toast.success(`${email} removed from the roster`),
+        onError: (err) => {
+          const { message } = getApiError(err, "Could not remove user");
+          toast.error(message);
+        },
+      },
+    );
+  }
 
   return (
     <PageLayout
-      header="Seats and roster"
-      description="What your organisation bought, and who has claimed a seat."
+      header="Enrolments"
+      description="Contracts your organisation holds and who has claimed a seat."
     >
       {isLoading ? (
         <div className="space-y-4">
@@ -49,7 +71,7 @@ export default function CorporateEnrollmentsPage() {
             No contracts yet
           </p>
           <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            Once groEdu records a contract for your organisation, its seats and
+            Once grotutor records a contract for your organisation, its seats and
             roster appear here.
           </p>
         </div>
@@ -124,8 +146,7 @@ export default function CorporateEnrollmentsPage() {
                       <Skeleton className="h-24 rounded-lg" />
                     ) : !roster || roster.length === 0 ? (
                       <p className="py-4 text-sm text-muted-foreground">
-                        Nobody has claimed a seat yet. Share the join link your
-                        groEdu contact gave you.
+                        Nobody has claimed a seat yet. Use Add Users on the Users page to enrol learners.
                       </p>
                     ) : (
                       <ul className="divide-y divide-border">
@@ -144,10 +165,20 @@ export default function CorporateEnrollmentsPage() {
                                 </p>
                               )}
                             </div>
-                            <span className="shrink-0 text-xs text-muted-foreground">
-                              joined{" "}
-                              {new Date(entry.claimedAt).toLocaleDateString()}
-                            </span>
+                            <div className="flex shrink-0 items-center gap-3">
+                              <span className="text-xs text-muted-foreground">
+                                joined{" "}
+                                {new Date(entry.claimedAt).toLocaleDateString()}
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                onClick={() => handleRemove(entry.userId, entry.email)}
+                              >
+                                Remove
+                              </Button>
+                            </div>
                           </li>
                         ))}
                       </ul>

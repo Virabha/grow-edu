@@ -166,7 +166,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
         alt="grotutor"
         width={32}
         height={32}
-        className="size-8 shrink-0 rounded-md object-cover"
+        className="size-8 shrink-0 rounded-md object-cover dark:bg-white/90 dark:p-0.5"
         priority
       />
       {!minimal && (

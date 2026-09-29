@@ -1,6 +1,6 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
-import { axiosGet } from "@/lib/api/client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { axiosGet, axiosPost, axiosDelete } from "@/lib/api/client";
 
 export type ContractStatus =
   | "DRAFT"
@@ -37,6 +37,18 @@ export interface RosterEntry {
   claimedAt: string;
 }
 
+export interface BulkUploadResult {
+  uploadId: string;
+  status: "PROCESSING" | "DONE";
+  rowCount: number;
+  rowResults?: Array<{
+    row: number;
+    email: string | null;
+    status: "ADDED" | "EXISTING" | "INVALID" | "SEAT_POOL_EXHAUSTED" | "CONTRACT_NOT_ACTIVE";
+    reason?: string;
+  }>;
+}
+
 export function useMyContracts(enabled = true) {
   return useQuery({
     queryKey: ["corporate", "me", "contracts"],
@@ -58,5 +70,101 @@ export function useContractRoster(contractId: string | null) {
       return res.data;
     },
     enabled: !!contractId,
+  });
+}
+
+export function useUploadResult(
+  contractId: string | null,
+  uploadId: string | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["corporate", "me", "upload", contractId, uploadId],
+    queryFn: async () => {
+      const res = await axiosGet<BulkUploadResult>(
+        `corporate/me/contracts/${contractId}/roster/uploads/${uploadId}`,
+      );
+      return res.data;
+    },
+    enabled: !!contractId && !!uploadId && enabled,
+    refetchInterval: (data) =>
+      data?.status === "PROCESSING" ? 2000 : false,
+  });
+}
+
+export function useAddRosterMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      contractId,
+      email,
+      firstName,
+      lastName,
+    }: {
+      contractId: string;
+      email: string;
+      firstName?: string;
+      lastName?: string;
+    }) => {
+      const res = await axiosPost(
+        `corporate/me/contracts/${contractId}/roster`,
+        { email, firstName, lastName },
+      );
+      return res.data;
+    },
+    onSuccess: (_data, { contractId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "roster", contractId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "contracts"],
+      });
+    },
+  });
+}
+
+export function useRemoveRosterMember() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      contractId,
+      userId,
+      reason,
+    }: {
+      contractId: string;
+      userId: string;
+      reason?: string;
+    }) => {
+      const res = await axiosDelete<unknown>(
+        `corporate/me/contracts/${contractId}/roster/${userId}`,
+      );
+      return res.data;
+    },
+    onSuccess: (_data, { contractId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "roster", contractId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["corporate", "me", "contracts"],
+      });
+    },
+  });
+}
+
+export function useBulkRosterUpload() {
+  return useMutation({
+    mutationFn: async ({
+      contractId,
+      rows,
+    }: {
+      contractId: string;
+      rows: Array<{ email?: string; firstName?: string; lastName?: string }>;
+    }) => {
+      const res = await axiosPost<BulkUploadResult>(
+        `corporate/me/contracts/${contractId}/roster/bulk`,
+        { rows },
+      );
+      return res.data;
+    },
   });
 }

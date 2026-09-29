@@ -7,7 +7,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryProvider>
       {children}
       <Toaster
-        position="top-right"
+        position="bottom-right"
         toastOptions={{
           className:
             "rounded-md border border-border bg-card text-card-foreground shadow-md",

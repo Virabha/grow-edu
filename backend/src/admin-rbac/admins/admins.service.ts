@@ -206,7 +206,7 @@ export class AdminsService {
     const [existing] = await this.db
       .select({ userId: users.userId })
       .from(users)
-      .where(eq(users.email, dto.email))
+      .where(sql`lower(${users.email}) = ${dto.email}`)
       .limit(1);
 
     if (existing) {

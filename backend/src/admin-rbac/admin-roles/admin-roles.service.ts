@@ -5,18 +5,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, ilike, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DATABASE_CONNECTION } from '../../database/database.module';
 import * as schema from '../../database/schema';
-import { adminRoles } from '../../database/schema';
+import { adminRoles, users } from '../../database/schema';
 import { CreateAdminRoleDto } from './dto/create-admin-role.dto';
 import { UpdateAdminRoleDto } from './dto/update-admin-role.dto';
 
 type AdminRoleRow = typeof adminRoles.$inferSelect;
 
-function toResponse(row: AdminRoleRow) {
-  return { ...row, id: row.roleId, memberCount: 0 };
+function toResponse(row: AdminRoleRow, memberCount = 0) {
+  return { ...row, id: row.roleId, memberCount };
 }
 
 function nameMatches(name: string) {
@@ -29,6 +29,25 @@ export class AdminRolesService {
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
+
+  private async memberCounts(roleIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (roleIds.length === 0) return counts;
+
+    const rows = await this.db
+      .select({
+        roleId: users.adminRoleId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(users)
+      .where(and(eq(users.role, 'PLATFORM_ADMIN'), inArray(users.adminRoleId, roleIds)))
+      .groupBy(users.adminRoleId);
+
+    for (const row of rows) {
+      if (row.roleId) counts.set(row.roleId, Number(row.count));
+    }
+    return counts;
+  }
 
   async findAll(filters: { search?: string; page?: number; limit?: number } = {}) {
     const limit = Math.min(filters.limit ?? 20, 100);
@@ -55,8 +74,9 @@ export class AdminRolesService {
     ]);
 
     const total = Number(countRows[0]?.count ?? 0);
+    const counts = await this.memberCounts(rows.map((row) => row.roleId));
     return {
-      data: rows.map(toResponse),
+      data: rows.map((row) => toResponse(row, counts.get(row.roleId) ?? 0)),
       pagination: {
         page,
         limit,
@@ -75,7 +95,8 @@ export class AdminRolesService {
     if (!row) {
       throw new NotFoundException(`Admin role "${roleId}" not found`);
     }
-    return toResponse(row);
+    const counts = await this.memberCounts([row.roleId]);
+    return toResponse(row, counts.get(row.roleId) ?? 0);
   }
 
   async create(dto: CreateAdminRoleDto) {
@@ -135,7 +156,8 @@ export class AdminRolesService {
     if (!updated) {
       throw new NotFoundException(`Admin role "${roleId}" not found`);
     }
-    return toResponse(updated);
+    const counts = await this.memberCounts([updated.roleId]);
+    return toResponse(updated, counts.get(updated.roleId) ?? 0);
   }
 
   async remove(roleId: string) {

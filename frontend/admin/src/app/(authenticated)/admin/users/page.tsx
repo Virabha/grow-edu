@@ -1,10 +1,19 @@
 "use client";
 import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, ShieldCheck, Ticket, UserPlus } from "lucide-react";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -37,6 +46,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 function RoleBadge({ role }: { role: string }) {
+  const label = ROLE_LABELS[role] ?? role;
   return (
     <span
       className={cn(
@@ -44,7 +54,8 @@ function RoleBadge({ role }: { role: string }) {
         ROLE_STYLES[role] ?? ROLE_STYLES.LEARNER,
       )}
     >
-      {ROLE_LABELS[role] ?? role}
+      <span className="sr-only">Role: </span>
+      {label}
     </span>
   );
 }
@@ -74,10 +85,12 @@ const USER_COLUMNS: DataTableColumn<User>[] = [
     cell: (user) =>
       user.emailVerified ? (
         <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-          Verified
+          <span className="sr-only">Email </span>Verified
         </span>
       ) : (
-        <span className="text-xs text-muted-foreground">Unverified</span>
+        <span className="text-xs text-muted-foreground">
+          <span className="sr-only">Email </span>Unverified
+        </span>
       ),
   },
   {
@@ -119,15 +132,34 @@ export default function AdminUserManagementPage() {
       header="Users"
       description="Every account on the platform, by role."
       actions={
-        <Button
-          size="sm"
-          className="gap-1.5"
-          disabled
-          title="User creation is not yet available. Users register via the sign-up page."
-        >
-          <UserPlus className="size-3.5" />
-          Add user
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" className="gap-1.5">
+              <UserPlus aria-hidden="true" className="size-3.5" />
+              Add user
+              <ChevronDown aria-hidden="true" className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-72">
+            <DropdownMenuLabel className="font-normal text-muted-foreground">
+              Learners create their own account from the sign-up page, so there
+              is nothing to fill in here. Pick what you actually need:
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/admin/manual-enrollment" className="gap-2">
+                <Ticket aria-hidden="true" className="size-3.5" />
+                Grant batch access to someone
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/admin/admins" className="gap-2">
+                <ShieldCheck aria-hidden="true" className="size-3.5" />
+                Create a dashboard admin
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       }
       filters={
         <PageFilters

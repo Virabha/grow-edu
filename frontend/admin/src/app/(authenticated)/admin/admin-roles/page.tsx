@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Lock, Pencil, Plus, Shield, Trash2 } from "lucide-react";
 
@@ -40,6 +40,8 @@ interface Draft {
 
 const EMPTY: Draft = { name: "", description: "", permissions: [] };
 
+const AWAY_FROM_PRIMARY_ACTION = { position: "top-center" } as const;
+
 export default function AdminRolesPage() {
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<ResourceRow | null>(null);
@@ -73,11 +75,14 @@ export default function AdminRolesPage() {
     event.preventDefault();
     if (!draft) return;
     if (!draft.name.trim()) {
-      toast.error("Give the role a name.");
+      toast.error("Give the role a name.", AWAY_FROM_PRIMARY_ACTION);
       return;
     }
     if (draft.permissions.length === 0) {
-      toast.error("A role needs at least one permission.");
+      toast.error(
+        "A role needs at least one permission.",
+        AWAY_FROM_PRIMARY_ACTION,
+      );
       return;
     }
 
@@ -85,16 +90,20 @@ export default function AdminRolesPage() {
       name: draft.name.trim(),
       description: draft.description.trim(),
       permissions: draft.permissions,
-      isSystem: false,
-      memberCount: 0,
     };
     const done = {
       onSuccess: () => {
-        toast.success(draft.id ? "Role updated" : "Role created");
+        toast.success(
+          draft.id ? "Role updated" : "Role created",
+          AWAY_FROM_PRIMARY_ACTION,
+        );
         setDraft(null);
       },
       onError: (err: unknown) =>
-        toast.error(getApiError(err, "Could not save the role").message),
+        toast.error(
+          getApiError(err, "Could not save the role").message,
+          AWAY_FROM_PRIMARY_ACTION,
+        ),
     };
 
     if (draft.id) update.mutate({ ...body, id: draft.id }, done);
@@ -120,7 +129,10 @@ export default function AdminRolesPage() {
         </div>
       ) : roles.isError ? (
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-8 text-center">
-          <AlertCircle className="mx-auto mb-3 h-8 w-8 text-destructive/70" />
+          <AlertCircle
+            aria-hidden="true"
+            className="mx-auto mb-3 h-8 w-8 text-destructive/70"
+          />
           <p className="font-medium text-destructive">Failed to load roles</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {getApiError(roles.error, "Could not fetch admin roles.").message}
@@ -128,7 +140,10 @@ export default function AdminRolesPage() {
         </div>
       ) : rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-12 text-center">
-          <Shield className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50" />
+          <Shield
+            aria-hidden="true"
+            className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50"
+          />
           <p className="font-medium text-foreground">No roles yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Create your first role to control what each group of admins can access.
@@ -151,11 +166,22 @@ export default function AdminRolesPage() {
                   <div className="min-w-0">
                     <CardTitle className="flex items-center gap-1.5 text-sm">
                       {isSystem ? (
-                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                        <Lock
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-muted-foreground"
+                        />
                       ) : (
-                        <Shield className="h-3.5 w-3.5 text-muted-foreground" />
+                        <Shield
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-muted-foreground"
+                        />
                       )}
                       {String(role.name)}
+                      <span className="sr-only">
+                        {isSystem
+                          ? " (built-in role, cannot be edited)"
+                          : " (custom role)"}
+                      </span>
                     </CardTitle>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {String(role.description ?? "")}
@@ -198,7 +224,10 @@ export default function AdminRolesPage() {
                     </span>{" "}
                     {Number(role.memberCount ?? 0) === 1 ? "member" : "members"}
                   </p>
-                  <div className="flex flex-wrap gap-1">
+                  <div
+                    className="flex flex-wrap gap-1"
+                    aria-label={`Permissions for ${String(role.name)}`}
+                  >
                     {perms.includes("*") ? (
                       <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
                         Full access
@@ -320,9 +349,14 @@ export default function AdminRolesPage() {
           if (!pendingDelete) return;
           remove.mutate(String(pendingDelete.id), {
             onSuccess: () => {
-              toast.success("Role deleted");
+              toast.success("Role deleted", AWAY_FROM_PRIMARY_ACTION);
               setPendingDelete(null);
             },
+            onError: (err: unknown) =>
+              toast.error(
+                getApiError(err, "Could not delete the role").message,
+                AWAY_FROM_PRIMARY_ACTION,
+              ),
           });
         }}
       />

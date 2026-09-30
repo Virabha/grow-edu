@@ -692,3 +692,174 @@ describe("AssignmentsService › createAssignment", () => {
     expect((result.dueAt as Date).toISOString()).toBe(DUE_ISO);
   });
 });
+
+describe("AssignmentsService › the brief tells the learner which type to use", () => {
+  async function briefFor(
+    configured: "TEXT" | "FILE" | "LINK",
+    latest: unknown = null,
+  ) {
+    let call = 0;
+    const selectChain = jest.fn().mockImplementation(() => {
+      call += 1;
+      return call === 1
+        ? makeChain([
+            {
+              assignmentId: ASSIGNMENT_ID,
+              batchId: "batch-001",
+              title: "Test Assignment",
+              instructions: "Do the thing",
+              submissionType: configured,
+              maxMarks: 100,
+              passMarks: 40,
+              dueAt: null,
+              allowResubmission: false,
+              isPublished: true,
+            },
+          ])
+        : makeChain(latest === null ? [] : [latest]);
+    });
+    const { service } = await makeService({ select: selectChain });
+    return service.getAssignmentBrief(ASSIGNMENT_ID, LEARNER_ID);
+  }
+
+  it.each(["TEXT", "FILE", "LINK"] as const)(
+    "echoes the configured %s type so the player can render one control",
+    async (configured) => {
+      await expect(briefFor(configured)).resolves.toMatchObject({
+        submissionType: configured,
+      });
+    },
+  );
+
+  it("returns every field the learner player reads", async () => {
+    const brief = await briefFor("TEXT");
+    expect(Object.keys(brief).sort()).toEqual([
+      "allowResubmission",
+      "assignmentId",
+      "batchId",
+      "dueAt",
+      "instructions",
+      "latestSubmission",
+      "maxMarks",
+      "passMarks",
+      "submissionType",
+      "title",
+    ]);
+  });
+
+  it("reports no prior attempt on a first visit", async () => {
+    await expect(briefFor("LINK")).resolves.toMatchObject({
+      latestSubmission: null,
+    });
+  });
+
+  it("never leaks the submission columns of another type into the brief", async () => {
+    const brief = await briefFor("FILE");
+    expect(brief).not.toHaveProperty("textAnswer");
+    expect(brief).not.toHaveProperty("linkUrl");
+    expect(brief).not.toHaveProperty("fileKey");
+  });
+});
+
+describe("AssignmentsService › written answers persist to text_answer only", () => {
+  async function submitOn(
+    configured: "TEXT" | "FILE" | "LINK",
+    dto: Parameters<AssignmentsService["submitAssignment"]>[2],
+  ) {
+    const assignment = {
+      ...FAKE_ASSIGNMENT,
+      submissionType: configured,
+      isPublished: true,
+      dueAt: null,
+    };
+    let call = 0;
+    const selectChain = jest.fn().mockImplementation(() => {
+      call += 1;
+      return call === 1 ? makeChain([assignment]) : makeChain([]);
+    });
+    const values = jest
+      .fn()
+      .mockReturnValue(makeChain([{ id: "sub-new", attemptNo: 1 }]));
+    const dbInsert = jest.fn().mockReturnValue({ ...makeChain([]), values });
+    const { service } = await makeService({
+      select: selectChain,
+      insert: dbInsert,
+    });
+    return { result: service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, dto), values };
+  }
+
+  it("writes a multiline written answer to textAnswer, not linkUrl", async () => {
+    const body = "First paragraph.\n\nSecond paragraph.";
+    const { result, values } = await submitOn("TEXT", {
+      submissionType: "TEXT",
+      textAnswer: body,
+    });
+    await result;
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        textAnswer: body,
+        linkUrl: null,
+        fileKey: null,
+        status: "SUBMITTED",
+      }),
+    );
+  });
+
+  it("writes a file key to fileKey, not textAnswer", async () => {
+    const { result, values } = await submitOn("FILE", {
+      submissionType: "FILE",
+      fileKey: "documents/learner/answer.pdf",
+    });
+    await result;
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileKey: "documents/learner/answer.pdf",
+        textAnswer: null,
+        linkUrl: null,
+      }),
+    );
+  });
+
+  it("ignores a stray foreign field that slipped past the DTO", async () => {
+    const { result, values } = await submitOn("TEXT", {
+      submissionType: "TEXT",
+      textAnswer: "My answer",
+      linkUrl: "https://example.com/not-asked-for",
+    });
+    await result;
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({ textAnswer: "My answer", linkUrl: null }),
+    );
+  });
+
+  it("rejects an empty written answer on a TEXT assignment", async () => {
+    const { result } = await submitOn("TEXT", { submissionType: "TEXT" });
+    await expect(result).rejects.toMatchObject({
+      message: expect.stringContaining("Write your answer"),
+    });
+  });
+
+  it("rejects a whitespace-only written answer on a TEXT assignment", async () => {
+    const { result } = await submitOn("TEXT", {
+      submissionType: "TEXT",
+      textAnswer: "\n \t ",
+    });
+    await expect(result).rejects.toMatchObject({
+      message: expect.stringContaining("Write your answer"),
+    });
+  });
+
+  it("rejects an empty FILE submission", async () => {
+    const { result } = await submitOn("FILE", { submissionType: "FILE" });
+    await expect(result).rejects.toMatchObject({
+      message: expect.stringContaining("Upload your file"),
+    });
+  });
+
+  it("rejects an empty LINK submission", async () => {
+    const { result } = await submitOn("LINK", { submissionType: "LINK" });
+    await expect(result).rejects.toMatchObject({
+      message: expect.stringContaining("Add the link"),
+    });
+  });
+});

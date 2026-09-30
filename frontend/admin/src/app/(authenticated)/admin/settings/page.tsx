@@ -71,7 +71,7 @@ const GROUPS: SettingGroup[] = [
   {
     title: "Commerce",
     items: [
-      { href: "/admin/settings/payment-gateway", label: "Payment gateways", description: "Razorpay, PhonePe and UPI transfer.", icon: <CreditCard className="h-4 w-4" /> },
+      { href: "/admin/settings/payment-gateway", label: "Payment methods", description: "Manual UPI / QR is the live method. Online gateways are off.", icon: <CreditCard className="h-4 w-4" /> },
       { href: "/admin/settings/payments", label: "UPI / QR details", description: "The bank details shown at manual checkout.", icon: <CreditCard className="h-4 w-4" /> },
       { href: "/admin/settings/commission", label: "Commission", description: "How revenue splits with instructors.", icon: <Percent className="h-4 w-4" /> },
     ],

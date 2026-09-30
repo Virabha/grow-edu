@@ -12,6 +12,25 @@ const bunnyStorageHosts = [
   "jh.storage.bunnycdn.com",
 ] as const;
 
+function resolveAdminOrigin(): string {
+  const explicit = process.env.NEXT_PUBLIC_ADMIN_URL?.trim().replace(/\/+$/, "");
+  if (explicit) {
+    try {
+      const parsed = new URL(explicit);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.origin;
+      }
+    } catch {}
+  }
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelHost && !/[;,\s/]/.test(vercelHost)) {
+    return `https://${vercelHost}`;
+  }
+  return "http://localhost:6001";
+}
+
+const adminOrigin = resolveAdminOrigin();
+
 const nextConfig: NextConfig = {
   // Pin the workspace root to THIS app.
   // Next.js otherwise infers a root by walking up looking for lockfiles, and
@@ -56,6 +75,10 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          {
+            key: "Access-Control-Allow-Origin",
+            value: adminOrigin,
+          },
           {
             key: "X-DNS-Prefetch-Control",
             value: "on",

@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { createHash, randomUUID } from "crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
@@ -12,7 +7,6 @@ import * as schema from "../../database/schema";
 import {
   batchAttendance,
   batchEnrollments,
-  companies,
   corporateApiCredentials,
   corporateContractBatches,
   corporateContracts,
@@ -21,6 +15,11 @@ import {
 } from "../../database/schema";
 import { CLOCK, Clock } from "../../common/clock";
 import { IssueCredentialDto } from "./dto/issue-credential.dto";
+import {
+  assertCompanyScope,
+  CompanyScope,
+  resolveCompanyScope,
+} from "../company-scope";
 
 @Injectable()
 export class IntegrationApiService {
@@ -34,16 +33,7 @@ export class IntegrationApiService {
     dto: IssueCredentialDto,
     actorId: string,
   ): Promise<{ credentialId: string; key: string }> {
-    const companyId = this.assertCompanyScope(dto.companyId);
-
-    const [company] = await this.db
-      .select({ companyId: companies.companyId })
-      .from(companies)
-      .where(eq(companies.companyId, companyId))
-      .limit(1);
-    if (!company) {
-      throw new NotFoundException("Company not found");
-    }
+    const companyId = await resolveCompanyScope(this.db, dto.companyId);
 
     const key = randomUUID();
     const keyHash = createHash("sha256").update(key).digest("hex");
@@ -63,28 +53,48 @@ export class IntegrationApiService {
     return { credentialId: created.credentialId, key };
   }
 
-  async revokeCredential(credentialId: string, actorId: string): Promise<void> {
+  async revokeCredential(
+    credentialId: string,
+    actorId: string,
+    scope: CompanyScope,
+  ): Promise<void> {
+    const id = credentialId?.trim() ?? "";
+    if (id === "") {
+      throw new NotFoundException("Credential not found");
+    }
+
+    const target =
+      scope.kind === "COMPANY"
+        ? and(
+            eq(corporateApiCredentials.credentialId, id),
+            eq(corporateApiCredentials.companyId, scope.companyId),
+          )
+        : eq(corporateApiCredentials.credentialId, id);
+
+    const [existing] = await this.db
+      .select({ revokedAt: corporateApiCredentials.revokedAt })
+      .from(corporateApiCredentials)
+      .where(target)
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException("Credential not found");
+    }
+    if (existing.revokedAt) {
+      return;
+    }
+
     await this.db
       .update(corporateApiCredentials)
       .set({
         revokedAt: this.clock.now(),
         revokedBy: actorId,
       })
-      .where(eq(corporateApiCredentials.credentialId, credentialId));
-  }
-
-  private assertCompanyScope(companyId: string | undefined): string {
-    const scoped = companyId?.trim() ?? "";
-    if (scoped === "") {
-      throw new BadRequestException(
-        "This request carries no company scope and cannot be answered",
-      );
-    }
-    return scoped;
+      .where(and(target, isNull(corporateApiCredentials.revokedAt)));
   }
 
   async listStudents(rawCompanyId: string) {
-    const companyId = this.assertCompanyScope(rawCompanyId);
+    const companyId = assertCompanyScope(rawCompanyId);
 
     const rows = await this.db
       .selectDistinct({
@@ -110,7 +120,7 @@ export class IntegrationApiService {
   }
 
   async getStudentProgress(rawCompanyId: string, userId: string) {
-    const companyId = this.assertCompanyScope(rawCompanyId);
+    const companyId = assertCompanyScope(rawCompanyId);
     const isMember = await this.isStudentOf(companyId, userId);
     if (!isMember) {
       throw new NotFoundException();
@@ -144,7 +154,7 @@ export class IntegrationApiService {
   }
 
   async getStudentAttendance(rawCompanyId: string, userId: string) {
-    const companyId = this.assertCompanyScope(rawCompanyId);
+    const companyId = assertCompanyScope(rawCompanyId);
     const isMember = await this.isStudentOf(companyId, userId);
     if (!isMember) {
       throw new NotFoundException();

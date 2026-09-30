@@ -13,6 +13,7 @@ import {
 } from "../../database/schema";
 import { CLOCK, Clock } from "../../common/clock";
 import { ConfigureBrandingDto } from "./dto/configure-branding.dto";
+import { assertCompanyScope, resolveCompanyScope } from "../company-scope";
 
 const DEFAULT_BRANDING = {
   name: "groEdu",
@@ -29,11 +30,13 @@ export class BrandingService {
   ) {}
 
   async configure(
-    companyId: string,
+    rawCompanyId: string,
     dto: ConfigureBrandingDto,
     actorUserId: string,
     actorRole: string,
   ): Promise<void> {
+    const companyId = assertCompanyScope(rawCompanyId);
+
     if (actorRole === "CORPORATE_ADMIN") {
       const [userRow] = await this.db
         .select({ companyId: users.companyId })
@@ -47,6 +50,8 @@ export class BrandingService {
         );
       }
     }
+
+    await resolveCompanyScope(this.db, companyId);
 
     const now = this.clock.now();
     await this.db

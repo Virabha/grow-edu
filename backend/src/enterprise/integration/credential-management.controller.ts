@@ -6,11 +6,13 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
 } from "@nestjs/common";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { Roles, UserRole } from "../../auth/decorators/roles.decorator";
 import { IntegrationApiService } from "./integration-api.service";
 import { IssueCredentialDto } from "./dto/issue-credential.dto";
+import { ALL_COMPANIES, oneCompany } from "../company-scope";
 
 @Controller("enterprise/credentials")
 export class CredentialManagementController {
@@ -31,7 +33,12 @@ export class CredentialManagementController {
   revokeCredential(
     @Param("credentialId") credentialId: string,
     @CurrentUser() user: { userId: string },
+    @Query("companyId") companyId?: string,
   ) {
-    return this.service.revokeCredential(credentialId, user.userId);
+    return this.service.revokeCredential(
+      credentialId,
+      user.userId,
+      companyId === undefined ? ALL_COMPANIES : oneCompany(companyId),
+    );
   }
 }

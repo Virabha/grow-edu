@@ -19,6 +19,7 @@ import { CLOCK, Clock } from "../../common/clock";
 import { SSO_PROVIDER, SsoProvider, trustedClaimsOnly } from "./sso-provider";
 import { IdentityService } from "../../auth/identity.service";
 import { ConfigureSsoDto } from "./dto/configure-sso.dto";
+import { resolveCompanyScope } from "../company-scope";
 
 function ssoSubjectKey(companyId: string, externalSubject: string): string {
   return `${companyId}:${externalSubject}`;
@@ -35,10 +36,12 @@ export class SsoService {
   ) {}
 
   async configure(
-    companyId: string,
+    rawCompanyId: string,
     dto: ConfigureSsoDto,
     actorId: string,
   ): Promise<void> {
+    const companyId = await resolveCompanyScope(this.db, rawCompanyId);
+
     const now = this.clock.now();
     await this.db
       .insert(corporateSsoConfigs)

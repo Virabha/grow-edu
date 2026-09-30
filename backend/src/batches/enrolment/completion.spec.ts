@@ -179,6 +179,15 @@ describe("isComplete – threshold-based paths still work when not marked comple
     ).toBe(false);
   });
 
+  it("CODING: a persisted completion survives a recompute that cannot see the run", () => {
+    expect(
+      isComplete(
+        base({ type: "CODING", markedComplete: true, problemSolved: false }),
+        T,
+      ),
+    ).toBe(true);
+  });
+
   it("QUIZ: completes when quiz submitted", () => {
     expect(
       isComplete(base({ type: "QUIZ", quizSubmitted: true }), T),

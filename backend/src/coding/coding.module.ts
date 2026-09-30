@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { BatchesModule } from "../batches/batches.module";
 import { DatabaseModule } from "../database/database.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { ProblemController } from "./bank/problem.controller";
@@ -21,8 +22,13 @@ import { RunController } from "./runs/run.controller";
 import { RunService } from "./runs/run.service";
 
 @Module({
-  imports: [DatabaseModule, NotificationsModule],
-  controllers: [ProblemController, RunController, AiCodeReviewController, AiHintController],
+  imports: [DatabaseModule, NotificationsModule, BatchesModule],
+  controllers: [
+    ProblemController,
+    RunController,
+    AiCodeReviewController,
+    AiHintController,
+  ],
   providers: [
     ProblemService,
     ValidationService,

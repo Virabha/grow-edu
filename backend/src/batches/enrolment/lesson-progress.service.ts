@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -7,8 +7,10 @@ import * as schema from "../../database/schema";
 import {
   batchAttendance,
   assignmentSubmissions,
+  batchEnrollments,
   batchQuizAttempts,
   batchQuizzes,
+  batchSubjects,
   codingFrontendResults,
   codingRuns,
   lessonProgress,
@@ -242,7 +244,7 @@ export class LessonProgressService {
 
   async listFor(batchId: string, viewer: SignedInViewer) {
     await this.access.require(batchId, viewer, "READ");
-    return this.db
+    const rows = await this.db
       .select()
       .from(lessonProgress)
       .where(
@@ -251,6 +253,148 @@ export class LessonProgressService {
           eq(lessonProgress.userId, viewer.userId),
         ),
       );
+    return this.healSolvedCoding(batchId, viewer.userId, rows);
+  }
+
+  private async healSolvedCoding(
+    batchId: string,
+    userId: string,
+    rows: ProgressRow[],
+  ): Promise<ProgressRow[]> {
+    const completedLessonIds = new Set(
+      rows.filter((row) => row.completed).map((row) => row.lessonId),
+    );
+    const codingLessons = await this.db
+      .select({
+        lessonId: lessons.lessonId,
+        problemId: lessons.problemId,
+      })
+      .from(lessons)
+      .innerJoin(batchSubjects, eq(batchSubjects.subjectId, lessons.subjectId))
+      .where(
+        and(
+          eq(batchSubjects.batchId, batchId),
+          eq(lessons.type, "CODING"),
+          eq(lessons.isDeleted, false),
+          isNotNull(lessons.problemId),
+        ),
+      );
+
+    const pending = codingLessons.filter(
+      (lesson) => !completedLessonIds.has(lesson.lessonId),
+    );
+    if (pending.length === 0) return rows;
+
+    const problemIds = [
+      ...new Set(pending.map((lesson) => lesson.problemId as string)),
+    ];
+    const solved = await this.solvedProblemIds(problemIds, userId);
+    if (solved.size === 0) return rows;
+
+    const byLessonId = new Map(rows.map((row) => [row.lessonId, row]));
+    for (const lesson of pending) {
+      if (!solved.has(lesson.problemId as string)) continue;
+      const written = await this.writeCompletion(
+        batchId,
+        lesson.lessonId,
+        userId,
+      );
+      if (written) byLessonId.set(lesson.lessonId, written);
+    }
+    return [...byLessonId.values()];
+  }
+
+  private async solvedProblemIds(
+    problemIds: string[],
+    userId: string,
+  ): Promise<Set<string>> {
+    if (problemIds.length === 0) return new Set();
+    const [judged, frontend] = await Promise.all([
+      this.db
+        .selectDistinct({ problemId: codingRuns.problemId })
+        .from(codingRuns)
+        .where(
+          and(
+            inArray(codingRuns.problemId, problemIds),
+            eq(codingRuns.userId, userId),
+            eq(codingRuns.kind, "JUDGE_SUBMISSION"),
+            eq(codingRuns.verdict, "ACCEPTED"),
+          ),
+        ),
+      this.db
+        .selectDistinct({ problemId: codingFrontendResults.problemId })
+        .from(codingFrontendResults)
+        .where(
+          and(
+            inArray(codingFrontendResults.problemId, problemIds),
+            eq(codingFrontendResults.userId, userId),
+            eq(codingFrontendResults.passed, true),
+          ),
+        ),
+    ]);
+    return new Set(
+      [...judged, ...frontend].map((row) => row.problemId),
+    );
+  }
+
+  async markLessonCompleteForProblem(
+    problemId: string,
+    userId: string,
+  ): Promise<void> {
+    const targets = await this.db
+      .select({
+        lessonId: lessons.lessonId,
+        batchId: batchSubjects.batchId,
+      })
+      .from(lessons)
+      .innerJoin(batchSubjects, eq(batchSubjects.subjectId, lessons.subjectId))
+      .innerJoin(
+        batchEnrollments,
+        and(
+          eq(batchEnrollments.batchId, batchSubjects.batchId),
+          eq(batchEnrollments.userId, userId),
+        ),
+      )
+      .where(
+        and(
+          eq(lessons.problemId, problemId),
+          eq(lessons.type, "CODING"),
+          eq(lessons.isDeleted, false),
+        ),
+      );
+
+    for (const target of targets) {
+      await this.writeCompletion(target.batchId, target.lessonId, userId);
+    }
+  }
+
+  private async writeCompletion(
+    batchId: string,
+    lessonId: string,
+    userId: string,
+  ): Promise<ProgressRow | undefined> {
+    const now = this.clock.now();
+    const [row] = await this.db
+      .insert(lessonProgress)
+      .values({
+        userId,
+        lessonId,
+        batchId,
+        completed: true,
+        completedAt: now,
+        lastAccessed: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [lessonProgress.userId, lessonProgress.lessonId],
+        set: {
+          completed: true,
+          completedAt: sql`coalesce(${lessonProgress.completedAt}, ${now})`,
+          updatedAt: now,
+        },
+      })
+      .returning();
+    return row;
   }
 
   async reconcile(batchId: string, lessonId: string, viewer: SignedInViewer) {

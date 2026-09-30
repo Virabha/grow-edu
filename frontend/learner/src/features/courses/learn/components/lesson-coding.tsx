@@ -165,6 +165,8 @@ function CodingWorkspace({
   }, [run?.kind, run?.status, run?.verdict, onSolved]);
 
   const languageEntry = languages.find((l) => l.language === language);
+  const starterCode = languageEntry?.starterCode ?? "";
+  const hasStarter = starterCode.trim().length > 0;
   const busy =
     runCode.isPending ||
     judge.isPending ||
@@ -246,8 +248,13 @@ function CodingWorkspace({
             type="button"
             variant="outline"
             size="icon-sm"
-            onClick={() => setCode(languageEntry?.starterCode ?? "")}
-            title="Reset to starter code"
+            onClick={() => setCode(starterCode)}
+            disabled={!hasStarter}
+            title={
+              hasStarter
+                ? "Reset to starter code"
+                : "This language has no starter code to reset to"
+            }
             aria-label="Reset to starter code"
           >
             <RotateCcw className="size-3.5" />

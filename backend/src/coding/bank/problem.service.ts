@@ -40,7 +40,11 @@ import {
   UpsertAssertionDto,
   UpsertEditorialDto,
 } from "./dto/problem.dto";
-import { starterTemplateFor } from "./starter-templates";
+import {
+  isLegacySignatureStarter,
+  learnerStarterFor,
+  starterTemplateFor,
+} from "./starter-templates";
 
 type ProblemRow = typeof codingProblems.$inferSelect;
 type Viewer = { isAdmin: boolean; userId: string };
@@ -54,7 +58,12 @@ export class ProblemService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async create(dto: CreateProblemDto, createdBy: string, statement: unknown, constraintsText: unknown) {
+  async create(
+    dto: CreateProblemDto,
+    createdBy: string,
+    statement: unknown,
+    constraintsText: unknown,
+  ) {
     const now = this.clock.now();
     const authoredStatement = this.authored(statement, "statement");
     const authoredConstraints = this.authored(constraintsText, "constraints", {
@@ -180,15 +189,12 @@ export class ProblemService {
         contentBlocksToRichDocument(problem.constraintsText),
       languages: languages.map((language) => ({
         language: language.language,
-        starterCode:
-          !isStaff && language.starterCode.trim().length === 0
-            ? starterTemplateFor(language.language)
-            : language.starterCode,
+        starterCode: isStaff
+          ? language.starterCode
+          : learnerStarterFor(language.language, language.starterCode),
         timeLimitMs: language.timeLimitMs,
         memoryLimitMb: language.memoryLimitMb,
-        ...(isStaff
-          ? { referenceSolution: language.referenceSolution }
-          : {}),
+        ...(isStaff ? { referenceSolution: language.referenceSolution } : {}),
       })),
       cases: cases
         .filter((testCase) => isStaff || testCase.visibility === "VISIBLE")
@@ -206,9 +212,7 @@ export class ProblemService {
       assertions: assertions
         .filter((a) => isStaff || a.visibility === "VISIBLE")
         .map((a) =>
-          isStaff
-            ? a
-            : { ordinal: a.ordinal, description: a.description },
+          isStaff ? a : { ordinal: a.ordinal, description: a.description },
         ),
       editorial: editorial
         ? {
@@ -224,10 +228,22 @@ export class ProblemService {
     };
   }
 
-  async upsertLanguage(problemId: string, dto: UpsertLanguageDto, viewer: Viewer) {
+  async upsertLanguage(
+    problemId: string,
+    dto: UpsertLanguageDto,
+    viewer: Viewer,
+  ) {
     const existing = await this.require(problemId);
     this.assertOwner(existing, viewer);
     await this.assertLanguageSupported(dto.language);
+    if (
+      dto.starterCode !== undefined &&
+      isLegacySignatureStarter(dto.starterCode)
+    )
+      throw new BadRequestException(
+        "Starter code must read the test input from stdin and write the answer to stdout. A bare solve() signature is never called by the judge.",
+      );
+
     const defaults = await this.executionDefaults();
     const now = this.clock.now();
 
@@ -249,11 +265,15 @@ export class ProblemService {
           codingProblemLanguages.language,
         ],
         set: {
-          ...(dto.starterCode !== undefined && { starterCode: dto.starterCode }),
+          ...(dto.starterCode !== undefined && {
+            starterCode: dto.starterCode,
+          }),
           ...(dto.referenceSolution !== undefined && {
             referenceSolution: dto.referenceSolution,
           }),
-          ...(dto.timeLimitMs !== undefined && { timeLimitMs: dto.timeLimitMs }),
+          ...(dto.timeLimitMs !== undefined && {
+            timeLimitMs: dto.timeLimitMs,
+          }),
           ...(dto.memoryLimitMb !== undefined && {
             memoryLimitMb: dto.memoryLimitMb,
           }),
@@ -303,7 +323,11 @@ export class ProblemService {
     return saved;
   }
 
-  async upsertAssertion(problemId: string, dto: UpsertAssertionDto, viewer: Viewer) {
+  async upsertAssertion(
+    problemId: string,
+    dto: UpsertAssertionDto,
+    viewer: Viewer,
+  ) {
     const existing = await this.require(problemId);
     this.assertOwner(existing, viewer);
     if (existing.kind !== "FRONTEND") {
@@ -381,10 +405,7 @@ export class ProblemService {
     return saved;
   }
 
-  async casesFor(
-    problemId: string,
-    visibility: "VISIBLE" | "HIDDEN" | "ALL",
-  ) {
+  async casesFor(problemId: string, visibility: "VISIBLE" | "HIDDEN" | "ALL") {
     const conditions = [eq(codingTestCases.problemId, problemId)];
     if (visibility !== "ALL") {
       conditions.push(eq(codingTestCases.visibility, visibility));
@@ -407,7 +428,9 @@ export class ProblemService {
         ),
       );
     if (!row) {
-      throw new BadRequestException("That problem does not support that language");
+      throw new BadRequestException(
+        "That problem does not support that language",
+      );
     }
     return row;
   }
@@ -545,9 +568,10 @@ export class ProblemService {
 
   private assertOwner(problem: ProblemRow, viewer: Viewer): void {
     if (viewer.isAdmin) return;
-    if (problem.createdBy !== viewer.userId) {
-      throw new ForbiddenException("You do not have permission to modify this problem");
-    }
+    if (problem.createdBy !== viewer.userId)
+      throw new ForbiddenException(
+        "You do not have permission to modify this problem",
+      );
   }
 
   private authored(
@@ -564,7 +588,10 @@ export class ProblemService {
     if (blocks.length === 0 && !allowEmpty) {
       throw new BadRequestException(`${where}: content cannot be empty`);
     }
-    return { blocks, rich: blocks.length === 0 ? EMPTY_RICH_DOCUMENT : [...raw] };
+    return {
+      blocks,
+      rich: blocks.length === 0 ? EMPTY_RICH_DOCUMENT : [...raw],
+    };
   }
 
   private reopenGate(problem: ProblemRow) {

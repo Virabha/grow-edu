@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { and, asc, desc, eq } from "drizzle-orm";
@@ -14,14 +15,18 @@ import {
   codingFrontendAssertions,
   codingFrontendResults,
 } from "../../database/schema";
+import { LessonProgressService } from "../../batches/enrolment/lesson-progress.service";
 import { ProblemService } from "../bank/problem.service";
 
 @Injectable()
 export class FrontendService {
+  private readonly logger = new Logger(FrontendService.name);
+
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly db: PostgresJsDatabase<typeof schema>,
     private readonly problems: ProblemService,
+    private readonly lessonProgress: LessonProgressService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -75,6 +80,20 @@ export class FrontendService {
         createdAt: now,
       })
       .returning();
+
+    if (result.passed) {
+      try {
+        await this.lessonProgress.markLessonCompleteForProblem(
+          problemId,
+          userId,
+        );
+      } catch (err) {
+        this.logger.error(
+          `Could not record lesson completion for passing front-end result ${result.frontendResultId}`,
+          err instanceof Error ? err.stack : String(err),
+        );
+      }
+    }
 
     return {
       resultId: result.frontendResultId,

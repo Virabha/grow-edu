@@ -1,6 +1,7 @@
 import {
   hasStarterTemplate,
   isLegacySignatureStarter,
+  learnerStarterFor,
   starterTemplateFor,
 } from "./starter-templates";
 import { JUDGE0_LANGUAGES } from "../execution/judge0-languages";
@@ -55,5 +56,38 @@ describe("isLegacySignatureStarter", () => {
 
   it("does not flag code without a solve function", () => {
     expect(isLegacySignatureStarter("print(1)\n")).toBe(false);
+  });
+});
+
+describe("learnerStarterFor", () => {
+  it("serves the stdin skeleton when nothing is configured", () => {
+    expect(learnerStarterFor("python", "")).toBe(starterTemplateFor("python"));
+    expect(learnerStarterFor("python", "   \n ")).toBe(
+      starterTemplateFor("python"),
+    );
+  });
+
+  it("overrides a legacy signature-only starter with the stdin skeleton", () => {
+    expect(
+      learnerStarterFor("python", "class Solution:\n    def solve(self, a):\n        pass\n"),
+    ).toBe(starterTemplateFor("python"));
+  });
+
+  it("keeps a configured starter that reads stdin", () => {
+    const configured = "import sys\n\nprint(sys.stdin.read())\n";
+    expect(learnerStarterFor("python", configured)).toBe(configured);
+  });
+
+  it("keeps a configured starter that has no solve signature at all", () => {
+    const configured = "# print the answer here\n";
+    expect(learnerStarterFor("python", configured)).toBe(configured);
+  });
+
+  it("what it serves is never itself a legacy starter", () => {
+    const served = learnerStarterFor(
+      "javascript",
+      "function solve(a, b) {\n  return 0;\n}\n",
+    );
+    expect(isLegacySignatureStarter(served)).toBe(false);
   });
 });

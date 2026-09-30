@@ -254,3 +254,12 @@ export function isLegacySignatureStarter(sourceCode: string): boolean {
   const lowered = sourceCode.toLowerCase();
   return !STDIN_MARKERS.some((marker) => lowered.includes(marker));
 }
+
+export function learnerStarterFor(
+  language: string,
+  configured: string,
+): string {
+  if (configured.trim().length === 0) return starterTemplateFor(language);
+  if (isLegacySignatureStarter(configured)) return starterTemplateFor(language);
+  return configured;
+}

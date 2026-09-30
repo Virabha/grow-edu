@@ -22,6 +22,7 @@ import {
 } from "drizzle-orm";
 import { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
+import { LessonProgressService } from "../../batches/enrolment/lesson-progress.service";
 import { CLOCK, Clock } from "../../common/clock";
 import { contentBlocksToRichDocument } from "../../common/rich-document/from-content-blocks";
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -38,7 +39,7 @@ import { NotificationsService } from "../../notifications/notifications.service"
 import { EXECUTION_SETTINGS_GROUP } from "../../settings/settings.definitions";
 import { SettingsService } from "../../settings/settings.service";
 import { ProblemService } from "../bank/problem.service";
-import { starterTemplateFor } from "../bank/starter-templates";
+import { learnerStarterFor } from "../bank/starter-templates";
 import {
   EXECUTION_PROVIDER,
   ExecutionCase,
@@ -85,6 +86,7 @@ export class RunService implements OnModuleInit {
     private readonly problems: ProblemService,
     private readonly settings: SettingsService,
     private readonly notifications: NotificationsService,
+    private readonly lessonProgress: LessonProgressService,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -282,6 +284,9 @@ export class RunService implements OnModuleInit {
       });
 
       if (run.kind === "JUDGE_SUBMISSION") {
+        if (judged.verdict === "ACCEPTED") {
+          await this.completeLinkedLessons(run);
+        }
         await this.announce(run, judged.verdict);
       }
     } catch (err) {
@@ -411,11 +416,11 @@ export class RunService implements OnModuleInit {
       return { problemId, language, sourceCode: draft.sourceCode };
     }
     const configured = await this.problems.languageFor(problemId, language);
-    const sourceCode =
-      configured.starterCode.trim().length > 0
-        ? configured.starterCode
-        : starterTemplateFor(language);
-    return { problemId, language, sourceCode };
+    return {
+      problemId,
+      language,
+      sourceCode: learnerStarterFor(language, configured.starterCode),
+    };
   }
 
   async giveUp(problemId: string, userId: string) {
@@ -567,6 +572,20 @@ export class RunService implements OnModuleInit {
       submissionsPerMinute: read("submissionsPerMinute", 5),
       submissionsPerDay: read("submissionsPerDay", 100),
     };
+  }
+
+  private async completeLinkedLessons(run: RunRow): Promise<void> {
+    try {
+      await this.lessonProgress.markLessonCompleteForProblem(
+        run.problemId,
+        run.userId,
+      );
+    } catch (err) {
+      this.logger.error(
+        `Could not record lesson completion for accepted run ${run.runId}`,
+        err instanceof Error ? err.stack : String(err),
+      );
+    }
   }
 
   private async announce(run: RunRow, verdict: string): Promise<void> {

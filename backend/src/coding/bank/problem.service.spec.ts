@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { CLOCK, SystemClock } from "../../common/clock";
 import { DATABASE_CONNECTION } from "../../database/database.module";
@@ -72,6 +76,7 @@ function makeProblemRow(overrides: Record<string, unknown> = {}) {
 async function buildService(
   selectQueues: unknown[][],
   updateRows: unknown[] = [],
+  supportedLanguages = "",
 ) {
   let selectCallIdx = 0;
   const db = {
@@ -85,7 +90,7 @@ async function buildService(
   const settingsStub = {
     getGroup: jest.fn().mockResolvedValue({
       values: {
-        supportedLanguages: "",
+        supportedLanguages,
         defaultTimeLimitMs: "2000",
         defaultMemoryLimitMb: "256",
       },
@@ -259,5 +264,39 @@ describe("ProblemService — publish authorization", () => {
       userId: ADMIN_USER,
     });
     expect(result).toMatchObject({ status: "PUBLISHED" });
+  });
+});
+
+describe("ProblemService — starter code must match the stdin/stdout judge", () => {
+  const owner = { isAdmin: false, userId: INSTRUCTOR_A };
+
+  it("rejects a signature-only starter that the judge would never call", async () => {
+    const row = makeProblemRow({ createdBy: INSTRUCTOR_A });
+    const service = await buildService([[row]], [], "python|Python 3");
+    await expect(
+      service.upsertLanguage(
+        PROBLEM_ID,
+        {
+          language: "python",
+          starterCode: "def solve(a, b):\n    pass\n",
+        } as never,
+        owner,
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it("rejects a signature-only starter from a platform admin too", async () => {
+    const row = makeProblemRow({ createdBy: INSTRUCTOR_A });
+    const service = await buildService([[row]], [], "javascript|JavaScript");
+    await expect(
+      service.upsertLanguage(
+        PROBLEM_ID,
+        {
+          language: "javascript",
+          starterCode: "function solve(a, b) {\n  return 0;\n}\n",
+        } as never,
+        { isAdmin: true, userId: ADMIN_USER },
+      ),
+    ).rejects.toThrow(BadRequestException);
   });
 });

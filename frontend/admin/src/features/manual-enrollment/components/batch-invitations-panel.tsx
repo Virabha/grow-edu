@@ -26,12 +26,23 @@ import {
 } from "../hooks/use-manual-enrollment";
 import type { Invitation, InvitationStatus } from "../types";
 
-const STATUSES: InvitationStatus[] = [
+type StatusFilter = InvitationStatus | "ALL";
+
+const STATUS_FILTERS: StatusFilter[] = [
   "PENDING",
   "ACCEPTED",
   "EXPIRED",
   "REVOKED",
+  "ALL",
 ];
+
+const FILTER_LABEL: Record<StatusFilter, string> = {
+  PENDING: "Pending",
+  ACCEPTED: "Accepted",
+  EXPIRED: "Expired",
+  REVOKED: "Revoked",
+  ALL: "All",
+};
 
 const STATUS_VARIANT: Record<
   InvitationStatus,
@@ -54,35 +65,71 @@ function formatDate(value: string | null): string {
   });
 }
 
+function describe(invitation: Invitation): string {
+  const invited = `Invited ${formatDate(invitation.invitedAt)}`;
+  if (invitation.status === "ACCEPTED") {
+    return `${invited} · Accepted ${formatDate(invitation.acceptedAt)}`;
+  }
+  if (invitation.status === "REVOKED") {
+    return `${invited} · Revoked ${formatDate(invitation.revokedAt)}`;
+  }
+  const expiry =
+    invitation.status === "EXPIRED"
+      ? `Expired ${formatDate(invitation.expiresAt)}`
+      : `Expires ${formatDate(invitation.expiresAt)}`;
+  const sent = invitation.lastSentAt
+    ? ` · Last sent ${formatDate(invitation.lastSentAt)}`
+    : "";
+  return `${invited} · ${expiry}${sent}`;
+}
+
 export function BatchInvitationsPanel({
   batchId,
 }: {
   batchId: string | null;
 }) {
-  const [status, setStatus] = React.useState<InvitationStatus>("PENDING");
+  const [status, setStatus] = React.useState<StatusFilter>("PENDING");
   const [pendingRevoke, setPendingRevoke] = React.useState<Invitation | null>(
     null,
   );
+  const [busyId, setBusyId] = React.useState<string | null>(null);
 
-  const invitations = useBatchInvitations(batchId, status);
+  const invitations = useBatchInvitations(
+    batchId,
+    status === "ALL" ? undefined : status,
+  );
   const resend = useResendInvitation();
   const revoke = useRevokeInvitation();
 
   const rows = invitations.data?.data ?? [];
 
   function handleResend(invitation: Invitation) {
+    setBusyId(invitation.invitationId);
     resend.mutate(invitation.invitationId, {
-      onSuccess: () => toast.success(`Invitation re-sent to ${invitation.email}`),
+      onSuccess: (result) =>
+        toast.success(
+          result.revived
+            ? `New invitation issued to ${invitation.email}`
+            : `Invitation re-sent to ${invitation.email}`,
+        ),
       onError: (err) =>
         toast.error(getApiError(err, "Could not resend").message),
+      onSettled: () => setBusyId(null),
     });
   }
 
   function handleRevoke(invitation: Invitation) {
+    setBusyId(invitation.invitationId);
     revoke.mutate(invitation.invitationId, {
-      onSuccess: () => toast.success(`Invitation to ${invitation.email} revoked`),
+      onSuccess: (result) =>
+        toast.success(
+          result.alreadyRevoked
+            ? `Invitation to ${invitation.email} was already revoked`
+            : `Invitation to ${invitation.email} revoked`,
+        ),
       onError: (err) =>
         toast.error(getApiError(err, "Could not revoke").message),
+      onSettled: () => setBusyId(null),
     });
   }
 
@@ -92,15 +139,15 @@ export function BatchInvitationsPanel({
         <CardTitle className="text-sm">Invitations</CardTitle>
         <Select
           value={status}
-          onValueChange={(next) => setStatus(next as InvitationStatus)}
+          onValueChange={(next) => setStatus(next as StatusFilter)}
         >
           <SelectTrigger className="h-8 w-[130px] text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {STATUSES.map((option) => (
+            {STATUS_FILTERS.map((option) => (
               <SelectItem key={option} value={option} className="text-xs">
-                {option.charAt(0) + option.slice(1).toLowerCase()}
+                {FILTER_LABEL[option]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -120,7 +167,11 @@ export function BatchInvitationsPanel({
         ) : rows.length === 0 ? (
           <EmptyState
             title="Nothing here"
-            description={`No ${status.toLowerCase()} invitations for this batch.`}
+            description={
+              status === "ALL"
+                ? "No invitations have been issued for this batch."
+                : `No ${status.toLowerCase()} invitations for this batch.`
+            }
           />
         ) : (
           <ul className="divide-y divide-border">
@@ -134,44 +185,40 @@ export function BatchInvitationsPanel({
                     {invitation.email}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Invited {formatDate(invitation.invitedAt)} · Expires{" "}
-                    {formatDate(invitation.expiresAt)}
-                    {invitation.lastSentAt
-                      ? ` · Last sent ${formatDate(invitation.lastSentAt)}`
-                      : ""}
+                    {describe(invitation)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Badge variant={STATUS_VARIANT[invitation.status]}>
                     {invitation.status}
                   </Badge>
-                  {invitation.status !== "ACCEPTED" &&
-                    invitation.status !== "REVOKED" && (
-                      <>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-xs"
-                          disabled={resend.isLoading}
-                          onClick={() => handleResend(invitation)}
-                        >
-                          <RefreshCw className="mr-1 size-3.5" />
-                          Resend
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                          disabled={revoke.isLoading}
-                          onClick={() => setPendingRevoke(invitation)}
-                        >
-                          <Trash2 className="mr-1 size-3.5" />
-                          Revoke
-                        </Button>
-                      </>
-                    )}
+                  {invitation.status !== "ACCEPTED" && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      disabled={busyId === invitation.invitationId}
+                      onClick={() => handleResend(invitation)}
+                    >
+                      <RefreshCw className="mr-1 size-3.5" />
+                      {invitation.status === "PENDING" ? "Resend" : "Re-invite"}
+                    </Button>
+                  )}
+                  {invitation.status === "PENDING" ||
+                  invitation.status === "EXPIRED" ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                      disabled={busyId === invitation.invitationId}
+                      onClick={() => setPendingRevoke(invitation)}
+                    >
+                      <Trash2 className="mr-1 size-3.5" />
+                      Revoke
+                    </Button>
+                  ) : null}
                 </div>
               </li>
             ))}

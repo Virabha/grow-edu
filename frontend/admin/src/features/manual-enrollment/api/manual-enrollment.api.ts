@@ -3,9 +3,10 @@ import { apiClient } from "@/lib/api/client";
 import type {
   AddEnrollmentsResponse,
   CreateInvitationsResponse,
-  Invitation,
   InvitationStatus,
   InvitationsResponse,
+  ResendInvitationResult,
+  RevokeInvitationResult,
 } from "../types";
 
 export const manualEnrollmentApi = {
@@ -34,11 +35,11 @@ export const manualEnrollmentApi = {
 
   resendInvitation: (invitationId: string) =>
     apiClient
-      .post<Invitation>(`/invitations/${invitationId}/resend`)
+      .post<ResendInvitationResult>(`/invitations/${invitationId}/resend`)
       .then((r) => r.data),
 
   revokeInvitation: (invitationId: string) =>
     apiClient
-      .post<Invitation>(`/invitations/${invitationId}/revoke`)
+      .post<RevokeInvitationResult>(`/invitations/${invitationId}/revoke`)
       .then((r) => r.data),
 };

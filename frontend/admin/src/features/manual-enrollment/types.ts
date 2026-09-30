@@ -58,6 +58,15 @@ export interface Invitation {
   batchSlug: string | null;
 }
 
+export interface ResendInvitationResult extends Invitation {
+  resent: boolean;
+  revived: boolean;
+}
+
+export interface RevokeInvitationResult extends Invitation {
+  alreadyRevoked: boolean;
+}
+
 export interface InvitationsResponse {
   data: Invitation[];
   pagination: {

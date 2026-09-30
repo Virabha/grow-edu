@@ -375,20 +375,12 @@ describe("batch invitations (INV-1, INV-6)", () => {
       await inspect(token).expect(404);
     });
 
-    it("is safe to accept twice", async () => {
+    it("burns the token on the first accept", async () => {
       const email = "double@example.test";
       const token = await inviteAndReadToken(email);
 
-      const { body: first } = await accept({ token, password: PASSWORD }).expect(
-        200,
-      );
-      const { body: second } = await accept({
-        token,
-        password: PASSWORD,
-      }).expect(200);
-
-      expect(second.status).toBe("already_accepted");
-      expect(second.userId).toBe(first.userId);
+      await accept({ token, password: PASSWORD }).expect(200);
+      await accept({ token, password: PASSWORD }).expect(404);
     });
 
     it("attaches an address that gained an account since the invite", async () => {

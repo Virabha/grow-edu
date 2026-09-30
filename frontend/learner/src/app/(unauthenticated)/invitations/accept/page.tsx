@@ -25,6 +25,22 @@ import { getApiError } from "@/lib/api/errors";
 const DEAD_LINK_MESSAGE =
   "This invitation link is no longer valid. It may have expired, been withdrawn, or already been used. Ask whoever invited you for a fresh link.";
 
+const SIGN_IN_NOTE =
+  "Sign in whenever you are ready and pick up from the first lesson.";
+
+const EXTRA_STEP_NOTE =
+  "Your account needs one more sign-in step. Sign in to finish and start learning.";
+
+function formatExpiry(value: string): string | null {
+  const when = new Date(value);
+  if (Number.isNaN(when.getTime())) return null;
+  return when.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 interface InvitationBrief {
   email: string;
   role: string;
@@ -36,13 +52,25 @@ interface InvitationBrief {
 }
 
 interface AcceptResult {
-  status: "accepted" | "already_accepted";
+  status: "accepted";
   email: string;
   userId: string;
   batchId: string;
   batchTitle: string;
   batchSlug: string;
   accountCreated: boolean;
+}
+
+interface LoginResult {
+  access_token?: string;
+  secondFactorRequired?: boolean;
+  user?: {
+    id: string;
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    role?: string;
+  };
 }
 
 const acceptSchema = z.object({
@@ -103,9 +131,11 @@ function DeadLink({ reason }: { reason: string }) {
 function Accepted({
   batchTitle,
   learnHref,
+  note,
 }: {
   batchTitle: string;
   learnHref: string;
+  note: string;
 }) {
   return (
     <Shell>
@@ -115,9 +145,7 @@ function Accepted({
           <p className="text-sm font-medium text-foreground">
             You are enrolled in {batchTitle}
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sign in whenever you are ready and pick up from the first lesson.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{note}</p>
         </div>
       </div>
       <div className="mt-6 space-y-2">
@@ -150,12 +178,14 @@ function AcceptInvitation() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const login = useAuthStore((state) => state.login);
+  const sessionToken = useAuthStore((state) => state.token);
   const token = searchParams.get("token") ?? "";
 
   const [brief, setBrief] = useState<InvitationBrief | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState<AcceptResult | null>(null);
+  const [acceptedNote, setAcceptedNote] = useState(SIGN_IN_NOTE);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -189,6 +219,7 @@ function AcceptInvitation() {
       <Accepted
         batchTitle={accepted.batchTitle}
         learnHref={`/courses/${accepted.batchSlug}/learn`}
+        note={acceptedNote}
       />
     );
   }
@@ -197,6 +228,7 @@ function AcceptInvitation() {
   const needsPassword = brief.requiresPassword;
 
   const submit = async (values: AcceptFormValues) => {
+    if (submitting || accepted) return;
     setSubmitError(null);
     setSubmitting(true);
     try {
@@ -215,28 +247,31 @@ function AcceptInvitation() {
       );
 
       if (!needsPassword) {
+        if (sessionToken) {
+          router.push(`/courses/${result.batchSlug}/learn`);
+          return;
+        }
+        setAcceptedNote(SIGN_IN_NOTE);
         setAccepted(result);
         return;
       }
 
       try {
-        const { data: auth } = await apiClient.post<{
-          access_token: string;
-          user: {
-            id: string;
-            email: string;
-            firstName?: string;
-            lastName?: string;
-            role?: string;
-          };
-        }>("/auth/login", {
-          email: result.email,
-          password: values.password,
-        });
-        login(auth.user, auth.access_token);
-        router.push(`/courses/${result.batchSlug}/learn`);
+        const { data: auth } = await apiClient.post<LoginResult>(
+          "/auth/login",
+          { email: result.email, password: values.password },
+        );
+        if (auth.access_token && auth.user) {
+          login(auth.user, auth.access_token);
+          router.push(`/courses/${result.batchSlug}/learn`);
+          return;
+        }
+        toast.success("Account created. Sign in to finish setting it up.");
+        setAcceptedNote(EXTRA_STEP_NOTE);
+        setAccepted(result);
       } catch {
         toast.success("Account created. Please sign in to continue.");
+        setAcceptedNote(SIGN_IN_NOTE);
         setAccepted(result);
       }
     } catch (err) {
@@ -250,12 +285,22 @@ function AcceptInvitation() {
     <Shell>
       <div className="rounded-lg border border-border bg-muted/30 p-4">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Invited to
+          Invited to join grotutor
         </p>
         <p className="mt-1 text-sm font-semibold text-foreground">
           {brief.batchTitle}
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">{brief.email}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          For {brief.email}
+          {brief.role && brief.role !== "LEARNER"
+            ? ` · as ${brief.role.toLowerCase().replace(/_/g, " ")}`
+            : ""}
+        </p>
+        {formatExpiry(brief.expiresAt) ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            This invitation expires on {formatExpiry(brief.expiresAt)}.
+          </p>
+        ) : null}
       </div>
 
       <form onSubmit={form.handleSubmit(submit)} className="mt-6 space-y-4">

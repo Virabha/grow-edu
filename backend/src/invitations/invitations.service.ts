@@ -147,20 +147,33 @@ export class InvitationsService implements OnModuleInit {
       }
 
       const token = issueInvitationToken();
-      const [created] = await this.db
-        .insert(invitations)
-        .values({
+      let created: Invitation;
+      try {
+        [created] = await this.db
+          .insert(invitations)
+          .values({
+            email: entry.email,
+            batchId,
+            invitedBy,
+            role,
+            status: "PENDING",
+            tokenHash: hashInvitationToken(token),
+            expiresAt,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .returning();
+      } catch (error) {
+        if (!isUniqueViolation(error)) throw error;
+        const raced = await this.livePendingFor(batchId, entry.email);
+        results.push({
           email: entry.email,
-          batchId,
-          invitedBy,
-          role,
-          status: "PENDING",
-          tokenHash: hashInvitationToken(token),
-          expiresAt,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .returning();
+          status: "already_invited",
+          invitationId: raced?.invitationId,
+          expiresAt: raced?.expiresAt,
+        });
+        continue;
+      }
 
       results.push({
         email: entry.email,
@@ -251,49 +264,50 @@ export class InvitationsService implements OnModuleInit {
         "This invitation has already been accepted.",
       );
     }
-    if (invitation.status === "REVOKED") {
-      throw new BadRequestException(
-        "This invitation was revoked. Invite the address again to send a new one.",
-      );
-    }
-
-    if (invitation.status === "EXPIRED") {
+    const revived = invitation.status !== "PENDING";
+    if (revived) {
       const live = await this.livePendingFor(
         invitation.batchId,
         invitation.email,
       );
-      if (live) {
-        throw new BadRequestException(
-          "A live invitation already exists for this address on this batch.",
-        );
-      }
+      if (live) throw stillLive();
     }
 
     const token = issueInvitationToken();
-    const expiresAt = new Date(now.getTime() + DEFAULT_EXPIRY_DAYS * MILLIS_PER_DAY);
+    const expiresAt = new Date(
+      now.getTime() + DEFAULT_EXPIRY_DAYS * MILLIS_PER_DAY,
+    );
 
-    const [updated] = await this.db
-      .update(invitations)
-      .set({
-        status: "PENDING",
-        tokenHash: hashInvitationToken(token),
-        expiresAt,
-        lastSentAt: now,
-        updatedAt: now,
-      })
-      .where(eq(invitations.invitationId, invitationId))
-      .returning();
+    let updated: Invitation;
+    try {
+      [updated] = await this.db
+        .update(invitations)
+        .set({
+          status: "PENDING",
+          tokenHash: hashInvitationToken(token),
+          expiresAt,
+          revokedAt: null,
+          lastSentAt: now,
+          updatedAt: now,
+        })
+        .where(eq(invitations.invitationId, invitationId))
+        .returning();
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      throw stillLive();
+    }
 
     await this.jobs.enqueue<SendInvitationPayload>(SEND_INVITATION_JOB, {
       invitationId,
       token,
     });
 
-    return { ...publicView(updated), resent: true };
+    return { ...publicView(updated), resent: true, revived };
   }
 
   async revoke(invitationId: string) {
     const now = this.clock.now();
+    await this.expireStale(now);
     const invitation = await this.findOrThrow(invitationId);
 
     if (invitation.status === "ACCEPTED") {
@@ -365,16 +379,6 @@ export class InvitationsService implements OnModuleInit {
         .limit(1);
       if (!invitation) throw unusableLink();
 
-      if (invitation.status === "ACCEPTED") {
-        return {
-          status: "already_accepted" as const,
-          email: invitation.email,
-          userId: invitation.acceptedUserId,
-          batchId: invitation.batchId,
-          accountCreated: false,
-          notifyUserId: null as string | null,
-        };
-      }
       if (
         invitation.status !== "PENDING" ||
         invitation.expiresAt.getTime() <= now.getTime()
@@ -446,16 +450,10 @@ export class InvitationsService implements OnModuleInit {
         userId,
         batchId: invitation.batchId,
         accountCreated,
-        notifyUserId: userId,
       };
     });
 
-    if (outcome.notifyUserId) {
-      await this.enrolments.announceEnrolment(
-        outcome.batchId,
-        outcome.notifyUserId,
-      );
-    }
+    await this.enrolments.announceEnrolment(outcome.batchId, outcome.userId);
 
     const [batch] = await this.db
       .select({ title: batches.title, slug: batches.slug })
@@ -571,6 +569,20 @@ function unusableLink(): NotFoundException {
     code: "INVITATION_LINK_NOT_USABLE",
     message: "This invitation link is no longer valid.",
   });
+}
+
+function stillLive(): BadRequestException {
+  return new BadRequestException(
+    "A live invitation already exists for this address on this batch.",
+  );
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: unknown }).code === "23505"
+  );
 }
 
 function publicView(invitation: Invitation) {

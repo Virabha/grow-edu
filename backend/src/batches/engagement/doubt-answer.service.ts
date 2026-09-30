@@ -166,7 +166,7 @@ export class DoubtAnswerService implements OnModuleInit {
         type: "BATCH_DOUBT_REPLY",
         title: `Student needs human help: ${doubt?.title ?? ""}`,
         body: "An automated answer was marked unhelpful",
-        link: `/instructor/doubts`,
+        link: `/admin/batches/${batchId}`,
         batchId,
       });
     }
@@ -680,7 +680,7 @@ export class DoubtAnswerService implements OnModuleInit {
       type: "BATCH_DOUBT_REPLY",
       title: `Doubt needs instructor: ${doubtTitle}`,
       body: "AI could not answer this doubt",
-      link: `/instructor/doubts`,
+      link: `/admin/batches/${batchId}`,
       batchId,
     });
   }

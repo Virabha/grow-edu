@@ -195,7 +195,7 @@ export class DoubtInboxService {
         type: "BATCH_DOUBT_REPLY",
         title: `A doubt was sent to you: ${doubt.title}`,
         body: doubt.body.slice(0, 200),
-        link: `/instructor/doubts`,
+        link: `/admin/batches/${batchId}`,
         batchId,
       });
     }

@@ -128,6 +128,11 @@ export function MobileBottomNav({
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    setOpenTab(null);
+    setStackItem(null);
+  }, [pathname]);
+
   const activeTab = tabs.find((tab) =>
     tab.items.some((item) => itemActive(item, pathname, allHrefs)),
   );

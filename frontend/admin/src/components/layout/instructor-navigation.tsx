@@ -1,5 +1,6 @@
 import {
   CalendarClock,
+  Bell,
   ClipboardList,
   Code2,
   GraduationCap,
@@ -32,6 +33,11 @@ export const INSTRUCTOR_NAV_ITEMS = [
     label: "Assignments",
     href: "/instructor/assignments",
     icon: <ClipboardList className="h-4 w-4" />,
+  },
+  {
+    label: "Notifications",
+    href: "/instructor/notifications",
+    icon: <Bell className="h-4 w-4" />,
   },
   {
     label: "Profile",

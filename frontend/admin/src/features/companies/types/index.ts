@@ -24,7 +24,13 @@ export interface CompaniesResponse {
         page: number;
         limit: number;
         total: number;
+        totalPages?: number;
     };
+}
+export interface CompanyFilters {
+    search?: string;
+    page?: number;
+    limit?: number;
 }
 export interface CreateCompanyDto {
     name: string;
@@ -32,5 +38,19 @@ export interface CreateCompanyDto {
     phone?: string;
     address?: string;
 }
-export interface UpdateCompanyDto extends Partial<CreateCompanyDto> {
+export const CLEARABLE_COMPANY_FIELDS = ["email", "phone", "address"] as const;
+
+export type ClearableCompanyField = (typeof CLEARABLE_COMPANY_FIELDS)[number];
+
+export interface UpdateCompanyDto {
+    name?: string;
+    email?: string | null;
+    phone?: string | null;
+    address?: string | null;
+}
+
+export function clearableValue(raw: string | undefined | null): string | null {
+    if (raw === undefined || raw === null) return null;
+    const trimmed = raw.trim();
+    return trimmed === "" ? null : trimmed;
 }

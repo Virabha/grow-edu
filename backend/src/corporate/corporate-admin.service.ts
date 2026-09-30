@@ -4,9 +4,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { SQL, and, desc, eq, isNull, or } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import {
+  containsPattern,
+  ilikeLiteral,
+  ilikeLiteralCoalesced,
+} from '../companies/like-pattern';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
 import {
@@ -15,6 +20,19 @@ import {
   users,
 } from '../database/schema';
 import { ContractsService } from './contracts.service';
+
+export function rosterSearchCondition(term: string): SQL | undefined {
+  const trimmed = term.trim();
+  if (trimmed === '') return undefined;
+
+  const pattern = containsPattern(trimmed);
+
+  return or(
+    ilikeLiteral(users.email, pattern),
+    ilikeLiteralCoalesced(users.firstName, pattern),
+    ilikeLiteralCoalesced(users.lastName, pattern),
+  );
+}
 
 @Injectable()
 export class CorporateAdminService {
@@ -75,7 +93,7 @@ export class CorporateAdminService {
     );
   }
 
-  async myRoster(userId: string, contractId: string) {
+  async myRoster(userId: string, contractId: string, search?: string) {
     await this.assertOwns(userId, contractId);
 
     return this.db
@@ -92,6 +110,7 @@ export class CorporateAdminService {
         and(
           eq(corporateSeats.contractId, contractId),
           isNull(corporateSeats.releasedAt),
+          rosterSearchCondition(search ?? ''),
         ),
       )
       .orderBy(desc(corporateSeats.claimedAt));

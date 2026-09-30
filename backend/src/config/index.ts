@@ -18,4 +18,14 @@
 export { AppConfigService } from './config.service';
 export { AppConfigModule } from './config.module';
 export { configSchema, type ConfigSchema } from './config.schema';
+export {
+  createCorsMiddleware,
+  isOriginAllowed,
+  normaliseOrigin,
+  parseOriginList,
+  CORS_ALLOWED_HEADERS,
+  CORS_ALLOWED_METHODS,
+  CORS_MAX_AGE_SECONDS,
+  type CorsPolicy,
+} from './cors';
 

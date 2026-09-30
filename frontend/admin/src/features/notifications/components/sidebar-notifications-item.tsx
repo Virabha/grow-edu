@@ -12,12 +12,15 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/lib/store/auth-store";
 import {
   useMarkAllRead,
+  useMarkRead,
   useNotifications,
   useUnreadCount,
 } from "../hooks/use-notifications";
 import { useBrowserNotifications } from "../hooks/use-browser-notifications";
+import { resolveNotificationLink } from "../lib/notification-link";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -47,6 +50,8 @@ export function SidebarNotificationsItem({
     mounted && open
   );
   const markAllRead = useMarkAllRead();
+  const markRead = useMarkRead();
+  const role = useAuthStore((s) => s.user?.role);
   useBrowserNotifications(mounted);
 
   useEffect(() => {
@@ -55,6 +60,8 @@ export function SidebarNotificationsItem({
 
   const items = list?.data ?? [];
   const unreadCount = unread?.count ?? 0;
+  const unreadLabel =
+    unreadCount === 1 ? "1 unread notification" : `${unreadCount} unread notifications`;
 
   const badge =
     unreadCount > 0 ? (
@@ -98,9 +105,7 @@ export function SidebarNotificationsItem({
             type="button"
             title="Notifications"
             aria-label={
-              unreadCount > 0
-                ? `Notifications, ${unreadCount} unread`
-                : "Notifications"
+              unreadCount > 0 ? `Notifications, ${unreadLabel}` : "Notifications"
             }
             className={cn(triggerClassName)}
           >
@@ -153,7 +158,11 @@ export function SidebarNotificationsItem({
                           "mt-1.5 size-2 shrink-0 rounded-full",
                           n.read ? "bg-muted-foreground/30" : "bg-primary"
                         )}
-                      />
+                      >
+                        <span className="sr-only">
+                          {n.read ? "Read" : "Unread"}
+                        </span>
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium line-clamp-2">
                           {n.title}
@@ -169,14 +178,25 @@ export function SidebarNotificationsItem({
                       </div>
                     </div>
                   );
+                  const href = resolveNotificationLink(n, role);
+                  const activate = () => {
+                    if (!n.read) markRead.mutate([n.notificationId]);
+                    setOpen(false);
+                  };
                   return (
                     <li key={n.notificationId}>
-                      {n.link ? (
-                        <Link href={n.link} onClick={() => setOpen(false)}>
+                      {href ? (
+                        <Link href={href} onClick={activate}>
                           {inner}
                         </Link>
                       ) : (
-                        inner
+                        <button
+                          type="button"
+                          onClick={activate}
+                          className="w-full text-left"
+                        >
+                          {inner}
+                        </button>
                       )}
                     </li>
                   );

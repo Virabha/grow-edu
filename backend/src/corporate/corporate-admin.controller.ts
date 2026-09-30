@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -11,6 +11,7 @@ import { AddRosterMemberDto } from './dto/add-roster-member.dto';
 import { BulkRosterUploadDto } from './dto/bulk-roster-upload.dto';
 import { CreateSubGroupDto } from './dto/create-sub-group.dto';
 import { IssueJoinLinkDto } from './dto/issue-join-link.dto';
+import { ListRosterDto } from './dto/list-roster.dto';
 import { ReleaseSeatDto } from './dto/release-seat.dto';
 import { JoinLinksService } from './join-links.service';
 import { RosterService } from './roster.service';
@@ -40,8 +41,9 @@ export class CorporateAdminController {
   myRoster(
     @CurrentUser() user: { userId: string },
     @Param('contractId') contractId: string,
+    @Query() query: ListRosterDto,
   ) {
-    return this.corporate.myRoster(user.userId, contractId);
+    return this.corporate.myRoster(user.userId, contractId, query.search);
   }
 
   @ApiOperation({ summary: 'Issue a join link to distribute to my students' })

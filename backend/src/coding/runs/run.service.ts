@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -37,6 +38,7 @@ import { NotificationsService } from "../../notifications/notifications.service"
 import { EXECUTION_SETTINGS_GROUP } from "../../settings/settings.definitions";
 import { SettingsService } from "../../settings/settings.service";
 import { ProblemService } from "../bank/problem.service";
+import { starterTemplateFor } from "../bank/starter-templates";
 import {
   EXECUTION_PROVIDER,
   ExecutionCase,
@@ -116,6 +118,7 @@ export class RunService implements OnModuleInit {
     }
 
     await this.problems.languageFor(problemId, language);
+    await this.assertRunnableCases(problemId, kind);
     if (kind !== "REFERENCE_VALIDATION") {
       await this.assertWithinLimits(userId, kind);
     }
@@ -408,7 +411,11 @@ export class RunService implements OnModuleInit {
       return { problemId, language, sourceCode: draft.sourceCode };
     }
     const configured = await this.problems.languageFor(problemId, language);
-    return { problemId, language, sourceCode: configured.starterCode };
+    const sourceCode =
+      configured.starterCode.trim().length > 0
+        ? configured.starterCode
+        : starterTemplateFor(language);
+    return { problemId, language, sourceCode };
   }
 
   async giveUp(problemId: string, userId: string) {
@@ -473,6 +480,31 @@ export class RunService implements OnModuleInit {
       .from(codingExecutionUsage)
       .where(eq(codingExecutionUsage.userId, userId));
     return { userId, ...row };
+  }
+
+  private async assertRunnableCases(
+    problemId: string,
+    kind: RunKind,
+  ): Promise<void> {
+    if (kind === "SAMPLE_RUN") {
+      const visible = await this.problems.casesFor(problemId, "VISIBLE");
+      if (visible.length === 0) {
+        throw new BadRequestException({
+          code: "NO_SAMPLE_CASES",
+          message:
+            "This problem has no sample cases to run against. Use Submit to be judged against its hidden cases.",
+        });
+      }
+      return;
+    }
+    const all = await this.problems.casesFor(problemId, "ALL");
+    if (all.length === 0) {
+      throw new BadRequestException({
+        code: "NO_TEST_CASES",
+        message:
+          "This problem has no test cases yet, so it cannot be judged. Ask your instructor to finish setting it up.",
+      });
+    }
   }
 
   private async assertWithinLimits(

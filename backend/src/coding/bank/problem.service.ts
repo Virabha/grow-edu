@@ -40,6 +40,7 @@ import {
   UpsertAssertionDto,
   UpsertEditorialDto,
 } from "./dto/problem.dto";
+import { starterTemplateFor } from "./starter-templates";
 
 type ProblemRow = typeof codingProblems.$inferSelect;
 type Viewer = { isAdmin: boolean; userId: string };
@@ -175,7 +176,10 @@ export class ProblemService {
         contentBlocksToRichDocument(problem.constraintsText),
       languages: languages.map((language) => ({
         language: language.language,
-        starterCode: language.starterCode,
+        starterCode:
+          !isStaff && language.starterCode.trim().length === 0
+            ? starterTemplateFor(language.language)
+            : language.starterCode,
         timeLimitMs: language.timeLimitMs,
         memoryLimitMb: language.memoryLimitMb,
         ...(isStaff
@@ -439,7 +443,9 @@ export class ProblemService {
     }
   }
 
-  async supportedLanguages(): Promise<{ key: string; label: string }[]> {
+  async supportedLanguages(): Promise<
+    { key: string; label: string; starterTemplate: string }[]
+  > {
     const group = await this.settings.getGroup(EXECUTION_SETTINGS_GROUP);
     const configured = group.values.supportedLanguages;
     if (typeof configured !== "string") return [];
@@ -447,7 +453,11 @@ export class ProblemService {
       .split("\n")
       .map((line) => line.split("|").map((part) => part.trim()))
       .filter((parts) => parts[0])
-      .map((parts) => ({ key: parts[0], label: parts[1] ?? parts[0] }));
+      .map((parts) => ({
+        key: parts[0],
+        label: parts[1] ?? parts[0],
+        starterTemplate: starterTemplateFor(parts[0]),
+      }));
   }
 
   async executionDefaults(): Promise<{

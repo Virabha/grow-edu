@@ -136,6 +136,7 @@ export function AlgorithmicWorkspace({
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [lastKind, setLastKind] = useState<"run" | "submit">("run");
   const [selectedCase, setSelectedCase] = useState(0);
+  const [runNotice, setRunNotice] = useState<string | null>(null);
 
   const { data: draft } = useDraft(problemId, language);
   const saveDraft = useSaveDraft(problemId);
@@ -204,13 +205,35 @@ export function AlgorithmicWorkspace({
     judge.isPending ||
     (activeRunId !== null && run?.status !== "COMPLETE");
 
+  const visibleCases = problem.cases;
+
+  function refuse(kind: "run" | "submit", message: string) {
+    setLastKind(kind);
+    setActiveRunId(null);
+    setRunNotice(message);
+    setConsoleOpen(true);
+    setConsoleTab("result");
+    toast.error(message);
+  }
+
   function start(kind: "run" | "submit") {
     if (!code.trim()) {
-      toast.error("Write some code first");
+      refuse(
+        kind,
+        "The editor is empty, so there is nothing to run. Write a solution, or use the reset button for the starter code.",
+      );
+      return;
+    }
+    if (kind === "run" && visibleCases.length === 0) {
+      refuse(
+        kind,
+        "This problem has no sample cases to run against — use Submit to be judged against its hidden cases.",
+      );
       return;
     }
     setLastKind(kind);
     setActiveRunId(null);
+    setRunNotice(null);
     setConsoleOpen(true);
     setConsoleTab("result");
 
@@ -219,15 +242,15 @@ export function AlgorithmicWorkspace({
       { language, sourceCode: code },
       {
         onSuccess: (created: CodeRun) => setActiveRunId(created.runId),
-        onError: (error) =>
-          toast.error(
-            getApiError(error, "Could not run your code").message,
-          ),
+        onError: (error) => {
+          const message = getApiError(error, "Could not run your code").message;
+          setRunNotice(message);
+          toast.error(message);
+        },
       },
     );
   }
 
-  const visibleCases = problem.cases;
   const runCases = run?.cases ?? [];
   const passedCount = runCases.filter((c) => c.passed).length;
 
@@ -281,6 +304,11 @@ export function AlgorithmicWorkspace({
             size="sm"
             onClick={() => start("run")}
             disabled={busy}
+            title={
+              visibleCases.length === 0
+                ? "This problem has no sample cases — use Submit"
+                : "Run against the sample cases"
+            }
             className="h-8"
           >
             {busy && lastKind === "run" ? (
@@ -597,10 +625,20 @@ export function AlgorithmicWorkspace({
 
                 {consoleTab === "result" && (
                   <div className="space-y-3">
-                    {!activeRunId && (
+                    {runNotice !== null && (
+                      <p
+                        role="status"
+                        className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                      >
+                        {runNotice}
+                      </p>
+                    )}
+
+                    {!activeRunId && runNotice === null && (
                       <p className="text-sm text-muted-foreground">
-                        Press Run to try the sample cases, or Submit to be
-                        judged against every case.
+                        {visibleCases.length === 0
+                          ? "This problem has no sample cases, so Run has nothing to try. Use Submit to be judged against its hidden cases."
+                          : "Press Run to try the sample cases, or Submit to be judged against every case."}
                       </p>
                     )}
 
@@ -654,6 +692,14 @@ export function AlgorithmicWorkspace({
                             {run.failureDetail}
                           </pre>
                         ) : null}
+
+                        {runCases.length === 0 &&
+                          run.verdict !== "INTERNAL_ERROR" && (
+                            <p className="text-sm text-muted-foreground">
+                              The judge returned no per-case detail for this
+                              run.
+                            </p>
+                          )}
 
                         <div className="space-y-2">
                           {runCases.map((result) => (

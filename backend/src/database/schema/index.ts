@@ -16,6 +16,7 @@ export * from "./study";
 export * from "./community";
 export * from "./discovery";
 export * from "./identity";
+export * from "./invitations";
 export * from "./coding";
 export * from "./projects";
 export * from "./paths";

@@ -27,7 +27,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Info, Pencil, Plus } from "lucide-react";
 import { getApiError } from "@/lib/api/errors";
 import { useCodingLanguages, useUpsertLanguage } from "../hooks/use-coding";
-import type { ProblemDetail, ProblemLanguage } from "../types";
+import type { LanguageOption, ProblemDetail, ProblemLanguage } from "../types";
 import { FIELD_CLS, FORM_PANEL_CLS, LABEL_CLS, LIST_ROW_CLS } from "./form-styles";
 
 const LANG_SENTINEL = "__none__";
@@ -82,7 +82,7 @@ function langToValues(l: ProblemLanguage): Values {
 interface LangFormProps {
   problemId: string;
   initial?: ProblemLanguage;
-  availableLanguages: Array<{ key: string; label: string }>;
+  availableLanguages: LanguageOption[];
   onDone: () => void;
 }
 
@@ -95,6 +95,10 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
   });
 
   const isEditing = initial !== undefined;
+  const selectedLanguage = form.watch("language");
+  const template =
+    availableLanguages.find((l) => l.key === selectedLanguage)?.starterTemplate ??
+    "";
 
   async function handleSubmit(values: Values) {
     const timeLimitMs =
@@ -159,15 +163,40 @@ function LangForm({ problemId, initial, availableLanguages, onDone }: LangFormPr
           name="starterCode"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={LABEL_CLS}>Starter code (optional)</FormLabel>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <FormLabel className={LABEL_CLS}>
+                  Starter code (optional)
+                </FormLabel>
+                {template !== "" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => field.onChange(template)}
+                  >
+                    Insert stdin/stdout skeleton
+                  </Button>
+                )}
+              </div>
               <FormControl>
                 <Textarea
                   {...field}
                   rows={5}
                   className="resize-y font-mono text-xs"
-                  placeholder="// starter code shown to learners"
+                  placeholder={
+                    template !== ""
+                      ? template
+                      : "starter code shown to learners"
+                  }
                 />
               </FormControl>
+              <p className="text-xs text-muted-foreground">
+                The judge pipes the whole test-case input into stdin and diffs
+                stdout against the expected output, so starter code must read
+                stdin and write stdout. Leave this blank to hand learners the
+                standard skeleton for the language.
+              </p>
               <FormMessage />
             </FormItem>
           )}

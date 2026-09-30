@@ -26,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useUpdateCompany } from "../hooks/use-companies";
-import { Company } from "../types";
+import { Company, clearableValue } from "../types";
 
 const formSchema = z.object({
   name: z.string().min(1, "Company name is required"),
@@ -62,7 +62,15 @@ export function EditCompanyDialog({
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!company) return;
     try {
-      await updateCompany.mutateAsync({ companyId: company.companyId, data: values });
+      await updateCompany.mutateAsync({
+        companyId: company.companyId,
+        data: {
+          name: values.name.trim(),
+          email: clearableValue(values.email),
+          phone: clearableValue(values.phone),
+          address: clearableValue(values.address),
+        },
+      });
       onOpenChange(false);
     } catch (err) {
       const apiError = getApiError(err);
@@ -149,17 +157,17 @@ export function EditCompanyDialog({
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            disabled={updateCompany.isLoading}
+            disabled={updateCompany.isPending}
           >
             Cancel
           </Button>
           <Button
             type="submit"
             form={FORM_ID}
-            disabled={updateCompany.isLoading}
+            disabled={updateCompany.isPending}
             className="gap-1.5"
           >
-            {updateCompany.isLoading && (
+            {updateCompany.isPending && (
               <Loader2 className="size-3.5 animate-spin" />
             )}
             Save changes

@@ -52,7 +52,14 @@ export class ApiCredentialGuard implements CanActivate {
       throw new UnauthorizedException("Invalid or revoked API credential");
     }
 
-    request.apiCompanyId = credential.companyId;
+    const companyId = credential.companyId?.trim() ?? "";
+    if (companyId === "") {
+      throw new UnauthorizedException(
+        "API credential is not scoped to a company",
+      );
+    }
+
+    request.apiCompanyId = companyId;
     return true;
   }
 }

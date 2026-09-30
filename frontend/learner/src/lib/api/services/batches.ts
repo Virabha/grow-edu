@@ -405,6 +405,21 @@ export interface QuizAttempt {
   wrongCount: number | null;
   skippedCount: number | null;
   answers: Record<string, unknown>;
+  updatedAt?: string;
+}
+
+export interface QuizAnswerEntry {
+  questionId: string;
+  response?: unknown;
+}
+
+export interface SavedQuizAnswers {
+  attemptId: string;
+  quizId: string;
+  status: QuizAttemptStatus;
+  expiresAt: string;
+  answers: Record<string, unknown>;
+  updatedAt: string;
 }
 
 export interface LeaderboardEntry {
@@ -517,6 +532,18 @@ export const batchesApi = {
   startAttempt: (batchId: string, quizId: string) =>
     apiClient
       .post<QuizAttempt>(`/batches/${batchId}/quizzes/${quizId}/attempts`, {})
+      .then((r) => r.data),
+  saveAttemptAnswers: (
+    batchId: string,
+    quizId: string,
+    attemptId: string,
+    answers: QuizAnswerEntry[]
+  ) =>
+    apiClient
+      .patch<SavedQuizAnswers>(
+        `/batches/${batchId}/quizzes/${quizId}/attempts/${attemptId}/answers`,
+        { answers }
+      )
       .then((r) => r.data),
   submitAttempt: (
     batchId: string,

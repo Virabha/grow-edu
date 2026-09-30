@@ -7,8 +7,8 @@ import {
   CheckCircle2,
   Circle,
   ClipboardList,
-  Clock,
   History,
+  PlayCircle,
   Trophy,
   XCircle,
 } from "lucide-react";
@@ -18,30 +18,27 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   useBatchBySlug,
   useBatchQuiz,
+  useMyQuizAttempts,
   useQuizAttemptSolutions,
   useQuizLeaderboard,
   useStartQuizAttempt,
-  useSubmitQuizAttempt,
 } from "@/lib/hooks/use-batches";
-import type { QuizAttempt, QuizQuestion, QuizQuestionType } from "@/lib/api/services/batches";
+import type { QuizAttempt } from "@/lib/api/services/batches";
 import { getApiError } from "@/lib/api/errors";
 import { describeAttemptLimit, describeAttemptsLeft, isUnlimitedAttempts } from "@/lib/attempts";
 import { formatDateTime } from "@/lib/format";
+import { QuizAttemptView } from "@/features/batches/components/quiz-attempt-view";
+import { formatCountdown } from "@/features/batches/lib/batch-helpers";
 
-const QUESTION_TYPE_LABELS: Record<QuizQuestionType, string> = {
-  MCQ_SINGLE: "Single choice",
-  MCQ_MULTI: "Multiple choice",
-  NUMERICAL: "Numerical",
-  TRUE_FALSE: "True / False",
-  SHORT_ANSWER: "Short answer",
-  FILL_BLANK: "Fill in the blank",
-};
+const BLOCKED_REASON_ID = "quiz-start-blocked-reason";
+
+function sentenceCase(text: string): string {
+  if (text.length === 0) return text;
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
 
 const REASON_LABELS: Record<string, string> = {
   not_published: "This quiz is not yet published",
@@ -56,28 +53,15 @@ function normaliseTF(value: unknown): boolean | null {
   return null;
 }
 
-function pad(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-function formatTimer(ms: number): string {
-  if (ms <= 0) return "00:00";
-  const total = Math.floor(ms / 1000);
-  const min = Math.floor(total / 60);
-  const sec = total % 60;
-  return `${pad(min)}:${pad(sec)}`;
-}
-
-interface AttemptViewProps {
-  batchId: string;
+function AttemptInProgressCard({
+  attempt,
+  questionCount,
+  onResume,
+}: {
   attempt: QuizAttempt;
-  questions: QuizQuestion[];
-  onSubmitted: (a: QuizAttempt) => void;
-}
-
-function AttemptView({ batchId, attempt, questions, onSubmitted }: AttemptViewProps) {
-  const submit = useSubmitQuizAttempt(batchId, attempt.quizId);
-  const [answers, setAnswers] = useState<Record<string, unknown>>(attempt.answers);
+  questionCount: number;
+  onResume: () => void;
+}) {
   const [remainingMs, setRemainingMs] = useState<number>(
     () => new Date(attempt.expiresAt).getTime() - Date.now()
   );
@@ -89,177 +73,29 @@ function AttemptView({ batchId, attempt, questions, onSubmitted }: AttemptViewPr
     return () => clearInterval(id);
   }, [attempt.expiresAt]);
 
-  const doSubmit = useCallback(async () => {
-    try {
-      const result = await submit.mutateAsync({
-        attemptId: attempt.attemptId,
-        answers,
-      });
-      onSubmitted(result);
-      toast.success("Submitted");
-    } catch (err) {
-      toast.error(getApiError(err, "Failed to submit").message);
-    }
-  }, [answers, attempt.attemptId, submit, onSubmitted]);
-
-  useEffect(() => {
-    if (remainingMs <= 0 && attempt.status === "IN_PROGRESS") {
-      void doSubmit();
-    }
-  }, [remainingMs, attempt.status, doSubmit]);
+  const answered = Object.values(attempt.answers).filter(
+    (value) => value !== null && value !== undefined && value !== ""
+  ).length;
+  const expired = remainingMs <= 0;
 
   return (
-    <div className="space-y-4">
-      <div className="sticky top-4 z-10 flex items-center justify-between rounded-2xl border border-border bg-card/95 p-3 backdrop-blur">
-        <p className="flex items-center gap-2 text-sm">
-          <Clock className="size-4 text-amber-500" />
-          <span
-            className={
-              remainingMs < 60_000
-                ? "font-mono font-bold text-destructive"
-                : "font-mono"
-            }
-          >
-            {formatTimer(remainingMs)}
-          </span>
-        </p>
-        <Button size="sm" onClick={doSubmit} disabled={submit.isPending}>
-          Submit
-        </Button>
-      </div>
-
-      <ol className="space-y-3">
-        {questions.map((q, idx) => (
-          <li
-            key={q.questionId}
-            className="rounded-2xl border border-border bg-card p-4"
-          >
-            <div className="mb-2 flex items-center gap-2">
-              <Badge variant="outline">Q{idx + 1}</Badge>
-              <Badge variant="secondary">{QUESTION_TYPE_LABELS[q.type] ?? q.type}</Badge>
-              <span className="text-xs text-muted-foreground">
-                {Number(q.marks)} mark{Number(q.marks) === 1 ? "" : "s"}
-              </span>
-            </div>
-            <p className="font-medium">{q.prompt}</p>
-
-            {q.type === "MCQ_SINGLE" && (
-              <RadioGroup
-                className="mt-3 space-y-2"
-                value={(answers[q.questionId] as string) ?? ""}
-                onValueChange={(value) =>
-                  setAnswers((p) => ({ ...p, [q.questionId]: value }))
-                }
-              >
-                {q.options.map((o) => (
-                  <label
-                    key={o.id}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
-                  >
-                    <RadioGroupItem value={o.id} />
-                    <span className="text-sm">{o.text}</span>
-                  </label>
-                ))}
-              </RadioGroup>
-            )}
-
-            {q.type === "MCQ_MULTI" && (
-              <div className="mt-3 space-y-2">
-                {q.options.map((o) => {
-                  const current = (answers[q.questionId] as string[]) ?? [];
-                  const checked = current.includes(o.id);
-                  return (
-                    <label
-                      key={o.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
-                    >
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={(next) => {
-                          setAnswers((p) => {
-                            const list = (
-                              (p[q.questionId] as string[]) ?? []
-                            ).filter((id) => id !== o.id);
-                            return {
-                              ...p,
-                              [q.questionId]:
-                                next === true ? [...list, o.id] : list,
-                            };
-                          });
-                        }}
-                      />
-                      <span className="text-sm">{o.text}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-
-            {q.type === "NUMERICAL" && (
-              <div className="mt-3">
-                <Input
-                  type="number"
-                  step="any"
-                  value={(answers[q.questionId] as number | string) ?? ""}
-                  onChange={(e) =>
-                    setAnswers((p) => ({
-                      ...p,
-                      [q.questionId]:
-                        e.target.value === "" ? "" : Number(e.target.value),
-                    }))
-                  }
-                  placeholder="Numeric answer"
-                />
-              </div>
-            )}
-
-            {q.type === "TRUE_FALSE" && (
-              <RadioGroup
-                className="mt-3 space-y-2"
-                value={
-                  answers[q.questionId] === undefined
-                    ? ""
-                    : String(answers[q.questionId])
-                }
-                onValueChange={(value) =>
-                  setAnswers((p) => ({ ...p, [q.questionId]: value }))
-                }
-              >
-                {(["true", "false"] as const).map((val) => (
-                  <label
-                    key={val}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
-                  >
-                    <RadioGroupItem value={val} />
-                    <span className="text-sm">
-                      {val === "true" ? "True" : "False"}
-                    </span>
-                  </label>
-                ))}
-              </RadioGroup>
-            )}
-
-            {(q.type === "SHORT_ANSWER" || q.type === "FILL_BLANK") && (
-              <div className="mt-3">
-                <Input
-                  type="text"
-                  value={(answers[q.questionId] as string) ?? ""}
-                  onChange={(e) =>
-                    setAnswers((p) => ({ ...p, [q.questionId]: e.target.value }))
-                  }
-                  placeholder="Your answer"
-                />
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      <div className="flex justify-end">
-        <Button onClick={doSubmit} disabled={submit.isPending}>
-          Submit
-        </Button>
-      </div>
+    <div className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-6 text-center">
+      <PlayCircle className="mx-auto size-10 text-primary" />
+      <p className="mt-3 font-display text-base font-medium">
+        {expired ? "Attempt in progress — time is up" : "Attempt in progress"}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {expired
+          ? "Reopen it to submit what you have."
+          : `${formatCountdown(remainingMs)} remaining`}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Started {formatDateTime(attempt.startedAt)}
+        {questionCount > 0 ? ` · ${answered} of ${questionCount} answered` : ""}
+      </p>
+      <Button className="mt-4" onClick={onResume}>
+        {expired ? "Reopen and submit" : "Resume"}
+      </Button>
     </div>
   );
 }
@@ -590,6 +426,8 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
     quizId
   );
   const startAttempt = useStartQuizAttempt(batch?.batchId ?? "", quizId);
+  const { data: myAttempts = [], isPending: attemptsPending } =
+    useMyQuizAttempts(batch?.batchId ?? null, quizId);
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
 
   const start = useCallback(async () => {
@@ -602,6 +440,11 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
     }
   }, [batch, startAttempt]);
 
+  const inProgressAttempt = useMemo(
+    () => myAttempts.find((a) => a.status === "IN_PROGRESS") ?? null,
+    [myAttempts]
+  );
+
   const sortedQuestions = useMemo(
     () => (quiz ? [...quiz.questions].sort((a, b) => a.order - b.order) : []),
     [quiz]
@@ -609,8 +452,16 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
 
   const passingPercent = quiz?.passMark ?? Number(quiz?.passingPercent ?? 0);
   const priorAttempts = quiz?.priorAttempts ?? [];
+  const blockedReason =
+    REASON_LABELS[quiz?.reason ?? ""] ?? quiz?.reason ?? "Cannot start";
+  const attemptsLine =
+    quiz === undefined
+      ? ""
+      : quiz.reason === "attempts_exhausted"
+        ? sentenceCase(describeAttemptLimit(quiz.maxAttempts))
+        : describeAttemptsLeft(quiz.maxAttempts, quiz.attemptsRemaining);
 
-  if (isLoading || !batch) {
+  if (isLoading || attemptsPending || !batch) {
     return (
       <PageLayout header="Loading quiz…">
         <Skeleton className="h-48 w-full" />
@@ -638,7 +489,13 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
     >
       {!attempt ? (
         <div className="space-y-4">
-          {priorAttempts.length > 0 ? (
+          {inProgressAttempt ? (
+            <AttemptInProgressCard
+              attempt={inProgressAttempt}
+              questionCount={sortedQuestions.length}
+              onResume={() => setAttempt(inProgressAttempt)}
+            />
+          ) : priorAttempts.length > 0 ? (
             <div className="rounded-2xl border border-border bg-card p-6 text-center">
               <p className="text-sm text-muted-foreground">Your best score</p>
               <p className="mt-1 font-display text-3xl font-semibold">
@@ -647,9 +504,7 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Pass mark: {passingPercent}%
               </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {describeAttemptsLeft(quiz.maxAttempts, quiz.attemptsRemaining)}
-              </p>
+              <p className="mt-2 text-xs text-muted-foreground">{attemptsLine}</p>
               {quiz.canStart ? (
                 <Button
                   className="mt-4"
@@ -659,9 +514,21 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
                   {startAttempt.isPending ? "Starting…" : "Re-attempt"}
                 </Button>
               ) : (
-                <p className="mt-4 text-xs font-medium text-destructive">
-                  {REASON_LABELS[quiz.reason ?? ""] ?? quiz.reason ?? "Cannot start"}
-                </p>
+                <>
+                  <Button
+                    className="mt-4"
+                    disabled
+                    aria-describedby={BLOCKED_REASON_ID}
+                  >
+                    Re-attempt
+                  </Button>
+                  <p
+                    id={BLOCKED_REASON_ID}
+                    className="mt-2 text-xs font-medium text-destructive"
+                  >
+                    {blockedReason}
+                  </p>
+                </>
               )}
             </div>
           ) : (
@@ -677,9 +544,7 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
               <p className="mt-1 text-xs text-muted-foreground">
                 Pass mark: {passingPercent}%
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {describeAttemptsLeft(quiz.maxAttempts, quiz.attemptsRemaining)}
-              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{attemptsLine}</p>
               {quiz.canStart ? (
                 <Button
                   className="mt-4"
@@ -690,11 +555,18 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
                 </Button>
               ) : (
                 <>
-                  <Button className="mt-4" disabled>
+                  <Button
+                    className="mt-4"
+                    disabled
+                    aria-describedby={BLOCKED_REASON_ID}
+                  >
                     Start attempt
                   </Button>
-                  <p className="mt-2 text-xs text-destructive">
-                    {REASON_LABELS[quiz.reason ?? ""] ?? quiz.reason ?? "Cannot start"}
+                  <p
+                    id={BLOCKED_REASON_ID}
+                    className="mt-2 text-xs font-medium text-destructive"
+                  >
+                    {blockedReason}
                   </p>
                 </>
               )}
@@ -737,7 +609,7 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
           )}
         </div>
       ) : attempt.status === "IN_PROGRESS" ? (
-        <AttemptView
+        <QuizAttemptView
           batchId={batch.batchId}
           attempt={attempt}
           questions={sortedQuestions}

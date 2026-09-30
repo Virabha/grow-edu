@@ -4,7 +4,11 @@ import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
 
 import { DATABASE_CONNECTION } from '../database/database.module';
-import { CompaniesService, escapeLikePattern } from './companies.service';
+import {
+  CompaniesService,
+  buildCompanyPatch,
+  escapeLikePattern,
+} from './companies.service';
 import { CreateCompanyDto } from './dto/create-company.dto';
 import { UpdateCompanyDto } from './dto/update-company.dto';
 
@@ -226,6 +230,217 @@ describe('CreateCompanyDto › validation', () => {
   it('accepts an absent phone (optional)', async () => {
     const errors = await validateDto({ name: 'Acme' });
     expect(errors).toHaveLength(0);
+  });
+});
+
+async function buildUpdateDto(plain: Record<string, unknown>) {
+  const instance = plainToClass(UpdateCompanyDto, plain, {
+    enableImplicitConversion: true,
+  });
+  const errors = await validate(instance, {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
+  return { instance, errors };
+}
+
+function buildMutableCompanyDb(initial: Record<string, unknown>) {
+  const stored: Record<string, unknown> = { ...initial };
+
+  const db = {
+    select: jest.fn().mockReturnValue({
+      from: jest.fn().mockReturnValue({
+        where: jest.fn().mockReturnValue({
+          limit: jest.fn().mockImplementation(async () => [stored]),
+          orderBy: jest.fn().mockReturnValue({
+            limit: jest.fn().mockResolvedValue([]),
+          }),
+        }),
+      }),
+    }),
+    update: jest.fn().mockReturnValue({
+      set: jest.fn().mockImplementation((payload: Record<string, unknown>) => {
+        Object.assign(stored, payload);
+        return {
+          where: jest.fn().mockReturnValue({
+            returning: jest
+              .fn()
+              .mockImplementation(async () => [
+                { companyId: stored.companyId },
+              ]),
+          }),
+        };
+      }),
+    }),
+  };
+
+  return { db, stored };
+}
+
+describe('UpdateCompanyDto › absent versus explicitly cleared', () => {
+  it('keeps an absent optional field off the instance entirely', async () => {
+    const { instance, errors } = await buildUpdateDto({ name: 'Acme Corp' });
+
+    expect(errors).toHaveLength(0);
+    expect('email' in instance).toBe(false);
+    expect('phone' in instance).toBe(false);
+    expect('address' in instance).toBe(false);
+  });
+
+  it('accepts an explicit null on every optional field', async () => {
+    const { instance, errors } = await buildUpdateDto({
+      email: null,
+      phone: null,
+      address: null,
+    });
+
+    expect(errors).toHaveLength(0);
+    expect('email' in instance).toBe(true);
+    expect('phone' in instance).toBe(true);
+    expect('address' in instance).toBe(true);
+    expect(instance.email).toBeNull();
+    expect(instance.phone).toBeNull();
+    expect(instance.address).toBeNull();
+  });
+
+  it('normalises a blank or whitespace-only optional field to null', async () => {
+    const { instance, errors } = await buildUpdateDto({
+      email: '',
+      phone: '   ',
+      address: '\t',
+    });
+
+    expect(errors).toHaveLength(0);
+    expect(instance.email).toBeNull();
+    expect(instance.phone).toBeNull();
+    expect(instance.address).toBeNull();
+  });
+
+  it('still rejects a malformed phone that is present and non-empty', async () => {
+    const { errors } = await buildUpdateDto({ phone: 'abcdefgh' });
+    expect(errors.some((e) => e.property === 'phone')).toBe(true);
+  });
+
+  it('still rejects a blank name, which is not clearable', async () => {
+    const { errors } = await buildUpdateDto({ name: '   ' });
+    expect(errors.some((e) => e.property === 'name')).toBe(true);
+  });
+
+  it('trims a supplied optional value', async () => {
+    const { instance, errors } = await buildUpdateDto({
+      address: '  1 Main St  ',
+    });
+    expect(errors).toHaveLength(0);
+    expect(instance.address).toBe('1 Main St');
+  });
+});
+
+describe('buildCompanyPatch', () => {
+  it('omits keys that were never sent', () => {
+    expect(buildCompanyPatch({ name: 'Acme' })).toEqual({ name: 'Acme' });
+  });
+
+  it('includes a null so the column is written back to null', () => {
+    const patch = buildCompanyPatch({ phone: null, address: null });
+    expect(patch).toEqual({ phone: null, address: null });
+    expect('phone' in patch).toBe(true);
+  });
+
+  it('never writes a blank name even if one slips through', () => {
+    expect(buildCompanyPatch({})).toEqual({});
+  });
+});
+
+describe('CompaniesService › update › clearing optional fields', () => {
+  it('clears phone and address when null is sent, and reads them back as null', async () => {
+    const { db, stored } = buildMutableCompanyDb({
+      companyId: 'company-a',
+      name: 'Acme Corp',
+      email: 'admin@acme.com',
+      phone: '+911234567890',
+      address: '1 Main St',
+    });
+    const service = await buildService(db);
+
+    const { instance } = await buildUpdateDto({ phone: null, address: null });
+    const result = await service.update(
+      'company-a',
+      instance,
+      'user-corp-admin',
+      'CORPORATE_ADMIN',
+    );
+
+    expect(stored.phone).toBeNull();
+    expect(stored.address).toBeNull();
+    expect(stored.email).toBe('admin@acme.com');
+    expect(result.phone).toBeNull();
+    expect(result.address).toBeNull();
+  });
+
+  it('clears a field sent as an empty string', async () => {
+    const { db, stored } = buildMutableCompanyDb({
+      companyId: 'company-a',
+      name: 'Acme Corp',
+      email: 'admin@acme.com',
+      phone: '+911234567890',
+      address: '1 Main St',
+    });
+    const service = await buildService(db);
+
+    const { instance } = await buildUpdateDto({ email: '' });
+    await service.update(
+      'company-a',
+      instance,
+      'user-corp-admin',
+      'CORPORATE_ADMIN',
+    );
+
+    expect(stored.email).toBeNull();
+  });
+
+  it('leaves an untouched field alone instead of nulling it', async () => {
+    const { db, stored } = buildMutableCompanyDb({
+      companyId: 'company-a',
+      name: 'Acme Corp',
+      email: 'admin@acme.com',
+      phone: '+911234567890',
+      address: '1 Main St',
+    });
+    const service = await buildService(db);
+
+    const { instance } = await buildUpdateDto({ name: 'Acme Renamed' });
+    await service.update(
+      'company-a',
+      instance,
+      'user-corp-admin',
+      'CORPORATE_ADMIN',
+    );
+
+    expect(stored.name).toBe('Acme Renamed');
+    expect(stored.email).toBe('admin@acme.com');
+    expect(stored.phone).toBe('+911234567890');
+    expect(stored.address).toBe('1 Main St');
+  });
+
+  it('does not touch the row when nothing was sent', async () => {
+    const { db } = buildMutableCompanyDb({
+      companyId: 'company-a',
+      name: 'Acme Corp',
+      email: 'admin@acme.com',
+      phone: '+911234567890',
+      address: '1 Main St',
+    });
+    const service = await buildService(db);
+
+    const { instance } = await buildUpdateDto({});
+    await service.update(
+      'company-a',
+      instance,
+      'user-corp-admin',
+      'CORPORATE_ADMIN',
+    );
+
+    expect(db.update).not.toHaveBeenCalled();
   });
 });
 

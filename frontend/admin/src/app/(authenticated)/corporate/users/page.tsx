@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { AlertCircle, FolderOpen, Users, X } from "lucide-react";
+import { useState } from "react";
+import { Building2, FolderOpen, Users, X } from "lucide-react";
 import { UserPlus as UserPlusIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -8,9 +8,12 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { PageFilters } from "@/components/layout/page-filters";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useDebounce } from "@/hooks/use-debounce";
 import { getApiError } from "@/lib/api/errors";
+import { siteConfig } from "@/lib/site-config";
 import {
   useMyContracts,
   useContractRoster,
@@ -22,12 +25,49 @@ import { AddUsersDialog } from "@/features/corporate/components/add-users-dialog
 import { JoinLinkPanel } from "@/features/corporate/components/join-link-panel";
 import { SubGroupsTab } from "@/features/corporate/components/sub-groups-tab";
 
+const CONTRACT_REQUEST_HREF = `mailto:${siteConfig.supportEmail}?subject=${encodeURIComponent(
+  "Corporate contract request",
+)}&body=${encodeURIComponent(
+  "Hello grotutor team,\n\nWe would like to set up a corporate contract so we can add learners and assign seats.\n\nOrganisation:\nSeats needed:\nBatches of interest:\n",
+)}`;
+
 function formatRole(role: string): string {
   if (role === "CORPORATE_ADMIN") return "Corporate admin";
   return role
     .toLowerCase()
     .replace(/_/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatStatus(status: MyContract["status"]): string {
+  return status.toLowerCase().replace(/_/g, " ");
+}
+
+function seatBlockReason(
+  contracts: MyContract[] | undefined,
+  contract: MyContract | undefined,
+): string | null {
+  if (!contracts || contracts.length === 0) {
+    return "No active contract — seats come from a contract. Ask grotutor to set one up before adding learners.";
+  }
+  if (!contract) {
+    return "Pick a contract first — seats are assigned against a single contract.";
+  }
+  if (contract.status !== "ACTIVE" && contract.status !== "EXPIRING") {
+    return `This contract is ${formatStatus(contract.status)}, so its seats cannot be assigned. Contact grotutor to activate it.`;
+  }
+  if (contract.seatsRemaining <= 0) {
+    return `All ${contract.seatCount} seat${contract.seatCount === 1 ? "" : "s"} on this contract are claimed. Remove a member to free a seat, or ask grotutor for more.`;
+  }
+  return null;
+}
+
+function RequestContractButton({ label }: { label: string }) {
+  return (
+    <Button asChild size="sm">
+      <a href={CONTRACT_REQUEST_HREF}>{label}</a>
+    </Button>
+  );
 }
 
 function ContractSelector({
@@ -44,6 +84,7 @@ function ContractSelector({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      aria-label="Contract"
       className="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       {contracts.map((c) => (
@@ -55,35 +96,58 @@ function ContractSelector({
   );
 }
 
+function AddUsersAction({
+  blockedReason,
+  onOpen,
+}: {
+  blockedReason: string | null;
+  onOpen: () => void;
+}) {
+  if (!blockedReason) {
+    return (
+      <Button onClick={onOpen}>
+        <UserPlusIcon className="mr-2 h-4 w-4" />
+        Add Users
+      </Button>
+    );
+  }
+
+  return (
+    <span
+      tabIndex={0}
+      role="note"
+      title={blockedReason}
+      aria-label={`Add Users is unavailable. ${blockedReason}`}
+      className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      <Button disabled className="pointer-events-none">
+        <UserPlusIcon className="mr-2 h-4 w-4" />
+        Add Users
+      </Button>
+    </span>
+  );
+}
+
 function RosterTable({
   entries,
   isLoading,
   search,
+  onClearSearch,
   onRemove,
   contract,
 }: {
   entries: RosterEntry[];
   isLoading: boolean;
   search: string;
+  onClearSearch: () => void;
   onRemove: (userId: string, email: string) => void;
   contract: MyContract;
 }) {
-  const filtered = entries.filter((e) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      e.email.toLowerCase().includes(q) ||
-      (e.firstName ?? "").toLowerCase().includes(q) ||
-      (e.lastName ?? "").toLowerCase().includes(q)
-    );
-  });
-
-  const emptyWhenSearching = search.trim() !== "" && filtered.length === 0;
-  const emptyFirstRun = search.trim() === "" && entries.length === 0;
+  const searching = search.trim() !== "";
 
   return (
     <DataTable
-      data={filtered}
+      data={entries}
       columns={[
         {
           key: "name",
@@ -119,26 +183,22 @@ function RosterTable({
       rowKey={(e) => e.userId}
       isLoading={isLoading}
       empty={
-        emptyWhenSearching
+        searching
           ? {
-              title: `No users match "${search}"`,
-              description: "",
+              title: `No users match "${search.trim()}"`,
+              description:
+                "Wildcards such as % and _ are matched literally, so search for the text you expect to see.",
               icon: <Users className="h-12 w-12" />,
               action: {
                 label: "Clear search",
-                onClick: () => {
-                  const event = new CustomEvent("corporate-clear-search");
-                  document.dispatchEvent(event);
-                },
+                onClick: onClearSearch,
               },
             }
-          : emptyFirstRun
-          ? {
+          : {
               title: "No users yet",
               description: `Add learners to claim their seats. ${contract.seatsRemaining} seat${contract.seatsRemaining === 1 ? "" : "s"} remaining.`,
               icon: <Users className="h-12 w-12" />,
             }
-          : undefined
       }
       rowActions={(e) => (
         <Button
@@ -156,6 +216,7 @@ function RosterTable({
 
 export default function CorporateUserManagementPage() {
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search.trim(), 400);
   const [addOpen, setAddOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"members" | "groups">("members");
   const [selectedContractId, setSelectedContractId] = useState<string | null>(null);
@@ -167,18 +228,12 @@ export default function CorporateUserManagementPage() {
     contracts?.[0]?.contractId ??
     null;
 
-  const { data: roster, isLoading: rosterLoading } = useContractRoster(activeContractId);
+  const rosterSearch = activeTab === "members" ? debouncedSearch : "";
+  const { data: roster, isLoading: rosterLoading } = useContractRoster(
+    activeContractId,
+    rosterSearch,
+  );
   const removeMember = useRemoveRosterMember();
-
-  useEffect(() => {
-    document.title = "Users · Corporate · grotutor";
-  }, []);
-
-  useEffect(() => {
-    const handler = () => setSearch("");
-    document.addEventListener("corporate-clear-search", handler);
-    return () => document.removeEventListener("corporate-clear-search", handler);
-  }, []);
 
   function handleRemove(userId: string, email: string) {
     if (!activeContractId) return;
@@ -196,6 +251,7 @@ export default function CorporateUserManagementPage() {
   }
 
   const activeContract = contracts?.find((c) => c.contractId === activeContractId);
+  const addBlockedReason = seatBlockReason(contracts, activeContract);
 
   const membersFilterBar =
     activeTab === "members" ? (
@@ -223,13 +279,10 @@ export default function CorporateUserManagementPage() {
               />
             )}
             {activeTab === "members" && (
-              <Button
-                onClick={() => setAddOpen(true)}
-                disabled={!contracts || contracts.length === 0}
-              >
-                <UserPlusIcon className="mr-2 h-4 w-4" />
-                Add Users
-              </Button>
+              <AddUsersAction
+                blockedReason={addBlockedReason}
+                onOpen={() => setAddOpen(true)}
+              />
             )}
             {activeTab === "groups" && (
               <Button
@@ -253,11 +306,23 @@ export default function CorporateUserManagementPage() {
             <Skeleton className="h-10 w-full" />
           </div>
         ) : !contracts || contracts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="mx-auto size-10 text-muted-foreground/40" />
-            <p className="mt-4 text-sm font-medium text-foreground">No active contracts</p>
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              Once grotutor sets up a contract for your organisation, you can manage users here.
+          <div className="px-3 py-6 sm:px-4 md:px-5">
+            <EmptyState
+              icon={<Building2 />}
+              title="No active contract"
+              description="Seats come from a contract. Once grotutor records one for your organisation, you can invite learners, assign seats and build groups here."
+              action={<RequestContractButton label="Request a contract" />}
+            />
+            <p className="mt-3 text-center text-xs text-muted-foreground">
+              Already spoken to us? Reload this page once your contract is
+              recorded, or email{" "}
+              <a
+                className="text-primary underline-offset-4 hover:underline"
+                href={`mailto:${siteConfig.supportEmail}`}
+              >
+                {siteConfig.supportEmail}
+              </a>
+              .
             </p>
           </div>
         ) : activeContract ? (
@@ -308,10 +373,16 @@ export default function CorporateUserManagementPage() {
                   </Button>
                 )}
               </div>
+              {addBlockedReason && (
+                <p className="mb-2 px-3 text-xs text-muted-foreground sm:px-4 md:px-5">
+                  Add Users is unavailable: {addBlockedReason}
+                </p>
+              )}
               <RosterTable
                 entries={roster ?? []}
                 isLoading={rosterLoading}
-                search={search}
+                search={rosterSearch}
+                onClearSearch={() => setSearch("")}
                 onRemove={handleRemove}
                 contract={activeContract}
               />

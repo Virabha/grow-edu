@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsDateString,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Max,
@@ -14,7 +16,9 @@ export const MAX_CONTRACT_SEATS = 100_000;
 
 export class CreateContractDto {
   @ApiProperty()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
+  @IsNotEmpty({ message: 'companyId — pick the company this contract is for' })
   companyId: string;
 
   @ApiProperty()

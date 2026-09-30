@@ -4,15 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getApiError } from "@/lib/api/errors";
 
 const DEBOUNCE_MS = 800;
-const BACKOFF_MS = [1000, 2000, 4000];
+const SERVER_BACKOFF_MS = [1000, 2000, 4000];
+const RATE_LIMIT_BACKOFF_MS = [2000, 5000, 10000, 20000];
 
 export type AutosaveStatus =
   | { kind: "idle" }
+  | { kind: "pending" }
   | { kind: "saving" }
   | { kind: "saved"; at: number }
-  | { kind: "retrying"; attempt: number }
+  | { kind: "retrying"; attempt: number; rateLimited: boolean }
   | { kind: "offline" }
   | { kind: "conflict"; currentVersion: string | null }
+  | { kind: "error"; message: string }
   | { kind: "readOnly"; reason: string };
 
 export interface FieldPartition {
@@ -37,7 +40,7 @@ export interface CourseAutosave {
   heldBack: string[];
   hasPendingWork: boolean;
   set: (patch: Record<string, unknown>) => void;
-  flush: () => void;
+  flush: () => Promise<void>;
   reload: () => void;
   overwrite: () => void;
 }
@@ -54,11 +57,14 @@ export function useCourseAutosave(
 
   const [status, setStatus] = useState<AutosaveStatus>({ kind: "idle" });
   const [heldBack, setHeldBack] = useState<string[]>([]);
+  const [queued, setQueued] = useState(0);
 
   const pending = useRef<Record<string, unknown>>({});
   const inFlight = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attempt = useRef(0);
+  const rateLimited = useRef(false);
+  const alive = useRef(true);
   const versionRef = useRef<string | null>(version);
   const optionsRef = useRef({ partition, save, onSaved });
 
@@ -68,12 +74,17 @@ export function useCourseAutosave(
     if (version !== null) versionRef.current = version;
   }, [version]);
 
-  const hasPendingWork = useMemo(
-    () => status.kind === "saving" || status.kind === "retrying",
-    [status.kind],
-  );
+  const publish = useCallback((next: AutosaveStatus) => {
+    if (!alive.current) return;
+    setStatus(next);
+  }, []);
 
-  const run = useCallback(async () => {
+  const trackQueue = useCallback(() => {
+    if (!alive.current) return;
+    setQueued(Object.keys(pending.current).length);
+  }, []);
+
+  const run = useCallback(async (): Promise<void> => {
     if (inFlight.current) return;
 
     const patch = pending.current;
@@ -81,23 +92,30 @@ export function useCourseAutosave(
     if (fields.length === 0) return;
 
     if (isOffline()) {
-      setStatus({ kind: "offline" });
+      publish({ kind: "offline" });
       return;
     }
 
     pending.current = {};
+    trackQueue();
     inFlight.current = true;
-    setStatus({ kind: "saving" });
+    publish({ kind: "saving" });
 
     try {
       const result = await optionsRef.current.save(patch, versionRef.current);
       versionRef.current = result.version;
       attempt.current = 0;
+      rateLimited.current = false;
       inFlight.current = false;
-      setStatus({ kind: "saved", at: Date.now() });
       optionsRef.current.onSaved?.(patch);
 
-      if (Object.keys(pending.current).length > 0) void run();
+      if (Object.keys(pending.current).length > 0) {
+        publish({ kind: "pending" });
+        await run();
+        return;
+      }
+
+      publish({ kind: "saved", at: Date.now() });
       return;
     } catch (error) {
       inFlight.current = false;
@@ -105,40 +123,61 @@ export function useCourseAutosave(
 
       if (api.statusCode === 409) {
         pending.current = { ...patch, ...pending.current };
-        setStatus({
+        trackQueue();
+        publish({
           kind: "conflict",
           currentVersion: currentVersionFrom(error),
         });
         return;
       }
 
-      if (api.statusCode !== null && api.statusCode < 500) {
+      const code = api.statusCode;
+      const retryable = code === null || code === 429 || code >= 500;
+
+      if (!retryable) {
         setHeldBack((previous) => [
           ...previous.filter((field) => !fields.includes(field)),
           ...fields,
         ]);
-        setStatus({ kind: "idle" });
+        publish({ kind: "error", message: api.message });
         return;
       }
 
       pending.current = { ...patch, ...pending.current };
+      trackQueue();
 
       if (isOffline()) {
-        setStatus({ kind: "offline" });
+        publish({ kind: "offline" });
         return;
       }
 
-      const delay = BACKOFF_MS[attempt.current];
+      const limited = code === 429;
+      if (limited !== rateLimited.current) {
+        rateLimited.current = limited;
+        attempt.current = 0;
+      }
+
+      const schedule = limited ? RATE_LIMIT_BACKOFF_MS : SERVER_BACKOFF_MS;
+      const delay = schedule[attempt.current];
       if (delay === undefined) {
-        setStatus({ kind: "idle" });
+        publish({
+          kind: "error",
+          message: limited
+            ? "We are saving too often for the server to keep up. Your last edits are not saved yet — try again in a moment."
+            : api.message,
+        });
         return;
       }
 
       attempt.current += 1;
-      setStatus({ kind: "retrying", attempt: attempt.current });
+      publish({
+        kind: "retrying",
+        attempt: attempt.current,
+        rateLimited: limited,
+      });
       timer.current = setTimeout(() => void run(), delay);
     }
-  }, []);
+  }, [publish, trackQueue]);
 
   const schedule = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -161,21 +200,28 @@ export function useCourseAutosave(
       if (Object.keys(valid).length === 0) return;
 
       pending.current = { ...pending.current, ...valid };
+      trackQueue();
+      publish({ kind: "pending" });
       schedule();
     },
-    [editable, schedule],
+    [editable, publish, schedule, trackQueue],
   );
 
-  const flush = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    void run();
+  const flush = useCallback(async () => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    await run();
   }, [run]);
 
   const reload = useCallback(() => {
     pending.current = {};
     attempt.current = 0;
-    setStatus({ kind: "idle" });
-  }, []);
+    rateLimited.current = false;
+    trackQueue();
+    publish({ kind: "idle" });
+  }, [publish, trackQueue]);
 
   const overwrite = useCallback(() => {
     if (status.kind !== "conflict") return;
@@ -199,7 +245,7 @@ export function useCourseAutosave(
     const back = () => {
       if (Object.keys(pending.current).length > 0) void run();
     };
-    const gone = () => setStatus({ kind: "offline" });
+    const gone = () => publish({ kind: "offline" });
 
     window.addEventListener("online", back);
     window.addEventListener("offline", gone);
@@ -207,7 +253,7 @@ export function useCourseAutosave(
       window.removeEventListener("online", back);
       window.removeEventListener("offline", gone);
     };
-  }, [run]);
+  }, [publish, run]);
 
   useEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {
@@ -224,11 +270,33 @@ export function useCourseAutosave(
     return () => window.removeEventListener("beforeunload", guard);
   }, [heldBack.length]);
 
+  const runRef = useRef(run);
+  runRef.current = run;
+
   useEffect(() => {
+    alive.current = true;
     return () => {
-      if (timer.current) clearTimeout(timer.current);
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+      if (Object.keys(pending.current).length > 0) {
+        void runRef.current();
+      }
+      alive.current = false;
     };
   }, []);
+
+  const hasPendingWork = useMemo(
+    () =>
+      queued > 0 ||
+      status.kind === "saving" ||
+      status.kind === "pending" ||
+      status.kind === "retrying" ||
+      status.kind === "error" ||
+      status.kind === "conflict",
+    [queued, status.kind],
+  );
 
   return { status, heldBack, hasPendingWork, set, flush, reload, overwrite };
 }

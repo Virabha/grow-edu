@@ -214,6 +214,7 @@ function SessionCard({
             )}
           >
             <div
+              aria-hidden
               className={cn(
                 "flex size-9 shrink-0 items-center justify-center rounded-lg bg-background text-muted-foreground shadow-sm ring-1 ring-border/70",
                 session.status === "LIVE" && "text-primary ring-primary/25",
@@ -240,7 +241,10 @@ function SessionCard({
                   </h3>
                   <Badge variant={statusVariant(session.status)}>
                     {session.status === "LIVE" && (
-                      <span className="mr-1 size-1.5 animate-pulse rounded-full bg-current" />
+                      <span
+                        aria-hidden
+                        className="mr-1 size-1.5 animate-pulse rounded-full bg-current"
+                      />
                     )}
                     {statusLabel(session.status)}
                   </Badge>
@@ -340,7 +344,12 @@ function SessionSection({
           <h2 className="text-sm font-semibold sm:text-base">{title}</h2>
           <p className="text-xs text-muted-foreground">{description}</p>
         </div>
-        <Badge variant="secondary">{sessions.length}</Badge>
+        <Badge
+          variant="secondary"
+          aria-label={`${sessions.length} ${sessions.length === 1 ? "class" : "classes"}`}
+        >
+          {sessions.length}
+        </Badge>
       </div>
       {sessions.length > 0 ? (
         <div className="space-y-2">

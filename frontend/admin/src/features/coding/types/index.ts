@@ -74,6 +74,7 @@ export interface ProblemDetail {
 export interface LanguageOption {
   key: string;
   label: string;
+  starterTemplate?: string;
 }
 
 export interface CreateProblemDto {

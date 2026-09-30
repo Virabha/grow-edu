@@ -17,44 +17,7 @@ import {
   useNotifications,
   useUnreadCount,
 } from "../hooks/use-notifications";
-import type { Notification, NotificationType } from "../types";
-
-const PUBLISH_STEP_TYPES = new Set<NotificationType>([
-  "COURSE_APPROVED",
-  "COURSE_CHANGES_REQUESTED",
-]);
-
-function resolveNotificationLink(
-  n: Notification,
-  role: string | undefined,
-): string | null {
-  const link = n.link;
-  if (!link) return null;
-
-  const withPublishStep = (url: string) =>
-    PUBLISH_STEP_TYPES.has(n.type) ? `${url}?step=publish` : url;
-
-  const semanticMatch = link.match(/^course-edit:(.+)$/);
-  if (semanticMatch) {
-    const batchId = semanticMatch[1];
-    const base =
-      role === "INSTRUCTOR"
-        ? `/instructor/courses/${batchId}/edit`
-        : `/admin/courses/${batchId}/edit`;
-    return withPublishStep(base);
-  }
-
-  const legacyMatch = link.match(/^\/admin\/courses\/([^/]+)\/edit$/);
-  if (legacyMatch) {
-    const base =
-      role === "INSTRUCTOR"
-        ? `/instructor/courses/${legacyMatch[1]}/edit`
-        : link;
-    return withPublishStep(base);
-  }
-
-  return link;
-}
+import { resolveNotificationLink } from "../lib/notification-link";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -78,14 +41,26 @@ export function NotificationBell() {
 
   const items = list?.data ?? [];
   const unreadCount = unread?.count ?? 0;
+  const unreadLabel =
+    unreadCount === 1 ? "1 unread notification" : `${unreadCount} unread notifications`;
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="relative h-9 w-9 p-0">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="relative h-9 w-9 p-0"
+          aria-label={
+            unreadCount > 0 ? `Notifications, ${unreadLabel}` : "Notifications"
+          }
+        >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-semibold text-destructive-foreground">
+            <span
+              aria-hidden
+              className="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-semibold text-destructive-foreground"
+            >
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -133,7 +108,9 @@ export function NotificationBell() {
                       className={`mt-1.5 size-2 shrink-0 rounded-full ${
                         n.read ? "bg-muted-foreground/30" : "bg-primary"
                       }`}
-                    />
+                    >
+                      <span className="sr-only">{n.read ? "Read" : "Unread"}</span>
+                    </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium line-clamp-2">{n.title}</p>
                       {n.body && (

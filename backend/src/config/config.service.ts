@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { ConfigService as NestConfigService } from "@nestjs/config";
 import { ConfigSchema } from "./config.schema";
 import { durationToMs } from "./duration";
+import { normaliseOrigin, parseOriginList, type CorsPolicy } from "./cors";
 
 @Injectable()
 export class AppConfigService {
@@ -19,6 +20,10 @@ export class AppConfigService {
     return this.configService.get("FRONTEND_URL", { infer: true });
   }
 
+  get learnerUrl(): string | undefined {
+    return this.configService.get("LEARNER_URL", { infer: true });
+  }
+
   get adminUrl(): string | undefined {
     return this.configService.get("ADMIN_URL", { infer: true });
   }
@@ -28,18 +33,36 @@ export class AppConfigService {
   }
 
   get corsOrigins(): string[] {
-    const raw = this.configService.get("CORS_ORIGINS", { infer: true });
-    if (raw) {
-      const origins = raw
-        .split(",")
-        .map((o) => o.trim())
-        .filter((o) => o.length > 0 && !o.includes("*"));
-      if (origins.length > 0) return origins;
+    const origins = parseOriginList(
+      this.configService.get("CORS_ORIGINS", { infer: true }),
+    );
+    const derived = [
+      this.frontendUrl,
+      this.learnerUrl,
+      this.adminUrl,
+      this.backendUrl,
+    ];
+    for (const candidate of derived) {
+      if (candidate === undefined || candidate === null) continue;
+      const normalised = normaliseOrigin(candidate);
+      if (normalised !== null && !origins.includes(normalised)) {
+        origins.push(normalised);
+      }
     }
-    const defaults: string[] = [this.frontendUrl];
-    const admin = this.adminUrl;
-    if (admin && !defaults.includes(admin)) defaults.push(admin);
-    return defaults;
+    return origins;
+  }
+
+  get corsPolicy(): CorsPolicy {
+    const allowedOrigins = this.corsOrigins;
+    if (allowedOrigins.length === 0 && this.isProduction()) {
+      throw new Error(
+        "CORS is misconfigured: no allowed origins resolved. Set CORS_ORIGINS (comma-separated absolute origins) or FRONTEND_URL / LEARNER_URL / ADMIN_URL before starting in production.",
+      );
+    }
+    return {
+      allowedOrigins,
+      allowAnyOrigin: allowedOrigins.length === 0 && !this.isProduction(),
+    };
   }
 
   get databaseUrl(): string {

@@ -17,9 +17,13 @@ import {
 import { apiClient } from "@/lib/api/client";
 import { getApiError } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/query-keys";
+import { useAuthStore } from "@/lib/store/auth-store";
 import type { Batch } from "@/features/batches/types";
 import { ReadinessChecklist } from "./readiness-checklist";
-import type { ReadinessStep } from "../hooks/use-course-readiness";
+import {
+  readinessKeys,
+  type ReadinessStep,
+} from "../hooks/use-course-readiness";
 
 interface ReviewDecisionBarProps {
   batch: Batch;
@@ -39,7 +43,18 @@ export function ReviewDecisionBar({
   const [approveNotes, setApproveNotes] = useState("");
   const [working, setWorking] = useState(false);
 
+  const viewerId = useAuthStore((state) => state.user?.id ?? null);
   const pending = batch.reviewState === "PENDING_REVIEW";
+  const isOwnCourse =
+    viewerId !== null &&
+    (batch.createdBy === viewerId ||
+      batch.submittedBy === viewerId ||
+      batch.teachers.some((teacher) => teacher.userId === viewerId));
+  const blockedReason = isOwnCourse
+    ? "You authored this course, so you cannot review your own work. Ask another platform admin to decide on it."
+    : !pending
+      ? "This course is not waiting for a decision."
+      : null;
 
   async function decide(decision: "APPROVE" | "REQUEST_CHANGES", overrideNotes?: string) {
     setWorking(true);
@@ -56,6 +71,13 @@ export function ReviewDecisionBar({
       );
       onDecided(data);
       void qc.invalidateQueries({ queryKey: queryKeys.batches.all() });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.batches.detail(batch.batchId),
+      });
+      void qc.invalidateQueries({ queryKey: ["course-review"] });
+      void qc.invalidateQueries({
+        queryKey: readinessKeys.detail(batch.batchId),
+      });
       setAsking(false);
       setApproving(false);
       setNotes("");
@@ -93,7 +115,8 @@ export function ReviewDecisionBar({
           <Button
             variant="outline"
             className="h-9 w-full sm:w-auto"
-            disabled={!pending || working}
+            disabled={blockedReason !== null || working}
+            title={blockedReason ?? undefined}
             onClick={() => setAsking(true)}
           >
             <MessageSquare />
@@ -101,7 +124,8 @@ export function ReviewDecisionBar({
           </Button>
           <Button
             className="h-9 w-full sm:w-auto"
-            disabled={!pending || working}
+            disabled={blockedReason !== null || working}
+            title={blockedReason ?? undefined}
             onClick={() => setApproving(true)}
           >
             {working ? (
@@ -111,9 +135,9 @@ export function ReviewDecisionBar({
             )}
             Approve
           </Button>
-          {!pending && (
+          {blockedReason !== null && (
             <span className="text-xs text-muted-foreground">
-              This course is not waiting for a decision.
+              {blockedReason}
             </span>
           )}
         </div>

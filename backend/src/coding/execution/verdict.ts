@@ -27,6 +27,52 @@ export function verdictForOutcome(outcome: string): CodingVerdict {
   return OUTCOME_TO_VERDICT[outcome as ProviderOutcome];
 }
 
+const PYTHON_SYNTAX_NAME = /^\s*(SyntaxError|IndentationError|TabError)\b/m;
+const PYTHON_SYNTAX_HEADER = /^\s*File ".*", line \d+\s*$/m;
+const PYTHON_TRACEBACK = /Traceback \(most recent call last\)/;
+const NODE_SYNTAX = /^\s*SyntaxError\b/m;
+const NODE_MODULE_LOAD =
+  /wrapSafe|Module\._compile|Module\._extensions|compileFunction|internalCompileFunction|node:internal\/modules/;
+const NODE_SOURCE_HEADER = /^\S*\.(?:js|cjs|mjs|ts):\d+\s*$/m;
+const RUBY_SYNTAX = /syntax error, unexpected|\.rb:\d+:\s*syntax error/;
+const PHP_SYNTAX = /Parse error:\s*syntax error/i;
+const SHELL_SYNTAX =
+  /syntax error near unexpected token|unexpected EOF while looking for|\.sh: line \d+: syntax error/;
+const R_SYNTAX = /^\s*Error:\s+unexpected\s+.+\bin\b/m;
+
+export function looksLikeCompilationFailure(
+  message: string,
+  actualOutput: string,
+): boolean {
+  if (actualOutput.trim().length > 0) return false;
+  if (message.trim().length === 0) return false;
+  if (
+    PYTHON_SYNTAX_NAME.test(message) &&
+    PYTHON_SYNTAX_HEADER.test(message) &&
+    !PYTHON_TRACEBACK.test(message)
+  ) {
+    return true;
+  }
+  if (
+    NODE_SYNTAX.test(message) &&
+    (NODE_MODULE_LOAD.test(message) || NODE_SOURCE_HEADER.test(message))
+  ) {
+    return true;
+  }
+  if (RUBY_SYNTAX.test(message)) return true;
+  if (PHP_SYNTAX.test(message)) return true;
+  if (SHELL_SYNTAX.test(message)) return true;
+  if (R_SYNTAX.test(message)) return true;
+  return false;
+}
+
+export function refineOutcome(outcome: ExecutionCaseOutcome): ProviderOutcome {
+  if (outcome.outcome !== "RUNTIME_FAULT") return outcome.outcome;
+  return looksLikeCompilationFailure(outcome.message, outcome.actualOutput)
+    ? "COMPILE_FAILURE"
+    : "RUNTIME_FAULT";
+}
+
 export function isStudentFault(verdict: CodingVerdict): boolean {
   return verdict !== "ACCEPTED" && verdict !== "INTERNAL_ERROR";
 }
@@ -53,7 +99,7 @@ export function judge(outcomes: ExecutionCaseOutcome[]): JudgedRun {
   const memoryKb = Math.max(...ordered.map((o) => o.memoryKb || 0));
 
   for (const outcome of ordered) {
-    const verdict = verdictForOutcome(outcome.outcome);
+    const verdict = verdictForOutcome(refineOutcome(outcome));
     if (verdict === "ACCEPTED") continue;
     return {
       verdict,

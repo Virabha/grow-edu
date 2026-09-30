@@ -79,7 +79,7 @@ export function useMarkRead() {
         qc.setQueryData(KEYS.unread(), context.prevUnread);
       }
     },
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
@@ -89,7 +89,39 @@ export function useMarkAllRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => notificationsApi.markAllRead(),
-    onSuccess: () => {
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ["notifications"] });
+
+      const prevLists = qc.getQueriesData<NotificationsResponse>({
+        queryKey: ["notifications", "list"],
+      });
+      const prevUnread = qc.getQueryData<{ count: number }>(KEYS.unread());
+
+      qc.setQueriesData<NotificationsResponse>(
+        { queryKey: ["notifications", "list"] },
+        (old) =>
+          old
+            ? {
+                ...old,
+                data: old.data.map((n) => ({ ...n, read: true })),
+                unread: 0,
+              }
+            : old,
+      );
+      qc.setQueryData(KEYS.unread(), { count: 0 });
+
+      return { prevLists, prevUnread };
+    },
+    onError: (_err, _vars, context) => {
+      if (!context) return;
+      for (const [key, data] of context.prevLists) {
+        qc.setQueryData(key, data);
+      }
+      if (context.prevUnread) {
+        qc.setQueryData(KEYS.unread(), context.prevUnread);
+      }
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });

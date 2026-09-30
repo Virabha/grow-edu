@@ -1,14 +1,22 @@
 "use client";
-import { useEffect } from "react";
 import { GraduationCap, Users } from "lucide-react";
 import Link from "next/link";
 
 import { PageLayout } from "@/components/layout/page-layout";
+import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatsCardSkeleton } from "@/components/cards/stats-card-skeleton";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { siteConfig } from "@/lib/site-config";
 import { useProfile } from "@/features/profile/hooks/use-profile";
-import { useMyContracts } from "@/features/corporate/hooks/use-corporate";
+import {
+  useMyContracts,
+  type MyContract,
+} from "@/features/corporate/hooks/use-corporate";
+
+const CONTRACT_REQUEST_HREF = `mailto:${siteConfig.supportEmail}?subject=${encodeURIComponent(
+  "Corporate contract request",
+)}`;
 
 function formatRole(role: string): string {
   if (role === "CORPORATE_ADMIN") return "Corporate admin";
@@ -18,14 +26,52 @@ function formatRole(role: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function formatStatus(status: MyContract["status"]): string {
+  return status.toLowerCase().replace(/_/g, " ");
+}
+
+type Entitlement =
+  | { canAddUsers: true }
+  | { canAddUsers: false; reason: string; step: "request" | "wait" | "manage" };
+
+function entitlementOf(contracts: MyContract[] | undefined): Entitlement {
+  if (!contracts || contracts.length === 0) {
+    return {
+      canAddUsers: false,
+      reason:
+        "No active contract — seats come from a contract, so there is nothing to assign yet.",
+      step: "request",
+    };
+  }
+
+  const live = contracts.filter(
+    (c) => c.status === "ACTIVE" || c.status === "EXPIRING",
+  );
+
+  if (live.length === 0) {
+    const statuses = Array.from(new Set(contracts.map((c) => formatStatus(c.status))));
+    return {
+      canAddUsers: false,
+      reason: `Your contract${contracts.length === 1 ? " is" : "s are"} ${statuses.join(", ")}, so seats cannot be assigned.`,
+      step: "wait",
+    };
+  }
+
+  if (live.every((c) => c.seatsRemaining <= 0)) {
+    return {
+      canAddUsers: false,
+      reason: "Every seat on your live contracts is claimed.",
+      step: "manage",
+    };
+  }
+
+  return { canAddUsers: true };
+}
+
 export default function CorporateDashboardPage() {
   const { user } = useAuthStore();
   const { data: profile } = useProfile();
   const { data: contracts, isLoading: contractsLoading } = useMyContracts();
-
-  useEffect(() => {
-    document.title = "Dashboard · Corporate · grotutor";
-  }, []);
 
   const firstName = profile?.firstName || user?.firstName || "Admin";
 
@@ -36,6 +82,7 @@ export default function CorporateDashboardPage() {
   const batchCount = uniqueBatches.size;
 
   const roleLabel = user?.role ? formatRole(user.role) : "";
+  const entitlement = entitlementOf(contracts);
 
   return (
     <PageLayout
@@ -58,8 +105,41 @@ export default function CorporateDashboardPage() {
               ? "Loading your organisation data…"
               : totalClaimed > 0
               ? `${totalClaimed} seat${totalClaimed === 1 ? "" : "s"} claimed across your contracts.`
-              : "No seats claimed yet — add learners to get started."}
+              : entitlement.canAddUsers
+              ? "No seats claimed yet — add learners to get started."
+              : entitlement.reason}
           </p>
+
+          {!contractsLoading && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {entitlement.canAddUsers ? (
+                <Button asChild size="sm">
+                  <Link href="/corporate/users">Add users</Link>
+                </Button>
+              ) : entitlement.step === "request" ? (
+                <Button asChild size="sm">
+                  <a href={CONTRACT_REQUEST_HREF}>Request a contract</a>
+                </Button>
+              ) : entitlement.step === "manage" ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/corporate/users">Review claimed seats</Link>
+                </Button>
+              ) : (
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/corporate/enrollments">View contract status</Link>
+                </Button>
+              )}
+              {!entitlement.canAddUsers && (
+                <span className="text-xs text-muted-foreground">
+                  {entitlement.step === "request"
+                    ? "grotutor records contracts for your organisation."
+                    : entitlement.step === "manage"
+                    ? "Free a seat by removing a member, or ask grotutor for more."
+                    : "grotutor activates a contract once payment is confirmed."}
+                </span>
+              )}
+            </div>
+          )}
         </section>
 
         <section>
@@ -106,7 +186,7 @@ export default function CorporateDashboardPage() {
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">
-                {contracts.length} contract{contracts.length === 1 ? "" : "s"} active.{" "}
+                {contracts.length} contract{contracts.length === 1 ? "" : "s"} on file.{" "}
                 <Link href="/corporate/enrollments" className="text-primary underline-offset-4 hover:underline">
                   View enrolments →
                 </Link>

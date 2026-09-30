@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Inject,
   Injectable,
   NotFoundException,
@@ -11,6 +12,7 @@ import * as schema from "../../database/schema";
 import {
   batchAttendance,
   batchEnrollments,
+  companies,
   corporateApiCredentials,
   corporateContractBatches,
   corporateContracts,
@@ -32,6 +34,17 @@ export class IntegrationApiService {
     dto: IssueCredentialDto,
     actorId: string,
   ): Promise<{ credentialId: string; key: string }> {
+    const companyId = this.assertCompanyScope(dto.companyId);
+
+    const [company] = await this.db
+      .select({ companyId: companies.companyId })
+      .from(companies)
+      .where(eq(companies.companyId, companyId))
+      .limit(1);
+    if (!company) {
+      throw new NotFoundException("Company not found");
+    }
+
     const key = randomUUID();
     const keyHash = createHash("sha256").update(key).digest("hex");
     const now = this.clock.now();
@@ -39,7 +52,7 @@ export class IntegrationApiService {
     const [created] = await this.db
       .insert(corporateApiCredentials)
       .values({
-        companyId: dto.companyId,
+        companyId,
         label: dto.label,
         keyHash,
         issuedBy: actorId,
@@ -60,7 +73,19 @@ export class IntegrationApiService {
       .where(eq(corporateApiCredentials.credentialId, credentialId));
   }
 
-  async listStudents(companyId: string) {
+  private assertCompanyScope(companyId: string | undefined): string {
+    const scoped = companyId?.trim() ?? "";
+    if (scoped === "") {
+      throw new BadRequestException(
+        "This request carries no company scope and cannot be answered",
+      );
+    }
+    return scoped;
+  }
+
+  async listStudents(rawCompanyId: string) {
+    const companyId = this.assertCompanyScope(rawCompanyId);
+
     const rows = await this.db
       .selectDistinct({
         userId: users.userId,
@@ -84,7 +109,8 @@ export class IntegrationApiService {
     return rows;
   }
 
-  async getStudentProgress(companyId: string, userId: string) {
+  async getStudentProgress(rawCompanyId: string, userId: string) {
+    const companyId = this.assertCompanyScope(rawCompanyId);
     const isMember = await this.isStudentOf(companyId, userId);
     if (!isMember) {
       throw new NotFoundException();
@@ -117,7 +143,8 @@ export class IntegrationApiService {
     return { userId, enrollments };
   }
 
-  async getStudentAttendance(companyId: string, userId: string) {
+  async getStudentAttendance(rawCompanyId: string, userId: string) {
+    const companyId = this.assertCompanyScope(rawCompanyId);
     const isMember = await this.isStudentOf(companyId, userId);
     if (!isMember) {
       throw new NotFoundException();

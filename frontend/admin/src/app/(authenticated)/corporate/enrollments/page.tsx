@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { GraduationCap, Users } from "lucide-react";
 import { toast } from "sonner";
 
@@ -34,10 +34,6 @@ export default function CorporateEnrolmentsPage() {
   const [openContractId, setOpenContractId] = useState<string | null>(null);
   const { data: roster, isLoading: rosterLoading } = useContractRoster(openContractId);
   const removeMember = useRemoveRosterMember();
-
-  useEffect(() => {
-    document.title = "Enrolments · Corporate · grotutor";
-  }, []);
 
   function handleRemove(userId: string, email: string) {
     if (!openContractId) return;

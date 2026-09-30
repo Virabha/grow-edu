@@ -27,6 +27,14 @@ export class SubmitForReviewDto {
   @IsArray()
   @IsString({ each: true })
   reviewerIds?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "Send the course back to review even though nothing changed since the reviewer asked for changes",
+  })
+  @IsOptional()
+  @IsBoolean()
+  confirmNoChanges?: boolean;
 }
 
 export class ReviewDecisionDto {

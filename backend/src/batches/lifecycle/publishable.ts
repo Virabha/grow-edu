@@ -122,6 +122,38 @@ export function readinessOf(input: PublishableInput): Readiness {
     }
   }
 
+  const price = Number(batch.price);
+  const compareAtPrice =
+    batch.compareAtPrice === null ? null : Number(batch.compareAtPrice);
+
+  if (!Number.isFinite(price) || price < 0) {
+    missing.push({
+      field: "price",
+      step: "publish",
+      message:
+        "Set a price above ₹0, or switch the course to free — a negative price cannot be sold",
+      blocksSubmission: true,
+    });
+  } else if (compareAtPrice !== null && Number.isFinite(compareAtPrice)) {
+    if (price === 0) {
+      missing.push({
+        field: "compareAtPrice",
+        step: "publish",
+        message:
+          "A free course cannot show a compare-at price — clear it or give the course a price",
+        blocksSubmission: true,
+      });
+    } else if (compareAtPrice <= price) {
+      missing.push({
+        field: "compareAtPrice",
+        step: "publish",
+        message:
+          "The compare-at price has to be higher than the price, or leave it empty",
+        blocksSubmission: true,
+      });
+    }
+  }
+
   if (batch.awardsCertificate && !batch.certificateDesignId) {
     missing.push({
       field: "certificateDesignId",

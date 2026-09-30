@@ -44,6 +44,14 @@ function makeBatch(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function withTransaction<T extends Record<string, unknown>>(db: T): T {
+  const wrapped = db as T & { transaction: jest.Mock };
+  wrapped.transaction = jest
+    .fn()
+    .mockImplementation((work: (tx: unknown) => unknown) => work(wrapped));
+  return wrapped;
+}
+
 async function buildService(db: Record<string, jest.Mock>) {
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -109,12 +117,12 @@ describe("CourseReviewService — pricing fields are never mutated by review tra
       return selectChainEmpty;
     });
 
-    return {
+    return withTransaction({
       select: selectMock,
       update: jest.fn().mockReturnValue(updateChain),
       insert: jest.fn().mockReturnValue(insertChain),
       delete: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue([]) }),
-    };
+    });
   }
 
   it("submit() does not write price, compareAtPrice or currency", async () => {
@@ -188,7 +196,7 @@ function buildHistoryDb(opts: {
   const batch = makeBatch();
   let callIdx = 0;
 
-  return {
+  return withTransaction({
     select: jest.fn().mockImplementation(() => {
       callIdx += 1;
       if (callIdx === 1) {
@@ -222,7 +230,7 @@ function buildHistoryDb(opts: {
       returning: jest.fn().mockResolvedValue([]),
     }),
     delete: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue([]) }),
-  };
+  });
 }
 
 describe("CourseReviewService — history()", () => {
@@ -302,7 +310,7 @@ describe("CourseReviewService — present() price type", () => {
       returning: jest.fn().mockResolvedValue([batch]),
     };
     let selectCallIndex = 0;
-    const db = {
+    const db = withTransaction({
       select: jest.fn().mockImplementation(() => {
         selectCallIndex += 1;
         const chain = {
@@ -316,7 +324,7 @@ describe("CourseReviewService — present() price type", () => {
       update: jest.fn().mockReturnValue(updateChain),
       insert: jest.fn().mockReturnValue({ values: jest.fn().mockResolvedValue([]) }),
       delete: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue([]) }),
-    };
+    });
 
     const service = await buildService(db as unknown as Record<string, jest.Mock>);
     const actor = { userId: "user-1", role: "INSTRUCTOR" };
@@ -353,12 +361,12 @@ describe("CourseReviewService — present() price type on all mutation paths", (
       return selectCallIndex === 1 ? batchChain : emptyChain;
     });
 
-    return {
+    return withTransaction({
       select: selectMock,
       update: jest.fn().mockReturnValue(updateChain),
       insert: jest.fn().mockReturnValue({ values: jest.fn().mockResolvedValue([]) }),
       delete: jest.fn().mockReturnValue({ where: jest.fn().mockResolvedValue([]) }),
-    };
+    });
   }
 
   it("decide() APPROVE returns price as a number", async () => {

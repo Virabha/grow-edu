@@ -60,12 +60,14 @@ export function useMyContracts(enabled = true) {
   });
 }
 
-export function useContractRoster(contractId: string | null) {
+export function useContractRoster(contractId: string | null, search = "") {
+  const term = search.trim();
   return useQuery({
-    queryKey: ["corporate", "me", "roster", contractId],
+    queryKey: ["corporate", "me", "roster", contractId, term],
     queryFn: async () => {
       const res = await axiosGet<RosterEntry[]>(
         `corporate/me/contracts/${contractId}/roster`,
+        term === "" ? undefined : { search: term },
       );
       return res.data;
     },

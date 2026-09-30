@@ -136,13 +136,13 @@ export default function CompanyManagementPage() {
               variant="ghost"
               size="sm"
               className="text-muted-foreground hover:text-destructive"
-              disabled={deleteCompany.isLoading}
+              disabled={deleteCompany.isPending}
               onClick={() => {
                 setDeletingCompany(company);
                 setConfirmOpen(true);
               }}
             >
-              {deleteCompany.isLoading ? "Deleting…" : "Delete"}
+              {deleteCompany.isPending ? "Deleting…" : "Delete"}
             </Button>
           </>
         )}

@@ -33,15 +33,47 @@ import type { CourseWizardMode } from "../types";
 
 export type { CourseWizardMode } from "../types";
 
-function lifecycleBadge(batch: { publishedAt: string | null; reviewState: string }): {
+function lifecycleBadge(batch: {
+  publishedAt: string | null;
+  reviewState: string;
+  isActive: boolean;
+  status: string;
+  visibility: string;
+}): {
   label: string;
   className: string;
+  title?: string;
 } {
   if (batch.publishedAt !== null) {
+    if (!batch.isActive) {
+      return {
+        label: "Published · inactive",
+        className:
+          "border-destructive/40 bg-destructive/10 text-destructive",
+        title:
+          "This course is marked published but deactivated, so its public page returns Not found. Reactivate it to make it reachable.",
+      };
+    }
+    if (batch.status === "COMPLETED" || batch.status === "ARCHIVED") {
+      return {
+        label: "Published · off catalogue",
+        className: "border-amber-500/40 bg-amber-500/10 text-amber-700",
+        title: `This course is published but its status is ${batch.status.toLowerCase()}, so it is not listed in the catalogue.`,
+      };
+    }
+    if (batch.visibility !== "PUBLIC") {
+      return {
+        label: "Published · unlisted",
+        className: "border-border bg-muted text-muted-foreground",
+        title:
+          "This course is published but not PUBLIC, so it is reachable only by direct link or by an assigned organisation.",
+      };
+    }
     return {
-      label: "Published",
+      label: "Live",
       className:
         "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+      title: "Published, active and listed — learners can reach it.",
     };
   }
   if (batch.reviewState === "PENDING_REVIEW") {
@@ -210,9 +242,12 @@ export function CourseWizard({
           >
             {STEPS.map((s, idx) => {
               const Icon = s.icon;
-              const stepHasMissing = readiness?.missing.some(
-                (r) => r.step === READINESS_STEP_FOR[s.id],
-              ) ?? false;
+              const stepHasMissing =
+                readiness?.missing.some(
+                  (r) =>
+                    r.blocksSubmission &&
+                    r.step === READINESS_STEP_FOR[s.id],
+                ) ?? false;
               const isDone = step > s.id && !stepHasMissing;
               const isCurrent = step === s.id;
               return (
@@ -277,12 +312,13 @@ export function CourseWizard({
                 heldBack={autosave.heldBack}
                 onReload={onReloaded}
                 onOverwrite={autosave.overwrite}
+                onRetry={() => void autosave.flush()}
               />
             )}
             {(() => {
-              const { label, className } = lifecycleBadge(batch);
+              const { label, className, title } = lifecycleBadge(batch);
               return (
-                <Badge variant="outline" className={className}>
+                <Badge variant="outline" className={className} title={title}>
                   {label}
                 </Badge>
               );
@@ -296,6 +332,7 @@ export function CourseWizard({
             heldBack={autosave.heldBack}
             onReload={onReloaded}
             onOverwrite={autosave.overwrite}
+            onRetry={() => void autosave.flush()}
           />
         )}
       </div>
@@ -361,7 +398,7 @@ export function CourseWizard({
                 return;
               }
             }
-            autosave.flush();
+            await autosave.flush();
             setStep((s) => Math.min(4, s + 1) as StepId);
           }}
         >

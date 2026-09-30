@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarPlus, ExternalLink } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarPlus,
+  ExternalLink,
+  MessageSquareWarning,
+} from "lucide-react";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -53,14 +58,24 @@ export function CourseEditorPage({
     return (
       <PageLayout header="Course not found">
         <EmptyState
-          title="Course not found"
-          description="It may have been deleted, or it may not be yours to open."
+          title="We could not open this course"
+          description="It has either been deleted, or it is not assigned to you. Go back to the course list and pick it from there."
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link href={backHref}>{backLabel}</Link>
+            </Button>
+          }
         />
       </PageLayout>
     );
   }
 
   const isPublished = !!batch.publishedAt && batch.isActive;
+  const previewHref = `${env.NEXT_PUBLIC_LEARNER_URL}/courses/${batch.slug}?v=${encodeURIComponent(batch.updatedAt)}`;
+  const changesRequested =
+    batch.reviewState === "CHANGES_REQUESTED" &&
+    batch.reviewNotes !== null &&
+    batch.reviewNotes.trim() !== "";
   const cohortBack =
     backHref === "/admin/courses" && batch.deliveryMode === "LIVE"
       ? { href: "/admin/courses?delivery=LIVE", label: "Live batches" }
@@ -85,12 +100,14 @@ export function CourseEditorPage({
             </Button>
           )}
           {isPublished && (
-            <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 sm:h-8">
-              <Link
-                href={`${env.NEXT_PUBLIC_LEARNER_URL}/courses/${batch.slug}`}
-                target="_blank"
-                rel="noreferrer"
-              >
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 sm:h-8"
+              title="Opens the live course page with a fresh copy, not a cached one"
+            >
+              <Link href={previewHref} target="_blank" rel="noreferrer">
                 <ExternalLink className="size-3.5 shrink-0" />
                 <span className="hidden sm:inline">View course</span>
                 <span className="sm:hidden">View</span>
@@ -108,6 +125,20 @@ export function CourseEditorPage({
       }
     >
       <div className="mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col gap-3 sm:gap-4 [&>*]:min-w-0">
+        {changesRequested && (
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/30 bg-destructive/10 p-3"
+          >
+            <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <MessageSquareWarning className="size-3.5 shrink-0 text-destructive" />
+              The reviewer asked for changes
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">
+              {batch.reviewNotes}
+            </p>
+          </div>
+        )}
         <InstructorReviewNotes batchId={batchId} />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-card">
           <CourseWizard initialBatch={batch} initialStep={initialStep} mode={mode} />

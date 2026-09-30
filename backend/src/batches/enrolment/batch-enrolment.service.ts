@@ -22,12 +22,28 @@ import { PaymentService } from "../../payment/payment.service";
 import { BatchAccessService } from "../access/batch-access.service";
 import { BatchMediaService } from "../batch-media.service";
 import { CreateBatchEnrollmentsDto } from "../dto/batch-enrollment.dto";
+import {
+  isValidEmail,
+  normaliseEmail,
+} from "../../invitations/invitation-token";
 import { WaitlistService } from "./waitlist.service";
 import { BatchCapacityService } from "../access/batch-capacity.service";
 
 const MAX_PAGE_LIMIT = 100;
 
 type EnrolmentSource = (typeof batchEnrollments.$inferInsert)["source"];
+
+export type EnrolmentOutcome =
+  | "enrolled"
+  | "already_enrolled"
+  | "not_a_user"
+  | "invalid";
+
+export type EnrolmentResult = {
+  status: EnrolmentOutcome;
+  email?: string;
+  userId?: string;
+};
 
 @Injectable()
 export class BatchEnrolmentService implements OnModuleInit {
@@ -265,28 +281,92 @@ export class BatchEnrolmentService implements OnModuleInit {
   ) {
     const batch = await this.access.requireBatch(batchId);
 
-    let targetUserIds: string[] = [...(dto.userIds ?? [])];
+    const requestedIds = [...new Set(dto.userIds ?? [])];
+    const results: EnrolmentResult[] = [];
     const notFoundEmails: string[] = [];
+    const resolved = new Map<string, EnrolmentResult>();
 
-    if (dto.emails && dto.emails.length > 0) {
-      const found = await this.db
-        .select({ userId: users.userId, email: users.email })
-        .from(users)
-        .where(inArray(users.email, dto.emails));
-      const foundEmails = new Set(found.map((u) => u.email));
-      for (const email of dto.emails) {
-        if (!foundEmails.has(email)) notFoundEmails.push(email);
+    const emails: string[] = [];
+    for (const raw of dto.emails ?? []) {
+      const email = normaliseEmail(raw);
+      if (!isValidEmail(email)) {
+        results.push({ status: "invalid", email });
+        continue;
       }
-      targetUserIds.push(...found.map((u) => u.userId));
+      if (!emails.includes(email)) emails.push(email);
     }
 
-    targetUserIds = [...new Set(targetUserIds)];
+    if (requestedIds.length === 0 && emails.length === 0) {
+      if (results.length > 0) {
+        return {
+          results,
+          enrolled: 0,
+          alreadyEnrolled: 0,
+          notFoundEmails,
+          summary: tallyEnrolment(results),
+        };
+      }
+      throw new BadRequestException(
+        "Provide at least one user id or email address to enrol",
+      );
+    }
+
+    if (emails.length > 0) {
+      const found = await this.db
+        .select({
+          userId: users.userId,
+          email: sql<string>`lower(${users.email})`,
+        })
+        .from(users)
+        .where(inArray(sql`lower(${users.email})`, emails));
+      const byEmail = new Map(found.map((u) => [u.email, u.userId]));
+      for (const email of emails) {
+        const userId = byEmail.get(email);
+        if (!userId) {
+          notFoundEmails.push(email);
+          results.push({ status: "not_a_user", email });
+          continue;
+        }
+        const entry: EnrolmentResult = { status: "enrolled", email, userId };
+        results.push(entry);
+        resolved.set(userId, entry);
+      }
+    }
+
+    if (requestedIds.length > 0) {
+      const found = await this.db
+        .select({ userId: users.userId })
+        .from(users)
+        .where(inArray(users.userId, requestedIds));
+      const known = new Set(found.map((u) => u.userId));
+      for (const userId of requestedIds) {
+        if (!known.has(userId)) {
+          results.push({ status: "not_a_user", userId });
+          continue;
+        }
+        if (resolved.has(userId)) continue;
+        const entry: EnrolmentResult = { status: "enrolled", userId };
+        results.push(entry);
+        resolved.set(userId, entry);
+      }
+    }
+
+    const targetUserIds = [...resolved.keys()];
     if (targetUserIds.length === 0) {
-      throw new BadRequestException("No valid users to enroll");
+      return {
+        results,
+        enrolled: 0,
+        alreadyEnrolled: 0,
+        notFoundEmails,
+        summary: tallyEnrolment(results),
+      };
     }
 
     const existing = await this.db
-      .select({ userId: batchEnrollments.userId, status: batchEnrollments.status })
+      .select({
+        userId: batchEnrollments.userId,
+        status: batchEnrollments.status,
+      })
       .from(batchEnrollments)
       .where(
         and(
@@ -294,58 +374,69 @@ export class BatchEnrolmentService implements OnModuleInit {
           inArray(batchEnrollments.userId, targetUserIds),
         ),
       );
-    const activeSet = new Set(existing.filter((e) => e.status === "ACTIVE").map((e) => e.userId));
-    const revokedUserIds = existing.filter((e) => e.status !== "ACTIVE").map((e) => e.userId);
-    const newUserIds = targetUserIds.filter((id) => !activeSet.has(id) && !revokedUserIds.includes(id));
 
-    const toReactivate = revokedUserIds.filter((id) => targetUserIds.includes(id));
-    if (toReactivate.length > 0) {
-      await this.assertRoomFor(batchId, batch.capacity, toReactivate.length);
-      const accessEndsAt = dto.accessEndsAt ? new Date(dto.accessEndsAt) : null;
+    const activeUserIds = existing
+      .filter((e) => e.status === "ACTIVE")
+      .map((e) => e.userId);
+    const revivableUserIds = existing
+      .filter((e) => e.status !== "ACTIVE")
+      .map((e) => e.userId);
+    const newUserIds = targetUserIds.filter(
+      (id) => !activeUserIds.includes(id) && !revivableUserIds.includes(id),
+    );
+
+    for (const userId of activeUserIds) {
+      const entry = resolved.get(userId);
+      if (entry) entry.status = "already_enrolled";
+    }
+
+    const wanted = revivableUserIds.length + newUserIds.length;
+    if (wanted > 0) {
+      await this.assertRoomFor(batchId, batch.capacity, wanted);
+    }
+
+    const accessEndsAt = dto.accessEndsAt ? new Date(dto.accessEndsAt) : null;
+
+    if (revivableUserIds.length > 0) {
       await this.db
         .update(batchEnrollments)
-        .set({ status: "ACTIVE", grantedBy, accessEndsAt, updatedAt: new Date() })
+        .set({
+          status: "ACTIVE",
+          grantedBy,
+          accessEndsAt,
+          updatedAt: new Date(),
+        })
         .where(
           and(
             eq(batchEnrollments.batchId, batchId),
-            inArray(batchEnrollments.userId, toReactivate),
+            inArray(batchEnrollments.userId, revivableUserIds),
           ),
         );
-      for (const userId of toReactivate) {
-        await this.announceEnrolment(batchId, userId);
-      }
     }
 
-    if (newUserIds.length === 0) {
-      return {
-        enrolled: toReactivate.length,
-        alreadyEnrolled: activeSet.size,
-        notFoundEmails,
-      };
+    if (newUserIds.length > 0) {
+      await this.db.insert(batchEnrollments).values(
+        newUserIds.map((userId) => ({
+          batchId,
+          userId,
+          status: "ACTIVE" as const,
+          source: "ADMIN_GRANT" as const,
+          accessEndsAt,
+          grantedBy,
+        })),
+      );
     }
 
-    await this.assertRoomFor(batchId, batch.capacity, newUserIds.length);
-
-    const accessEndsAt = dto.accessEndsAt ? new Date(dto.accessEndsAt) : null;
-    await this.db.insert(batchEnrollments).values(
-      newUserIds.map((userId) => ({
-        batchId,
-        userId,
-        status: "ACTIVE" as const,
-        source: "ADMIN_GRANT" as const,
-        accessEndsAt,
-        grantedBy,
-      })),
-    );
-
-    for (const userId of newUserIds) {
+    for (const userId of [...revivableUserIds, ...newUserIds]) {
       await this.announceEnrolment(batchId, userId);
     }
 
     return {
-      enrolled: newUserIds.length + toReactivate.length,
-      alreadyEnrolled: activeSet.size,
+      results,
+      enrolled: wanted,
+      alreadyEnrolled: activeUserIds.length,
       notFoundEmails,
+      summary: tallyEnrolment(results),
     };
   }
 
@@ -485,4 +576,17 @@ export class BatchEnrolmentService implements OnModuleInit {
       );
     }
   }
+}
+
+function tallyEnrolment(
+  results: EnrolmentResult[],
+): Record<EnrolmentOutcome, number> {
+  const summary: Record<EnrolmentOutcome, number> = {
+    enrolled: 0,
+    already_enrolled: 0,
+    not_a_user: 0,
+    invalid: 0,
+  };
+  for (const result of results) summary[result.status] += 1;
+  return summary;
 }

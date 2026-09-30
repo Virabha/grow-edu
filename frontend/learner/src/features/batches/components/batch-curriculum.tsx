@@ -12,7 +12,7 @@ import { catalogEyebrowClass } from "@/components/catalog/catalog-ui";
 import { useBatchCurriculum } from "@/lib/hooks/use-batches";
 import type { BatchSubject, CurriculumSubject } from "@/lib/api/services/batches";
 import { cn } from "@/lib/utils";
-import { formatDuration } from "../lib/batch-helpers";
+import { displayTitle, formatDuration } from "../lib/batch-helpers";
 
 export function BatchCurriculum({
   batchId,
@@ -56,7 +56,11 @@ export function BatchCurriculum({
         <div className="mt-4 overflow-hidden rounded-xl border border-border/80">
           {curriculum.map((subject, idx) => (
             <div key={subject.subjectId} className={cn(idx > 0 && "border-t border-border/80")}>
-              <CurriculumSubjectItem subject={subject} defaultOpen={idx === 0} />
+              <CurriculumSubjectItem
+                subject={subject}
+                position={idx + 1}
+                defaultOpen={idx === 0}
+              />
             </div>
           ))}
         </div>
@@ -80,18 +84,21 @@ export function BatchCurriculum({
 
 function CurriculumSubjectItem({
   subject,
+  position,
   defaultOpen,
 }: {
   subject: CurriculumSubject;
+  position: number;
   defaultOpen: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const totalDuration = subject.lessons.reduce((acc, lesson) => acc + (lesson.duration ?? 0), 0);
+  const subjectName = displayTitle(subject.name, `Section ${position}`);
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-muted/40">
-        <span className="font-display text-sm font-medium">{subject.name}</span>
+        <span className="font-display text-sm font-medium">{subjectName}</span>
         <span className="flex shrink-0 items-center gap-3 text-[11px] text-muted-foreground">
           {subject.lessons.length} lesson{subject.lessons.length === 1 ? "" : "s"}
           {totalDuration > 0 ? ` · ${formatDuration(totalDuration)}` : ""}
@@ -100,7 +107,7 @@ function CurriculumSubjectItem({
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="divide-y divide-border/50">
-          {subject.lessons.map((lesson) => (
+          {subject.lessons.map((lesson, lessonIdx) => (
             <li key={lesson.lessonId} className="flex items-center gap-3 px-4 py-2.5">
               {lesson.type === "DOCUMENT" || lesson.type === "TEXT" ? (
                 <FileText className="size-3.5 text-muted-foreground/60" />
@@ -108,7 +115,7 @@ function CurriculumSubjectItem({
                 <Video className="size-3.5 text-muted-foreground/60" />
               )}
               <span className="min-w-0 flex-1 truncate text-sm text-foreground/80">
-                {lesson.title}
+                {displayTitle(lesson.title, `Lesson ${lessonIdx + 1}`)}
               </span>
               {lesson.duration ? (
                 <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">

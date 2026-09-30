@@ -47,31 +47,107 @@ function applyIncoming(
   return merged;
 }
 
-function validateValues(
-  group: string,
+const TRIMMED_TYPES: ReadonlySet<string> = new Set([
+  'text',
+  'colour',
+  'select',
+  'date',
+  'image',
+]);
+
+function isBlank(value: FieldValue | undefined): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.trim() === '')
+  );
+}
+
+function coerceNumber(field: FieldSpec, value: FieldValue): number {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new BadRequestException(`${field.label} must be a number`);
+    }
+    return value;
+  }
+  if (typeof value === 'string') {
+    const parsed = Number(value.trim());
+    if (value.trim() === '' || !Number.isFinite(parsed)) {
+      throw new BadRequestException(`${field.label} must be a number`);
+    }
+    return parsed;
+  }
+  throw new BadRequestException(`${field.label} must be a number`);
+}
+
+function normaliseIncoming(
   fields: FieldSpec[],
-  values: Record<string, FieldValue>,
-): void {
-  for (const field of fields) {
-    const value = values[field.key];
-    if (field.type === 'colour' && typeof value === 'string' && value !== '') {
-      if (!/^#[0-9a-fA-F]{6}$/.test(value)) {
+  incoming: Record<string, FieldValue>,
+): Record<string, FieldValue> {
+  const normalised: Record<string, FieldValue> = {};
+
+  for (const [key, raw] of Object.entries(incoming)) {
+    const field = fields.find((f) => f.key === key);
+    if (!field) {
+      normalised[key] = raw;
+      continue;
+    }
+
+    if (field.type === 'number') {
+      if (isBlank(raw)) {
+        if (field.required) {
+          throw new BadRequestException(`${field.label} is required`);
+        }
+        normalised[key] = null;
+        continue;
+      }
+
+      const value = coerceNumber(field, raw);
+      if (field.integer === true && !Number.isInteger(value)) {
         throw new BadRequestException(
-          `${field.label} must be a valid 6-digit hex colour (e.g. #a1b2c3)`,
+          `${field.label} must be a whole number`,
         );
       }
+      if (field.min !== undefined && value < field.min) {
+        throw new BadRequestException(
+          field.max !== undefined
+            ? `${field.label} must be between ${field.min} and ${field.max}`
+            : `${field.label} must be ${field.min} or more`,
+        );
+      }
+      if (field.max !== undefined && value > field.max) {
+        throw new BadRequestException(
+          field.min !== undefined
+            ? `${field.label} must be between ${field.min} and ${field.max}`
+            : `${field.label} must be ${field.max} or less`,
+        );
+      }
+      normalised[key] = value;
+      continue;
     }
+
+    if (typeof raw === 'string' && TRIMMED_TYPES.has(field.type)) {
+      const trimmed = raw.trim();
+      if (field.type === 'colour' && trimmed !== '') {
+        if (!/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
+          throw new BadRequestException(
+            `${field.label} must be a valid 6-digit hex colour (e.g. #a1b2c3)`,
+          );
+        }
+      }
+      normalised[key] = trimmed;
+      continue;
+    }
+
+    if (field.type === 'boolean' && typeof raw === 'string') {
+      normalised[key] = raw.trim() === 'true';
+      continue;
+    }
+
+    normalised[key] = raw;
   }
-  if (group === 'commission') {
-    const platform = values['platformRate'];
-    const instructor = values['instructorRate'];
-    if (typeof platform === 'number' && (platform < 0 || platform > 100)) {
-      throw new BadRequestException('platformRate must be between 0 and 100');
-    }
-    if (typeof instructor === 'number' && (instructor < 0 || instructor > 100)) {
-      throw new BadRequestException('instructorRate must be between 0 and 100');
-    }
-  }
+
+  return normalised;
 }
 
 @Injectable()
@@ -116,12 +192,12 @@ export class SettingsService {
       throw new NotFoundException(`Unknown settings group: ${group}`);
     }
 
-    validateValues(group, definition.fields, incoming);
+    const validated = normaliseIncoming(definition.fields, incoming);
 
     const stored = await this.loadStored(group);
     const existing: Record<string, FieldValue> = { ...definition.defaults, ...stored };
 
-    const merged = applyIncoming(definition.fields, existing, incoming);
+    const merged = applyIncoming(definition.fields, existing, validated);
 
     await this.cmsService.upsertSiteSetting({
       key: `settings:${group}`,

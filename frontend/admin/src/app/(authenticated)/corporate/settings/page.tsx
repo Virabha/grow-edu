@@ -1,5 +1,6 @@
 "use client";
-import { useEffect } from "react";
+import { Suspense, useCallback, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { SecuritySection } from "@/features/profile/components/security-section";
 import { useMyCompany, useUpdateCompany } from "@/features/companies/hooks/use-companies";
+import { clearableValue } from "@/features/companies/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -24,6 +26,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 const PHONE_RE = /^[+\d][\d\s\-().]{6,19}$/;
+
+const SETTINGS_TABS = ["company", "security"] as const;
+
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+function tabFromQuery(raw: string | null): SettingsTab {
+  return SETTINGS_TABS.find((tab) => tab === raw) ?? "company";
+}
 
 const companySchema = z.object({
   name: z.string().trim().min(1, "Company name is required"),
@@ -40,7 +50,11 @@ const companySchema = z.object({
 
 type CompanyFormData = z.infer<typeof companySchema>;
 
-export default function CorporateSettingsPage() {
+function CorporateSettings() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeTab = tabFromQuery(searchParams.get("tab"));
+
   const { data: myCompany, isLoading } = useMyCompany();
   const updateCompany = useUpdateCompany();
 
@@ -58,10 +72,6 @@ export default function CorporateSettingsPage() {
   });
 
   useEffect(() => {
-    document.title = "Settings · Corporate · grotutor";
-  }, []);
-
-  useEffect(() => {
     if (company) {
       reset({
         name: company.name || "",
@@ -72,6 +82,20 @@ export default function CorporateSettingsPage() {
     }
   }, [company, reset]);
 
+  const selectTab = useCallback(
+    (next: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (tabFromQuery(next) === "company") params.delete("tab");
+      else params.set("tab", next);
+      const query = params.toString();
+      router.replace(
+        query ? `/corporate/settings?${query}` : "/corporate/settings",
+        { scroll: false },
+      );
+    },
+    [router, searchParams],
+  );
+
   const onSubmit = (data: CompanyFormData) => {
     if (!companyId) return;
     updateCompany.mutate(
@@ -79,9 +103,9 @@ export default function CorporateSettingsPage() {
         companyId,
         data: {
           name: data.name.trim(),
-          email: data.email?.trim() || undefined,
-          phone: data.phone?.trim() || undefined,
-          address: data.address?.trim() || undefined,
+          email: clearableValue(data.email),
+          phone: clearableValue(data.phone),
+          address: clearableValue(data.address),
         },
       },
       {
@@ -93,6 +117,8 @@ export default function CorporateSettingsPage() {
           if (apiErr.fieldErrors.name) setError("name", { message: apiErr.fieldErrors.name });
           if (apiErr.fieldErrors.email) setError("email", { message: apiErr.fieldErrors.email });
           if (apiErr.fieldErrors.phone) setError("phone", { message: apiErr.fieldErrors.phone });
+          if (apiErr.fieldErrors.address)
+            setError("address", { message: apiErr.fieldErrors.address });
           toast.error(apiErr.message);
         },
       },
@@ -104,7 +130,7 @@ export default function CorporateSettingsPage() {
 
   return (
     <PageLayout header="Settings" description="Manage your company account information and preferences.">
-      <Tabs id="corporate-settings" defaultValue="company">
+      <Tabs id="corporate-settings" value={activeTab} onValueChange={selectTab}>
         <TabsList className="w-auto">
           <TabsTrigger value="company">Company</TabsTrigger>
           <TabsTrigger value="security">Security</TabsTrigger>
@@ -148,7 +174,7 @@ export default function CorporateSettingsPage() {
                   <FormField
                     label="Email"
                     error={errors.email?.message}
-                    description="Company contact email address"
+                    description="Company contact email address. Leave it empty to remove it."
                   >
                     <Input
                       id="email"
@@ -160,7 +186,7 @@ export default function CorporateSettingsPage() {
                   <FormField
                     label="Phone"
                     error={errors.phone?.message}
-                    description="Company contact phone number"
+                    description="Company contact phone number. Leave it empty to remove it."
                   >
                     <Input
                       id="phone"
@@ -170,7 +196,8 @@ export default function CorporateSettingsPage() {
                   </FormField>
                   <FormField
                     label="Address"
-                    description="Company headquarters address"
+                    error={errors.address?.message}
+                    description="Company headquarters address. Leave it empty to remove it."
                   >
                     <Input
                       id="address"
@@ -200,5 +227,13 @@ export default function CorporateSettingsPage() {
         </TabsContent>
       </Tabs>
     </PageLayout>
+  );
+}
+
+export default function CorporateSettingsPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <CorporateSettings />
+    </Suspense>
   );
 }

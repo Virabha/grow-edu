@@ -62,7 +62,13 @@ function IoBlock({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-export function CodingContent({ lesson }: { lesson: LessonDetail }) {
+export function CodingContent({
+  lesson,
+  onSolved,
+}: {
+  lesson: LessonDetail;
+  onSolved?: () => void;
+}) {
   const problemId = lesson.problemId;
   const { data: problem, isLoading, isError } = useProblem(problemId);
 
@@ -85,15 +91,23 @@ export function CodingContent({ lesson }: { lesson: LessonDetail }) {
       />
     );
   }
-  return <CodingWorkspace problem={problem} problemId={problemId} />;
+  return (
+    <CodingWorkspace
+      problem={problem}
+      problemId={problemId}
+      onSolved={onSolved}
+    />
+  );
 }
 
 function CodingWorkspace({
   problem,
   problemId,
+  onSolved,
 }: {
   problem: ProblemDetail;
   problemId: string;
+  onSolved?: () => void;
 }) {
   const languages = problem.languages;
   const [language, setLanguage] = useState(languages[0]?.language ?? "");
@@ -104,10 +118,12 @@ function CodingWorkspace({
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [lastKind, setLastKind] = useState<"run" | "submit">("run");
   const [selectedCase, setSelectedCase] = useState(0);
+  const [runNotice, setRunNotice] = useState<string | null>(null);
   const loadedForLanguage = useRef<string | null>(null);
   const lastPersisted = useRef<string | null>(null);
   const resultTabRef = useRef<"cases" | "result">("result");
   const openRef = useRef(true);
+  const solvedAnnounced = useRef(false);
   const { data: draft } = useDraft(problemId, language);
   const saveDraft = useSaveDraft(problemId);
   const runCode = useRunCode(problemId);
@@ -140,6 +156,14 @@ function CodingWorkspace({
     }
   }, [run?.status]);
 
+  useEffect(() => {
+    if (run?.kind !== "JUDGE_SUBMISSION") return;
+    if (run.status !== "COMPLETE" || run.verdict !== "ACCEPTED") return;
+    if (solvedAnnounced.current) return;
+    solvedAnnounced.current = true;
+    onSolved?.();
+  }, [run?.kind, run?.status, run?.verdict, onSolved]);
+
   const languageEntry = languages.find((l) => l.language === language);
   const busy =
     runCode.isPending ||
@@ -157,13 +181,34 @@ function CodingWorkspace({
     return getApiError(err, "Could not run your code").message;
   }
 
+  function refuse(kind: "run" | "submit", message: string) {
+    setLastKind(kind);
+    setActiveRunId(null);
+    setRunNotice(message);
+    setConsoleOpen(true);
+    setConsoleTab("result");
+    toast.error(message);
+  }
+
   function start(kind: "run" | "submit") {
     if (!code.trim()) {
-      toast.error("Write some code first");
+      refuse(
+        kind,
+        "The editor is empty, so there is nothing to run. Write a solution, or use the reset button for the starter code.",
+      );
+      return;
+    }
+    if (kind === "run" && visibleCases.length === 0) {
+      refuse(
+        kind,
+        "This problem has no sample cases to run against — use Submit to be judged against its hidden cases.",
+      );
       return;
     }
     setLastKind(kind);
     setActiveRunId(null);
+    setRunNotice(null);
+    solvedAnnounced.current = false;
     setConsoleOpen(true);
     setConsoleTab("result");
     const mutation = kind === "run" ? runCode : judge;
@@ -171,7 +216,11 @@ function CodingWorkspace({
       { language, sourceCode: code },
       {
         onSuccess: (created: CodeRun) => setActiveRunId(created.runId),
-        onError: (error) => toast.error(sanitizeRunError(error)),
+        onError: (error) => {
+          const message = sanitizeRunError(error);
+          setRunNotice(message);
+          toast.error(message);
+        },
       },
     );
   }
@@ -209,6 +258,11 @@ function CodingWorkspace({
             size="sm"
             onClick={() => start("run")}
             disabled={busy}
+            title={
+              visibleCases.length === 0
+                ? "This problem has no sample cases — use Submit"
+                : "Run against the sample cases"
+            }
             className="h-8 gap-1.5"
           >
             {busy && lastKind === "run" ? (
@@ -439,9 +493,19 @@ function CodingWorkspace({
                 )}
                 {consoleTab === "result" && (
                   <div className="space-y-3">
-                    {!activeRunId && (
+                    {runNotice !== null && (
+                      <p
+                        role="status"
+                        className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                      >
+                        {runNotice}
+                      </p>
+                    )}
+                    {!activeRunId && runNotice === null && (
                       <p className="text-sm text-muted-foreground">
-                        Press Run to try the sample cases, or Submit to be judged.
+                        {visibleCases.length === 0
+                          ? "This problem has no sample cases, so Run has nothing to try. Use Submit to be judged against its hidden cases."
+                          : "Press Run to try the sample cases, or Submit to be judged."}
                       </p>
                     )}
                     {activeRunId && run?.status !== "COMPLETE" && (
@@ -481,11 +545,23 @@ function CodingWorkspace({
                             </span>
                           )}
                         </div>
-                        {run.failureDetail && (
+                        {run.verdict === "INTERNAL_ERROR" ? (
+                          <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                            Code execution is temporarily unavailable, so this
+                            run was not judged. Try again shortly.
+                          </p>
+                        ) : run.failureDetail ? (
                           <pre className="whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-sm">
                             {run.failureDetail}
                           </pre>
-                        )}
+                        ) : null}
+                        {runCases.length === 0 &&
+                          run.verdict !== "INTERNAL_ERROR" && (
+                            <p className="text-sm text-muted-foreground">
+                              The judge returned no per-case detail for this
+                              run.
+                            </p>
+                          )}
                         <div className="space-y-2">
                           {runCases.map((result) => (
                             <div

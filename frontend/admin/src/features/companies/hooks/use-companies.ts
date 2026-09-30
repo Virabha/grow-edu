@@ -2,8 +2,13 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { axiosGet, axiosPost, axiosPut, axiosDelete } from "@/lib/api/client";
-import { CreateCompanyDto, UpdateCompanyDto, CompanyFilters, Company } from "@/lib/api/services/companies";
-import { MyCompanyResponse } from "../types";
+import {
+    Company,
+    CompanyFilters,
+    CreateCompanyDto,
+    MyCompanyResponse,
+    UpdateCompanyDto,
+} from "../types";
 interface UseCompaniesParams {
     enabled?: boolean;
     filters?: CompanyFilters;

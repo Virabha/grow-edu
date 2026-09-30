@@ -53,10 +53,10 @@ export function AddCompanyDialog({ open, onOpenChange }: AddCompanyDialogProps) 
   const onSubmit = async (values: FormValues) => {
     try {
       await createCompany.mutateAsync({
-        name: values.name,
-        email: values.email ?? "",
-        phone: values.phone || undefined,
-        address: values.address || undefined,
+        name: values.name.trim(),
+        email: values.email?.trim() || undefined,
+        phone: values.phone?.trim() || undefined,
+        address: values.address?.trim() || undefined,
       });
       toast.success("Company created");
       form.reset();

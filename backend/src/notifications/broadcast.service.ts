@@ -20,7 +20,10 @@ import {
   users,
 } from "../database/schema";
 import { SendBroadcastDto } from "./dto/send-broadcast.dto";
-import { NotificationsService } from "./notifications.service";
+import {
+  NotificationsService,
+  normaliseNotificationLink,
+} from "./notifications.service";
 
 interface Actor {
   userId: string;
@@ -45,6 +48,7 @@ export class BroadcastService {
       );
     }
 
+    const link = normaliseNotificationLink(dto.link);
     const sentAt = this.clock.now();
     const [record] = await this.db
       .insert(broadcasts)
@@ -54,7 +58,7 @@ export class BroadcastService {
         segment: dto.segment ?? null,
         title: dto.title,
         body: dto.body,
-        link: dto.link ?? null,
+        link: link ?? null,
         recipientCount: recipientIds.length,
         recipientIds,
         sentBy: actor.userId,
@@ -66,7 +70,7 @@ export class BroadcastService {
       recipientIds,
       "GENERIC",
       { title: dto.title, body: dto.body },
-      dto.link,
+      link,
       dto.audienceType === "BATCH" ? (dto.audienceId ?? undefined) : undefined,
       `broadcast:${record.broadcastId}`,
     );

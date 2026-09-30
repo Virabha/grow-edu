@@ -51,8 +51,9 @@ export function AssignedLearningPage() {
   const [search, setSearch] = useState("");
   const [deliveryFilter, setDeliveryFilter] = useState<DeliveryFilter>("ALL");
 
+  const trimmedSearch = search.trim();
   const { data, isLoading } = useBatches({
-    search: search || undefined,
+    search: trimmedSearch === "" ? undefined : trimmedSearch,
     limit: 100,
   });
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Check,
+  Clock,
   CloudOff,
   Loader2,
   Lock,
@@ -18,7 +19,7 @@ interface AutosaveIndicatorProps {
   heldBack: string[];
   onReload: () => void;
   onOverwrite: () => void;
-  /** Tighter spacing for inline placement beside status badges. */
+  onRetry?: () => void;
   compact?: boolean;
   className?: string;
 }
@@ -37,6 +38,7 @@ export function AutosaveIndicator({
   heldBack,
   onReload,
   onOverwrite,
+  onRetry,
   compact = false,
   className,
 }: AutosaveIndicatorProps) {
@@ -102,11 +104,25 @@ export function AutosaveIndicator({
             Saved {agoLabel(status.at)}
           </>
         )}
+        {status.kind === "pending" && (
+          <>
+            <Clock className={cn(iconClass, "text-muted-foreground")} />
+            Unsaved changes
+          </>
+        )}
         {status.kind === "retrying" && (
           <>
             <RefreshCw className={cn(iconClass, "animate-spin text-primary")} />
-            Retrying… (attempt {status.attempt})
+            {status.rateLimited
+              ? `Saving too fast — retrying (attempt ${status.attempt})`
+              : `Retrying… (attempt ${status.attempt})`}
           </>
+        )}
+        {status.kind === "error" && (
+          <span className="flex items-center gap-1 text-destructive">
+            <AlertTriangle className={iconClass} />
+            Not saved — {status.message}
+          </span>
         )}
         {status.kind === "offline" && (
           <>
@@ -123,10 +139,21 @@ export function AutosaveIndicator({
         {status.kind === "idle" && (
           <>
             <Check className={cn(iconClass, "opacity-40")} />
-            All changes saved
+            Up to date
           </>
         )}
       </span>
+
+      {status.kind === "error" && onRetry && (
+        <Button
+          size="sm"
+          variant="outline"
+          className={compact ? "h-6 px-2 text-[11px]" : "h-7 px-2 text-xs"}
+          onClick={onRetry}
+        >
+          Try again
+        </Button>
+      )}
 
       {heldBack.length > 0 && (
         <span

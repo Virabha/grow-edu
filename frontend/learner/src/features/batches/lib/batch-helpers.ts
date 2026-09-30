@@ -31,6 +31,42 @@ export function formatDuration(seconds: number): string {
   return `${m}m`;
 }
 
+function twoDigits(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+export function formatCountdown(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return "00:00";
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) {
+    return `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}`;
+  }
+  return `${twoDigits(minutes)}:${twoDigits(seconds)}`;
+}
+
+const SCAFFOLD_TITLE_PATTERNS = [
+  /^\s*scaffold\b/i,
+  /\bscaffold\s+(lesson|section|subject|topic|module|item|chapter)\b/i,
+  /^\s*(untitled|placeholder|tbd|todo)\b/i,
+];
+
+export function isPlaceholderTitle(title: string | null | undefined): boolean {
+  if (title === null || title === undefined) return true;
+  const trimmed = title.trim();
+  if (trimmed.length === 0) return true;
+  return SCAFFOLD_TITLE_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+export function displayTitle(
+  title: string | null | undefined,
+  fallback: string,
+): string {
+  return isPlaceholderTitle(title) ? fallback : (title ?? fallback).trim();
+}
+
 export function sessionIsJoinable(s: BatchSession): boolean {
   if (s.type !== "LIVE" || !s.scheduledStartAt || !s.scheduledEndAt) return false;
   const now = Date.now();

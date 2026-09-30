@@ -19,6 +19,7 @@ import {
   UpdateQuizQuestionDto,
 } from "../dto/batch-quiz.dto";
 import { BatchAssessmentService } from "./batch-assessment.service";
+import { SaveQuizAnswersDto } from "./dto/save-quiz-answers.dto";
 
 interface AuthedUser {
   userId: string;
@@ -173,6 +174,19 @@ export class BatchAssessmentController {
     @CurrentUser() user: AuthedUser,
   ) {
     return this.assessment.getSolutions(batchId, quizId, attemptId, user);
+  }
+
+  @BatchAccess("READ")
+  @ApiOperation({ summary: "Save in-progress answers for my own attempt" })
+  @Patch(":batchId/quizzes/:quizId/attempts/:attemptId/answers")
+  saveAnswers(
+    @Param("batchId") batchId: string,
+    @Param("quizId") quizId: string,
+    @Param("attemptId") attemptId: string,
+    @Body() dto: SaveQuizAnswersDto,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.assessment.saveAnswers(batchId, quizId, attemptId, dto, user);
   }
 
   @BatchAccess("READ")

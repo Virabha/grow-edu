@@ -5,7 +5,7 @@ import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import helmet from "helmet";
 import { json, urlencoded } from "express";
 import { AppModule } from "./app.module";
-import { AppConfigService } from "./config";
+import { AppConfigService, createCorsMiddleware } from "./config";
 import { AggregateErrorExceptionFilter } from "./filters/aggregate-error.exception-filter";
 import { captureRawBody } from "./common/http/raw-body";
 
@@ -37,12 +37,13 @@ async function bootstrap() {
       contentSecurityPolicy: configService.isProduction() ? undefined : false,
     }),
   );
-  app.enableCors({
-    origin: configService.corsOrigins,
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    maxAge: 86400,
-  });
+  const corsPolicy = configService.corsPolicy;
+  app.use(createCorsMiddleware(corsPolicy));
+  logger.log(
+    corsPolicy.allowAnyOrigin
+      ? "CORS: no origins configured; reflecting any origin because NODE_ENV is not production"
+      : `CORS: reflecting ${corsPolicy.allowedOrigins.length} allowed origin(s): ${corsPolicy.allowedOrigins.join(", ")}`,
+  );
   app.use(json({ limit: "2mb", verify: captureRawBody }));
   app.use(urlencoded({ extended: true, limit: "2mb" }));
 

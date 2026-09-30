@@ -1,5 +1,4 @@
 "use client";
-import { useEffect } from "react";
 import { BookOpen, GraduationCap } from "lucide-react";
 import Link from "next/link";
 
@@ -19,10 +18,6 @@ const STATUS_TONE: Record<ContractStatus, string> = {
 
 export default function CorporateBatchesPage() {
   const { data: contracts, isLoading } = useMyContracts();
-
-  useEffect(() => {
-    document.title = "Batches · Corporate · grotutor";
-  }, []);
 
   const batchMap = new Map<
     string,

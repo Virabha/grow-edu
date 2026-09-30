@@ -78,6 +78,7 @@ import { MaintenanceModule } from "./maintenance/maintenance.module";
 import { SiteConfigModule } from "./site-config/site-config.module";
 import { ContentBlocksModule } from "./content-blocks/content-blocks.module";
 import { ProblemSetsModule } from "./problem-sets/problem-sets.module";
+import { InvitationsModule } from "./invitations/invitations.module";
 
 @Module({
   imports: [
@@ -149,6 +150,7 @@ import { ProblemSetsModule } from "./problem-sets/problem-sets.module";
     SiteConfigModule,
     ContentBlocksModule,
     ProblemSetsModule,
+    InvitationsModule,
     SiteBuilderModule,
     AdminRbacModule,
     TeacherApplicationsModule,

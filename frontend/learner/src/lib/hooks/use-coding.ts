@@ -117,16 +117,24 @@ export function useSubmitResult(problemId: string) {
 export function useSubmissions(problemId: string | null) {
   return useQuery({
     queryKey: ["coding", "submissions", problemId],
-    queryFn: () => codingApi.getSubmissions(problemId!),
-    enabled: !!problemId,
+    queryFn: () => {
+      if (problemId === null) {
+        return Promise.reject(new Error("problemId required"));
+      }
+      return codingApi.getSubmissions(problemId);
+    },
+    enabled: problemId !== null,
   });
 }
 
 export function useRunPolling(runId: string | null) {
   return useQuery({
     queryKey: ["coding", "run", runId],
-    queryFn: () => codingApi.getRun(runId!),
-    enabled: !!runId,
+    queryFn: () => {
+      if (runId === null) return Promise.reject(new Error("runId required"));
+      return codingApi.getRun(runId);
+    },
+    enabled: runId !== null,
     refetchInterval: (query) => {
       const run = query.state.data;
       if (!run || run.status === "COMPLETE") return false;

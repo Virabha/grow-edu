@@ -22,6 +22,10 @@ export interface FieldSpec {
   placeholder?: string;
   required?: boolean;
   options?: FieldOption[];
+  min?: number;
+  max?: number;
+  step?: number;
+  integer?: boolean;
 }
 
 export type FieldValue = string | number | boolean | null;

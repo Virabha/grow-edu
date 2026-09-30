@@ -1,18 +1,43 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
-import { eq, like, desc, sql } from 'drizzle-orm';
+import { eq, desc, sql } from 'drizzle-orm';
 import { companies, users } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../database/schema';
 import { CreateCompanyDto } from './dto/create-company.dto';
-import { UpdateCompanyDto } from './dto/update-company.dto';
+import {
+  CLEARABLE_COMPANY_FIELDS,
+  UpdateCompanyDto,
+} from './dto/update-company.dto';
+import { containsPattern, ilikeLiteral } from './like-pattern';
+
+export { escapeLikePattern } from './like-pattern';
 
 const MAX_PAGE_LIMIT = 100;
 const MAX_COMPANY_USERS = 50;
 
-export function escapeLikePattern(term: string): string {
-  return term.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+type CompanyPatch = {
+  name?: string;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+};
+
+export function buildCompanyPatch(dto: UpdateCompanyDto): CompanyPatch {
+  const patch: CompanyPatch = {};
+
+  if ('name' in dto && dto.name !== undefined && dto.name !== null) {
+    patch.name = dto.name;
+  }
+
+  for (const field of CLEARABLE_COMPANY_FIELDS) {
+    if (field in dto && dto[field] !== undefined) {
+      patch[field] = dto[field] ?? null;
+    }
+  }
+
+  return patch;
 }
 
 @Injectable()
@@ -27,9 +52,11 @@ export class CompaniesService {
     const limit = Math.min(filters?.limit || 10, MAX_PAGE_LIMIT);
     const offset = (page - 1) * limit;
 
-    const whereClause = filters?.search
-      ? like(companies.name, `%${escapeLikePattern(filters.search)}%`)
-      : undefined;
+    const term = filters?.search?.trim() ?? '';
+    const whereClause =
+      term === ''
+        ? undefined
+        : ilikeLiteral(companies.name, containsPattern(term));
 
     const [allCompanies, total] = await Promise.all([
       this.db
@@ -148,33 +175,32 @@ export class CompaniesService {
         throw new NotFoundException('Company not found');
       }
 
-      const [updated] = await this.db
-        .update(companies)
-        .set({
-          name: dto.name,
-          email: dto.email,
-          phone: dto.phone,
-          address: dto.address,
-          updatedAt: new Date(),
-        })
-        .where(eq(companies.companyId, id))
-        .returning({ companyId: companies.companyId });
-
-      return this.findOne(updated.companyId);
+      return this.applyPatch(id, dto);
     }
 
     if (userRole !== 'PLATFORM_ADMIN') {
       throw new NotFoundException('Company not found');
     }
 
+    return this.applyPatch(id, dto);
+  }
+
+  private async applyPatch(id: string, dto: UpdateCompanyDto) {
+    const patch = buildCompanyPatch(dto);
+
+    if (Object.keys(patch).length === 0) {
+      return this.findOne(id);
+    }
+
     const [updated] = await this.db
       .update(companies)
-      .set({
-        ...dto,
-        updatedAt: new Date(),
-      })
+      .set({ ...patch, updatedAt: new Date() })
       .where(eq(companies.companyId, id))
       .returning({ companyId: companies.companyId });
+
+    if (!updated) {
+      throw new NotFoundException(`Company with ID ${id} not found`);
+    }
 
     return this.findOne(updated.companyId);
   }

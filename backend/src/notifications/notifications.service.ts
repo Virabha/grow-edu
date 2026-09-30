@@ -63,6 +63,32 @@ const EMAIL_TYPES: ReadonlySet<NotificationType> = new Set([
 
 const NOTIFICATION_FANOUT_JOB = "notifications.fanout";
 
+const LEGACY_COURSE_EDIT_SCHEME = /^course-edit:(?<id>[A-Za-z0-9._~-]+)$/;
+
+const STAFF_LINK_PREFIXES = ["/admin/", "/instructor/"] as const;
+
+export function courseEditLink(batchId: string): string {
+  return `/instructor/courses/${encodeURIComponent(batchId)}/edit`;
+}
+
+export function normaliseNotificationLink(
+  raw: string | null | undefined,
+): string | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  const value = raw.trim();
+  if (value === "") return undefined;
+
+  const legacy = LEGACY_COURSE_EDIT_SCHEME.exec(value);
+  const legacyId = legacy?.groups?.["id"];
+  if (legacyId !== undefined) return courseEditLink(legacyId);
+
+  if (value.startsWith("//")) return undefined;
+  if (value.startsWith("/")) return value;
+  if (/^https:\/\/[^/\s]+/i.test(value)) return value;
+
+  return undefined;
+}
+
 type FanoutPayload = {
   fanoutId: string;
   userIds: string[];
@@ -100,6 +126,7 @@ export class NotificationsService implements OnModuleInit {
 
   async notify(input: NotifyInput): Promise<void> {
     const { subject, body } = await this.templateService.renderFor(input.type, input.vars);
+    const link = normaliseNotificationLink(input.link);
 
     const [inserted] = await this.db
       .insert(notifications)
@@ -108,7 +135,7 @@ export class NotificationsService implements OnModuleInit {
         type: input.type,
         title: subject,
         body,
-        link: input.link,
+        link,
         batchId: input.batchId,
         dedupeKey: input.dedupeKey ?? null,
       })
@@ -176,14 +203,26 @@ export class NotificationsService implements OnModuleInit {
         .where(eq(users.userId, userId))
         .limit(1);
       if (!user?.email) return;
-      const siteUrl = this.configService.frontendUrl ?? "";
-      const absoluteLink = link
-        ? link.startsWith("http") ? link : `${siteUrl}${link}`
-        : null;
+      const absoluteLink = this.absoluteLinkFor(link);
       await this.emailService.sendNotificationEmail(user.email, title, body ?? null, absoluteLink);
     } catch (err) {
       this.logger.warn(`Email notification failed for ${userId}: ${String(err)}`);
     }
+  }
+
+  private absoluteLinkFor(link: string | undefined): string | null {
+    const normalised = normaliseNotificationLink(link);
+    if (normalised === undefined) return null;
+    if (/^https:\/\//i.test(normalised)) return normalised;
+
+    const isStaffPath = STAFF_LINK_PREFIXES.some((prefix) =>
+      normalised.startsWith(prefix),
+    );
+    const base = isStaffPath
+      ? (this.configService.adminUrl ?? this.configService.frontendUrl)
+      : this.configService.frontendUrl;
+
+    return `${(base ?? "").replace(/\/+$/, "")}${normalised}`;
   }
 
   private async sendEmailFor(
@@ -198,6 +237,7 @@ export class NotificationsService implements OnModuleInit {
   }
 
   async create(input: CreateNotificationInput) {
+    const link = normaliseNotificationLink(input.link);
     const [created] = await this.db
       .insert(notifications)
       .values({
@@ -205,11 +245,11 @@ export class NotificationsService implements OnModuleInit {
         type: input.type,
         title: input.title,
         body: input.body,
-        link: input.link,
+        link,
         batchId: input.batchId,
       })
       .returning();
-    await this.sendEmailFor(input.userId, input.type, input.title, input.body, input.link);
+    await this.sendEmailFor(input.userId, input.type, input.title, input.body, link);
     return created;
   }
 
@@ -223,7 +263,7 @@ export class NotificationsService implements OnModuleInit {
           type: i.type,
           title: i.title,
           body: i.body,
-          link: i.link,
+          link: normaliseNotificationLink(i.link),
           batchId: i.batchId,
         })),
       )

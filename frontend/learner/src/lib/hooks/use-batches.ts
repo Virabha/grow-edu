@@ -10,6 +10,7 @@ import {
   type CreateBatchDoubtInput,
   type CurriculumSubject,
   type ListBatchDoubtsParams,
+  type QuizAnswerEntry,
 } from "@/lib/api/services/batches";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuthStore } from "@/lib/store/auth-store";
@@ -168,8 +169,26 @@ export function useBatchQuiz(batchId: string | null, quizId: string | null) {
 }
 
 export function useStartQuizAttempt(batchId: string, quizId: string) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: () => batchesApi.startAttempt(batchId, quizId),
+    onSuccess: () => {
+      void qc.invalidateQueries({
+        queryKey: ["batches", "my-attempts", batchId, quizId],
+      });
+    },
+  });
+}
+
+export function useSaveQuizAnswers(batchId: string, quizId: string) {
+  return useMutation({
+    mutationFn: ({
+      attemptId,
+      answers,
+    }: {
+      attemptId: string;
+      answers: QuizAnswerEntry[];
+    }) => batchesApi.saveAttemptAnswers(batchId, quizId, attemptId, answers),
   });
 }
 
@@ -183,8 +202,14 @@ export function useSubmitQuizAttempt(batchId: string, quizId: string) {
       attemptId: string;
       answers: Record<string, unknown>;
     }) => batchesApi.submitAttempt(batchId, quizId, attemptId, answers),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.batches.quiz(batchId, quizId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({
+        queryKey: queryKeys.batches.quiz(batchId, quizId),
+      });
+      void qc.invalidateQueries({
+        queryKey: ["batches", "my-attempts", batchId, quizId],
+      });
+    },
   });
 }
 

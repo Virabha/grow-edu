@@ -34,6 +34,7 @@ import {
   UpdateBatchQuizDto,
   UpdateQuizQuestionDto,
 } from "../dto/batch-quiz.dto";
+import { SaveQuizAnswersDto } from "./dto/save-quiz-answers.dto";
 import { fractionEarned, validateQuestionShape } from "./quiz-grading";
 import { richDocumentToPlainText } from "../../common/rich-document/rich-document";
 import type { RichDocument } from "../../database/schema/batches";
@@ -515,6 +516,61 @@ export class BatchAssessmentService {
     return created;
   }
 
+  async saveAnswers(
+    batchId: string,
+    quizId: string,
+    attemptId: string,
+    dto: SaveQuizAnswersDto,
+    viewer: SignedInViewer,
+  ) {
+    await this.access.require(batchId, viewer, "READ");
+
+    const attempt = await this.requireOwnAttempt(
+      quizId,
+      attemptId,
+      viewer.userId,
+    );
+    if (attempt.status !== "IN_PROGRESS") {
+      throw new BadRequestException("Attempt already finalized");
+    }
+
+    const questionRows = await this.db
+      .select({ questionId: batchQuizQuestions.questionId })
+      .from(batchQuizQuestions)
+      .where(
+        and(
+          eq(batchQuizQuestions.quizId, quizId),
+          eq(batchQuizQuestions.isDeleted, false),
+        ),
+      );
+    const known = new Set(questionRows.map((row) => row.questionId));
+
+    const merged: Record<string, unknown> = { ...attempt.answers };
+    for (const entry of dto.answers) {
+      if (!known.has(entry.questionId)) continue;
+      if (entry.response === undefined || entry.response === null) {
+        delete merged[entry.questionId];
+        continue;
+      }
+      merged[entry.questionId] = entry.response;
+    }
+
+    const [updated] = await this.db
+      .update(batchQuizAttempts)
+      .set({ answers: merged, updatedAt: this.clock.now() })
+      .where(eq(batchQuizAttempts.attemptId, attemptId))
+      .returning();
+
+    return {
+      attemptId: updated.attemptId,
+      quizId: updated.quizId,
+      status: updated.status,
+      expiresAt: updated.expiresAt,
+      answers: updated.answers,
+      updatedAt: updated.updatedAt,
+    };
+  }
+
   async submitAttempt(
     batchId: string,
     quizId: string,
@@ -525,18 +581,7 @@ export class BatchAssessmentService {
     await this.access.require(batchId, viewer, "READ");
     const userId = viewer.userId;
 
-    const [attempt] = await this.db
-      .select()
-      .from(batchQuizAttempts)
-      .where(
-        and(
-          eq(batchQuizAttempts.attemptId, attemptId),
-          eq(batchQuizAttempts.quizId, quizId),
-          eq(batchQuizAttempts.userId, userId),
-        ),
-      )
-      .limit(1);
-    if (!attempt) throw new NotFoundException("Attempt not found");
+    const attempt = await this.requireOwnAttempt(quizId, attemptId, userId);
     if (attempt.status !== "IN_PROGRESS") {
       throw new BadRequestException("Attempt already finalized");
     }
@@ -552,9 +597,14 @@ export class BatchAssessmentService {
         ),
       );
 
+    const answers: Record<string, unknown> = {
+      ...attempt.answers,
+      ...dto.answers,
+    };
+
     const marked = this.mark(
       questions,
-      dto.answers,
+      answers,
       Number(quiz.negativeMarkPercent) / 100,
     );
     const expired = attempt.expiresAt.getTime() < this.clock.epochMillis();
@@ -569,7 +619,7 @@ export class BatchAssessmentService {
         correctCount: marked.correctCount,
         wrongCount: marked.wrongCount,
         skippedCount: marked.skippedCount,
-        answers: dto.answers,
+        answers,
         updatedAt: new Date(),
       })
       .where(eq(batchQuizAttempts.attemptId, attemptId))
@@ -813,6 +863,26 @@ export class BatchAssessmentService {
       .update(batchQuizzes)
       .set({ version: sql`${batchQuizzes.version} + 1`, updatedAt: new Date() })
       .where(eq(batchQuizzes.quizId, quizId));
+  }
+
+  private async requireOwnAttempt(
+    quizId: string,
+    attemptId: string,
+    userId: string,
+  ) {
+    const [attempt] = await this.db
+      .select()
+      .from(batchQuizAttempts)
+      .where(
+        and(
+          eq(batchQuizAttempts.attemptId, attemptId),
+          eq(batchQuizAttempts.quizId, quizId),
+          eq(batchQuizAttempts.userId, userId),
+        ),
+      )
+      .limit(1);
+    if (!attempt) throw new NotFoundException("Attempt not found");
+    return attempt;
   }
 
   private async requireQuiz(batchId: string, quizId: string) {

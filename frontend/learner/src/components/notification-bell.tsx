@@ -6,11 +6,20 @@ import { Bell, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   useMarkAllRead,
+  useMarkRead,
   useNotifications,
   useUnreadCount,
 } from "@/lib/hooks/use-notifications";
 import { useBrowserNotifications } from "@/lib/hooks/use-browser-notifications";
 import { useAuthStore } from "@/lib/store/auth-store";
+
+function inAppHref(link: string | null): string | null {
+  if (link === null) return null;
+  const value = link.trim();
+  if (value === "") return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  return value;
+}
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -32,6 +41,7 @@ export function NotificationBell() {
   const { data: unread } = useUnreadCount(isLoggedIn);
   const { data: list, isLoading } = useNotifications({ limit: 15 }, isLoggedIn && open);
   const markAllRead = useMarkAllRead();
+  const markRead = useMarkRead();
   useBrowserNotifications(isLoggedIn);
 
   useEffect(() => {
@@ -49,6 +59,8 @@ export function NotificationBell() {
 
   const items = list?.data ?? [];
   const unreadCount = unread?.count ?? 0;
+  const unreadLabel =
+    unreadCount === 1 ? "1 unread notification" : `${unreadCount} unread notifications`;
 
   return (
     <div className="relative" ref={ref}>
@@ -57,11 +69,17 @@ export function NotificationBell() {
         size="sm"
         className="relative h-9 w-9 p-0"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Notifications"
+        aria-label={
+          unreadCount > 0 ? `Notifications, ${unreadLabel}` : "Notifications"
+        }
+        aria-expanded={open}
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-semibold text-destructive-foreground">
+          <span
+            aria-hidden
+            className="absolute right-1 top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-semibold text-destructive-foreground"
+          >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -105,7 +123,11 @@ export function NotificationBell() {
                         className={`mt-1.5 size-2 shrink-0 rounded-full ${
                           n.read ? "bg-muted-foreground/30" : "bg-primary"
                         }`}
-                      />
+                      >
+                        <span className="sr-only">
+                          {n.read ? "Read" : "Unread"}
+                        </span>
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium line-clamp-2">{n.title}</p>
                         {n.body && (
@@ -119,14 +141,25 @@ export function NotificationBell() {
                       </div>
                     </div>
                   );
+                  const href = inAppHref(n.link);
+                  const activate = () => {
+                    if (!n.read) markRead.mutate([n.notificationId]);
+                    setOpen(false);
+                  };
                   return (
                     <li key={n.notificationId}>
-                      {n.link ? (
-                        <Link href={n.link} onClick={() => setOpen(false)}>
+                      {href ? (
+                        <Link href={href} onClick={activate}>
                           {inner}
                         </Link>
                       ) : (
-                        inner
+                        <button
+                          type="button"
+                          onClick={activate}
+                          className="w-full text-left"
+                        >
+                          {inner}
+                        </button>
                       )}
                     </li>
                   );

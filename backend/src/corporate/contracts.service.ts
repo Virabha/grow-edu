@@ -97,13 +97,21 @@ export class ContractsService {
   }
 
   async list(filters: ListContractsDto) {
+    const companyId = filters.companyId;
+
+    if (companyId !== undefined && companyId.trim() === '') {
+      throw new BadRequestException(
+        'companyId was sent but is blank — omit it to list every company',
+      );
+    }
+
     const rows = await this.db
       .select()
       .from(corporateContracts)
       .where(
-        filters.companyId
-          ? eq(corporateContracts.companyId, filters.companyId)
-          : undefined,
+        companyId === undefined
+          ? undefined
+          : eq(corporateContracts.companyId, companyId),
       )
       .orderBy(corporateContracts.endsAt);
 

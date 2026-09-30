@@ -24,6 +24,7 @@ import {
   lessons,
   users,
 } from "../../database/schema";
+import { Queryable } from "../../database/transaction";
 import { readinessOf, type Readiness } from "./publishable";
 import {
   JOB_QUEUE,
@@ -99,20 +100,54 @@ export class CourseReviewService implements OnModuleInit {
 
     await this.assertReadyForReview(batch);
 
+    const unchanged = await this.resubmittedWithoutChanges(batch, dto);
+
     const now = this.clock.now();
-    const [updated] = await this.db
-      .update(batches)
-      .set({
-        reviewState: "PENDING_REVIEW",
-        submittedBy: actor.userId,
-        submittedAt: now,
-        reviewNotes: dto.notes ?? null,
-        reviewedBy: null,
-        reviewedAt: null,
-        updatedAt: now,
-      })
-      .where(eq(batches.batchId, batchId))
-      .returning();
+    const historyNote = unchanged
+      ? [
+          dto.notes?.trim(),
+          "Resubmitted with no changes since the reviewer asked for changes.",
+        ]
+          .filter((part) => Boolean(part))
+          .join("\n\n")
+      : dto.notes;
+
+    const updated = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(batches)
+        .set({
+          reviewState: "PENDING_REVIEW",
+          submittedBy: actor.userId,
+          submittedAt: now,
+          reviewNotes: dto.notes ?? null,
+          reviewedBy: null,
+          reviewedAt: null,
+          updatedAt: now,
+        })
+        .where(eq(batches.batchId, batchId))
+        .returning();
+
+      await this.recordEvent(
+        batchId,
+        "SUBMITTED",
+        actor.userId,
+        historyNote,
+        tx,
+      );
+      await this.audit.record({
+        action: "course.submit-for-review",
+        targetType: "batch",
+        targetId: batchId,
+        before: { reviewState: batch.reviewState },
+        after: {
+          reviewState: "PENDING_REVIEW",
+          noChangesSinceReview: unchanged,
+        },
+        tx,
+      });
+
+      return row;
+    });
 
     if (dto.reviewerIds?.length) {
       await this.assignReviewers(
@@ -122,18 +157,35 @@ export class CourseReviewService implements OnModuleInit {
       );
     }
 
-    await this.recordEvent(batchId, "SUBMITTED", actor.userId, dto.notes);
-    await this.audit.record({
-      action: "course.submit-for-review",
-      targetType: "batch",
-      targetId: batchId,
-      before: { reviewState: batch.reviewState },
-      after: { reviewState: "PENDING_REVIEW" },
-    });
     await this.notifyReviewers(batchId, updated.title, actor.userId);
     await this.invalidate();
 
     return this.present(updated);
+  }
+
+  private async resubmittedWithoutChanges(
+    batch: BatchRow,
+    dto: SubmitForReviewDto,
+  ): Promise<boolean> {
+    if (batch.reviewState !== "CHANGES_REQUESTED") return false;
+
+    const requestedAt = await this.lastReviewEventAt(
+      batch.batchId,
+      "CHANGES_REQUESTED",
+    );
+    if (requestedAt === null) return false;
+
+    const changedAt = await this.lastContentChangeAt(batch);
+    if (changedAt.getTime() > requestedAt.getTime()) return false;
+
+    if (dto.confirmNoChanges === true) return true;
+
+    throw new BadRequestException({
+      code: "NO_CHANGES_SINCE_REVIEW",
+      message:
+        "Nothing has changed since the reviewer asked for changes. Make the edits they asked for, or confirm you want to send it back unchanged.",
+      changesRequestedAt: requestedAt.toISOString(),
+    });
   }
 
   async withdraw(
@@ -151,18 +203,31 @@ export class CourseReviewService implements OnModuleInit {
     }
 
     const now = this.clock.now();
-    const [updated] = await this.db
-      .update(batches)
-      .set({
-        reviewState: "DRAFT",
-        submittedBy: null,
-        submittedAt: null,
-        updatedAt: now,
-      })
-      .where(eq(batches.batchId, batchId))
-      .returning();
+    const updated = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(batches)
+        .set({
+          reviewState: "DRAFT",
+          submittedBy: null,
+          submittedAt: null,
+          updatedAt: now,
+        })
+        .where(eq(batches.batchId, batchId))
+        .returning();
 
-    await this.recordEvent(batchId, "WITHDRAWN", actor.userId, dto.notes);
+      await this.recordEvent(batchId, "WITHDRAWN", actor.userId, dto.notes, tx);
+      await this.audit.record({
+        action: "course.withdraw-review",
+        targetType: "batch",
+        targetId: batchId,
+        before: { reviewState: batch.reviewState },
+        after: { reviewState: "DRAFT" },
+        tx,
+      });
+
+      return row;
+    });
+
     await this.invalidate();
     return this.present(updated);
   }
@@ -192,43 +257,56 @@ export class CourseReviewService implements OnModuleInit {
       );
     }
 
-    const [updated] = await this.db
-      .update(batches)
-      .set({
-        reviewState: approved ? "APPROVED" : "CHANGES_REQUESTED",
-        reviewedBy: actor.userId,
-        reviewedAt: now,
-        reviewNotes: dto.notes ?? null,
-        ...(publishNow
-          ? { publishedAt: now, isActive: true, status: this.statusFor(batch, now) }
-          : {}),
-        updatedAt: now,
-      })
-      .where(eq(batches.batchId, batchId))
-      .returning();
+    if (publishNow) this.assertWouldBeServable(batch, now);
 
-    await this.recordEvent(
-      batchId,
-      approved ? "APPROVED" : "CHANGES_REQUESTED",
-      actor.userId,
-      dto.notes,
-    );
-    if (approved) {
-      await this.readyLessonsOf(batchId, now);
-    }
-    if (publishNow) {
-      await this.recordEvent(batchId, "PUBLISHED", actor.userId);
-    }
+    const before = this.servableState(batch);
 
-    await this.audit.record({
-      action: approved ? "course.approve" : "course.request-changes",
-      targetType: "batch",
-      targetId: batchId,
-      before: { reviewState: batch.reviewState },
-      after: {
-        reviewState: updated.reviewState,
-        publishedAt: updated.publishedAt?.toISOString() ?? null,
-      },
+    const updated = await this.db.transaction(async (tx) => {
+      if (approved) {
+        await this.readyLessonsOf(batchId, now, tx);
+      }
+
+      const [row] = await tx
+        .update(batches)
+        .set({
+          reviewState: approved ? "APPROVED" : "CHANGES_REQUESTED",
+          reviewedBy: actor.userId,
+          reviewedAt: now,
+          reviewNotes: dto.notes ?? null,
+          ...(publishNow
+            ? {
+                publishedAt: now,
+                isActive: true,
+                status: this.statusFor(batch, now),
+                scheduledPublishAt: null,
+              }
+            : {}),
+          updatedAt: now,
+        })
+        .where(eq(batches.batchId, batchId))
+        .returning();
+
+      await this.recordEvent(
+        batchId,
+        approved ? "APPROVED" : "CHANGES_REQUESTED",
+        actor.userId,
+        dto.notes,
+        tx,
+      );
+      if (publishNow) {
+        await this.recordEvent(batchId, "PUBLISHED", actor.userId, null, tx);
+      }
+
+      await this.audit.record({
+        action: approved ? "course.approve" : "course.request-changes",
+        targetType: "batch",
+        targetId: batchId,
+        before,
+        after: this.servableState(row),
+        tx,
+      });
+
+      return row;
     });
 
     await this.notifyAuthor(batch, updated, approved, dto.notes);
@@ -250,24 +328,38 @@ export class CourseReviewService implements OnModuleInit {
     }
 
     const now = this.clock.now();
-    const [updated] = await this.db
-      .update(batches)
-      .set({
-        publishedAt: now,
-        isActive: true,
-        status: this.statusFor(batch, now),
-        updatedAt: now,
-      })
-      .where(eq(batches.batchId, batchId))
-      .returning();
+    this.assertWouldBeServable(batch, now);
 
-    await this.recordEvent(batchId, "PUBLISHED", actor.userId);
-    await this.audit.record({
-      action: "course.publish",
-      targetType: "batch",
-      targetId: batchId,
-      after: { publishedAt: now.toISOString(), status: updated.status },
+    const before = this.servableState(batch);
+
+    const updated = await this.db.transaction(async (tx) => {
+      await this.readyLessonsOf(batchId, now, tx);
+
+      const [row] = await tx
+        .update(batches)
+        .set({
+          publishedAt: now,
+          isActive: true,
+          status: this.statusFor(batch, now),
+          scheduledPublishAt: null,
+          updatedAt: now,
+        })
+        .where(eq(batches.batchId, batchId))
+        .returning();
+
+      await this.recordEvent(batchId, "PUBLISHED", actor.userId, null, tx);
+      await this.audit.record({
+        action: "course.publish",
+        targetType: "batch",
+        targetId: batchId,
+        before,
+        after: this.servableState(row),
+        tx,
+      });
+
+      return row;
     });
+
     await this.invalidate();
     return this.present(updated);
   }
@@ -279,25 +371,34 @@ export class CourseReviewService implements OnModuleInit {
     }
 
     const now = this.clock.now();
-    const [updated] = await this.db
-      .update(batches)
-      .set({
-        publishedAt: null,
-        status: "DRAFT",
-        isActive: false,
-        updatedAt: now,
-      })
-      .where(eq(batches.batchId, batchId))
-      .returning();
+    const before = this.servableState(batch);
 
-    await this.recordEvent(batchId, "UNPUBLISHED", actor.userId);
-    await this.audit.record({
-      action: "course.unpublish",
-      targetType: "batch",
-      targetId: batchId,
-      before: { publishedAt: batch.publishedAt.toISOString() },
-      after: { publishedAt: null },
+    const updated = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(batches)
+        .set({
+          publishedAt: null,
+          status: "DRAFT",
+          isActive: false,
+          scheduledPublishAt: null,
+          updatedAt: now,
+        })
+        .where(eq(batches.batchId, batchId))
+        .returning();
+
+      await this.recordEvent(batchId, "UNPUBLISHED", actor.userId, null, tx);
+      await this.audit.record({
+        action: "course.unpublish",
+        targetType: "batch",
+        targetId: batchId,
+        before,
+        after: this.servableState(row),
+        tx,
+      });
+
+      return row;
     });
+
     await this.invalidate();
     return this.present(updated);
   }
@@ -315,25 +416,34 @@ export class CourseReviewService implements OnModuleInit {
     }
 
     const now = this.clock.now();
-    const [updated] = await this.db
-      .update(batches)
-      .set({ isActive: dto.isActive, updatedAt: now })
-      .where(eq(batches.batchId, batchId))
-      .returning();
+    const before = this.servableState(batch);
 
-    await this.recordEvent(
-      batchId,
-      dto.isActive ? "ACTIVATED" : "DEACTIVATED",
-      actor.userId,
-      dto.reason,
-    );
-    await this.audit.record({
-      action: dto.isActive ? "course.activate" : "course.deactivate",
-      targetType: "batch",
-      targetId: batchId,
-      before: { isActive: batch.isActive },
-      after: { isActive: dto.isActive },
+    const updated = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(batches)
+        .set({ isActive: dto.isActive, updatedAt: now })
+        .where(eq(batches.batchId, batchId))
+        .returning();
+
+      await this.recordEvent(
+        batchId,
+        dto.isActive ? "ACTIVATED" : "DEACTIVATED",
+        actor.userId,
+        dto.reason,
+        tx,
+      );
+      await this.audit.record({
+        action: dto.isActive ? "course.activate" : "course.deactivate",
+        targetType: "batch",
+        targetId: batchId,
+        before,
+        after: this.servableState(row),
+        tx,
+      });
+
+      return row;
     });
+
     await this.invalidate();
     return this.present(updated);
   }
@@ -453,6 +563,95 @@ export class CourseReviewService implements OnModuleInit {
     }));
   }
 
+  private servableState(batch: BatchRow): Record<string, unknown> {
+    return {
+      publishedAt: batch.publishedAt ? batch.publishedAt.toISOString() : null,
+      status: batch.status,
+      isActive: batch.isActive,
+      visibility: batch.visibility,
+      reviewState: batch.reviewState,
+      slug: batch.slug,
+      servable: batch.publishedAt !== null && batch.isActive,
+    };
+  }
+
+  private assertWouldBeServable(batch: BatchRow, now: Date): void {
+    if (!batch.slug?.trim()) {
+      throw new BadRequestException(
+        "This course has no URL slug, so the public course page would not resolve. Add one before publishing.",
+      );
+    }
+    if (this.statusFor(batch, now) === "COMPLETED") {
+      throw new BadRequestException(
+        "This course's end date has already passed, so publishing it would leave it out of the catalogue. Update the dates first.",
+      );
+    }
+  }
+
+  private async lastReviewEventAt(
+    batchId: string,
+    event: ReviewEvent,
+  ): Promise<Date | null> {
+    const [row] = await this.db
+      .select({ createdAt: batchReviewEvents.createdAt })
+      .from(batchReviewEvents)
+      .where(
+        and(
+          eq(batchReviewEvents.batchId, batchId),
+          eq(batchReviewEvents.event, event),
+        ),
+      )
+      .orderBy(desc(batchReviewEvents.createdAt))
+      .limit(1);
+    return row?.createdAt ?? null;
+  }
+
+  private async lastContentChangeAt(batch: BatchRow): Promise<Date> {
+    let latest = batch.updatedAt;
+
+    const sections = await this.db
+      .select({
+        subjectId: batchSubjects.subjectId,
+        updatedAt: batchSubjects.updatedAt,
+      })
+      .from(batchSubjects)
+      .where(
+        and(
+          eq(batchSubjects.batchId, batch.batchId),
+          eq(batchSubjects.isDeleted, false),
+        ),
+      );
+
+    for (const section of sections) {
+      if (section.updatedAt.getTime() > latest.getTime()) {
+        latest = section.updatedAt;
+      }
+    }
+
+    if (sections.length === 0) return latest;
+
+    const items = await this.db
+      .select({ updatedAt: lessons.updatedAt })
+      .from(lessons)
+      .where(
+        and(
+          inArray(
+            lessons.subjectId,
+            sections.map((section) => section.subjectId),
+          ),
+          eq(lessons.isDeleted, false),
+        ),
+      );
+
+    for (const item of items) {
+      if (item.updatedAt.getTime() > latest.getTime()) {
+        latest = item.updatedAt;
+      }
+    }
+
+    return latest;
+  }
+
   private statusFor(batch: BatchRow, now: Date): BatchRow["status"] {
     if (batch.endDate && batch.endDate.getTime() < now.getTime()) {
       return "COMPLETED";
@@ -464,8 +663,13 @@ export class CourseReviewService implements OnModuleInit {
     return "UPCOMING";
   }
 
-  private async readyLessonsOf(batchId: string, now: Date): Promise<void> {
-    const sections = await this.db
+  private async readyLessonsOf(
+    batchId: string,
+    now: Date,
+    tx?: Queryable,
+  ): Promise<void> {
+    const db = tx ?? this.db;
+    const sections = await db
       .select({ subjectId: batchSubjects.subjectId })
       .from(batchSubjects)
       .where(
@@ -476,7 +680,7 @@ export class CourseReviewService implements OnModuleInit {
       );
     if (sections.length === 0) return;
 
-    await this.db
+    await db
       .update(lessons)
       .set({ status: "READY", updatedAt: now })
       .where(
@@ -608,8 +812,9 @@ export class CourseReviewService implements OnModuleInit {
     event: ReviewEvent,
     actorId: string,
     notes?: string | null,
+    tx?: Queryable,
   ): Promise<void> {
-    await this.db.insert(batchReviewEvents).values({
+    await (tx ?? this.db).insert(batchReviewEvents).values({
       batchId,
       event,
       actorId,
@@ -805,23 +1010,72 @@ export class CourseReviewService implements OnModuleInit {
         ),
       );
 
-    for (const batch of due) {
-      await this.db
-        .update(batches)
-        .set({
-          publishedAt: now,
-          isActive: true,
-          status: this.statusFor(batch, now),
-          scheduledPublishAt: null,
-          updatedAt: now,
-        })
-        .where(eq(batches.batchId, batch.batchId));
+    let published = 0;
 
-      await this.recordEvent(batch.batchId, "PUBLISHED", batch.createdBy);
+    for (const batch of due) {
+      const before = this.servableState(batch);
+
+      if (this.statusFor(batch, now) === "COMPLETED" || !batch.slug?.trim()) {
+        await this.db
+          .update(batches)
+          .set({ scheduledPublishAt: null, updatedAt: now })
+          .where(eq(batches.batchId, batch.batchId));
+        await this.audit.record({
+          action: "course.publish.scheduled.skipped",
+          targetType: "batch",
+          targetId: batch.batchId,
+          before,
+          after: {
+            ...before,
+            scheduledPublishAt: null,
+            reason: !batch.slug?.trim()
+              ? "The course has no URL slug"
+              : "The course's end date has already passed",
+          },
+        });
+        this.logger.warn(
+          `Scheduled publication of ${batch.batchId} was skipped: it would not have been reachable`,
+        );
+        continue;
+      }
+
+      await this.db.transaction(async (tx) => {
+        await this.readyLessonsOf(batch.batchId, now, tx);
+
+        const [row] = await tx
+          .update(batches)
+          .set({
+            publishedAt: now,
+            isActive: true,
+            status: this.statusFor(batch, now),
+            scheduledPublishAt: null,
+            updatedAt: now,
+          })
+          .where(eq(batches.batchId, batch.batchId))
+          .returning();
+
+        await this.recordEvent(
+          batch.batchId,
+          "PUBLISHED",
+          batch.createdBy,
+          null,
+          tx,
+        );
+        await this.audit.record({
+          action: "course.publish.scheduled",
+          targetType: "batch",
+          targetId: batch.batchId,
+          before,
+          after: this.servableState(row),
+          tx,
+        });
+      });
+
+      published += 1;
     }
 
-    if (due.length > 0) await this.invalidate();
-    return due.length;
+    if (published > 0) await this.invalidate();
+    return published;
   }
 
   private async notifyAuthor(

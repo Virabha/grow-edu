@@ -31,6 +31,14 @@ export function missingRequirementsFromError(
   });
 }
 
+export function apiErrorCode(error: unknown): string | null {
+  if (typeof error !== "object" || error === null) return null;
+  const data = (error as { response?: { data?: unknown } }).response?.data;
+  if (typeof data !== "object" || data === null) return null;
+  const code = (data as { code?: unknown }).code;
+  return typeof code === "string" ? code : null;
+}
+
 export function courseNotReadyToastMessage(
   error: unknown,
   fallback: string,

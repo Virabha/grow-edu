@@ -134,7 +134,56 @@ export function LessonViewer({
 
   if (lessonType === "CODING") {
     if (!lesson) return <LessonLoadingStage />;
-    return <CodingContent lesson={lesson} />;
+    return (
+      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <CodingContent lesson={lesson} onSolved={onMarkComplete} />
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border/70 px-3.5 py-2">
+          {isComplete ? (
+            <span className="mr-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 text-[11px] font-medium text-primary">
+              <CheckCircle2 className="size-3.5" />
+              Completed
+            </span>
+          ) : (
+            <span className="mr-auto text-[13px] text-muted-foreground">
+              An accepted submission completes this lesson.
+            </span>
+          )}
+          {!isComplete ? (
+            <Button
+              size="sm"
+              onClick={onMarkComplete}
+              disabled={isMarkingComplete}
+              className="h-8 gap-1.5 rounded-full text-xs"
+            >
+              {isMarkingComplete ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : (
+                <CheckCircle2 className="size-3" />
+              )}
+              Mark complete
+            </Button>
+          ) : null}
+          {nextLesson ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={isComplete ? "default" : "outline"}
+              onClick={() => onSelectLesson(nextLesson.lessonId)}
+              className={cn(
+                "h-8 gap-1 rounded-full text-xs",
+                !isComplete &&
+                  "border-primary/30 text-primary hover:bg-primary/10 hover:text-primary",
+              )}
+            >
+              Continue
+              <ChevronRight className="size-3.5" />
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    );
   }
 
   const sessionStartAt = lesson?.session?.scheduledStartAt

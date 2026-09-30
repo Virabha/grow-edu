@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { and, desc, eq, isNull, lt, ne, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service';
 import { ComposioService } from '../../common/composio.service';
@@ -28,10 +33,11 @@ const MAX_SESSIONS_PER_POLL = 10;
 
 @Injectable()
 export class GoogleDriveRecordingWatcherService
-  implements OnApplicationBootstrap
+  implements OnApplicationBootstrap, OnModuleDestroy
 {
   private readonly logger = new Logger(GoogleDriveRecordingWatcherService.name);
   private isRunning = false;
+  private poller: ReturnType<typeof setInterval> | null = null;
 
   constructor(
     private readonly db: DatabaseService,
@@ -43,6 +49,18 @@ export class GoogleDriveRecordingWatcherService
     this.startWatcher();
   }
 
+  onModuleDestroy(): void {
+    this.stopWatcher();
+  }
+
+  stopWatcher(): void {
+    if (this.poller !== null) {
+      clearInterval(this.poller);
+      this.poller = null;
+    }
+    this.isRunning = false;
+  }
+
   /**
    * Start the polling watcher (should be called once at app startup)
    */
@@ -51,14 +69,16 @@ export class GoogleDriveRecordingWatcherService
     this.isRunning = true;
 
     this.logger.log('Starting Google Drive recording watcher');
-    this.pollForRecordings();
+    this.pollForRecordings().catch((error) => {
+      this.logger.error(`Polling error: ${error}`);
+    });
 
-    // Poll every 5 minutes
-    setInterval(() => {
+    this.poller = setInterval(() => {
       this.pollForRecordings().catch((error) => {
         this.logger.error(`Polling error: ${error}`);
       });
     }, POLLING_INTERVAL_MINUTES * 60 * 1000);
+    if (typeof this.poller.unref === 'function') this.poller.unref();
   }
 
   /**

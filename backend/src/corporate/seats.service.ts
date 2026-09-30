@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 import { DATABASE_CONNECTION } from '../database/database.module';
@@ -16,6 +16,7 @@ import {
   corporateContractBatches,
   corporateContracts,
   corporateJoinLinks,
+  corporateSeatBatchGrants,
   corporateSeats,
   corporateSubGroupMembers,
   users,
@@ -46,6 +47,16 @@ type LockedContract = {
   seatCount: number;
   status: ContractStatus;
   endsAt: Date;
+};
+
+type EnrollmentSource = typeof batchEnrollments.$inferSelect['source'];
+type EnrollmentStatus = typeof batchEnrollments.$inferSelect['status'];
+
+type Baseline = {
+  batchId: string;
+  priorStatus: EnrollmentStatus | null;
+  priorSource: EnrollmentSource | null;
+  priorAccessEndsAt: Date | null;
 };
 
 @Injectable()
@@ -258,19 +269,25 @@ export class SeatsService {
       }
 
       const batchIds = await this.contractBatchIds(tx, contractId);
+      const now = new Date();
 
-      if (batchIds.length > 0) {
-        await tx
-          .update(batchEnrollments)
-          .set({ status: 'REVOKED', updatedAt: new Date() })
-          .where(
-            and(
-              eq(batchEnrollments.userId, userId),
-              inArray(batchEnrollments.batchId, batchIds),
-              isNull(batchEnrollments.paymentId),
-            ),
-          );
-      }
+      const revoked = await tx
+        .update(corporateSeatBatchGrants)
+        .set({ revokedAt: now })
+        .where(
+          and(
+            eq(corporateSeatBatchGrants.contractId, contractId),
+            eq(corporateSeatBatchGrants.userId, userId),
+            isNull(corporateSeatBatchGrants.revokedAt),
+          ),
+        )
+        .returning({ batchId: corporateSeatBatchGrants.batchId });
+
+      const candidateBatchIds = revoked.length > 0
+        ? [...new Set(revoked.map((g) => g.batchId))]
+        : batchIds;
+
+      await this.settleEnrollments(tx, userId, candidateBatchIds, now);
 
       await tx
         .delete(corporateSubGroupMembers)
@@ -369,6 +386,98 @@ export class SeatsService {
     return rows.map((r) => r.batchId);
   }
 
+  private async settleEnrollments(
+    tx: Transaction,
+    userId: string,
+    candidateBatchIds: string[],
+    now: Date,
+  ): Promise<void> {
+    if (candidateBatchIds.length === 0) return;
+
+    const stillGranted = await tx
+      .select({ batchId: corporateSeatBatchGrants.batchId })
+      .from(corporateSeatBatchGrants)
+      .where(
+        and(
+          eq(corporateSeatBatchGrants.userId, userId),
+          inArray(corporateSeatBatchGrants.batchId, candidateBatchIds),
+          isNull(corporateSeatBatchGrants.revokedAt),
+        ),
+      );
+    const covered = new Set(stillGranted.map((g) => g.batchId));
+
+    const orphaned = candidateBatchIds.filter((id) => !covered.has(id));
+    if (orphaned.length === 0) return;
+
+    const baselines = await this.baselinesFor(tx, userId, orphaned);
+
+    const toRevoke = orphaned.filter(
+      (id) => !baselines.get(id)?.priorSource,
+    );
+
+    if (toRevoke.length > 0) {
+      await tx
+        .update(batchEnrollments)
+        .set({ status: 'REVOKED', updatedAt: now })
+        .where(
+          and(
+            eq(batchEnrollments.userId, userId),
+            inArray(batchEnrollments.batchId, toRevoke),
+            isNull(batchEnrollments.paymentId),
+          ),
+        );
+    }
+
+    for (const batchId of orphaned) {
+      const baseline = baselines.get(batchId);
+      if (!baseline?.priorSource) continue;
+      await tx
+        .update(batchEnrollments)
+        .set({
+          status: baseline.priorStatus ?? 'ACTIVE',
+          source: baseline.priorSource,
+          accessEndsAt: baseline.priorAccessEndsAt,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(batchEnrollments.userId, userId),
+            eq(batchEnrollments.batchId, batchId),
+            isNull(batchEnrollments.paymentId),
+          ),
+        );
+    }
+  }
+
+  private async baselinesFor(
+    tx: Transaction,
+    userId: string,
+    batchIds: string[],
+  ): Promise<Map<string, Baseline>> {
+    const rows = await tx
+      .select({
+        batchId: corporateSeatBatchGrants.batchId,
+        priorStatus: corporateSeatBatchGrants.priorStatus,
+        priorSource: corporateSeatBatchGrants.priorSource,
+        priorAccessEndsAt: corporateSeatBatchGrants.priorAccessEndsAt,
+      })
+      .from(corporateSeatBatchGrants)
+      .where(
+        and(
+          eq(corporateSeatBatchGrants.userId, userId),
+          inArray(corporateSeatBatchGrants.batchId, batchIds),
+          eq(corporateSeatBatchGrants.isBaseline, true),
+        ),
+      )
+      .orderBy(desc(corporateSeatBatchGrants.grantedAt));
+
+    const latest = new Map<string, Baseline>();
+    for (const row of rows) {
+      if (!latest.has(row.batchId)) latest.set(row.batchId, row);
+    }
+    return latest;
+  }
+
   private async enrolIntoContractBatches(
     tx: Transaction,
     contractId: string,
@@ -377,6 +486,36 @@ export class SeatsService {
   ): Promise<string[]> {
     const batchIds = await this.contractBatchIds(tx, contractId);
     if (batchIds.length === 0) return [];
+
+    const existing = await tx
+      .select({
+        batchId: batchEnrollments.batchId,
+        status: batchEnrollments.status,
+        source: batchEnrollments.source,
+        accessEndsAt: batchEnrollments.accessEndsAt,
+      })
+      .from(batchEnrollments)
+      .where(
+        and(
+          eq(batchEnrollments.userId, userId),
+          inArray(batchEnrollments.batchId, batchIds),
+        ),
+      );
+    const priorByBatch = new Map(existing.map((row) => [row.batchId, row]));
+
+    const liveGrants = await tx
+      .select({ batchId: corporateSeatBatchGrants.batchId })
+      .from(corporateSeatBatchGrants)
+      .where(
+        and(
+          eq(corporateSeatBatchGrants.userId, userId),
+          inArray(corporateSeatBatchGrants.batchId, batchIds),
+          isNull(corporateSeatBatchGrants.revokedAt),
+        ),
+      );
+    const alreadyCovered = new Set(liveGrants.map((g) => g.batchId));
+
+    const now = new Date();
 
     await tx
       .insert(batchEnrollments)
@@ -395,9 +534,29 @@ export class SeatsService {
           status: 'ACTIVE',
           source: 'CORPORATE_SEAT',
           accessEndsAt,
-          updatedAt: new Date(),
+          updatedAt: now,
         },
       });
+
+    await tx
+      .insert(corporateSeatBatchGrants)
+      .values(
+        batchIds.map((batchId) => {
+          const isBaseline = !alreadyCovered.has(batchId);
+          const prior = isBaseline ? priorByBatch.get(batchId) : undefined;
+          return {
+            contractId,
+            batchId,
+            userId,
+            isBaseline,
+            priorStatus: prior?.status ?? null,
+            priorSource: prior?.source ?? null,
+            priorAccessEndsAt: prior?.accessEndsAt ?? null,
+            grantedAt: now,
+          };
+        }),
+      )
+      .onConflictDoNothing();
 
     return batchIds;
   }

@@ -1,13 +1,20 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   text,
   timestamp,
   integer,
+  boolean,
   index,
   unique,
+  uniqueIndex,
   jsonb,
 } from "drizzle-orm/pg-core";
-import { corporateContractStatusEnum } from "./enums";
+import {
+  batchEnrollmentSourceEnum,
+  batchEnrollmentStatusEnum,
+  corporateContractStatusEnum,
+} from "./enums";
 import { organizationId } from "./organizations";
 
 type RosterRowResult = {
@@ -172,5 +179,39 @@ export const corporateSeats = pgTable(
       table.contractId,
       table.releasedAt
     ),
+  })
+);
+
+export const corporateSeatBatchGrants = pgTable(
+  "corporate_seat_batch_grants",
+  {
+    organizationId: organizationId(),
+    grantId: text("grant_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    contractId: text("contract_id").notNull(),
+    batchId: text("batch_id").notNull(),
+    userId: text("user_id").notNull(),
+    isBaseline: boolean("is_baseline").notNull().default(false),
+    priorStatus: batchEnrollmentStatusEnum("prior_status"),
+    priorSource: batchEnrollmentSourceEnum("prior_source"),
+    priorAccessEndsAt: timestamp("prior_access_ends_at"),
+    grantedAt: timestamp("granted_at").notNull().defaultNow(),
+    revokedAt: timestamp("revoked_at"),
+  },
+  (table) => ({
+    contractUserIdx: index("corporate_seat_batch_grants_contract_user_idx").on(
+      table.contractId,
+      table.userId
+    ),
+    userBatchIdx: index("corporate_seat_batch_grants_user_batch_idx").on(
+      table.userId,
+      table.batchId
+    ),
+    oneLivePerContractBatchUser: uniqueIndex(
+      "corporate_seat_batch_grants_live_key"
+    )
+      .on(table.contractId, table.batchId, table.userId)
+      .where(sql`${table.revokedAt} is null`),
   })
 );

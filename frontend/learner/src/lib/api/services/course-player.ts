@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { RichNode } from "@/lib/rich-document";
 import { apiClient } from "../client";
 
 export type LessonType =
@@ -98,13 +99,32 @@ export interface RichBlock {
   [key: string]: unknown;
 }
 
+export interface InlineQuestionOption {
+  id: string;
+  content: unknown;
+}
+
+export interface InlineQuestion {
+  questionId: string;
+  type: string;
+  prompt: unknown;
+  options: InlineQuestionOption[];
+}
+
+export interface InlineAnswer {
+  questionId: string;
+  outcome: "CORRECT" | "PARTIAL" | "WRONG" | "SKIPPED";
+  response: unknown;
+}
+
 export interface RichLessonContent {
-  richContentId: string;
+  richContentId?: string;
   lessonId: string;
   blocks: RichBlock[];
-  inlineQuestionIds: string[];
-  createdAt: string;
-  updatedAt: string;
+  blocksRich?: RichNode[] | null;
+  inlineQuestionIds?: string[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export type AssignmentSubmissionType = "TEXT" | "FILE" | "LINK";
@@ -205,6 +225,26 @@ export const coursePlayerApi = {
     apiClient
       .get<RichLessonContent>(
         `/batches/${batchId}/lessons/${lessonId}/rich-content`,
+      )
+      .then((r) => r.data),
+
+  getInlineAnswers: (batchId: string, lessonId: string) =>
+    apiClient
+      .get<InlineAnswer[]>(
+        `/batches/${batchId}/lessons/${lessonId}/inline-questions`,
+      )
+      .then((r) => r.data),
+
+  answerInlineQuestion: (
+    batchId: string,
+    lessonId: string,
+    questionId: string,
+    response: unknown,
+  ) =>
+    apiClient
+      .post<{ questionId: string; outcome: InlineAnswer["outcome"] }>(
+        `/batches/${batchId}/lessons/${lessonId}/inline-questions/${questionId}`,
+        { response },
       )
       .then((r) => r.data),
 

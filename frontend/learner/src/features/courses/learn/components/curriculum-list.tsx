@@ -6,14 +6,15 @@ import {
   CheckCircle2,
   ChevronDown,
   Circle,
-  ClipboardList,
-  File,
+  Code2,
   FileText,
+  Headphones,
+  ListChecks,
   Lock,
-  PlayCircle,
+  PenLine,
   Radio,
-  Trophy,
-  Volume2,
+  Type,
+  Video,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -27,14 +28,15 @@ import { formatLessonDuration } from "../lib/learn-helpers";
 import { playerLessonActiveClass } from "../lib/player-ui";
 
 function LessonTypeIcon({ type, className }: { type: string; className?: string }) {
-  if (type === "VIDEO") return <PlayCircle className={className} />;
-  if (type === "AUDIO") return <Volume2 className={className} />;
-  if (type === "TEXT") return <FileText className={className} />;
+  if (type === "VIDEO") return <Video className={className} />;
+  if (type === "AUDIO") return <Headphones className={className} />;
+  if (type === "TEXT") return <Type className={className} />;
   if (type === "RICH") return <BookOpen className={className} />;
-  if (type === "DOCUMENT") return <File className={className} />;
-  if (type === "QUIZ") return <ClipboardList className={className} />;
+  if (type === "DOCUMENT") return <FileText className={className} />;
+  if (type === "QUIZ") return <ListChecks className={className} />;
   if (type === "LIVE_SESSION") return <Radio className={className} />;
-  if (type === "TEST") return <Trophy className={className} />;
+  if (type === "CODING") return <Code2 className={className} />;
+  if (type === "ASSIGNMENT") return <PenLine className={className} />;
   return <Circle className={className} />;
 }
 
@@ -67,46 +69,51 @@ function LessonRow({
         onClick={onSelect}
         aria-current={isSelected ? "true" : undefined}
         className={cn(
-          "group relative flex w-full items-start gap-2.5 border-l-2 py-2 pr-3 pl-2.5 text-left text-xs transition-colors",
+          "group relative mx-1.5 my-0.5 flex w-[calc(100%-0.75rem)] items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors",
           isSelected
             ? playerLessonActiveClass
-            : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+            : "text-muted-foreground hover:bg-muted hover:text-foreground",
           isLocked && "cursor-not-allowed opacity-40",
         )}
       >
-        <span className="mt-0.5 shrink-0">
+        <span className="shrink-0">
           {isLocked ? (
-            <Lock className="size-3.5 text-muted-foreground/70" />
+            <Lock className="size-3.5 text-muted-foreground" />
           ) : isComplete ? (
             <CheckCircle2 className="size-3.5 text-primary" />
           ) : (
             <LessonTypeIcon
               type={lesson.type}
-              className={cn("size-3.5", isSelected ? "text-primary" : "text-muted-foreground/60")}
+              className={cn("size-3.5", isSelected ? "text-primary" : "text-muted-foreground")}
             />
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              "block text-xs leading-snug",
-              isSelected
-                ? "font-semibold text-foreground"
-                : isComplete
-                  ? "text-muted-foreground line-through decoration-muted-foreground/40"
-                  : "text-foreground/80 group-hover:text-foreground",
-            )}
-          >
-            {displayTitle(lesson.title, `Lesson ${ordinal}`)}
-          </span>
-          <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground/70">
-            {duration ? <span>{duration}</span> : null}
-            <span>{lesson.type.replace("_", " ")}</span>
+          <span className="flex items-baseline gap-2">
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate text-[13px] leading-snug",
+                isSelected
+                  ? "font-semibold text-foreground"
+                  : isComplete
+                    ? "text-muted-foreground line-through decoration-muted-foreground/40"
+                    : "text-foreground group-hover:text-foreground",
+              )}
+            >
+              {displayTitle(lesson.title, `Lesson ${ordinal}`)}
+            </span>
+            {duration ? (
+              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                {duration}
+              </span>
+            ) : null}
           </span>
           {watchPct > 0 && !isComplete ? (
-            <div className="mt-1.5">
-              <ProgressBar value={watchPct} label={`${watchPct}% watched`} className="h-0.5" />
-            </div>
+            <ProgressBar
+              value={watchPct}
+              label={`${watchPct}% watched`}
+              className="mt-1 h-0.5"
+            />
           ) : null}
         </span>
       </button>
@@ -146,44 +153,36 @@ function SubjectSection({
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "group flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-muted/50",
+          "group flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/60",
           open && "bg-muted/40",
-          hasSelected && !open && "bg-primary/[0.04]",
         )}
         aria-expanded={open}
       >
         {subject.color ? (
           <span
-            className="mt-1 size-2 shrink-0 rounded-full"
+            className="size-2 shrink-0 rounded-full"
             style={{ background: subject.color }}
             aria-hidden
           />
         ) : (
           <span
             className={cn(
-              "mt-0.5 shrink-0 font-mono text-[10px] tabular-nums",
+              "shrink-0 font-mono text-[10px] tabular-nums",
               hasSelected ? "text-primary" : "text-muted-foreground",
             )}
           >
             {String(index + 1).padStart(2, "0")}
           </span>
         )}
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              "block text-sm font-semibold leading-snug",
-              hasSelected ? "text-foreground" : "text-foreground/80 group-hover:text-foreground",
-            )}
-          >
-            {subject.name}
-          </span>
-          <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-            {completedInSubject}/{subject.lessons.length} done
-          </span>
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-snug text-foreground">
+          {subject.name}
+        </span>
+        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+          {completedInSubject}/{subject.lessons.length}
         </span>
         <ChevronDown
           className={cn(
-            "mt-0.5 size-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-200",
+            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
             open && "rotate-180",
           )}
           aria-hidden

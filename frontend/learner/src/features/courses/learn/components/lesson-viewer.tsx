@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  CheckCircle2,
-  ChevronRight,
-  Loader2,
-  MessageCircle,
-  PenLine,
-} from "lucide-react";
+import { CheckCircle2, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type {
@@ -150,49 +144,15 @@ export function LessonViewer({
         <div className="min-h-0 flex-1 overflow-hidden">
           <CodingContent lesson={lesson} onSolved={onMarkComplete} />
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border/70 px-3.5 py-2">
-          {isComplete ? (
-            <span className="mr-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 text-[11px] font-medium text-primary">
-              <CheckCircle2 className="size-3.5" />
-              Completed
-            </span>
-          ) : (
-            <span className="mr-auto text-[13px] text-muted-foreground">
-              An accepted submission completes this lesson.
-            </span>
-          )}
-          {!isComplete ? (
-            <Button
-              size="sm"
-              onClick={onMarkComplete}
-              disabled={isMarkingComplete}
-              className="h-8 gap-1.5 rounded-full text-xs"
-            >
-              {isMarkingComplete ? (
-                <Loader2 className="size-3 animate-spin" />
-              ) : (
-                <CheckCircle2 className="size-3" />
-              )}
-              Mark complete
-            </Button>
-          ) : null}
-          {nextLesson ? (
-            <Button
-              type="button"
-              size="sm"
-              variant={isComplete ? "default" : "outline"}
-              onClick={() => onSelectLesson(nextLesson.lessonId)}
-              className={cn(
-                "h-8 gap-1 rounded-full text-xs",
-                !isComplete &&
-                  "border-primary/30 text-primary hover:bg-primary/10 hover:text-primary",
-              )}
-            >
-              Continue
-              <ChevronRight className="size-3.5" />
-            </Button>
-          ) : null}
-        </div>
+        <LessonActionBar
+          metaLine={isComplete ? "Completed" : "An accepted submission completes this lesson."}
+          showMarkComplete={!isComplete}
+          isMarkingComplete={isMarkingComplete}
+          onMarkComplete={onMarkComplete}
+          nextLesson={nextLesson}
+          onSelectLesson={onSelectLesson}
+          continueLabel="Continue"
+        />
       </div>
     );
   }
@@ -219,11 +179,7 @@ export function LessonViewer({
       );
     if (lessonType === "AUDIO")
       return (
-        <AudioContent
-          lesson={lesson}
-          onSkip={skipToNext}
-          onAskInstructor={onOpenQA ?? null}
-        />
+        <AudioContent lesson={lesson} />
       );
     if (lessonType === "TEXT")
       return <TextContent batchId={batchId} lesson={lesson} />;
@@ -249,8 +205,6 @@ export function LessonViewer({
       return (
         <AssignmentContent
           lesson={lesson}
-          nextLesson={nextLesson}
-          onSelectLesson={onSelectLesson}
           onMarkComplete={onMarkComplete}
           isMarkingComplete={isMarkingComplete}
         />
@@ -278,143 +232,112 @@ export function LessonViewer({
 
   const description = lesson?.description?.trim() || null;
   const metaLine = lesson ? lessonMetaLine(lesson, lessonMeta, lessonType) : null;
-  const showDescriptionCard = Boolean(description);
-  const showQuickLinks = !description && Boolean(onOpenNotes || onOpenQA);
-  const continueIsPrimary = (isComplete && !showMarkComplete) || documentMissing;
+  const statusLine = documentMissing
+    ? "This file is no longer available."
+    : documentUnverified
+      ? "We could not check this file. It may still open."
+      : liveSessionPendingMessage ?? metaLine;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-background">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {renderContent()}
-
-        {lesson && (
-          <div className="border-t border-border/70">
-            <div className="flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <div className="min-w-0 flex-1 space-y-1">
-                {documentMissing ? (
-                  <p className="text-sm font-medium leading-snug text-destructive">
-                    This file is no longer available, so there is nothing to read here.
-                  </p>
-                ) : documentUnverified ? (
-                  <p className="text-sm font-medium leading-snug text-amber-600 dark:text-amber-500">
-                    We could not check this file right now. It may still open.
-                  </p>
-                ) : metaLine ? (
-                  <p className="text-sm leading-snug text-muted-foreground">{metaLine}</p>
-                ) : (
-                  <p className={playerEyebrowClass}>Keep learning</p>
-                )}
-
-                {nextLesson ? (
-                  <button
-                    type="button"
-                    onClick={() => onSelectLesson(nextLesson.lessonId)}
-                    className="group flex max-w-full items-center gap-1 text-left text-[13px] text-muted-foreground transition-colors hover:text-primary"
-                  >
-                    <span className="shrink-0 font-medium text-foreground/80 group-hover:text-primary">
-                      Up next:
-                    </span>
-                    <span className="truncate">{nextLesson.title}</span>
-                    <ChevronRight className="size-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
-                  </button>
-                ) : null}
-
-                {showQuickLinks ? (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {onOpenNotes ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={onOpenNotes}
-                        className="h-7 gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
-                      >
-                        <PenLine className="size-3.5" />
-                        Notes
-                      </Button>
-                    ) : null}
-                    {onOpenQA ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={onOpenQA}
-                        className="h-7 gap-1.5 rounded-full px-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
-                      >
-                        <MessageCircle className="size-3.5" />
-                        Q&A
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                {isComplete ? (
-                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 text-[11px] font-medium text-primary">
-                    <CheckCircle2 className="size-3.5" />
-                    Completed
-                  </span>
-                ) : null}
-
-                {liveSessionPendingMessage ? (
-                  <span className="text-xs text-muted-foreground">
-                    {liveSessionPendingMessage}
-                  </span>
-                ) : null}
-
-                {showMarkComplete ? (
-                  <Button
-                    size="sm"
-                    variant={documentMissing ? "ghost" : "default"}
-                    onClick={onMarkComplete}
-                    disabled={isMarkingComplete}
-                    className={cn(
-                      "h-8 gap-1.5 rounded-full text-xs",
-                      documentMissing && "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {isMarkingComplete ? (
-                      <Loader2 className="size-3 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="size-3" />
-                    )}
-                    {documentMissing ? "Mark done anyway" : "Mark complete"}
-                  </Button>
-                ) : null}
-
-                {nextLesson ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={continueIsPrimary ? "default" : "outline"}
-                    onClick={() => onSelectLesson(nextLesson.lessonId)}
-                    className={cn(
-                      "h-8 gap-1 rounded-full text-xs",
-                      !continueIsPrimary &&
-                        "border-primary/30 text-primary hover:bg-primary/10 hover:text-primary",
-                    )}
-                  >
-                    {documentMissing ? "Skip to next lesson" : "Continue"}
-                    <ChevronRight className="size-3.5" />
-                  </Button>
-                ) : null}
-              </div>
+        {description ? (
+          <div className="px-3 py-3">
+            <div className={cn(playerCardClass, "px-3 py-2.5")}>
+              <p className={playerEyebrowClass}>About this lesson</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
             </div>
-
-            {showDescriptionCard ? (
-              <div className="px-3.5 pb-3.5">
-                <div className={cn(playerCardClass, "px-3.5 py-3")}>
-                  <p className={playerEyebrowClass}>About this lesson</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                    {description}
-                  </p>
-                </div>
-              </div>
-            ) : null}
           </div>
-        )}
+        ) : null}
       </div>
+      {lesson ? (
+        <LessonActionBar
+          metaLine={statusLine}
+          nextLesson={nextLesson}
+          showMarkComplete={showMarkComplete}
+          markLabel={documentMissing ? "Mark done anyway" : "Mark complete"}
+          continueLabel={documentMissing ? "Skip" : "Continue"}
+          isMarkingComplete={isMarkingComplete}
+          onMarkComplete={onMarkComplete}
+          onSelectLesson={onSelectLesson}
+          tone={documentMissing ? "warning" : documentUnverified ? "caution" : "default"}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function LessonActionBar({
+  metaLine,
+  nextLesson,
+  showMarkComplete,
+  markLabel = "Mark complete",
+  continueLabel,
+  isMarkingComplete,
+  onMarkComplete,
+  onSelectLesson,
+  tone = "default",
+}: {
+  metaLine: string | null;
+  nextLesson: LessonNav | null;
+  showMarkComplete: boolean;
+  markLabel?: string;
+  continueLabel: string;
+  isMarkingComplete: boolean;
+  onMarkComplete: () => void;
+  onSelectLesson: (id: string) => void;
+  tone?: "default" | "warning" | "caution";
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-t border-border bg-card px-2.5 py-2 sm:px-3">
+      <div className="min-w-0 flex-1">
+        {metaLine ? (
+          <p
+            className={cn(
+              "truncate text-xs",
+              tone === "warning" && "font-medium text-destructive",
+              tone === "caution" && "font-medium text-amber-600 dark:text-amber-500",
+              tone === "default" && "text-muted-foreground",
+            )}
+          >
+            {metaLine}
+          </p>
+        ) : null}
+        {nextLesson ? (
+          <p className="truncate text-xs text-foreground">
+            <span className="text-muted-foreground">Next · </span>
+            {nextLesson.title}
+          </p>
+        ) : null}
+      </div>
+      {showMarkComplete ? (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onMarkComplete}
+          disabled={isMarkingComplete}
+          className="h-8 shrink-0 gap-1.5 shadow-xs"
+        >
+          {isMarkingComplete ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <CheckCircle2 className="size-3.5" />
+          )}
+          <span className="hidden sm:inline">{markLabel}</span>
+        </Button>
+      ) : null}
+      {nextLesson ? (
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => onSelectLesson(nextLesson.lessonId)}
+          className="h-8 shrink-0 gap-1 shadow-xs"
+        >
+          {continueLabel}
+          <ChevronRight className="size-3.5" />
+        </Button>
+      ) : null}
     </div>
   );
 }

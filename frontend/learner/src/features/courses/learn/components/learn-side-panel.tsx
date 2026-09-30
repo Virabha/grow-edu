@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import type { FlatLesson, PanelId } from "../lib/learn-helpers";
 import { PANEL_LABELS } from "./learn-toolbar";
 import { NotesPanel, QAPanel, ResourcesPanel } from "./side-panels";
-import { playerEyebrowClass } from "../lib/player-ui";
 
 export function LearnSidePanel({
   batchId,
@@ -28,17 +27,19 @@ export function LearnSidePanel({
         onClick={onClose}
         aria-label="Close panel"
       />
-      <aside className="absolute inset-y-0 right-0 z-30 flex h-full w-full max-w-[22rem] flex-col border-l border-border bg-card shadow-xl sm:relative sm:z-auto sm:max-w-none sm:w-[22rem] sm:shadow-none">
-        <div className="flex shrink-0 items-center justify-between border-b border-border px-3.5 py-2">
-          <span className={playerEyebrowClass}>{PANEL_LABELS[activePanel]?.label}</span>
+      <aside className="absolute inset-x-0 bottom-0 z-30 flex h-[min(72dvh,34rem)] w-full flex-col rounded-t-xl border border-border bg-card shadow-2xl sm:relative sm:inset-auto sm:h-full sm:w-80 sm:rounded-none sm:border-y-0 sm:border-r-0 sm:shadow-none">
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
+          <span className="text-sm font-semibold text-foreground">
+            {PANEL_LABELS[activePanel]?.label}
+          </span>
           <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
+            variant="outline"
+            size="icon-sm"
+            className="shadow-xs"
             onClick={onClose}
             aria-label="Close panel"
           >
-            <X className="size-3.5" />
+            <X className="size-4" />
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-hidden">

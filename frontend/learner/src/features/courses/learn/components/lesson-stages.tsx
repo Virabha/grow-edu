@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AlertCircle, BookOpen, Loader2, MessageCircle, SearchX } from "lucide-react";
+import { AlertCircle, BookOpen, Loader2, SearchX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { playerStageClass } from "../lib/player-ui";
@@ -49,44 +49,21 @@ const MEDIA_LABELS: Record<"video" | "audio" | "document", string> = {
 
 export function MediaUnavailableStage({
   kind,
-  onSkip,
-  onAskInstructor,
 }: {
   kind: "video" | "audio" | "document";
-  onSkip?: (() => void) | null;
-  onAskInstructor?: (() => void) | null;
 }) {
   return (
-    <div className="flex min-h-[12rem] w-full flex-col items-center justify-center gap-4 bg-muted/40 px-4 py-10 text-center">
-      <div className="flex size-12 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+    <div className="flex min-h-[16rem] w-full flex-1 flex-col items-center justify-center gap-3 bg-muted/30 px-4 py-10 text-center">
+      <div className="flex size-12 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
         <AlertCircle className="size-6" />
       </div>
       <div className="space-y-1">
         <p className="text-base font-semibold text-foreground">
-          This {MEDIA_LABELS[kind]} is no longer available
+          This {MEDIA_LABELS[kind]} is not available
         </p>
-        <p className="text-sm text-muted-foreground">
-          Nothing is stored against this lesson yet, so there is nothing to open.
+        <p className="max-w-sm text-sm text-muted-foreground">
+          Nothing has been uploaded for this lesson yet.
         </p>
-      </div>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {onSkip ? (
-          <Button type="button" size="sm" onClick={onSkip} className="gap-1.5">
-            Skip to next lesson
-          </Button>
-        ) : null}
-        {onAskInstructor ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={onAskInstructor}
-          >
-            <MessageCircle className="size-3.5" />
-            Ask your instructor
-          </Button>
-        ) : null}
       </div>
     </div>
   );

@@ -175,7 +175,7 @@ export function QAPanel({ batchId, lessonId, subjectId }: QAPanelProps) {
           type="submit"
           size="sm"
           disabled={!title.trim() || !body.trim() || createDoubt.isPending}
-          className="h-8 w-full gap-1.5 rounded-full text-xs"
+          className="h-8 w-full gap-1.5 text-xs"
         >
           {createDoubt.isPending ? (
             <Loader2 className="size-3.5 animate-spin" />

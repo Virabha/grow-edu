@@ -33,7 +33,6 @@ export default function CourseLearnPage(props: {
 
   const lessonIdFromUrl = searchP.lesson ?? null;
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activePanel, setActivePanel] = useState<PanelId | null>(null);
 
   const { data: batch, isLoading: batchLoading } = useBatchBySlug(slug);
@@ -111,15 +110,11 @@ export default function CourseLearnPage(props: {
     (l) => l.lessonId === selectedLessonId,
   );
 
-  const prevLessonMeta = currentIndex > 0 ? flatUnlocked[currentIndex - 1] : null;
   const nextLessonMeta =
     currentIndex >= 0 && currentIndex < flatUnlocked.length - 1
       ? flatUnlocked[currentIndex + 1]
       : null;
 
-  const prevLesson = prevLessonMeta
-    ? { lessonId: prevLessonMeta.lessonId, title: prevLessonMeta.title }
-    : null;
   const nextLesson = nextLessonMeta
     ? { lessonId: nextLessonMeta.lessonId, title: nextLessonMeta.title }
     : null;
@@ -209,14 +204,11 @@ export default function CourseLearnPage(props: {
       lessonLoading={lessonLoading}
       lessonUnavailable={lessonUnavailable}
       resumeLessonId={resumeLessonId}
-      prevLesson={prevLesson}
       nextLesson={nextLesson}
       totalLessons={totalLessons}
       completedCount={completedCount}
-      sidebarCollapsed={sidebarCollapsed}
       activePanel={activePanel}
       isMarkingComplete={recordProgress.isPending}
-      onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
       onSelectLesson={navigateToLesson}
       onTogglePanel={(id) => setActivePanel((prev) => (prev === id ? null : id))}
       onClosePanel={() => setActivePanel(null)}

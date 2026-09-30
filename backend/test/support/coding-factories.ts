@@ -85,8 +85,10 @@ export async function seedProblem(
     .set(...authHeader(app, staff))
     .send({
       language,
-      starterCode: 'def solve():\n    pass',
-      referenceSolution: 'def solve():\n    return 1',
+      starterCode:
+        'import sys\n\n\ndef solve(stdin_text: str) -> str:\n    return ""\n\n\nsys.stdout.write(solve(sys.stdin.read()))\n',
+      referenceSolution:
+        'import sys\n\n\ndef solve(stdin_text: str) -> str:\n    a, b = stdin_text.split()\n    return str(int(a) + int(b))\n\n\nsys.stdout.write(solve(sys.stdin.read()))\n',
       timeLimitMs: 2000,
       memoryLimitMb: 256,
     })

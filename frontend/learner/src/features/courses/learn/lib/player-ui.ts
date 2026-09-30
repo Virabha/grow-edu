@@ -1,26 +1,22 @@
 export const playerShellClass =
-  "flex min-h-full flex-col bg-background lg:h-full lg:min-h-0 lg:flex-1 lg:flex-row lg:overflow-hidden";
+  "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-background lg:flex-row";
 
 export const playerToolbarClass =
-  "relative flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-2.5 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] sm:px-3";
+  "relative z-10 flex h-12 shrink-0 items-center gap-1.5 border-b border-border bg-card px-2 sm:gap-2 sm:px-3";
 
 export const playerEyebrowClass =
-  "font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground";
+  "text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 export const playerStageClass =
-  "relative aspect-video w-full overflow-hidden bg-zinc-950";
+  "flex w-full items-center justify-center bg-zinc-950 lg:min-h-0 lg:flex-1";
 
-export const playerCardClass =
-  "rounded-md border border-border bg-card";
+export const playerVideoFrameClass =
+  "aspect-video h-auto max-h-full w-full rounded-none";
+
+export const playerCardClass = "rounded-lg border border-border bg-card";
 
 export const playerEmptyClass =
-  "flex min-h-0 flex-1 flex-col items-center justify-center rounded-md border border-dashed border-border bg-muted/20 px-4 py-8 text-center";
-
-export const playerPanelIdleClass =
-  "h-8 gap-1.5 rounded-md px-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground";
-
-export const playerPanelActiveClass =
-  "h-8 gap-1.5 rounded-md bg-primary px-2.5 text-[11px] font-medium text-primary-foreground";
+  "flex min-h-0 flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 px-4 py-8 text-center";
 
 export const playerLessonActiveClass =
-  "border-l-primary bg-primary/10 text-foreground";
+  "bg-primary/10 text-foreground ring-1 ring-inset ring-primary/30";

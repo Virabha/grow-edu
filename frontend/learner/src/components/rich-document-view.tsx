@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { createContext, Fragment, useContext, type ReactNode } from "react";
 import { Paperclip, Download } from "lucide-react";
 import { toEmbedUrl, formatBytes } from "@/lib/media-embed";
 import {
@@ -24,20 +24,31 @@ function safeUrl(value: unknown): string | undefined {
   }
 }
 
+const InlineQuestionContext = createContext<
+  ((questionId: string) => ReactNode) | null
+>(null);
+
 interface RichDocumentViewProps {
   value: RichNode[] | null | undefined;
   className?: string;
+  renderInlineQuestion?: (questionId: string) => ReactNode;
 }
 
-export function RichDocumentView({ value, className }: RichDocumentViewProps) {
+export function RichDocumentView({
+  value,
+  className,
+  renderInlineQuestion,
+}: RichDocumentViewProps) {
   if (!value || value.length === 0) return null;
 
   return (
-    <div className={className}>
-      {value.map((node, index) => (
-        <RenderNode key={index} node={node} />
-      ))}
-    </div>
+    <InlineQuestionContext.Provider value={renderInlineQuestion ?? null}>
+      <div className={className}>
+        {value.map((node, index) => (
+          <RenderNode key={index} node={node} />
+        ))}
+      </div>
+    </InlineQuestionContext.Provider>
   );
 }
 
@@ -55,6 +66,12 @@ function RenderChildren({ nodes }: { nodes: RichNode[] }): ReactNode {
       ))}
     </>
   );
+}
+
+function InlineQuestionSlot({ questionId }: { questionId: string }) {
+  const render = useContext(InlineQuestionContext);
+  if (!questionId || !render) return null;
+  return render(questionId);
 }
 
 function RenderLeaf({ leaf }: { leaf: RichTextLeaf }): ReactNode {
@@ -219,6 +236,11 @@ function RenderElement({ element }: { element: RichElement }): ReactNode {
             : children}
         </span>
       );
+    case "inline_question": {
+      const questionId =
+        typeof element.questionId === "string" ? element.questionId : "";
+      return <InlineQuestionSlot questionId={questionId} />;
+    }
     case "p":
     default:
       return <p className="my-3 leading-relaxed">{children}</p>;

@@ -16,9 +16,11 @@ export default function AuthenticatedLayout({
 
   return (
     <div className="relative flex h-dvh max-h-dvh flex-col overflow-hidden">
-      <div className="shrink-0">
-        <Header />
-      </div>
+      {isLearn ? null : (
+        <div className="shrink-0">
+          <Header />
+        </div>
+      )}
       <main
         className={
           isLearn

@@ -73,7 +73,7 @@ export function NotesPanel({ batchId, lessonId }: NotesPanelProps) {
                 size="sm"
                 onClick={handleSave}
                 disabled={upsert.isPending || draft.trim() === ""}
-                className="h-8 flex-1 gap-1.5 rounded-full text-xs"
+                className="h-8 flex-1 gap-1.5 text-xs"
               >
                 {upsert.isPending ? (
                   <Loader2 className="size-3.5 animate-spin" />
@@ -87,7 +87,7 @@ export function NotesPanel({ batchId, lessonId }: NotesPanelProps) {
                 variant="outline"
                 onClick={() => setDraft(null)}
                 disabled={upsert.isPending}
-                className="h-8 rounded-full"
+                className="h-8"
               >
                 Cancel
               </Button>
@@ -97,18 +97,18 @@ export function NotesPanel({ batchId, lessonId }: NotesPanelProps) {
           <div className="space-y-2">
             <div className="flex justify-end gap-0.5">
               <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
+                variant="outline"
+                size="icon-sm"
+                className="shadow-xs"
                 onClick={() => setDraft(currentBody)}
                 aria-label="Edit note"
               >
                 <PenLine className="size-3.5" />
               </Button>
               <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 text-destructive/60 hover:text-destructive"
+                variant="outline"
+                size="icon-sm"
+                className="text-destructive shadow-xs hover:text-destructive"
                 onClick={handleDelete}
                 disabled={del.isPending}
                 aria-label="Delete note"
@@ -136,7 +136,7 @@ export function NotesPanel({ batchId, lessonId }: NotesPanelProps) {
             <Button
               size="sm"
               onClick={() => setDraft("")}
-              className="mt-3 h-8 rounded-full px-3 text-xs"
+              className="mt-3 h-8 px-3 text-xs"
             >
               Add note
             </Button>

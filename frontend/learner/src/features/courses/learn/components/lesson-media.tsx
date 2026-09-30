@@ -2,33 +2,20 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import {
-  AlertTriangle,
-  ClipboardList,
-  Download,
-  ExternalLink,
-  File,
-  Loader2,
-  Radio,
-  Volume2,
-} from "lucide-react";
-import { SessionJoinButton } from "@/components/batches/session-join-button";
+import { AlertTriangle, Download, File, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SecureVideoPlayer } from "@/components/ui/secure-video-player";
 import type {
   FileAvailability,
   LessonDetail,
 } from "@/lib/api/services/course-player";
-import { formatLessonDuration } from "../lib/learn-helpers";
-import { playerStageClass } from "../lib/player-ui";
+import { playerStageClass, playerVideoFrameClass } from "../lib/player-ui";
 import { RichContentViewer } from "./rich-content";
 import { MediaUnavailableStage, PlaceholderStage } from "./lesson-stages";
 
 export function VideoContent({
   lesson,
   batchId,
-  onSkip,
-  onAskInstructor,
 }: {
   lesson: LessonDetail;
   batchId: string;
@@ -36,7 +23,7 @@ export function VideoContent({
   onAskInstructor?: (() => void) | null;
 }) {
   if (!lesson.playbackUrl) {
-    return <MediaUnavailableStage kind="video" onSkip={onSkip} onAskInstructor={onAskInstructor} />;
+    return <MediaUnavailableStage kind="video" />;
   }
   return (
     <div className={playerStageClass}>
@@ -44,34 +31,9 @@ export function VideoContent({
         lessonId={lesson.lessonId}
         batchId={batchId}
         playbackUrl={lesson.playbackUrl}
-        className="w-full rounded-none"
+        className={playerVideoFrameClass}
       />
     </div>
-  );
-}
-
-export function AudioContent({
-  lesson,
-  onSkip,
-  onAskInstructor,
-}: {
-  lesson: LessonDetail;
-  onSkip?: (() => void) | null;
-  onAskInstructor?: (() => void) | null;
-}) {
-  const src = lesson.audioUrl ?? lesson.playbackUrl;
-  if (!src) {
-    return <MediaUnavailableStage kind="audio" onSkip={onSkip} onAskInstructor={onAskInstructor} />;
-  }
-  const duration = formatLessonDuration(lesson.audioDuration);
-  return (
-    <PlaceholderStage
-      icon={Volume2}
-      title={lesson.title}
-      subtitle={duration ? `Audio lesson · ${duration}` : "Audio lesson"}
-    >
-      <audio controls src={src} className="w-full max-w-lg rounded-md" preload="metadata" />
-    </PlaceholderStage>
   );
 }
 
@@ -112,15 +74,7 @@ export function RichContent({
   );
 }
 
-function DocumentUnverifiedStage({
-  title,
-  onSkip,
-  onAskInstructor,
-}: {
-  title: string;
-  onSkip?: (() => void) | null;
-  onAskInstructor?: (() => void) | null;
-}) {
+function DocumentUnverifiedStage({ title }: { title: string }) {
   return (
     <PlaceholderStage
       icon={AlertTriangle}
@@ -131,24 +85,6 @@ function DocumentUnverifiedStage({
         This is a problem on our side, not a deleted file. Please try again in a
         moment.
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {onSkip ? (
-          <Button type="button" size="sm" onClick={onSkip} className="gap-1.5">
-            Skip to next lesson
-          </Button>
-        ) : null}
-        {onAskInstructor ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={onAskInstructor}
-          >
-            Ask your instructor
-          </Button>
-        ) : null}
-      </div>
     </PlaceholderStage>
   );
 }
@@ -159,8 +95,6 @@ export function DocumentContent({
   isResolving,
   fileMissing,
   fileAvailability = "available",
-  onSkip,
-  onAskInstructor,
 }: {
   lesson: LessonDetail;
   documentUrl: string | null;
@@ -179,28 +113,14 @@ export function DocumentContent({
   }
 
   if (fileMissing) {
-    return (
-      <MediaUnavailableStage
-        kind="document"
-        onSkip={onSkip}
-        onAskInstructor={onAskInstructor}
-      />
-    );
+    return <MediaUnavailableStage kind="document" />;
   }
 
   if (documentUrl === null) {
     return fileAvailability === "unknown" ? (
-      <DocumentUnverifiedStage
-        title={lesson.title}
-        onSkip={onSkip}
-        onAskInstructor={onAskInstructor}
-      />
+      <DocumentUnverifiedStage title={lesson.title} />
     ) : (
-      <MediaUnavailableStage
-        kind="document"
-        onSkip={onSkip}
-        onAskInstructor={onAskInstructor}
-      />
+      <MediaUnavailableStage kind="document" />
     );
   }
 
@@ -259,85 +179,4 @@ export function DocumentContent({
   );
 }
 
-export function QuizContent({
-  batchId,
-  lesson,
-}: {
-  batchId: string;
-  lesson: LessonDetail;
-}) {
-  return (
-    <PlaceholderStage icon={ClipboardList} title={lesson.title} subtitle="Quiz lesson">
-      {lesson.quizId ? (
-        <Button asChild className="gap-2">
-          <a href={`/batches/${batchId}/quizzes/${lesson.quizId}`}>
-            <ExternalLink className="size-4" />
-            Open quiz
-          </a>
-        </Button>
-      ) : null}
-    </PlaceholderStage>
-  );
-}
-
-export function LiveSessionContent({
-  batchId,
-  lesson,
-}: {
-  batchId: string;
-  lesson: LessonDetail;
-}) {
-  if (lesson.playbackUrl) {
-    return (
-      <div className={playerStageClass}>
-        <SecureVideoPlayer
-          lessonId={lesson.lessonId}
-          playbackUrl={lesson.playbackUrl}
-          className="w-full rounded-none"
-        />
-      </div>
-    );
-  }
-  const session = lesson.session;
-  const joinUrl = session?.joinUrl ?? null;
-  const start = session?.scheduledStartAt
-    ? new Date(session.scheduledStartAt).toLocaleString(undefined, {
-        day: "numeric",
-        month: "short",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
-  const status = session?.status ?? null;
-  const isLive = status === "LIVE";
-  return (
-    <PlaceholderStage
-      icon={Radio}
-      title={lesson.title}
-      subtitle={start ? `Scheduled: ${start}` : null}
-      live={isLive}
-    >
-      {isLive ? (
-        <span className="inline-flex items-center gap-1.5 rounded-md bg-destructive/15 px-2.5 py-1 font-mono text-[11px] font-medium text-destructive">
-          <span className="size-1.5 rounded-full bg-destructive" />
-          Live now
-        </span>
-      ) : null}
-      {joinUrl && status !== "ENDED" && status !== "CANCELLED" && session ? (
-        <SessionJoinButton
-          batchId={batchId}
-          sessionId={session.sessionId}
-          label={isLive ? "Join live session" : "Open session link"}
-          variant={isLive ? "destructive" : "default"}
-          className="gap-2"
-        />
-      ) : null}
-      {status === "ENDED" ? (
-        <p className="text-sm text-muted-foreground">This session has ended.</p>
-      ) : null}
-      {status === "CANCELLED" ? (
-        <p className="text-sm text-muted-foreground">This session was cancelled.</p>
-      ) : null}
-    </PlaceholderStage>
-  );
-}
+export { AudioContent, LiveSessionContent, QuizContent } from "./lesson-formats";

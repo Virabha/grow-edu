@@ -200,6 +200,42 @@ export function useRecordProgress(batchId: string) {
   });
 }
 
+export function useInlineAnswers(
+  batchId: string | null,
+  lessonId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["course-player", "inline-answers", batchId, lessonId],
+    queryFn: () => coursePlayerApi.getInlineAnswers(batchId!, lessonId!),
+    enabled: !!batchId && !!lessonId && enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useAnswerInlineQuestion(batchId: string, lessonId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      questionId,
+      response,
+    }: {
+      questionId: string;
+      response: unknown;
+    }) =>
+      coursePlayerApi.answerInlineQuestion(
+        batchId,
+        lessonId,
+        questionId,
+        response,
+      ),
+    onSuccess: () =>
+      qc.invalidateQueries({
+        queryKey: ["course-player", "inline-answers", batchId, lessonId],
+      }),
+  });
+}
+
 export function useResumePosition(
   batchId: string | null,
   lessonId: string | null,

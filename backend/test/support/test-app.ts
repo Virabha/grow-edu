@@ -33,7 +33,9 @@ export async function createTestApp(
     .overrideProvider(CLOCK)
     .useValue(clock)
     .overrideProvider(JOB_QUEUE)
-    .useValue(new InlineJobQueue(clock));
+    .useValue(new InlineJobQueue(clock))
+    .overrideProvider("EMAIL_PROVIDER")
+    .useValue({ sendEmail: async () => undefined });
 
   for (const override of overrides) {
     builder.overrideProvider(override.token).useValue(override.value);

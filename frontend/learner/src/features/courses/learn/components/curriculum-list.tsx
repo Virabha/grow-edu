@@ -22,6 +22,7 @@ import type {
   ContentSubject,
   LessonProgressRow,
 } from "@/lib/api/services/course-player";
+import { displayTitle } from "@/features/batches/lib/batch-helpers";
 import { formatLessonDuration } from "../lib/learn-helpers";
 import { playerLessonActiveClass } from "../lib/player-ui";
 
@@ -41,11 +42,13 @@ function LessonRow({
   lesson,
   progress,
   isSelected,
+  ordinal,
   onSelect,
 }: {
   lesson: ContentLesson;
   progress: LessonProgressRow | undefined;
   isSelected: boolean;
+  ordinal: number;
   onSelect: () => void;
 }) {
   const isComplete = progress?.completed === true;
@@ -94,7 +97,7 @@ function LessonRow({
                   : "text-foreground/80 group-hover:text-foreground",
             )}
           >
-            {lesson.title}
+            {displayTitle(lesson.title, `Lesson ${ordinal}`)}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground/70">
             {duration ? <span>{duration}</span> : null}
@@ -188,12 +191,13 @@ function SubjectSection({
       </button>
       {open ? (
         <ul className="pb-1">
-          {subject.lessons.map((lesson) => (
+          {subject.lessons.map((lesson, index) => (
             <LessonRow
               key={lesson.lessonId}
               lesson={lesson}
               progress={progressMap.get(lesson.lessonId)}
               isSelected={lesson.lessonId === selectedLessonId}
+              ordinal={index + 1}
               onSelect={() => !lesson.locked && onSelectLesson(lesson.lessonId)}
             />
           ))}

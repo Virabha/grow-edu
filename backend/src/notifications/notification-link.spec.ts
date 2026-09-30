@@ -48,6 +48,35 @@ describe("normaliseNotificationLink", () => {
     expect(normaliseNotificationLink("//evil.example.com/steal")).toBeUndefined();
   });
 
+  it("keeps the staff routes the review flow emits", () => {
+    expect(
+      normaliseNotificationLink("/admin/courses/25d909b8/review"),
+    ).toBe("/admin/courses/25d909b8/review");
+    expect(normaliseNotificationLink("/admin/courses/25d909b8/edit")).toBe(
+      "/admin/courses/25d909b8/edit",
+    );
+    expect(normaliseNotificationLink("/instructor/doubts")).toBe(
+      "/instructor/doubts",
+    );
+  });
+
+  it("keeps query strings and fragments on in-app paths", () => {
+    expect(normaliseNotificationLink("/batches/algebra?tab=schedule")).toBe(
+      "/batches/algebra?tab=schedule",
+    );
+    expect(
+      normaliseNotificationLink("/instructor/courses/abc/edit?step=publish"),
+    ).toBe("/instructor/courses/abc/edit?step=publish");
+  });
+
+  it("percent-encodes the legacy scheme identifier", () => {
+    expect(courseEditLink("a b/c")).toBe("/instructor/courses/a%20b%2Fc/edit");
+  });
+
+  it("drops a legacy scheme with an empty identifier", () => {
+    expect(normaliseNotificationLink("course-edit:")).toBeUndefined();
+  });
+
   it("drops blank and absent links", () => {
     expect(normaliseNotificationLink(undefined)).toBeUndefined();
     expect(normaliseNotificationLink(null)).toBeUndefined();

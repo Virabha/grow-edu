@@ -358,7 +358,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
     );
   };
 
-  const SidebarContent = () => (
+  const sidebarContent = (
     <div className="relative flex h-full min-h-0 flex-col overflow-visible">
       <div
         className={cn(
@@ -458,7 +458,7 @@ export function ModernSidebar({ items, groups, className }: ModernSidebarProps) 
           className,
         )}
       >
-        <SidebarContent />
+        {sidebarContent}
       </motion.aside>
     </>
   );

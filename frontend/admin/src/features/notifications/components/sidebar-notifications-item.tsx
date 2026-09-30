@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Bell, Check } from "lucide-react";
@@ -20,7 +21,10 @@ import {
   useUnreadCount,
 } from "../hooks/use-notifications";
 import { useBrowserNotifications } from "../hooks/use-browser-notifications";
-import { resolveNotificationLink } from "../lib/notification-link";
+import {
+  notificationCentrePath,
+  resolveNotificationLink,
+} from "../lib/notification-link";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -44,6 +48,7 @@ export function SidebarNotificationsItem({
 }) {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const { data: unread } = useUnreadCount(mounted);
   const { data: list, isLoading } = useNotifications(
     { limit: 15 },
@@ -64,7 +69,7 @@ export function SidebarNotificationsItem({
     unreadCount === 1 ? "1 unread notification" : `${unreadCount} unread notifications`;
 
   const badge =
-    unreadCount > 0 ? (
+    mounted && unreadCount > 0 ? (
       <span
         aria-hidden
         className="pointer-events-none absolute right-0.5 top-0.5 z-10 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-destructive px-0.5 text-[8px] font-semibold leading-none text-destructive-foreground"
@@ -73,22 +78,32 @@ export function SidebarNotificationsItem({
       </span>
     ) : null;
 
-  if (!mounted) {
+  const centrePath = notificationCentrePath(role);
+
+  const trigger = (
+    <button
+      type="button"
+      suppressHydrationWarning
+      title="Notifications"
+      aria-label={
+        unreadCount > 0 ? `Notifications, ${unreadLabel}` : "Notifications"
+      }
+      className={cn(triggerClassName)}
+      onClick={centrePath === null ? undefined : () => router.push(centrePath)}
+    >
+      <Bell className="size-4" />
+      {badge}
+    </button>
+  );
+
+  if (centrePath !== null) {
     return (
       <motion.div
         layout
         transition={{ duration: 0.25, ease: "easeInOut" }}
         className="shrink-0"
       >
-        <button
-          type="button"
-          suppressHydrationWarning
-          title="Notifications"
-          aria-label="Notifications"
-          className={triggerClassName}
-        >
-          <Bell className="size-4" />
-        </button>
+        {trigger}
       </motion.div>
     );
   }
@@ -100,19 +115,7 @@ export function SidebarNotificationsItem({
       className="shrink-0"
     >
       <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            title="Notifications"
-            aria-label={
-              unreadCount > 0 ? `Notifications, ${unreadLabel}` : "Notifications"
-            }
-            className={cn(triggerClassName)}
-          >
-            <Bell className="size-4" />
-            {badge}
-          </button>
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
         <DropdownMenuContent
           side={collapsed ? "right" : "top"}
           align={collapsed ? "end" : "start"}

@@ -47,6 +47,7 @@ describe('code execution, queueing, verdicts and cost control', () => {
     provider.malformed = false;
     provider.outcomeFor = () => 'OK';
     provider.messageFor = () => '';
+    provider.outputFor = (_ordinal, req) => `out:${req.cases[0]?.input ?? ''}`;
     admin = await createUser(database, 'PLATFORM_ADMIN');
     student = await createUser(database, 'LEARNER');
     await setLimits({
@@ -226,6 +227,54 @@ describe('code execution, queueing, verdicts and cost control', () => {
       .get(`/coding/problems/${problemId}/submissions`)
       .set(...authHeader(app, student))
       .expect(200);
+  });
+
+  it('reports a python syntax error as a compilation error, not a runtime error', async () => {
+    provider.outcomeFor = () => 'RUNTIME_FAULT';
+    provider.outputFor = () => '';
+    provider.messageFor = () =>
+      [
+        '  File "main.py", line 1',
+        '    print(',
+        'SyntaxError: unexpected EOF while parsing',
+      ].join('\n');
+
+    const queued = await submit(student, 'print(').expect(201);
+    await queue.enqueue(DRAIN, undefined);
+
+    const settled = await readRun(queued.body.runId).expect(200);
+    expect(settled.body.verdict).toBe('COMPILATION_ERROR');
+  });
+
+  it('keeps a genuine python traceback as a runtime error', async () => {
+    provider.outcomeFor = () => 'RUNTIME_FAULT';
+    provider.outputFor = () => '';
+    provider.messageFor = () =>
+      [
+        'Traceback (most recent call last):',
+        '  File "main.py", line 2, in <module>',
+        '    1 / 0',
+        'ZeroDivisionError: division by zero',
+      ].join('\n');
+
+    const queued = await submit(student, 'print(1/0)').expect(201);
+    await queue.enqueue(DRAIN, undefined);
+
+    const settled = await readRun(queued.body.runId).expect(200);
+    expect(settled.body.verdict).toBe('RUNTIME_ERROR');
+  });
+
+  it('refuses a sample run on a problem with no visible cases instead of failing the run', async () => {
+    const bare = await seedProblem(app, admin, {
+      visibleCases: [],
+      hiddenCases: [{ input: 'h', expectedOutput: 'h' }],
+    });
+
+    await request(app.getHttpServer())
+      .post(`/coding/problems/${bare}/run`)
+      .set(...authHeader(app, student))
+      .send({ language: 'python', sourceCode: 'print(1)' })
+      .expect(400);
   });
 
   it('runs a sample run against the visible cases only and reports the student output', async () => {

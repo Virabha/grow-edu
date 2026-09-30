@@ -12,6 +12,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Authenticated } from "../../auth/decorators/authenticated.decorator";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { Roles, UserRole } from "../../auth/decorators/roles.decorator";
+import { isStaffRole } from "../../auth/staff";
 import {
   CreateProblemDto,
   UpdateProblemDto,
@@ -45,7 +46,7 @@ export class ProblemController {
   @ApiOperation({ summary: "List coding problems" })
   @Get()
   list(@CurrentUser() user: AuthedUser) {
-    return this.problems.list(viewerFrom(user));
+    return this.problems.list(viewerFrom(user), isStaffRole(user.role));
   }
 
   @Authenticated()

@@ -118,18 +118,22 @@ export class ProblemService {
     return updated;
   }
 
-  async list(viewer: Viewer) {
+  async list(viewer: Viewer, isStaff: boolean) {
+    const scope = viewer.isAdmin
+      ? eq(codingProblems.isDeleted, false)
+      : isStaff
+        ? and(
+            eq(codingProblems.isDeleted, false),
+            eq(codingProblems.createdBy, viewer.userId),
+          )
+        : and(
+            eq(codingProblems.isDeleted, false),
+            eq(codingProblems.status, "PUBLISHED"),
+          );
     const rows = await this.db
       .select()
       .from(codingProblems)
-      .where(
-        viewer.isAdmin
-          ? eq(codingProblems.isDeleted, false)
-          : and(
-              eq(codingProblems.isDeleted, false),
-              eq(codingProblems.createdBy, viewer.userId),
-            ),
-      )
+      .where(scope)
       .orderBy(asc(codingProblems.difficulty), asc(codingProblems.title));
     return rows.map((row) => this.summarise(row));
   }

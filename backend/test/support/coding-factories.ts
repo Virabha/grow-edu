@@ -13,6 +13,7 @@ export interface RecordingProvider extends ExecutionProvider {
   calls: ExecutionRequest[];
   outcomeFor: (ordinal: number, request: ExecutionRequest) => ProviderOutcome;
   messageFor: (request: ExecutionRequest) => string;
+  outputFor: (ordinal: number, request: ExecutionRequest) => string;
   failNext: boolean;
   malformed: boolean;
 }
@@ -24,6 +25,7 @@ export function makeProvider(): RecordingProvider {
     malformed: false,
     outcomeFor: () => 'OK',
     messageFor: () => '',
+    outputFor: (_ordinal, req) => `out:${req.cases[0]?.input ?? ''}`,
     async execute(req: ExecutionRequest): Promise<ExecutionResult> {
       provider.calls.push(req);
       if (provider.failNext) {
@@ -37,7 +39,7 @@ export function makeProvider(): RecordingProvider {
           outcome: provider.malformed
             ? ('SOMETHING_NEW' as ProviderOutcome)
             : provider.outcomeFor(testCase.ordinal, req),
-          actualOutput: `out:${testCase.input}`,
+          actualOutput: provider.outputFor(testCase.ordinal, req),
           runtimeMs: 12,
           memoryKb: 2048,
           message: provider.messageFor(req),

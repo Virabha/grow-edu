@@ -139,6 +139,41 @@ describe('coding problems, cases and the publication gate', () => {
     expect(python).toMatchObject({ timeLimitMs: 2000, memoryLimitMb: 256 });
   });
 
+  it('hands a learner a stdin reading starter when the author left starter code blank', async () => {
+    const created = await request(app.getHttpServer())
+      .post('/coding/problems')
+      .set(...authHeader(app, admin))
+      .send({
+        title: 'Echo',
+        slug: `echo-${Math.floor(Math.random() * 1e9)}`,
+        statement: [{ type: 'TEXT', text: 'Echo the input.' }],
+      })
+      .expect(201);
+
+    const problemId = created.body.problemId as string;
+
+    await request(app.getHttpServer())
+      .put(`/coding/problems/${problemId}/languages`)
+      .set(...authHeader(app, admin))
+      .send({
+        language: 'python',
+        starterCode: '',
+        referenceSolution: 'print(input())',
+        timeLimitMs: 2000,
+        memoryLimitMb: 256,
+      })
+      .expect(200);
+
+    const draft = await request(app.getHttpServer())
+      .get(`/coding/problems/${problemId}/draft?language=python`)
+      .set(...authHeader(app, student))
+      .expect(200);
+
+    expect(draft.body.sourceCode).not.toBe('');
+    expect(draft.body.sourceCode).toMatch(/stdin/i);
+    expect(draft.body.sourceCode).not.toMatch(/solve\s*\(\s*a\s*,\s*b\s*\)/);
+  });
+
   it('passes the per-language limits through to the execution port', async () => {
     const problemId = await seedProblem(app, admin, { publish: false });
     await request(app.getHttpServer())

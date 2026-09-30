@@ -3,6 +3,8 @@ import * as request from 'supertest';
 import { randomUUID } from 'crypto';
 
 import { EXECUTION_PROVIDER } from '../src/coding/execution/execution-provider';
+import { InlineJobQueue } from '../src/jobs/inline-job-queue';
+import { JOB_QUEUE } from '../src/jobs/job-queue';
 import { createTestApp, authHeader, TestActor } from './support/test-app';
 import { createTestDatabase, truncateAll, TestDatabase } from './support/test-database';
 import { TestClock } from './support/test-clock';
@@ -13,12 +15,19 @@ import {
   createUser,
   enrol,
 } from './support/factories';
-import { makeProvider, RecordingProvider } from './support/coding-factories';
+import {
+  makeProvider,
+  RecordingProvider,
+  seedProblem,
+} from './support/coding-factories';
+
+const DRAIN = 'coding.runs.drain';
 
 describe('CODING lesson type', () => {
   let database: TestDatabase;
   let app: INestApplication;
   let provider: RecordingProvider;
+  let queue: InlineJobQueue;
   const clock = new TestClock();
 
   let admin: TestActor;
@@ -33,6 +42,7 @@ describe('CODING lesson type', () => {
     app = await createTestApp(database, clock, [
       { token: EXECUTION_PROVIDER, value: provider },
     ]);
+    queue = app.get<InlineJobQueue>(JOB_QUEUE);
   });
 
   afterAll(async () => {
@@ -44,6 +54,8 @@ describe('CODING lesson type', () => {
     clock.reset();
     await truncateAll(database);
     provider.calls = [];
+    provider.outcomeFor = () => 'OK';
+    provider.messageFor = () => '';
     admin = await createUser(database, 'PLATFORM_ADMIN');
     instructor = await createUser(database, 'INSTRUCTOR');
     student = await createUser(database, 'LEARNER');
@@ -189,7 +201,7 @@ describe('CODING lesson type', () => {
     expect(read.body.problemId).toBe(problemId);
   });
 
-  it('ignores client-claimed completion for a CODING lesson', async () => {
+  it('lets a learner mark a CODING lesson done without solving it, and keeps it done', async () => {
     const problemId = await seedPublishedFrontendProblem();
 
     const lessonId = await createLesson(database, subjectId, {
@@ -199,13 +211,21 @@ describe('CODING lesson type', () => {
       order: 1,
     });
 
-    const progress = await request(app.getHttpServer())
+    const claimed = await request(app.getHttpServer())
       .put(`/batches/${batchId}/lessons/${lessonId}/progress`)
       .set(...authHeader(app, student))
       .send({ completed: true })
       .expect(200);
 
-    expect(progress.body.completed).toBe(false);
+    expect(claimed.body.completed).toBe(true);
+
+    const reread = await request(app.getHttpServer())
+      .put(`/batches/${batchId}/lessons/${lessonId}/progress`)
+      .set(...authHeader(app, student))
+      .send({})
+      .expect(200);
+
+    expect(reread.body.completed).toBe(true);
   });
 
   it('marks a CODING lesson complete once the learner has a passing frontend result for the attached problem', async () => {
@@ -239,5 +259,120 @@ describe('CODING lesson type', () => {
       .expect(200);
 
     expect(afterSolve.body.completed).toBe(true);
+  });
+  it('marks a CODING lesson complete once a judge submission is accepted', async () => {
+    const problemId = await seedProblem(app, instructor);
+
+    const lessonId = await createLesson(database, subjectId, {
+      type: 'CODING',
+      status: 'READY',
+      problemId,
+      order: 1,
+    });
+
+    const notYet = await request(app.getHttpServer())
+      .put(`/batches/${batchId}/lessons/${lessonId}/progress`)
+      .set(...authHeader(app, student))
+      .send({})
+      .expect(200);
+
+    expect(notYet.body.completed).toBe(false);
+
+    const queued = await request(app.getHttpServer())
+      .post(`/coding/problems/${problemId}/submit`)
+      .set(...authHeader(app, student))
+      .send({ language: 'python', sourceCode: 'print(3)' })
+      .expect(201);
+
+    const beforeJudging = await request(app.getHttpServer())
+      .put(`/batches/${batchId}/lessons/${lessonId}/progress`)
+      .set(...authHeader(app, student))
+      .send({})
+      .expect(200);
+
+    expect(beforeJudging.body.completed).toBe(false);
+
+    await queue.enqueue(DRAIN, undefined);
+
+    const judged = await request(app.getHttpServer())
+      .get(`/coding/runs/${queued.body.runId}`)
+      .set(...authHeader(app, student))
+      .expect(200);
+
+    expect(judged.body).toMatchObject({
+      status: 'COMPLETE',
+      verdict: 'ACCEPTED',
+    });
+
+    const afterAccept = await request(app.getHttpServer())
+      .put(`/batches/${batchId}/lessons/${lessonId}/progress`)
+      .set(...authHeader(app, student))
+      .send({})
+      .expect(200);
+
+    expect(afterAccept.body.completed).toBe(true);
+  });
+
+  it('leaves a CODING lesson incomplete when the judge rejects the submission', async () => {
+    const problemId = await seedProblem(app, instructor);
+
+    const lessonId = await createLesson(database, subjectId, {
+      type: 'CODING',
+      status: 'READY',
+      problemId,
+      order: 1,
+    });
+
+    provider.outcomeFor = () => 'WRONG_OUTPUT';
+
+    const queued = await request(app.getHttpServer())
+      .post(`/coding/problems/${problemId}/submit`)
+      .set(...authHeader(app, student))
+      .send({ language: 'python', sourceCode: 'print(999)' })
+      .expect(201);
+
+    await queue.enqueue(DRAIN, undefined);
+
+    const judged = await request(app.getHttpServer())
+      .get(`/coding/runs/${queued.body.runId}`)
+      .set(...authHeader(app, student))
+      .expect(200);
+
+    expect(judged.body.verdict).toBe('WRONG_ANSWER');
+
+    const progress = await request(app.getHttpServer())
+      .put(`/batches/${batchId}/lessons/${lessonId}/progress`)
+      .set(...authHeader(app, student))
+      .send({})
+      .expect(200);
+
+    expect(progress.body.completed).toBe(false);
+  });
+
+  it('does not complete a CODING lesson from a sample run, only from a submission', async () => {
+    const problemId = await seedProblem(app, instructor);
+
+    const lessonId = await createLesson(database, subjectId, {
+      type: 'CODING',
+      status: 'READY',
+      problemId,
+      order: 1,
+    });
+
+    await request(app.getHttpServer())
+      .post(`/coding/problems/${problemId}/run`)
+      .set(...authHeader(app, student))
+      .send({ language: 'python', sourceCode: 'print(3)' })
+      .expect(201);
+
+    await queue.enqueue(DRAIN, undefined);
+
+    const progress = await request(app.getHttpServer())
+      .put(`/batches/${batchId}/lessons/${lessonId}/progress`)
+      .set(...authHeader(app, student))
+      .send({})
+      .expect(200);
+
+    expect(progress.body.completed).toBe(false);
   });
 });

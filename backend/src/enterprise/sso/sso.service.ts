@@ -101,7 +101,8 @@ export class SsoService {
     return row;
   }
 
-  async deleteConfig(companyId: string): Promise<void> {
+  async deleteConfig(rawCompanyId: string): Promise<void> {
+    const companyId = await resolveCompanyScope(this.db, rawCompanyId);
     await this.db
       .delete(corporateSsoConfigs)
       .where(eq(corporateSsoConfigs.companyId, companyId));

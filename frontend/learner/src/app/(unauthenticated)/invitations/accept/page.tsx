@@ -31,6 +31,9 @@ const SIGN_IN_NOTE =
 const EXTRA_STEP_NOTE =
   "Your account needs one more sign-in step. Sign in to finish and start learning.";
 
+const OTHER_ACCOUNT_NOTE =
+  "You are signed in as someone else, so we have not opened the batch here. Sign in with the invited address to start learning.";
+
 function formatExpiry(value: string): string | null {
   const when = new Date(value);
   if (Number.isNaN(when.getTime())) return null;
@@ -76,8 +79,8 @@ interface LoginResult {
 const acceptSchema = z.object({
   password: z
     .string()
-    .min(8, "At least 8 characters")
-    .max(128, "Password must not exceed 128 characters"),
+    .max(128, "Password must not exceed 128 characters")
+    .refine((val) => val === "" || val.length >= 8, "At least 8 characters"),
   firstName: z.string().trim().max(100).optional(),
   lastName: z.string().trim().max(100).optional(),
 });
@@ -179,6 +182,7 @@ function AcceptInvitation() {
   const router = useRouter();
   const login = useAuthStore((state) => state.login);
   const sessionToken = useAuthStore((state) => state.token);
+  const sessionEmail = useAuthStore((state) => state.user?.email ?? null);
   const token = searchParams.get("token") ?? "";
 
   const [brief, setBrief] = useState<InvitationBrief | null>(null);
@@ -232,6 +236,10 @@ function AcceptInvitation() {
     setSubmitError(null);
     setSubmitting(true);
     try {
+      if (needsPassword && !values.password) {
+        form.setError("password", { message: "At least 8 characters" });
+        return;
+      }
       const { data: result } = await apiClient.post<AcceptResult>(
         "/invitations/accept",
         {
@@ -247,11 +255,14 @@ function AcceptInvitation() {
       );
 
       if (!needsPassword) {
-        if (sessionToken) {
+        const sameAccount =
+          sessionEmail !== null &&
+          sessionEmail.toLowerCase() === result.email.toLowerCase();
+        if (sessionToken && sameAccount) {
           router.push(`/courses/${result.batchSlug}/learn`);
           return;
         }
-        setAcceptedNote(SIGN_IN_NOTE);
+        setAcceptedNote(sessionToken ? OTHER_ACCOUNT_NOTE : SIGN_IN_NOTE);
         setAccepted(result);
         return;
       }

@@ -59,14 +59,10 @@ interface FileState {
 
 export function AssignmentContent({
   lesson,
-  nextLesson,
-  onSelectLesson,
   onMarkComplete,
   isMarkingComplete,
 }: {
   lesson: LessonDetail;
-  nextLesson: { lessonId: string; title: string } | null;
-  onSelectLesson: (id: string) => void;
   onMarkComplete: () => void;
   isMarkingComplete: boolean;
 }) {
@@ -148,7 +144,6 @@ export function AssignmentContent({
       }
       setJustSubmitted(true);
       onMarkComplete();
-      toast.success("Assignment submitted successfully.");
     } catch (err) {
       toast.error(learnerMessage(err, "We could not submit your assignment."));
     } finally {
@@ -207,16 +202,6 @@ export function AssignmentContent({
             Your submission has been received. Your instructor will review it.
           </p>
         </div>
-        {nextLesson ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => onSelectLesson(nextLesson.lessonId)}
-            className="gap-1.5"
-          >
-            Continue to next lesson
-          </Button>
-        ) : null}
       </div>
     );
   }

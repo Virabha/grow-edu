@@ -492,6 +492,42 @@ describe("InvitationsService — resend", () => {
     expect(harness.jobs.enqueue).not.toHaveBeenCalled();
   });
 
+  it("refuses to revive when the address is already enrolled in the batch", async () => {
+    const revoked = pendingInvitation({ status: "REVOKED", revokedAt: NOW });
+    const db = new FakeDb()
+      .queueSelect(invitations, [revoked])
+      .queueSelect(invitations, [])
+      .queueSelect(users, [{ userId: "user-9", email: revoked.email }]);
+    const harness = await build(db);
+    harness.access.isEnrolled.mockResolvedValue(true);
+
+    const error = await rejection(harness.service.resend("inv-1"));
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(
+      db.updatesTo(invitations).filter((row) => row.status === "PENDING"),
+    ).toHaveLength(0);
+    expect(harness.jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("revives when the address has an account but is not in the batch", async () => {
+    const revoked = pendingInvitation({ status: "REVOKED", revokedAt: NOW });
+    const db = new FakeDb()
+      .queueSelect(invitations, [revoked])
+      .queueSelect(invitations, [])
+      .queueSelect(users, [{ userId: "user-9", email: revoked.email }])
+      .queueUpdateReturning(invitations, [pendingInvitation()]);
+    const harness = await build(db);
+    harness.access.isEnrolled.mockResolvedValue(false);
+
+    const result = await harness.service.resend("inv-1");
+
+    expect(result.revived).toBe(true);
+    expect(db.updatesTo(invitations).at(-1)).toMatchObject({
+      status: "PENDING",
+    });
+  });
+
   it("refuses to resend an accepted invitation", async () => {
     const db = new FakeDb().queueSelect(invitations, [
       pendingInvitation({ status: "ACCEPTED", acceptedAt: NOW }),

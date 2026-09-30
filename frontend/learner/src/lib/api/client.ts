@@ -3,7 +3,14 @@ import { env } from "@/lib/env";
 import { isProtectedPath } from "@/lib/auth/protected-paths";
 
 function getBaseUrl(): string {
-  return env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+  const configured = env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+  if (typeof window !== "undefined") {
+    try {
+      if (new URL(configured).port === "6000") return "/api";
+    } catch {
+    }
+  }
+  return configured;
 }
 
 export const apiClient = axios.create({

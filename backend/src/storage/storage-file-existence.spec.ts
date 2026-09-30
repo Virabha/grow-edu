@@ -104,7 +104,7 @@ describe("StorageService.checkFileExistence", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("keeps fileExists boolean-compatible for legacy callers", async () => {
+  it("fileExists returns true for exists and false for missing", async () => {
     const service = new StorageService(CONFIG);
 
     fetchMock.mockResolvedValue(stubResponse(206));
@@ -112,9 +112,15 @@ describe("StorageService.checkFileExistence", () => {
 
     fetchMock.mockResolvedValue(stubResponse(404));
     await expect(service.fileExists("scaffolds/gone.pdf")).resolves.toBe(false);
+  });
+
+  it("fileExists throws ServiceUnavailableException when existence is unknown", async () => {
+    const service = new StorageService(CONFIG);
 
     fetchMock.mockResolvedValue(stubResponse(401));
-    await expect(service.fileExists("documents/a.pdf")).resolves.toBe(false);
+    await expect(service.fileExists("documents/a.pdf")).rejects.toThrow(
+      "Could not determine whether documents/a.pdf exists in storage",
+    );
   });
 
   it("drains the response body so the ranged GET does not leak a socket", async () => {

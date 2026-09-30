@@ -3,7 +3,16 @@ import axios, { AxiosError } from "axios";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { env } from "@/lib/env";
 
-const getBaseUrl = (): string => env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+function getBaseUrl(): string {
+  const configured = env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+  if (typeof window !== "undefined") {
+    try {
+      if (new URL(configured).port === "6000") return "/api";
+    } catch {
+    }
+  }
+  return configured;
+}
 
 const getAuthToken = (): string | null => {
   try {

@@ -90,7 +90,13 @@ export class StorageService {
   }
 
   async fileExists(key: string): Promise<boolean> {
-    return (await this.checkFileExistence(key)) === "exists";
+    const existence = await this.checkFileExistence(key);
+    if (existence === "unknown") {
+      throw new ServiceUnavailableException(
+        `Could not determine whether ${key} exists in storage`,
+      );
+    }
+    return existence === "exists";
   }
 
   async checkFileExistence(key: string): Promise<FileExistence> {

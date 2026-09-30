@@ -25,6 +25,7 @@ import {
   FilterBatchInvitationsDto,
   FilterInvitationsDto,
 } from "./dto/filter-invitations.dto";
+import { isUniqueViolation } from "../common/unique-violation";
 import {
   hashInvitationToken,
   isValidEmail,
@@ -271,6 +272,14 @@ export class InvitationsService implements OnModuleInit {
         invitation.email,
       );
       if (live) throw stillLive();
+
+      const accounts = await this.accountsFor([invitation.email]);
+      const userId = accounts.get(invitation.email);
+      if (userId && (await this.access.isEnrolled(invitation.batchId, userId))) {
+        throw new BadRequestException(
+          "This address is already enrolled in the batch.",
+        );
+      }
     }
 
     const token = issueInvitationToken();
@@ -574,14 +583,6 @@ function unusableLink(): NotFoundException {
 function stillLive(): BadRequestException {
   return new BadRequestException(
     "A live invitation already exists for this address on this batch.",
-  );
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: unknown }).code === "23505"
   );
 }
 

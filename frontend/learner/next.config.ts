@@ -115,7 +115,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const backendBase = (
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:6000"
-    ).replace(/\/$/, "");
+    )
+      .replace(/\/$/, "")
+      .replace("://localhost", "://127.0.0.1");
     return [{ source: "/api/:path*", destination: `${backendBase}/:path*` }];
   },
 };

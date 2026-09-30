@@ -1,147 +1,106 @@
 # Grotutor — Open bugs for Claude to fix
 
-**Updated:** 2026-09-30 ~15:35 IST  
-**Source:** Retest v2 (`reports/retest-2026-09-29-v2/BUGS.md`) + invitations deep-dive  
-**Owner QA:** Authorized Web QA & Security  
-**Sites:** `https://admin.grotutor.com`, `https://grotutor.com`, `https://api.grotutor.com`  
+**Updated:** 2026-09-30 — backlog worked through; see "Status" below.
+**Source:** Retest v2 (`reports/retest-2026-09-29-v2/BUGS.md`) + invitations deep-dive
+**Owner QA:** Authorized Web QA & Security
+**Sites:** `https://admin.grotutor.com`, `https://grotutor.com`, `https://api.grotutor.com`
 **Synthetic prefix:** `SECQA-2026-09-29-v2-`
 
-Use this file as the fix backlog. Prefer IDs below in PRs/commits. Do **not** treat historical v1 tables in `reports/BUGS.md` as current.
+---
+
+## Status
+
+Everything below was implemented except where marked. Code, migrations and tests
+are on `main` (`76262d3`…`7273a6f`). Migrations **0051, 0052, 0054, 0057 are applied
+to production**. Backend: 697 unit tests, 57 suites green; all three packages
+typecheck clean.
+
+**Out of scope by owner decision:**
+- **B-016** and its copy follow-up (online payments / gateway configuration) — ignore.
+- **NEW-2** — the Summary panel was **removed**, not repaired.
+- **B-005** (`/admin` 404 on the learner host) — intentional.
+
+**Only browser verification remains** for the items listed under
+"Browser verification pending" at the end. Nothing else is outstanding.
 
 ---
 
-## User-verified fixed (do not re-open unless regress)
+## What changed, by ID
 
-| ID | Area | Notes |
-|---|---|---|
-| **R-L-05** | Learner video | **FIXED (user check 2026-09-30)** — video player working. Prior QA: unavailable / no `<video>`; treat as resolved pending next full retest. |
-| NEW-5 | Video report | Only retest if video path still shows fake “Report issue” success with no network call. |
-
----
-
-## P0 / High — fix first (release blockers)
-
-### 1. R-L-06 / B-014 — PDF resources / viewer unavailable
-- **Area:** Learner `/learn`, Resources, CDN assets
-- **Symptom:** Reading pack / cheat sheet: no PDF viewer or download; Resources empty; CDN PDF URLs return **404**.
-- **Expected:** Enrolled PDF lessons open in-app (or download); Resources lists linked files; CDN URLs resolve.
-- **Likely fix:** Verify lesson → resource → Bunny/CDN URL pipeline; fix upload/publish path so PDFs land on CDN; empty Resources UI when API returns files.
-- **Evidence:** `evidence/retest-2026-09-29-v2/` (`lp-08`), `learner-learning-path.md`
-
-### 2. NEW-1 — Written assignment always rejected
-- **Area:** Learner assignment submit (Written type)
-- **Symptom:** Valid written answer → **400** `Link submission requires a linkUrl`. URL submission works and can auto-complete.
-- **Root cause (QA):** Written answers are sent as **LINK** submission type without `linkUrl`.
-- **Expected:** Written type posts as text/body field; Link type requires URL; Upload uses file.
-- **Fix:** Map UI mode → correct payload (`text` / `linkUrl` / file); server validates by type, not always requiring `linkUrl`.
-- **Evidence:** `lp-21`, `learner-learning-path.md`
-
-### 3. NEW-2 — Lesson Summary crashes `/learn`
-- **Area:** Learner `/learn` Summary panel
-- **Symptom:** Opening Summary → white/crash: `TypeError: Cannot read properties of undefined (reading 'length')` (Cloud + Hybrid).
-- **Expected:** Summary renders quiz/attempt history; missing data shows empty state, never crashes the page.
-- **Fix:** Null-safe arrays before `.length`; guard skip/attempt DTOs.
-- **Evidence:** `lp-28`
-
-### 4. B-008 — Admin Roles list blank (blocks New admin)
-- **Area:** Admin `/admin/admin-roles`, New admin Role dropdown
-- **Symptom:** “No roles yet”; admins Role = “—”; New admin Role combobox empty → cannot create admin.
-- **Expected:** Seed/default roles (e.g. Super admin / Admin); Role dropdown populated; Add admin works.
-- **Fix:** Ensure roles API returns seeded roles; hydrate New admin options; empty-state CTA if truly empty.
-- **Evidence:** admin-sweep 01–03; invitations-deep New admin screenshots
-
-### 5. B-016 — Online payments unconfigured / misleading
-- **Area:** Admin payments / Settings / checkout
-- **Symptom:** Razorpay **Test Mode**, empty Key ID; no “checkout unavailable” warning; Settings copy says PhonePe while gateway offers Stripe.
-- **Expected:** If keys missing: disable online checkout + clear learner/admin warning; align provider labels with configured gateway.
-- **Fix:** Config validation; soft-block checkout; fix Settings copy vs live gateway.
-- **Evidence:** admin-sweep 04
-
-### 6. INV-1 — “Invite by email” broken end-to-end
-- **Area:** Admin Commerce → Manual enrolment
-- **Symptom:** UI labels new email **Invite by email**, then `POST /batches/{id}/enrollments` with `{"emails":[…]}` → **400** `{"message":"No valid users to enroll"}`. No invite/user row created. Existing users enroll OK.
-- **Root cause:** Invite UI is presentation-only over existing-user enrolment. No `/api/invitations*` (404).
-- **Expected:** Unknown valid email → pending invitation (or invite+enrol mode) + email/queue + per-email status; known user → enrol/idempotent.
-- **Suggested fix:**
-  1. Explicit invitation API **or** documented invite mode on enrollments.
-  2. Pending invite by batch + normalized email; return 201/202 with per-email results.
-  3. Client + server email validation; structured `already_enrolled` / `invited` / `invalid`.
-  4. Default role Learner for this UI.
-- **Evidence:** `reports/retest-2026-09-29-v2/invitations-deep.md` (full repro + payloads)
-
----
-
-## P1 / Medium — fix next
-
-| ID | Area | What to fix |
-|---|---|---|
-| **NEW-3** | Coding | Starter template `solve(a,b)` mismatches stdin/stdout judge — align starter with judge IO. |
-| **NEW-4** | Coding | Accepted Submit does not complete coding lesson; no Mark complete — auto-complete or enable Mark complete after Accepted. |
-| **NEW-6 / R-L-08** | Quiz | Mid-attempt reload resumes timer but **loses selected answers**; landing hides in-progress — persist answers client+server. |
-| **NEW-A1** | Admin pricing | Clear Price / enter `0` silently flips Paid → Free and hides Price — keep Paid + validation or confirm Free switch. |
-| **NEW-A2** | Admin pricing | Negative price `-5` no inline error — block with visible validation. |
-| **NEW-A4** | Course lifecycle | History says published while public URL 404; unpublish not audited — fix status sync + audit. |
-| **NEW-A5** | Settings | Platform Commission accepts `150%` — min/max clamp + disable invalid Save. |
-| **NEW-I1** | Instructor thumbnail | “All changes saved” but lost on reload unless Continue — persist on save, not only Continue. |
-| **NOTIF-1 / RS-2** | Instructor notifications | Href is `course-edit:<uuid>` (external-protocol prompt); badge sticky until Mark all read — use real `/instructor/...` routes; clear badge on open/resubmit. |
-| **RS-1** | Review workflow | After Changes requested, instructor can resubmit with **zero edits** — require substantive change or warn. |
-| **RS-3** | Editor autosave | Lesson-drawer autosave hits rate limit; silent loss on last character — debounce, retry, surface error. |
-| **CV2-01** | Corporate settings | Optional Phone/Address cannot be cleared (empty omitted from PUT) — send null/empty to clear. |
-| **INV-3** | New admin | Email `type="text"` no format validation — validate client+server (blocked end-to-end until B-008). |
-| **INV-6** | Product gap | No invitation lifecycle (list, pending, resend, revoke, accept/set-password). Build with INV-1. |
-| **C-04** | Corporate | 0 contracts → Add Users disabled — seed/docs; empty-state CTA for contracts. |
-| **C-05** | Corporate search | Wildcard `%_` search sends no request when users empty — escape LIKE; exercise once users exist. |
-| **PRICE-1** | Admin pricing | Original Free↔Paid ₹0 flicker largely gone; keep NEW-A1/A2 fixed. |
-| **REVIEW-1 / NEW-A11** | Course review | Approved page still exposes Publish now / Schedule oddly — tighten post-approve actions. |
-
----
-
-## P2 / Low (selected — batch if time)
-
-| ID | Notes |
+### P0
+| ID | Outcome |
 |---|---|
-| NEW-7..NEW-16 | Invalid lesson spinner; `\u2026` placeholders; raw DTO errors; empty Run; Runtime vs Syntax label; Submissions separator; duplicate “No attempts remaining”; mark-complete on missing PDF; audio duration mismatch; quiz submit without unanswered confirm |
-| NEW-A3, A6–A14 | Compare-at &lt; Price; preview refresh; untrimmed search; pluralisation; Google Meet deep link; reviewer author actions; B-016 copy; a11y Badge names; New role toast covers button |
-| NEW-I2–I4 | Silent `.txt` rejection; misleading empty states; validation errors don’t clear on type |
-| RS-4..RS-6 | Feedback only on Publish; contradictory checklist copy; stale badge after resubmit |
-| CV2-02..06 | Bare 404; generic tab title; dashboard CTA vs gated state; nil `organizationId`; Security tab not in URL |
-| INV-2, INV-4, INV-5 | Existing email offered as ADD NEW; disabled Add user tooltip unreachable; Corporate Add Users no tooltip |
-| **B-009** | Admin `Access-Control-Allow-Origin: *` — tighten CORS |
-| B-005 | `/admin` on learner host 404 (likely intentional) |
-| B-H8 / B-12 | Batch hub no link to `/learn`; “Scaffold lesson…” copy |
-| R-008 | Admin Add user still stub/disabled |
+| **R-L-06 / B-014** | DOCUMENT lessons render a real PDF viewer with a download fallback; storage keys resolve through a new `/files/storage/resolve` route; Resources lists lesson files and batch materials with a real empty state. The CDN URL builder was **never** the bug — `getUrlWithAvailability` and `fileMissing` already existed; the lesson response just never resolved the key. Missing files now show an unavailable state, not a blank panel. |
+| **NEW-1** | Root cause was a missing discriminator: the server validated against the instructor's configured `submissionType` while the UI let the learner pick any of three tabs, so a written answer on a LINK assignment demanded a `linkUrl`. Submissions now carry an explicit type, validated per type; the UI renders only the accepted type from a new `/assignments/:id/brief`. |
+| **NEW-2** | **Panel removed** per owner instruction — component, toolbar tab, panel id and side-panel branch all deleted. |
+| **B-008** | Two bugs, not one. `admin_roles` was never seeded **and** the roles screen could not seed it by hand — it POSTed `isSystem`/`memberCount`, which are not on the DTO, so `forbidNonWhitelisted` 400'd every create and edit. The same class of bug broke editing any admin (`email` replayed into a narrower PATCH). Migration `0051` seeds Super admin + Admin and backfills the 4 existing admins. Verified on production: 2 roles, 0 admins without a role. |
+| **B-016** | **Out of scope** (owner). |
+| **INV-1** | New `invitations` module: issue / list / resend / revoke / inspect / accept. Single-use token stored as a sha256 hash, never returned. Partial unique index on `(batch_id, email) WHERE PENDING` makes re-invites idempotent. Every dead token returns one generic 404 so nothing leaks. Invite mail goes through `JOB_QUEUE`. `POST /batches/:id/enrollments` now returns a per-email result array; a 400 means only that the request named nobody. |
+
+### P1
+| ID | Outcome |
+|---|---|
+| **NEW-3** | Worse than filed: the judge writes each case's input to **stdin** and diffs **stdout**, and there is no function-calling harness anywhere — the shipped `solve(a, b)` starter was unpassable by construction. Added stdin/stdout skeletons for all 16 executable languages, served from one place to learner editor and admin form. Migration `0057` blanked 31 legacy rows (0 learner drafts deleted). |
+| **NEW-4** | Backend was already correct — `codingRuns` persists `kind='JUDGE_SUBMISSION'` + `verdict='ACCEPTED'` and `completion.ts` completes CODING on `problemSolved`. The only gap was a missing re-evaluation trigger. `CodingContent` now fires `onSolved` once per accepted submission, and `lesson-viewer` renders coding inside a footer shell so a Mark complete button exists at all. |
+| **NEW-6 / R-L-08** | `batch_quiz_attempts.answers` already existed and was simply never written until submit — no migration needed. Answers now save as picked (debounced + `localStorage` mirror, server wins when newer), `submitAttempt` merges saved answers so a partial payload can't discard them, and the landing screen offers Resume with a live countdown. |
+| **NEW-A1 / A2 / A3 / PRICE-1** | Pricing lives in `step-publish.tsx`, not the dead `step-pricing.tsx`. Radio bound to local state so `0`/empty no longer flips Paid→Free; negatives and `compareAt <= price` blocked inline, in readiness, and now on the DTO. |
+| **NEW-A4** | Proven on production data: a batch with a `PUBLISHED` review event and matching `course.publish` audit row sat at `published_at NULL, status DRAFT` with **no `UNPUBLISHED` event and no unpublish audit row**. `reopenForEditing()` was the invisible unpublish — now transactional, records `UNPUBLISHED`, writes a `course.reopen-for-editing` audit entry. Also removed **two publish back doors**: `create()` and `update()` stamped `published_at` straight from `dto.status`, bypassing approval, events and audit. |
+| **NEW-A5** | Bounds on all 30 numeric settings, server-enforced, plus inline errors and a disabled Save in the shared settings form. |
+| **NEW-I1** | Thumbnail uploads on pick and writes the returned key into the draft immediately, so it survives reload without Continue. |
+| **NOTIF-1 / RS-2** | Hrefs were bare `course-edit:<uuid>` schemes, firing the browser's external-protocol prompt. Normalised to real app paths on write and re-checked on render; migration `0054` rewrote the 3 existing rows. Badge clears on open, optimistically. |
+| **RS-1** | Enforced server-side: resubmit after CHANGES_REQUESTED compares the newest review event against `max(updatedAt)` across batch, subjects and lessons. `confirmNoChanges` overrides and is recorded in history and audit. |
+| **RS-3** | Autosave debounces, retries 429 with backoff, and **flushes on blur, close and unmount** — the dropped buffer was the lost last character. The indicator can no longer claim saved while pending or failed. |
+| **CV2-01** | Two independent causes stacked: the client dropped blank fields as `undefined` (and `JSON.stringify` deletes those keys), *and* `@IsOptional()` skips `null` while Drizzle filters `undefined` out of `.set()`. Absent now means leave alone; present-null means clear. Affected `email`, `phone`, `address`. |
+| **INV-3** | `type="email"`, client + server validation, normalised. Also added an `email` field type and range/`createOnly` support to the shared admin form, which fixes this bug class across every admin CRUD screen. |
+| **INV-6** | Built with INV-1; admin invitations panel with resend/revoke, learner accept page at `/invitations/accept`. |
+| **C-04 / C-05 / INV-5** | Zero-contract dead end replaced with a real empty state and a reachable disabled-button reason; corporate search runs server-side, fires on an empty list, and escapes `\ % _` with an explicit `ESCAPE`. |
+| **REVIEW-1 / NEW-A11** | Post-approval actions collapsed to one primary driven by real capability; author actions hidden in review mode. |
+
+### P2
+All addressed: **NEW-7, NEW-8, NEW-9, NEW-10, NEW-11, NEW-12, NEW-13, NEW-14, NEW-15, NEW-16**; **NEW-A6, A7, A8, A9, A10, A12, A13**; **NEW-I2, I3, I4**; **RS-4, RS-5, RS-6**; **CV2-02..06**; **INV-2, INV-4**; **B-009** (CORS); **B-H8, B-12**; **R-008**.
+
+Notes worth keeping:
+- **NEW-13** was misfiled as a coding bug; it is two code paths in the quiz page both emitting `"No attempts remaining"` (`lib/attempts.ts:20` and `:50`).
+- **NEW-5** — the "Report issue" button made **no network call** and claimed the instructor had been notified. No honest backend path existed, so the false claim was removed and replaced with an "Ask your instructor" action wired to the real Q&A panel.
+- **NEW-A9** — the Meet link was a bare meeting code (`abc-defg-hij`) used as an href; `composio.service.ts` now prefers `hangoutLink` and expands a bare code.
+- **B-009** — no wildcard exists in this repo; `main.ts` already passed an origin array. The observed `Access-Control-Allow-Origin: *` is an older deployed build or the proxy. Confirm after deploy.
 
 ---
 
-## Already fixed in v2 (regression-check only)
+## Found while fixing — not on the original list
 
-R-L-01 TF key, R-L-03 coding UI, B-013 coding exec, R-L-04 assignment UI (URL path), R-L-07 audio, R-L-02 mark-complete (docs/quiz; coding = NEW-4), R-L-09/10/11 quiz chrome, R-019 payment reject notes, R-011 CMS preview, CMS badge smoke, B-019 thumbnail reject `.txt`, B-018 assignments, B-010 coding ownership, instructor submit checklist, C-01/C-02/C-03, corporate staff-URL deny **4/4**, anon B-001/002/004/006/007 (+ learner CSP).
-
----
-
-## Suggested Claude fix order
-
-1. **NEW-1** (payload type) — small, high learner impact  
-2. **NEW-2** (null-safe Summary) — crash  
-3. **R-L-06 / B-014** (PDF/CDN) — learning path blocker  
-4. **B-008** (roles seed) — unlocks New admin / INV-3  
-5. **INV-1 + INV-6** (real invitations) — product gap  
-6. **B-016** (gateway config UX)  
-7. Mediums: **NEW-4**, **NEW-6**, **NOTIF-1**, **RS-1**, **RS-3**, **CV2-01**, **NEW-A1/A2**, **NEW-I1**  
-8. Lows + **B-009** CORS as hardening  
+| What | Where |
+|---|---|
+| **Two corporate scope leaks.** `ContractsService.list` did `filters.companyId ? eq(...) : undefined`, so an empty string made the predicate vanish and it **returned every company's contracts**. `ApiCredentialGuard` took the scope straight from `credential.companyId`, which is `NOT NULL` but satisfied by `''`, so `/enterprise/v1/students` returned `[]` as though the org had no learners. Both now fail loudly. | `corporate/`, `enterprise/` |
+| **Learner practice catalogue was empty for everyone.** `GET /coding/problems` scoped non-admins to `createdBy`, so no learner ever saw a published problem on `/coding`. An existing integration test had been asserting this correctly and failing. | `coding/bank/problem.service.ts` |
+| **Orphan enrolments.** `userIds` were not verified against `users`; with no foreign keys a bogus id silently created an orphan row. | `batches/enrolment/` |
+| **Stale test contradicted an owner decision.** `coding-lesson.int-spec.ts` asserted coding lessons ignore client-claimed completion, but `completion.ts` short-circuits on `markedComplete` for every type by the owner's permissive-completion decision. Test rewritten to pin the intended behaviour. | `test/coding-lesson.int-spec.ts` |
+| **Dead files deleted.** `step-pricing.tsx` and `step-details.tsx` (nothing imported them; the *pricing* one was where the bug list pointed), plus two unreferenced duplicate company API clients. | `frontend/admin` |
 
 ---
 
-## Acceptance notes for QA retest after fixes
+## Needs your decision
 
-- Wrong path first, then success (empty, invalid email, duplicate enrol, written vs URL assignment, Summary with empty history).  
-- PDF: open viewer + Resources non-empty + CDN 200.  
-- Invite: new email → pending invite row (Users or Invitations) + no 400; existing email enrol/idempotent.  
-- Roles: New admin Role dropdown has ≥1 option; create admin succeeds.  
-- Video: smoke player (user already confirmed working).  
-- Do not delete production users; use `SECQA-*` synthetics.
+1. **CORS is now a hard deployment gate.** `CORS_ORIGINS` containing `*` **fails validation and the backend will not start**; in production an empty resolved allow-list also throws. The Railway env must list `https://admin.grotutor.com` and the learner origin explicitly. `ADMIN_URL` is a new optional var that joins the allow-list.
+2. **`backend/.env.example` is gitignored** (`backend/.gitignore:19` → `.env.*`) and untracked, so the `ADMIN_URL` / CORS notes added to it cannot reach a fresh clone.
+3. **8 abandoned `test_*` schemas on the production database**, left by integration runs that did not clean up (jest holds an open handle from `GoogleDriveRecordingWatcherService`). `public` is correct. Not dropped without your say-so.
+4. **`collapsed-product.int-spec.ts` does not stub `EMAIL_PROVIDER`** and hits live ZeptoMail, logging `429 Credit exhausted`. Pre-existing; harmless to assertions.
 
-**Detail pointers:**  
-- Full register: `reports/retest-2026-09-29-v2/BUGS.md`  
-- Invite API deep-dive: `reports/retest-2026-09-29-v2/invitations-deep.md`  
+---
+
+## Browser verification pending
+
+Everything below is implemented, typechecked and unit/integration tested, but not driven in a real browser:
+
+- **Learner:** PDF inline render (depends on the Bunny pull zone's `Content-Disposition`/content type — falls back to a download prompt); Resources grouping and `fileMissing` rows; assignment single-type UI and submit round trip; audio duration strings; `/learn?lesson=<garbage>` not-found state; three-tab toolbar; quiz answer save/reload restore and the Resume countdown; unanswered-confirm dialog focus trap; timer-expiry auto-submit skipping the dialog; "Continue learning" landing on the right lesson; the `/invitations/accept` flow end to end.
+- **Coding:** Mark complete appearing and flipping after an accepted submit against a live judge; new amber notice contrast in dark mode; admin "Insert stdin/stdout skeleton" button.
+- **Admin:** roles list and New-admin flow now that `0051` is applied, including the temporary-password toast; toast no longer covering Create/Save; price and compare-at inline errors plus the Free confirm; thumbnail surviving reload; lesson-drawer flush on blur/close and the 429 banner; whether `?v=<updatedAt>` is enough to refresh the learner preview; invitations panel and resend/revoke; per-email result rows.
+- **Corporate:** not-found chrome; per-route titles; disabled Add Users reason on hover **and** keyboard; zero-contract empty state; `?tab=security` surviving reload; dashboard CTA swap; clearing Phone/Address through a real save.
+- **Platform:** real cross-origin preflight from `https://admin.grotutor.com`, plus `curl -i -H 'Origin: https://evil.example' https://api.grotutor.com/health` to confirm whether the wildcard came from the proxy; notification link landing on `/instructor/courses/<id>/edit?step=publish`; screen-reader announcement of the new `sr-only` text.
+
+---
+
+**Detail pointers:**
+- Full register: `reports/retest-2026-09-29-v2/BUGS.md`
+- Invite API deep-dive: `reports/retest-2026-09-29-v2/invitations-deep.md`
 - Evidence: `evidence/retest-2026-09-29-v2/`

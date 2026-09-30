@@ -58,4 +58,30 @@ describe('rosterSearchCondition', () => {
     const occurrences = sql.toLowerCase().split("escape '\\'").length - 1;
     expect(occurrences).toBe(3);
   });
+
+  it('emits an escape string of exactly one character', () => {
+    const { sql } = render('anita');
+    const literals = sql.match(/escape '([^']*)'/gi) ?? [];
+    expect(literals).toHaveLength(3);
+    for (const literal of literals) {
+      const body = literal.slice("escape '".length, -1);
+      expect(body).toBe('\\');
+      expect(body).toHaveLength(1);
+    }
+  });
+
+  it('never leaves a bare wildcard in the parameter for a wildcard-only term', () => {
+    const { params } = render('%%');
+    expect(params[0]).toBe('%\\%\\%%');
+  });
+
+  it('treats a term of only underscores literally', () => {
+    const { params } = render('___');
+    expect(params[0]).toBe('%\\_\\_\\_%');
+  });
+
+  it('escapes a trailing backslash so it cannot swallow the closing wildcard', () => {
+    const { params } = render('acme\\');
+    expect(params[0]).toBe('%acme\\\\%');
+  });
 });

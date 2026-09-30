@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useEffect } from "react";
+import { Suspense, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +13,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SecuritySection } from "@/features/profile/components/security-section";
-import { useMyCompany, useUpdateCompany } from "@/features/companies/hooks/use-companies";
+import {
+  useCompanyFormSeed,
+  useMyCompany,
+  useUpdateCompany,
+} from "@/features/companies/hooks/use-companies";
 import { clearableValue } from "@/features/companies/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -69,18 +73,10 @@ function CorporateSettings() {
     setError,
   } = useForm<CompanyFormData>({
     resolver: zodResolver(companySchema),
+    defaultValues: { name: "", email: "", phone: "", address: "" },
   });
 
-  useEffect(() => {
-    if (company) {
-      reset({
-        name: company.name || "",
-        email: company.email || "",
-        phone: company.phone || "",
-        address: company.address || "",
-      });
-    }
-  }, [company, reset]);
+  useCompanyFormSeed(company, reset);
 
   const selectTab = useCallback(
     (next: string) => {
@@ -114,9 +110,12 @@ function CorporateSettings() {
         },
         onError: (err) => {
           const apiErr = getApiError(err, "Could not save company details");
-          if (apiErr.fieldErrors.name) setError("name", { message: apiErr.fieldErrors.name });
-          if (apiErr.fieldErrors.email) setError("email", { message: apiErr.fieldErrors.email });
-          if (apiErr.fieldErrors.phone) setError("phone", { message: apiErr.fieldErrors.phone });
+          if (apiErr.fieldErrors.name)
+            setError("name", { message: apiErr.fieldErrors.name });
+          if (apiErr.fieldErrors.email)
+            setError("email", { message: apiErr.fieldErrors.email });
+          if (apiErr.fieldErrors.phone)
+            setError("phone", { message: apiErr.fieldErrors.phone });
           if (apiErr.fieldErrors.address)
             setError("address", { message: apiErr.fieldErrors.address });
           toast.error(apiErr.message);
@@ -126,10 +125,14 @@ function CorporateSettings() {
   };
 
   const notAvailable =
-    myCompany?.status === "not_linked" || myCompany?.status === "record_unavailable";
+    myCompany?.status === "not_linked" ||
+    myCompany?.status === "record_unavailable";
 
   return (
-    <PageLayout header="Settings" description="Manage your company account information and preferences.">
+    <PageLayout
+      header="Settings"
+      description="Manage your company account information and preferences."
+    >
       <Tabs id="corporate-settings" value={activeTab} onValueChange={selectTab}>
         <TabsList className="w-auto">
           <TabsTrigger value="company">Company</TabsTrigger>
@@ -147,7 +150,9 @@ function CorporateSettings() {
                   Organisation record unavailable
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Your account is not linked to a company record, or you do not have permission to view it. Contact your grotutor administrator.
+                  Your account is not linked to a company record, or you do not
+                  have permission to view it. Contact your grotutor
+                  administrator.
                 </p>
               </div>
             </div>
@@ -158,7 +163,11 @@ function CorporateSettings() {
                 <CardDescription>Update your company details</CardDescription>
               </CardHeader>
               <CardContent>
-                <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-2.5">
+                <form
+                  noValidate
+                  onSubmit={handleSubmit(onSubmit)}
+                  className="space-y-2.5"
+                >
                   <FormField
                     label="Company Name"
                     required

@@ -36,12 +36,18 @@ export class CompaniesController {
   @ApiResponse({ status: 200, description: "List of companies" })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.CORPORATE_ADMIN)
   @Get()
-  async findAll(@Query() query: FilterCompaniesDto) {
-    return this.companiesService.findAll({
-      search: query.search,
-      page: query.page,
-      limit: query.limit,
-    });
+  async findAll(
+    @Query() query: FilterCompaniesDto,
+    @CurrentUser() user: { userId: string; role: string },
+  ) {
+    return this.companiesService.findAll(
+      {
+        search: query.search,
+        page: query.page,
+        limit: query.limit,
+      },
+      user,
+    );
   }
 
   @ApiOperation({
@@ -62,8 +68,11 @@ export class CompaniesController {
   @ApiResponse({ status: 404, description: "Company not found" })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.CORPORATE_ADMIN)
   @Get(":companyId")
-  async findOne(@Param("companyId") companyId: string) {
-    return this.companiesService.findOne(companyId);
+  async findOne(
+    @Param("companyId") companyId: string,
+    @CurrentUser() user: { userId: string; role: string },
+  ) {
+    return this.companiesService.findOne(companyId, user);
   }
 
   @ApiOperation({ summary: "Create a new company" })

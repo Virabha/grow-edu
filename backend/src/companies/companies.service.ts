@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
-import { eq, desc, sql } from 'drizzle-orm';
+import { SQL, and, eq, desc, sql } from 'drizzle-orm';
 import { companies, users } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -23,6 +23,13 @@ type CompanyPatch = {
   phone?: string | null;
   address?: string | null;
 };
+
+export type CompanyActor = { userId: string; role: string };
+
+export function normaliseScopeId(raw: string | null | undefined): string | null {
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  return trimmed === '' ? null : trimmed;
+}
 
 export function buildCompanyPatch(dto: UpdateCompanyDto): CompanyPatch {
   const patch: CompanyPatch = {};
@@ -47,16 +54,53 @@ export class CompaniesService {
     private readonly db: PostgresJsDatabase<typeof schema>,
   ) {}
 
-  async findAll(filters?: { search?: string; page?: number; limit?: number }) {
+  private async companyIdForUser(userId: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ companyId: users.companyId })
+      .from(users)
+      .where(eq(users.userId, userId))
+      .limit(1);
+
+    return normaliseScopeId(row?.companyId);
+  }
+
+  private async assertMayRead(companyId: string, actor: CompanyActor) {
+    if (actor.role === 'PLATFORM_ADMIN') return;
+
+    const own = await this.companyIdForUser(actor.userId);
+    if (own === null || own !== companyId) {
+      throw new NotFoundException(`Company with ID ${companyId} not found`);
+    }
+  }
+
+  async findAll(
+    filters: { search?: string; page?: number; limit?: number } | undefined,
+    actor: CompanyActor,
+  ) {
     const page = filters?.page || 1;
     const limit = Math.min(filters?.limit || 10, MAX_PAGE_LIMIT);
     const offset = (page - 1) * limit;
 
+    const conditions: SQL[] = [];
+
+    if (actor.role !== 'PLATFORM_ADMIN') {
+      const own = await this.companyIdForUser(actor.userId);
+      if (own === null) {
+        return {
+          data: [],
+          pagination: { page, limit, total: 0, totalPages: 0 },
+        };
+      }
+      conditions.push(eq(companies.companyId, own));
+    }
+
     const term = filters?.search?.trim() ?? '';
+    if (term !== '') {
+      conditions.push(ilikeLiteral(companies.name, containsPattern(term)));
+    }
+
     const whereClause =
-      term === ''
-        ? undefined
-        : ilikeLiteral(companies.name, containsPattern(term));
+      conditions.length === 0 ? undefined : and(...conditions);
 
     const [allCompanies, total] = await Promise.all([
       this.db
@@ -85,7 +129,12 @@ export class CompaniesService {
     };
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, actor: CompanyActor) {
+    await this.assertMayRead(id, actor);
+    return this.loadCompany(id);
+  }
+
+  private async loadCompany(id: string) {
     const [company] = await this.db
       .select()
       .from(companies)
@@ -115,20 +164,16 @@ export class CompaniesService {
   }
 
   async findMyCompany(userId: string) {
-    const [userRow] = await this.db
-      .select({ companyId: users.companyId })
-      .from(users)
-      .where(eq(users.userId, userId))
-      .limit(1);
+    const own = await this.companyIdForUser(userId);
 
-    if (!userRow?.companyId) {
+    if (own === null) {
       return { status: 'not_linked' as const, company: null };
     }
 
     const [company] = await this.db
       .select()
       .from(companies)
-      .where(eq(companies.companyId, userRow.companyId))
+      .where(eq(companies.companyId, own))
       .limit(1);
 
     if (!company) {
@@ -160,18 +205,14 @@ export class CompaniesService {
       .values(dto)
       .returning({ companyId: companies.companyId });
 
-    return this.findOne(newCompany.companyId);
+    return this.loadCompany(newCompany.companyId);
   }
 
   async update(id: string, dto: UpdateCompanyDto, userId: string, userRole: string) {
     if (userRole === 'CORPORATE_ADMIN') {
-      const [userRow] = await this.db
-        .select({ companyId: users.companyId })
-        .from(users)
-        .where(eq(users.userId, userId))
-        .limit(1);
+      const own = await this.companyIdForUser(userId);
 
-      if (!userRow?.companyId || userRow.companyId !== id) {
+      if (own === null || own !== id) {
         throw new NotFoundException('Company not found');
       }
 
@@ -189,7 +230,7 @@ export class CompaniesService {
     const patch = buildCompanyPatch(dto);
 
     if (Object.keys(patch).length === 0) {
-      return this.findOne(id);
+      return this.loadCompany(id);
     }
 
     const [updated] = await this.db
@@ -202,7 +243,7 @@ export class CompaniesService {
       throw new NotFoundException(`Company with ID ${id} not found`);
     }
 
-    return this.findOne(updated.companyId);
+    return this.loadCompany(updated.companyId);
   }
 
   async delete(id: string, userRole: string) {

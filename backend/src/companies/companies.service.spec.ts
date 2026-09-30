@@ -1,13 +1,16 @@
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { plainToClass } from 'class-transformer';
+import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { DATABASE_CONNECTION } from '../database/database.module';
+import { users } from '../database/schema';
 import {
   CompaniesService,
   buildCompanyPatch,
   escapeLikePattern,
+  normaliseScopeId,
 } from './companies.service';
 import { CreateCompanyDto } from './dto/create-company.dto';
 import { UpdateCompanyDto } from './dto/update-company.dto';
@@ -417,6 +420,262 @@ describe('CompaniesService › update › clearing optional fields', () => {
     );
 
     expect(db.update).not.toHaveBeenCalled();
+  });
+});
+
+const dialect = new PgDialect();
+
+function renderClause(clause: unknown) {
+  return dialect.sqlToQuery(clause as never);
+}
+
+function buildScopedDb(
+  userRow: Record<string, unknown> | undefined,
+  companyRows: unknown[] = [],
+) {
+  const whereClauses: unknown[] = [];
+  let companyQueries = 0;
+
+  const db = {
+    select: jest.fn().mockImplementation(() => ({
+      from: jest.fn().mockImplementation((table: unknown) => {
+        const isUsers = table === users;
+        if (!isUsers) companyQueries += 1;
+        return {
+          where: jest.fn().mockImplementation((clause: unknown) => {
+            whereClauses.push(clause);
+            return {
+              limit: jest
+                .fn()
+                .mockImplementation(async () =>
+                  isUsers ? (userRow ? [userRow] : []) : companyRows,
+                ),
+              orderBy: jest.fn().mockReturnValue({
+                limit: jest.fn().mockReturnValue({
+                  offset: jest.fn().mockResolvedValue(companyRows),
+                }),
+              }),
+            };
+          }),
+        };
+      }),
+    })),
+  };
+
+  return { db, whereClauses, companyCount: () => companyQueries };
+}
+
+describe('CompaniesService › findAll › tenant scope', () => {
+  it('applies no company predicate for a PLATFORM_ADMIN with no search', async () => {
+    const { db, whereClauses } = buildScopedDb(undefined, []);
+    const service = await buildService(db);
+
+    await service.findAll(undefined, {
+      userId: 'platform-admin',
+      role: 'PLATFORM_ADMIN',
+    });
+
+    expect(whereClauses.every((c) => c === undefined)).toBe(true);
+  });
+
+  it('scopes a CORPORATE_ADMIN to their own company even with no search', async () => {
+    const { db, whereClauses } = buildScopedDb(USER_CORP_ADMIN, []);
+    const service = await buildService(db);
+
+    await service.findAll(undefined, {
+      userId: 'user-corp-admin',
+      role: 'CORPORATE_ADMIN',
+    });
+
+    const companyClauses = whereClauses.slice(1);
+    expect(companyClauses).not.toHaveLength(0);
+    expect(companyClauses.every((c) => c !== undefined)).toBe(true);
+
+    const { sql, params } = renderClause(companyClauses[0]);
+    expect(sql).toContain('"company_id"');
+    expect(params).toContain('company-a');
+  });
+
+  it('keeps the company predicate alongside a search term', async () => {
+    const { db, whereClauses } = buildScopedDb(USER_CORP_ADMIN, []);
+    const service = await buildService(db);
+
+    await service.findAll(
+      { search: 'acme' },
+      { userId: 'user-corp-admin', role: 'CORPORATE_ADMIN' },
+    );
+
+    const { sql, params } = renderClause(whereClauses[1]);
+    expect(sql).toContain('"company_id"');
+    expect(sql.toLowerCase()).toContain('ilike');
+    expect(params).toContain('company-a');
+    expect(params).toContain('%acme%');
+  });
+
+  it('returns nothing, and queries no companies, when the link is an empty string', async () => {
+    const { db, companyCount } = buildScopedDb({
+      userId: 'user-blank',
+      companyId: '',
+    });
+    const service = await buildService(db);
+
+    const result = await service.findAll(undefined, {
+      userId: 'user-blank',
+      role: 'CORPORATE_ADMIN',
+    });
+
+    expect(result.data).toEqual([]);
+    expect(result.pagination.total).toBe(0);
+    expect(companyCount()).toBe(0);
+  });
+
+  it('returns nothing when the link is whitespace only', async () => {
+    const { db, companyCount } = buildScopedDb({
+      userId: 'user-blank',
+      companyId: '   ',
+    });
+    const service = await buildService(db);
+
+    const result = await service.findAll(undefined, {
+      userId: 'user-blank',
+      role: 'CORPORATE_ADMIN',
+    });
+
+    expect(result.data).toEqual([]);
+    expect(companyCount()).toBe(0);
+  });
+
+  it('returns nothing when the account is linked to no company at all', async () => {
+    const { db, companyCount } = buildScopedDb({
+      userId: 'user-unlinked',
+      companyId: null,
+    });
+    const service = await buildService(db);
+
+    const result = await service.findAll(undefined, {
+      userId: 'user-unlinked',
+      role: 'CORPORATE_ADMIN',
+    });
+
+    expect(result.data).toEqual([]);
+    expect(companyCount()).toBe(0);
+  });
+});
+
+describe('CompaniesService › findOne › ownership enforcement', () => {
+  it('lets a PLATFORM_ADMIN read any company', async () => {
+    const { db } = buildScopedDb(undefined, [COMPANY_A]);
+    const service = await buildService(db);
+
+    const result = await service.findOne('company-a', {
+      userId: 'platform-admin',
+      role: 'PLATFORM_ADMIN',
+    });
+
+    expect(result.companyId).toBe('company-a');
+  });
+
+  it('lets a CORPORATE_ADMIN read their own company', async () => {
+    const { db } = buildScopedDb(USER_CORP_ADMIN, [COMPANY_A]);
+    const service = await buildService(db);
+
+    const result = await service.findOne('company-a', {
+      userId: 'user-corp-admin',
+      role: 'CORPORATE_ADMIN',
+    });
+
+    expect(result.companyId).toBe('company-a');
+  });
+
+  it('hides another tenant behind a 404 for a CORPORATE_ADMIN', async () => {
+    const { db, companyCount } = buildScopedDb(USER_CORP_ADMIN, [COMPANY_A]);
+    const service = await buildService(db);
+
+    await expect(
+      service.findOne('company-b', {
+        userId: 'user-corp-admin',
+        role: 'CORPORATE_ADMIN',
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(companyCount()).toBe(0);
+  });
+
+  it('rejects a CORPORATE_ADMIN whose company link is an empty string', async () => {
+    const { db } = buildScopedDb({ userId: 'user-blank', companyId: '' });
+    const service = await buildService(db);
+
+    await expect(
+      service.findOne('', { userId: 'user-blank', role: 'CORPORATE_ADMIN' }),
+    ).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('normaliseScopeId', () => {
+  it('treats an empty string as no scope', () => {
+    expect(normaliseScopeId('')).toBeNull();
+  });
+
+  it('treats whitespace as no scope', () => {
+    expect(normaliseScopeId('   ')).toBeNull();
+  });
+
+  it('treats null and undefined as no scope', () => {
+    expect(normaliseScopeId(null)).toBeNull();
+    expect(normaliseScopeId(undefined)).toBeNull();
+  });
+
+  it('trims a real scope id', () => {
+    expect(normaliseScopeId('  company-a  ')).toBe('company-a');
+  });
+});
+
+describe('UpdateCompanyDto › through the production ValidationPipe', () => {
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    transform: true,
+    forbidNonWhitelisted: true,
+    transformOptions: { enableImplicitConversion: true },
+  });
+
+  async function throughPipe(body: Record<string, unknown>) {
+    return (await pipe.transform(body, {
+      type: 'body',
+      metatype: UpdateCompanyDto,
+    })) as UpdateCompanyDto;
+  }
+
+  it('keeps an explicit null on phone and address', async () => {
+    const out = await throughPipe({ name: 'Acme', phone: null, address: null });
+
+    expect('phone' in out).toBe(true);
+    expect('address' in out).toBe(true);
+    expect(out.phone).toBeNull();
+    expect(out.address).toBeNull();
+  });
+
+  it('turns a blank string into null rather than dropping the key', async () => {
+    const out = await throughPipe({ phone: '', address: '  ', email: '' });
+
+    expect(out.phone).toBeNull();
+    expect(out.address).toBeNull();
+    expect(out.email).toBeNull();
+  });
+
+  it('leaves an absent field absent', async () => {
+    const out = await throughPipe({ name: 'Acme' });
+
+    expect('phone' in out).toBe(false);
+    expect('address' in out).toBe(false);
+  });
+
+  it('produces a patch that writes NULL for the cleared columns', async () => {
+    const out = await throughPipe({ phone: null, address: null });
+    const patch = buildCompanyPatch(out);
+
+    expect(Object.keys(patch).sort()).toEqual(['address', 'phone']);
+    expect(patch.phone).toBeNull();
+    expect(patch.address).toBeNull();
   });
 });
 

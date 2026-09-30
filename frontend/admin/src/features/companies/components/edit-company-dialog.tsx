@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useUpdateCompany } from "../hooks/use-companies";
+import { useCompanyFormSeed, useUpdateCompany } from "../hooks/use-companies";
 import { Company, clearableValue } from "../types";
 
 const formSchema = z.object({
@@ -51,13 +51,10 @@ export function EditCompanyDialog({
   const updateCompany = useUpdateCompany();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    values: {
-      name: company?.name || "",
-      email: company?.email || "",
-      phone: company?.phone || "",
-      address: company?.address || "",
-    },
+    defaultValues: { name: "", email: "", phone: "", address: "" },
   });
+
+  useCompanyFormSeed(company, form.reset, open);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!company) return;
@@ -75,7 +72,10 @@ export function EditCompanyDialog({
     } catch (err) {
       const apiError = getApiError(err);
       for (const [field, message] of Object.entries(apiError.fieldErrors)) {
-        form.setError(field as FieldPath<z.infer<typeof formSchema>>, { type: "server", message });
+        form.setError(field as FieldPath<z.infer<typeof formSchema>>, {
+          type: "server",
+          message,
+        });
       }
       if (Object.keys(apiError.fieldErrors).length === 0) {
         toast.error(apiError.message);
@@ -88,7 +88,9 @@ export function EditCompanyDialog({
       <SheetContent>
         <SheetHeader>
           <SheetTitle>Edit company</SheetTitle>
-          <SheetDescription>Update the company&apos;s details.</SheetDescription>
+          <SheetDescription>
+            Update the company&apos;s details.
+          </SheetDescription>
         </SheetHeader>
         <SheetBody>
           <Form {...form}>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Clock, Loader2 } from "lucide-react";
+import { getApiError } from "@/lib/api/errors";
 import {
   Sheet,
   SheetBody,
@@ -17,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { useUpdateLesson } from "../../hooks/use-courses";
+import { useSaveLessonQuietly } from "../../hooks/use-courses";
 import {
   LESSON_TYPE_LABELS,
   type CourseLesson,
@@ -42,6 +43,15 @@ interface ItemEditorSheetProps {
 }
 
 const DEBOUNCE_MS = 800;
+const RETRY_BACKOFF_MS = [2000, 5000, 10000];
+
+type SaveState =
+  | { kind: "clean" }
+  | { kind: "pending" }
+  | { kind: "saving" }
+  | { kind: "saved" }
+  | { kind: "retrying"; attempt: number }
+  | { kind: "error"; message: string };
 
 export function ItemEditorSheet({
   batchId,
@@ -49,28 +59,29 @@ export function ItemEditorSheet({
   editable,
   onClose,
 }: ItemEditorSheetProps) {
-  const updateLesson = useUpdateLesson(batchId);
+  const saveLesson = useSaveLessonQuietly(batchId);
   const [draft, setDraft] = useState<CourseLesson | null>(lesson);
-  const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>({ kind: "clean" });
 
-  useEffect(() => setDraft(lesson), [lesson]);
+  useEffect(() => {
+    setDraft(lesson);
+    setSaveState({ kind: "clean" });
+  }, [lesson]);
 
-  const commit = useCallback(
-    (patch: UpdateLessonPayload) => {
-      if (!lesson || !editable) return;
-      setSaving(true);
-      updateLesson.mutate(
-        { lessonId: lesson.lessonId, dto: patch },
-        {
-          onSuccess: (updated) => setDraft(updated),
-          onSettled: () => setSaving(false),
-        },
-      );
-    },
-    [lesson, editable, updateLesson],
-  );
+  const autosave = useLessonAutosave({
+    lessonId: lesson?.lessonId ?? null,
+    editable,
+    save: saveLesson,
+    onSaved: setDraft,
+    onState: setSaveState,
+  });
 
-  const debounced = useDebouncedCommit(commit, DEBOUNCE_MS);
+  const commit = autosave.commitNow;
+  const debounced = autosave.commitDebounced;
+
+  const closeAfterFlush = useCallback(() => {
+    void autosave.flush().finally(onClose);
+  }, [autosave, onClose]);
 
   const typeFields = useMemo(() => {
     if (!draft) return null;
@@ -101,7 +112,12 @@ export function ItemEditorSheet({
   }, [draft, batchId, editable, commit, debounced]);
 
   return (
-    <Sheet open={lesson !== null} onOpenChange={(open) => !open && onClose()}>
+    <Sheet
+      open={lesson !== null}
+      onOpenChange={(open) => {
+        if (!open) closeAfterFlush();
+      }}
+    >
       <SheetContent
         side="right"
         className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
@@ -110,18 +126,52 @@ export function ItemEditorSheet({
         {draft && (
           <>
             <SheetHeader className="border-b border-border px-3 py-3 sm:px-5 sm:py-3.5">
-              <SheetTitle className="flex items-center gap-2">
+              <SheetTitle className="flex flex-wrap items-center gap-2">
                 {LESSON_TYPE_LABELS[draft.type]}
-                {saving && (
+                {(saveState.kind === "saving" ||
+                  saveState.kind === "retrying") && (
                   <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
                     <Loader2 className="size-3 animate-spin" />
-                    Saving
+                    {saveState.kind === "retrying"
+                      ? `Retrying (attempt ${saveState.attempt})`
+                      : "Saving"}
+                  </span>
+                )}
+                {saveState.kind === "pending" && (
+                  <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                    <Clock className="size-3" />
+                    Unsaved changes
+                  </span>
+                )}
+                {saveState.kind === "saved" && (
+                  <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                    <Check className="size-3 text-primary" />
+                    Saved
                   </span>
                 )}
               </SheetTitle>
               <SheetDescription className="text-pretty text-xs text-muted-foreground sm:text-sm">
-                Saves as you type.
+                {saveState.kind === "error"
+                  ? saveState.message
+                  : "Saves as you type, and again when you leave a field."}
               </SheetDescription>
+              {saveState.kind === "error" && (
+                <div
+                  role="alert"
+                  className="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-2 py-1.5 text-xs text-destructive"
+                >
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                  Your last edits are not saved.
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="ml-auto h-6 px-2 text-[11px]"
+                    onClick={() => void autosave.flush()}
+                  >
+                    Try again
+                  </Button>
+                </div>
+              )}
             </SheetHeader>
 
             <SheetBody className="min-w-0 space-y-5">
@@ -135,6 +185,7 @@ export function ItemEditorSheet({
                   disabled={!editable}
                   className="h-9"
                   onChange={(e) => debounced({ title: e.target.value })}
+                  onBlur={() => void autosave.flush()}
                 />
               </div>
 
@@ -152,6 +203,7 @@ export function ItemEditorSheet({
                   disabled={!editable}
                   placeholder="What a learner gets from this item."
                   onChange={(e) => debounced({ description: e.target.value })}
+                  onBlur={() => void autosave.flush()}
                 />
               </div>
 
@@ -195,7 +247,11 @@ export function ItemEditorSheet({
             </SheetBody>
 
             <SheetFooter className="px-3 sm:px-5">
-              <Button variant="outline" className="h-9 w-full" onClick={onClose}>
+              <Button
+                variant="outline"
+                className="h-9 w-full"
+                onClick={closeAfterFlush}
+              >
                 Done
               </Button>
             </SheetFooter>
@@ -206,32 +262,147 @@ export function ItemEditorSheet({
   );
 }
 
-function useDebouncedCommit(
-  commit: (patch: UpdateLessonPayload) => void,
-  delay: number,
-) {
+interface LessonAutosaveOptions {
+  lessonId: string | null;
+  editable: boolean;
+  save: (args: {
+    lessonId: string;
+    dto: UpdateLessonPayload;
+  }) => Promise<CourseLesson>;
+  onSaved: (lesson: CourseLesson) => void;
+  onState: (state: SaveState) => void;
+}
+
+function useLessonAutosave({
+  lessonId,
+  editable,
+  save,
+  onSaved,
+  onState,
+}: LessonAutosaveOptions) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<UpdateLessonPayload>({});
-  const latest = useRef(commit);
+  const inFlight = useRef(false);
+  const attempt = useRef(0);
+  const alive = useRef(true);
+  const optionsRef = useRef({ lessonId, editable, save, onSaved, onState });
 
-  latest.current = commit;
+  optionsRef.current = { lessonId, editable, save, onSaved, onState };
+
+  const publish = useCallback((state: SaveState) => {
+    if (!alive.current) return;
+    optionsRef.current.onState(state);
+  }, []);
+
+  const run = useCallback(async (): Promise<void> => {
+    if (inFlight.current) return;
+
+    const { lessonId: id, editable: canEdit, save: doSave } =
+      optionsRef.current;
+    if (id === null || !canEdit) return;
+
+    const patch = pending.current;
+    if (Object.keys(patch).length === 0) return;
+
+    pending.current = {};
+    inFlight.current = true;
+    publish({ kind: "saving" });
+
+    try {
+      const updated = await doSave({ lessonId: id, dto: patch });
+      inFlight.current = false;
+      attempt.current = 0;
+
+      if (Object.keys(pending.current).length > 0) {
+        publish({ kind: "pending" });
+        await run();
+        return;
+      }
+
+      if (alive.current) optionsRef.current.onSaved(updated);
+      publish({ kind: "saved" });
+    } catch (error) {
+      inFlight.current = false;
+      pending.current = { ...patch, ...pending.current };
+
+      const api = getApiError(error, "Could not save this item");
+      const code = api.statusCode;
+      const retryable = code === null || code === 429 || code >= 500;
+
+      if (!retryable) {
+        publish({ kind: "error", message: api.message });
+        return;
+      }
+
+      const delay = RETRY_BACKOFF_MS[attempt.current];
+      if (delay === undefined) {
+        publish({
+          kind: "error",
+          message:
+            code === 429
+              ? "We are saving too often for the server to keep up — your last edits are not saved yet."
+              : api.message,
+        });
+        return;
+      }
+
+      attempt.current += 1;
+      publish({ kind: "retrying", attempt: attempt.current });
+      timer.current = setTimeout(() => void run(), delay);
+    }
+  }, [publish]);
+
+  const queue = useCallback(
+    (patch: UpdateLessonPayload) => {
+      if (!optionsRef.current.editable) return;
+      pending.current = { ...pending.current, ...patch };
+      publish({ kind: "pending" });
+    },
+    [publish],
+  );
+
+  const commitDebounced = useCallback(
+    (patch: UpdateLessonPayload) => {
+      queue(patch);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void run(), DEBOUNCE_MS);
+    },
+    [queue, run],
+  );
+
+  const flush = useCallback(async () => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    attempt.current = 0;
+    await run();
+  }, [run]);
+
+  const commitNow = useCallback(
+    (patch: UpdateLessonPayload) => {
+      queue(patch);
+      void flush();
+    },
+    [flush, queue],
+  );
+
+  const runRef = useRef(run);
+  runRef.current = run;
 
   useEffect(() => {
+    alive.current = true;
     return () => {
-      if (timer.current) clearTimeout(timer.current);
+      if (timer.current) {
+        clearTimeout(timer.current);
+        timer.current = null;
+      }
+      if (Object.keys(pending.current).length > 0) {
+        void runRef.current();
+      }
+      alive.current = false;
     };
   }, []);
 
-  return useCallback(
-    (patch: UpdateLessonPayload) => {
-      pending.current = { ...pending.current, ...patch };
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => {
-        const batched = pending.current;
-        pending.current = {};
-        latest.current(batched);
-      }, delay);
-    },
-    [delay],
-  );
+  return { commitDebounced, commitNow, flush };
 }

@@ -49,7 +49,7 @@ export function ReviewDecisionBar({
     viewerId !== null &&
     (batch.createdBy === viewerId ||
       batch.submittedBy === viewerId ||
-      batch.teachers.some((teacher) => teacher.userId === viewerId));
+      (batch.teachers ?? []).some((teacher) => teacher.userId === viewerId));
   const blockedReason = isOwnCourse
     ? "You authored this course, so you cannot review your own work. Ask another platform admin to decide on it."
     : !pending

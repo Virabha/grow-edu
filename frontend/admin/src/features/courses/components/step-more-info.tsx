@@ -213,6 +213,18 @@ export function StepMoreInfo({
         </header>
 
         <div className="space-y-3">
+          {faqEntries.length === 0 && (
+            <div className="rounded-lg border border-dashed border-border p-3">
+              <p className="text-xs font-medium text-foreground">
+                No questions added
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {editable
+                  ? "This section is optional. Use the + above to add the questions learners ask before they enrol."
+                  : "Nobody has added FAQ entries to this course."}
+              </p>
+            </div>
+          )}
           {faqEntries.map((entry, index) => (
             <div
               key={index}

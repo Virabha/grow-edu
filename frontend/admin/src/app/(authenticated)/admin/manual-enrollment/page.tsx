@@ -7,7 +7,7 @@ export default function ManualEnrollmentPage() {
   return (
     <PageLayout
       header="Manual enrolment"
-      description="Grant batch access without a purchase — for corporate seats, scholarships, or support fixes."
+      description="Grant batch access without a purchase. Enrol people who already have an account, or invite new addresses by email."
     >
       <ManualEnrollmentWorkspace />
     </PageLayout>

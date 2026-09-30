@@ -19,6 +19,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { useUsers } from "@/features/users/hooks/use-users";
 import type { Batch } from "@/features/batches/types";
+import { apiErrorCode } from "@/features/courses/lib/course-not-ready";
 import { ReadinessChecklist } from "@/features/courses/components/readiness-checklist";
 import { useCourseReadiness } from "@/features/courses/hooks/use-course-readiness";
 import { useSubmitForReview } from "../hooks/use-course-review";
@@ -31,6 +32,7 @@ export function SubmitForReviewDialog({
   onClose: () => void;
 }) {
   const [notes, setNotes] = useState("");
+  const [noChanges, setNoChanges] = useState(false);
   const [reviewerIds, setReviewerIds] = useState<string[]>([]);
   const submit = useSubmitForReview();
   const { data: readiness, isLoading: readinessLoading, isError: readinessFailed } =
@@ -45,6 +47,7 @@ export function SubmitForReviewDialog({
     if (course) {
       setNotes("");
       setReviewerIds([]);
+      setNoChanges(false);
     }
   }, [course]);
 
@@ -56,7 +59,7 @@ export function SubmitForReviewDialog({
     );
   }
 
-  function onSubmit() {
+  function onSubmit(confirmNoChanges = false) {
     if (!course || readiness?.submittable === false) return;
     submit.mutate(
       {
@@ -64,9 +67,18 @@ export function SubmitForReviewDialog({
         payload: {
           notes: notes.trim() || undefined,
           reviewerIds: reviewerIds.length > 0 ? reviewerIds : undefined,
+          ...(confirmNoChanges ? { confirmNoChanges: true } : {}),
         },
       },
-      { onSuccess: onClose },
+      {
+        onSuccess: () => {
+          setNoChanges(false);
+          onClose();
+        },
+        onError: (error) => {
+          setNoChanges(apiErrorCode(error) === "NO_CHANGES_SINCE_REVIEW");
+        },
+      },
     );
   }
 
@@ -161,17 +173,36 @@ export function SubmitForReviewDialog({
           </div>
         </div>
 
+        {noChanges && (
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs"
+          >
+            <p className="font-medium text-foreground">
+              Nothing has changed since the reviewer asked for changes
+            </p>
+            <p className="mt-0.5 text-muted-foreground">
+              Make the edits they asked for, or send it back unchanged — the
+              review history will record that no changes were made.
+            </p>
+          </div>
+        )}
+
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           <Button
-            onClick={onSubmit}
+            onClick={() => onSubmit(noChanges)}
             disabled={
               submit.isLoading || readinessLoading || !canSubmit
             }
           >
-            {submit.isLoading ? "Sending…" : "Send for review"}
+            {submit.isLoading
+              ? "Sending…"
+              : noChanges
+                ? "Send it unchanged"
+                : "Send for review"}
           </Button>
         </DialogFooter>
       </DialogContent>

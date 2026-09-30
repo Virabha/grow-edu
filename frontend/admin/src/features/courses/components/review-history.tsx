@@ -45,7 +45,8 @@ export function ReviewHistory({ batchId }: ReviewHistoryProps) {
   if (events.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        No review activity yet.
+        Nothing yet. Every submission, decision and publish lands here once this
+        course has been sent for review.
       </p>
     );
   }

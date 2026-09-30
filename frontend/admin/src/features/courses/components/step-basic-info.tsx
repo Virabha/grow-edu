@@ -50,6 +50,7 @@ export function StepBasicInfo({
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(
     batch.thumbnail?.startsWith("http") ? batch.thumbnail : null,
   );
+  const [thumbnailUploading, setThumbnailUploading] = useState(false);
   const [slug, setSlug] = useState(batch.slug ?? "");
   const slugTouched = useRef((batch.slug ?? "").trim().length > 0);
 
@@ -471,20 +472,35 @@ export function StepBasicInfo({
               }
               deferUpload
               cropAspect={16 / 9}
+              accept="image/jpeg,image/png,image/webp"
               aspectClassName="aspect-video"
               folder="courses"
               label="Upload thumbnail"
               onPendingFile={(file) => {
-                if (file) {
-                  applyLocally({ thumbnail: PENDING_IMAGE });
-                  validity.report("thumbnail", null);
-                }
+                if (!file) return;
+                applyLocally({ thumbnail: PENDING_IMAGE });
+                validity.report("thumbnail", null);
+                setThumbnailUploading(true);
+                void thumbnailUploadRef?.current
+                  ?.flushUpload()
+                  .catch(() => {
+                    applyLocally({ thumbnail: "" });
+                    validity.report(
+                      "thumbnail",
+                      "That image could not be uploaded. Check your connection and pick it again.",
+                    );
+                  })
+                  .finally(() => setThumbnailUploading(false));
               }}
-              onUploadComplete={(_key, url) => {
+              onUploadComplete={(key, url) => {
                 setThumbnailPreview(url);
+                commitAndRender({ thumbnail: key });
+                validity.report("thumbnail", null);
+                setThumbnailUploading(false);
               }}
               onRemove={() => {
                 setThumbnailPreview(null);
+                setThumbnailUploading(false);
                 commitAndRender({ thumbnail: "" });
                 validity.report("thumbnail", "Thumbnail is required");
               }}
@@ -498,8 +514,14 @@ export function StepBasicInfo({
               />
             </div>
           ) : (
-            <div className="flex aspect-video w-full items-center justify-center rounded-md border border-dashed border-border bg-muted">
-              <p className="text-xs text-muted-foreground">No thumbnail</p>
+            <div className="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-muted px-4 text-center">
+              <p className="text-xs font-medium text-foreground">
+                No thumbnail yet
+              </p>
+              <p className="text-xs text-muted-foreground">
+                An admin or the course author needs to upload one before this
+                course can go for review.
+              </p>
             </div>
           )}
           {validity.errors.thumbnail ? (
@@ -507,8 +529,14 @@ export function StepBasicInfo({
               <AlertCircle className="size-3 shrink-0" />
               {validity.errors.thumbnail}
             </p>
+          ) : thumbnailUploading ? (
+            <p aria-live="polite" className="text-xs text-muted-foreground">
+              Uploading the thumbnail — it is not saved yet.
+            </p>
           ) : editable ? (
-            <p className="text-xs text-muted-foreground">1280×720 · JPG or PNG</p>
+            <p className="text-xs text-muted-foreground">
+              1280×720 · JPG, PNG or WebP. Other file types are not accepted.
+            </p>
           ) : null}
         </div>
 

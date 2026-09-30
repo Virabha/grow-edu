@@ -80,7 +80,11 @@ export class BatchEnrolmentController {
     });
   }
 
-  @ApiOperation({ summary: "Add students to a batch (admin)" })
+  @ApiOperation({
+    summary: "Enrol existing accounts in a batch (admin)",
+    description:
+      "Accepts user ids and the email addresses of existing accounts, and answers with one result per input: enrolled, already_enrolled, not_a_user or invalid. Unknown addresses do not fail the request — invite them with POST /batches/{batchId}/invitations instead.",
+  })
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.PLATFORM_ADMIN)
   @Post(":batchId/enrollments")

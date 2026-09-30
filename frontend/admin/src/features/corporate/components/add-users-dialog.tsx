@@ -31,6 +31,19 @@ interface AddUsersDialogProps {
   defaultContractId?: string;
 }
 
+function seatsUnavailableReason(contract: MyContract | undefined): string | null {
+  if (!contract) {
+    return "Pick a contract — seats are assigned against a single contract.";
+  }
+  if (contract.status !== "ACTIVE" && contract.status !== "EXPIRING") {
+    return `This contract is ${contract.status.toLowerCase().replace(/_/g, " ")}, so its seats cannot be assigned. Contact grotutor to activate it.`;
+  }
+  if (contract.seatsRemaining <= 0) {
+    return `All ${contract.seatCount} seat${contract.seatCount === 1 ? "" : "s"} on this contract are claimed. Remove a member to free one, or ask grotutor for more.`;
+  }
+  return null;
+}
+
 function parseCSV(
   text: string,
 ): Array<{ email?: string; firstName?: string; lastName?: string }> {
@@ -255,6 +268,7 @@ export function AddUsersDialog({
   }
 
   const selectedContract = contracts.find((c) => c.contractId === contractId);
+  const blockedReason = seatsUnavailableReason(selectedContract);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -285,6 +299,15 @@ export function AddUsersDialog({
         {selectedContract && (
           <p className="text-xs text-muted-foreground">
             {selectedContract.seatsRemaining} of {selectedContract.seatCount} seats remaining
+          </p>
+        )}
+
+        {blockedReason && (
+          <p
+            id="add-users-blocked-reason"
+            className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+          >
+            {blockedReason}
           </p>
         )}
 
@@ -339,7 +362,10 @@ export function AddUsersDialog({
                 </div>
                 <Button
                   type="submit"
-                  disabled={addMember.isPending || !contractId}
+                  disabled={addMember.isPending || blockedReason !== null}
+                  aria-describedby={
+                    blockedReason ? "add-users-blocked-reason" : undefined
+                  }
                   className="w-full"
                 >
                   {addMember.isPending ? (
@@ -387,7 +413,10 @@ export function AddUsersDialog({
                   </div>
                   <Button
                     onClick={handleBulkSubmit}
-                    disabled={bulkUpload.isPending || !contractId}
+                    disabled={bulkUpload.isPending || blockedReason !== null}
+                    aria-describedby={
+                      blockedReason ? "add-users-blocked-reason" : undefined
+                    }
                     className="w-full"
                   >
                     {bulkUpload.isPending ? (

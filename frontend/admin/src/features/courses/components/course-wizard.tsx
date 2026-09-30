@@ -9,6 +9,7 @@ import { BookOpen, Check, Layers, Rocket, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { batchesApi } from "@/features/batches/api/batches.api";
+import { InstructorReviewNotes } from "@/features/course-review/components/instructor-review-notes";
 import type { Batch } from "@/features/batches/types";
 import type { FileUploadHandle } from "@/components/ui/file-upload";
 import { useCourseAutosave } from "../hooks/use-course-autosave";
@@ -347,7 +348,11 @@ export function CourseWizard({
       )}
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="min-w-0 p-3 sm:p-4 md:p-5">
+        <div className="min-w-0 space-y-3 p-3 sm:p-4 md:p-5">
+          <InstructorReviewNotes
+            batchId={batch.batchId}
+            onGoToCurriculum={() => setStep(STEP_FOR.curriculum)}
+          />
           {step === 1 && <StepBasicInfo {...stepProps} />}
           {step === 2 && <StepMoreInfo {...stepProps} />}
           {step === 3 && (

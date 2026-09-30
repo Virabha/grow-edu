@@ -349,10 +349,6 @@ export class BatchCatalogueService {
           estimatedDurationMinutes: dto.estimatedDurationMinutes,
           status: effectiveStatus,
           createdBy,
-          publishedAt:
-            effectiveStatus === "UPCOMING" || effectiveStatus === "ONGOING"
-              ? this.clock.now()
-              : undefined,
         })
         .returning();
 
@@ -479,12 +475,7 @@ export class BatchCatalogueService {
         ...(dto.awardsCertificate !== undefined && {
           awardsCertificate: dto.awardsCertificate,
         }),
-        ...(dto.status !== undefined && {
-          status: dto.status,
-          ...(dto.status === "UPCOMING" || dto.status === "ONGOING"
-            ? { publishedAt: this.clock.now() }
-            : {}),
-        }),
+        ...(dto.status !== undefined && { status: dto.status }),
         updatedAt: this.clock.now(),
       })
       .where(eq(batches.batchId, batchId))
@@ -499,27 +490,73 @@ export class BatchCatalogueService {
     assertReopenable(existing.reviewState);
 
     const now = this.clock.now();
-    const [updated] = await this.db
-      .update(batches)
-      .set({
-        reviewState: "CHANGES_REQUESTED",
-        status: "DRAFT",
-        publishedAt: null,
-        updatedAt: now,
-      })
-      .where(eq(batches.batchId, batchId))
-      .returning();
+    const wasPublished = existing.publishedAt !== null;
+    const before = this.servableState(existing);
 
-    await this.db.insert(batchReviewEvents).values({
-      batchId,
-      event: "CHANGES_REQUESTED",
-      actorId,
-      notes: "Reopened for editing by the author.",
-      createdAt: now,
+    const updated = await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(batches)
+        .set({
+          reviewState: "CHANGES_REQUESTED",
+          status: "DRAFT",
+          publishedAt: null,
+          scheduledPublishAt: null,
+          updatedAt: now,
+        })
+        .where(eq(batches.batchId, batchId))
+        .returning();
+
+      if (wasPublished) {
+        await tx.insert(batchReviewEvents).values({
+          batchId,
+          event: "UNPUBLISHED",
+          actorId,
+          notes: "Taken off the catalogue because the author reopened it for editing.",
+          createdAt: now,
+        });
+      }
+
+      await tx.insert(batchReviewEvents).values({
+        batchId,
+        event: "CHANGES_REQUESTED",
+        actorId,
+        notes: "Reopened for editing by the author.",
+        createdAt: now,
+      });
+
+      await this.auditLog.record({
+        action: "course.reopen-for-editing",
+        targetType: "batch",
+        targetId: batchId,
+        before,
+        after: this.servableState(row),
+        tx,
+      });
+
+      return row;
     });
 
     await this.invalidate();
     return this.present(updated);
+  }
+
+  private servableState(batch: {
+    publishedAt: Date | null;
+    status: string;
+    isActive: boolean;
+    visibility: string;
+    reviewState: string;
+    slug: string | null;
+  }): Record<string, unknown> {
+    return {
+      publishedAt: batch.publishedAt ? batch.publishedAt.toISOString() : null,
+      status: batch.status,
+      isActive: batch.isActive,
+      visibility: batch.visibility,
+      reviewState: batch.reviewState,
+      slug: batch.slug,
+      servable: batch.publishedAt !== null && batch.isActive,
+    };
   }
 
   async remove(batchId: string) {

@@ -34,30 +34,6 @@ async function validateDto(plain: Record<string, unknown>) {
   return validate(instance);
 }
 
-function buildSelectChain(rows: unknown[]) {
-  return {
-    select: jest.fn().mockReturnValue({
-      from: jest.fn().mockReturnValue({
-        where: jest.fn().mockReturnValue({
-          limit: jest.fn().mockResolvedValue(rows),
-          orderBy: jest.fn().mockReturnValue({
-            limit: jest.fn().mockResolvedValue(rows),
-          }),
-        }),
-        orderBy: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            limit: jest.fn().mockResolvedValue(rows),
-            offset: jest.fn().mockResolvedValue(rows),
-          }),
-          limit: jest.fn().mockReturnValue({
-            offset: jest.fn().mockResolvedValue(rows),
-          }),
-        }),
-      }),
-    }),
-  };
-}
-
 async function buildService(db: object) {
   const moduleRef = await Test.createTestingModule({
     providers: [

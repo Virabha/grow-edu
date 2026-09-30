@@ -11,9 +11,36 @@ import {
   IsString,
   Min,
   MinLength,
+  Validate,
   ValidateIf,
   ValidateNested,
 } from "class-validator";
+import type {
+  ValidationArguments,
+  ValidatorConstraintInterface,
+} from "class-validator";
+import { ValidatorConstraint } from "class-validator";
+
+@ValidatorConstraint({ name: "compareAtAbovePrice" })
+export class CompareAtAbovePriceConstraint
+  implements ValidatorConstraintInterface
+{
+  validate(compareAtPrice: unknown, args: ValidationArguments): boolean {
+    if (typeof compareAtPrice !== "number") return true;
+    const price = (args.object as { price?: unknown }).price;
+    if (typeof price !== "number") return true;
+    if (price === 0) return false;
+    return compareAtPrice > price;
+  }
+
+  defaultMessage(args: ValidationArguments): string {
+    const price = (args.object as { price?: unknown }).price;
+    if (price === 0) {
+      return "A free course cannot have a compare-at price";
+    }
+    return "compareAtPrice must be higher than price";
+  }
+}
 import { AssignInstructorDto } from "./batch-content.dto";
 import type { RichDocument } from "../../database/schema/batches";
 
@@ -89,6 +116,7 @@ export class CreateBatchDto {
   @IsNumber()
   @Min(0)
   @IsOptional()
+  @Validate(CompareAtAbovePriceConstraint)
   compareAtPrice?: number;
 
   @ApiProperty({ default: "INR" })

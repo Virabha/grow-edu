@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { getApiError } from "@/lib/api/errors";
@@ -74,6 +75,24 @@ export function useUpdateLesson(batchId: string) {
     onError: (err: unknown) =>
       toast.error(getApiError(err, "Failed to update lesson").message),
   });
+}
+
+export function useSaveLessonQuietly(batchId: string) {
+  const qc = useQueryClient();
+  return useCallback(
+    async ({
+      lessonId,
+      dto,
+    }: {
+      lessonId: string;
+      dto: UpdateLessonPayload;
+    }): Promise<CourseLesson> => {
+      const updated = await coursesApi.updateLesson(batchId, lessonId, dto);
+      invalidateCurriculumAndReadiness(qc, batchId);
+      return updated;
+    },
+    [batchId, qc],
+  );
 }
 
 export function useDeleteLesson(batchId: string) {

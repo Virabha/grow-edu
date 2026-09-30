@@ -221,7 +221,8 @@ export function SectionReview({
 
       {!curriculum || curriculum.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          This course has no sections yet.
+          There are no sections to comment on. The author has to add a section
+          and at least one item before this course can be reviewed.
         </p>
       ) : (
         curriculum.map((subject) => {

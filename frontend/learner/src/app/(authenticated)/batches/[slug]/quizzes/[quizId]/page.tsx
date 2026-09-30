@@ -32,6 +32,7 @@ import { describeAttemptLimit, describeAttemptsLeft, isUnlimitedAttempts } from 
 import { formatDateTime } from "@/lib/format";
 import { QuizAttemptView } from "@/features/batches/components/quiz-attempt-view";
 import { formatCountdown } from "@/features/batches/lib/batch-helpers";
+import { isAnswerGiven } from "@/features/batches/lib/quiz-answer-draft";
 
 const BLOCKED_REASON_ID = "quiz-start-blocked-reason";
 
@@ -73,8 +74,8 @@ function AttemptInProgressCard({
     return () => clearInterval(id);
   }, [attempt.expiresAt]);
 
-  const answered = Object.values(attempt.answers).filter(
-    (value) => value !== null && value !== undefined && value !== ""
+  const answered = Object.values(attempt.answers).filter((value) =>
+    isAnswerGiven(value)
   ).length;
   const expired = remainingMs <= 0;
 

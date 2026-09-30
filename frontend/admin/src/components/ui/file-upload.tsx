@@ -73,6 +73,7 @@ interface FileUploadProps {
   deferUpload?: boolean;
   cropAspect?: number;
   onPendingFile?: (file: File | null) => void;
+  onReject?: (file: File, reason: string) => void;
 }
 
 export type FileUploadHandle = {
@@ -96,6 +97,7 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
       deferUpload = false,
       cropAspect,
       onPendingFile,
+      onReject,
     },
     ref,
   ) {
@@ -115,6 +117,7 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
 
     const [dragging, setDragging] = useState(false);
     const [localPreview, setLocalPreview] = useState<string | null>(null);
+    const [rejection, setRejection] = useState<string | null>(null);
     const pendingRef = useRef<File | null>(null);
     const localUrlRef = useRef<string | null>(null);
     const cropUrlRef = useRef<string | null>(null);
@@ -157,8 +160,12 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
     const takePickedFile = (file: File) => {
       const isImage = file.type.startsWith("image/");
       if (!isImage && (accept.startsWith("image/") || accept === "image/*")) {
+        const reason = `${file.name} is not an image. Choose a PNG, JPG or WebP file.`;
+        setRejection(reason);
+        onReject?.(file, reason);
         return;
       }
+      setRejection(null);
       const shouldCrop = isImage && (deferUpload || cropAspect != null);
       if (shouldCrop) {
         if (cropUrlRef.current) URL.revokeObjectURL(cropUrlRef.current);
@@ -264,6 +271,11 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
               </>
             )}
           </div>
+          {rejection ? (
+            <p className="text-xs text-destructive" role="alert">
+              {rejection}
+            </p>
+          ) : null}
           {cropDialog}
         </div>
       );
@@ -346,6 +358,11 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
               </div>
             )}
           </div>
+          {rejection ? (
+            <p className="text-xs text-destructive" role="alert">
+              {rejection}
+            </p>
+          ) : null}
           {cropDialog}
         </div>
       );
@@ -392,6 +409,11 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
             )}
           </div>
         </div>
+        {rejection ? (
+          <p className="text-xs text-destructive" role="alert">
+            {rejection}
+          </p>
+        ) : null}
         {cropDialog}
       </div>
     );

@@ -74,8 +74,15 @@ export function useCourseAutosave(
     if (version !== null) versionRef.current = version;
   }, [version]);
 
+  const statusRef = useRef<AutosaveStatus>(status);
+  statusRef.current = status;
+
   const publish = useCallback((next: AutosaveStatus) => {
     if (!alive.current) return;
+    if (statusRef.current.kind === "conflict" && next.kind === "pending") {
+      return;
+    }
+    statusRef.current = next;
     setStatus(next);
   }, []);
 

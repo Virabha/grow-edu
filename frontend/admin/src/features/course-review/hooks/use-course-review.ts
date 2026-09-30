@@ -5,7 +5,10 @@ import { toast } from "sonner";
 
 import { getApiError } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/query-keys";
-import { courseNotReadyToastMessage } from "@/features/courses/lib/course-not-ready";
+import {
+  apiErrorCode,
+  courseNotReadyToastMessage,
+} from "@/features/courses/lib/course-not-ready";
 import { readinessKeys } from "@/features/courses/hooks/use-course-readiness";
 import { courseReviewApi } from "../api/course-review.api";
 import type {
@@ -140,13 +143,15 @@ export function useSubmitForReview() {
       refresh(batchId);
       toast.success("Sent for review");
     },
-    onError: (err) =>
+    onError: (err) => {
+      if (apiErrorCode(err) === "NO_CHANGES_SINCE_REVIEW") return;
       toast.error(
         courseNotReadyToastMessage(
           err,
           getApiError(err, "Could not send for review").message,
         ),
-      ),
+      );
+    },
   });
 }
 

@@ -79,6 +79,7 @@ export interface CreateCommentPayload {
 export interface SubmitForReviewPayload {
   notes?: string;
   reviewerIds?: string[];
+  confirmNoChanges?: boolean;
 }
 
 export interface ReviewDecisionPayload {

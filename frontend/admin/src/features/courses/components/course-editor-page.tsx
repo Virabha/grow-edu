@@ -14,7 +14,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useBatch } from "@/features/batches/hooks/use-batches";
 import { env } from "@/lib/env";
-import { InstructorReviewNotes } from "@/features/course-review/components/instructor-review-notes";
 import { CourseWizard, STEP_FOR, type CourseWizardMode, type StepKey } from "./course-wizard";
 
 interface CourseEditorPageProps {
@@ -139,7 +138,6 @@ export function CourseEditorPage({
             </p>
           </div>
         )}
-        <InstructorReviewNotes batchId={batchId} />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-card">
           <CourseWizard initialBatch={batch} initialStep={initialStep} mode={mode} />
         </div>

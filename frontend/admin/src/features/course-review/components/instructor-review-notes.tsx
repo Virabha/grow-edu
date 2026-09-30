@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, MessageSquare, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, MessageSquare, RotateCcw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,13 @@ import {
   useReviewComments,
 } from "../hooks/use-course-review";
 
-export function InstructorReviewNotes({ batchId }: { batchId: string }) {
+export function InstructorReviewNotes({
+  batchId,
+  onGoToCurriculum,
+}: {
+  batchId: string;
+  onGoToCurriculum?: () => void;
+}) {
   const { data, isLoading } = useReviewComments(batchId);
   const resolve = useResolveReviewComment();
 
@@ -46,14 +52,11 @@ export function InstructorReviewNotes({ batchId }: { batchId: string }) {
         </div>
       </CardHeader>
       <CardContent>
-        {comments.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No notes yet. When a reviewer asks for changes they will appear
-            here, attached to the section they are about.
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {comments.map((comment) => (
+        <ul className="space-y-2">
+          {comments.map((comment) => {
+            const anchored =
+              comment.subjectId !== null || comment.lessonId !== null;
+            return (
               <li
                 key={comment.commentId}
                 className={cn(
@@ -69,34 +72,47 @@ export function InstructorReviewNotes({ batchId }: { batchId: string }) {
                   {comment.subjectName ? ` · ${comment.subjectName}` : ""}
                   {comment.lessonTitle ? ` › ${comment.lessonTitle}` : ""}
                 </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="mt-1 h-6 px-1.5 text-[11px]"
-                  onClick={() =>
-                    resolve.mutate({
-                      batchId,
-                      commentId: comment.commentId,
-                      reopen: !!comment.resolvedAt,
-                    })
-                  }
-                >
-                  {comment.resolvedAt ? (
-                    <>
-                      <RotateCcw className="mr-1 size-3" />
-                      Reopen
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="mr-1 size-3" />
-                      Mark fixed
-                    </>
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-1.5 text-[11px]"
+                    onClick={() =>
+                      resolve.mutate({
+                        batchId,
+                        commentId: comment.commentId,
+                        reopen: !!comment.resolvedAt,
+                      })
+                    }
+                  >
+                    {comment.resolvedAt ? (
+                      <>
+                        <RotateCcw className="mr-1 size-3" />
+                        Reopen
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="mr-1 size-3" />
+                        Mark fixed
+                      </>
+                    )}
+                  </Button>
+                  {anchored && onGoToCurriculum && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-1.5 text-[11px] text-primary"
+                      onClick={onGoToCurriculum}
+                    >
+                      <ArrowRight className="mr-1 size-3" />
+                      Go to the curriculum
+                    </Button>
                   )}
-                </Button>
+                </div>
               </li>
-            ))}
-          </ul>
-        )}
+            );
+          })}
+        </ul>
       </CardContent>
     </Card>
   );

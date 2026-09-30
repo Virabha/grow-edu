@@ -46,6 +46,7 @@ export function AutosavedField({
   const id = `${useId()}-${name}`;
   const [value, setValue] = useState(initialValue);
   const [error, setError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
   const commitRef = useRef(onCommit);
   const validityRef = useRef(onValidity);
 
@@ -59,6 +60,7 @@ export function AutosavedField({
   const change = useCallback(
     (next: string) => {
       setValue(next);
+      setDirty(true);
 
       const parsed = parse ? parse(next) : next;
       const message =
@@ -84,6 +86,8 @@ export function AutosavedField({
     validityRef.current?.(name, message);
   }, [label, name, parse, required, value]);
 
+  const shown = error ?? (dirty ? null : (externalError ?? null));
+
   return (
     <div className={cn("space-y-1.5", className)}>
       <Label htmlFor={id} className="text-xs font-medium">
@@ -94,18 +98,18 @@ export function AutosavedField({
       {children({
         id,
         value,
-        invalid: error !== null || Boolean(externalError),
+        invalid: shown !== null,
         onChange: change,
         onBlur: blur,
       })}
 
-      {error || externalError ? (
+      {shown !== null ? (
         <p
           role="alert"
           className="flex items-center gap-1 text-xs text-destructive"
         >
           <AlertCircle className="size-3 shrink-0" />
-          {error ?? externalError}
+          {shown}
         </p>
       ) : (
         hint && <p className="text-xs text-muted-foreground">{hint}</p>

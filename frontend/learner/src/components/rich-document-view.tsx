@@ -1,3 +1,5 @@
+"use client";
+
 import { createContext, Fragment, useContext, type ReactNode } from "react";
 import { Paperclip, Download } from "lucide-react";
 import { toEmbedUrl, formatBytes } from "@/lib/media-embed";

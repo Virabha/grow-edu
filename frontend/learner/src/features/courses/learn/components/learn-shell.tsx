@@ -112,9 +112,6 @@ export function LearnShell({
                 onMarkComplete={onMarkComplete}
                 isMarkingComplete={isMarkingComplete}
                 onSelectLesson={selectLesson}
-                onOpenNotes={() => {
-                  if (activePanel !== "notes") onTogglePanel("notes");
-                }}
                 onOpenQA={() => {
                   if (activePanel !== "qa") onTogglePanel("qa");
                 }}

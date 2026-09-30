@@ -44,7 +44,6 @@ interface LessonViewerProps {
   onMarkComplete: () => void;
   isMarkingComplete: boolean;
   onSelectLesson: (id: string) => void;
-  onOpenNotes?: () => void;
   onOpenQA?: () => void;
 }
 
@@ -91,7 +90,6 @@ export function LessonViewer({
   onMarkComplete,
   isMarkingComplete,
   onSelectLesson,
-  onOpenNotes,
   onOpenQA,
 }: LessonViewerProps) {
   const isComplete = progress?.completed === true;

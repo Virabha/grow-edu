@@ -459,12 +459,19 @@ describe("batch invitations (INV-1, INV-6)", () => {
       await inspect(tokenFromLastEmailTo(email)).expect(200);
     });
 
-    it("refuses to resend a revoked invitation", async () => {
-      const pending = await onePending("stopped@example.test");
+    it("brings a revoked invitation back to life", async () => {
+      const email = "stopped@example.test";
+      const pending = await onePending(email);
+      const firstToken = tokenFromLastEmailTo(email);
       await revoke(admin, pending.invitationId).expect(200);
 
-      await resend(admin, pending.invitationId).expect(400);
-      expect(invitesTo("stopped@example.test")).toHaveLength(1);
+      const { body } = await resend(admin, pending.invitationId).expect(200);
+      expect(body.status).toBe("PENDING");
+      expect(body.revived).toBe(true);
+      expect(invitesTo(email)).toHaveLength(2);
+
+      await inspect(firstToken).expect(404);
+      await inspect(tokenFromLastEmailTo(email)).expect(200);
     });
 
     it("refuses to resend an accepted invitation", async () => {

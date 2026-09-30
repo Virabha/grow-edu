@@ -3,6 +3,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
+  AlertTriangle,
   ClipboardList,
   Download,
   ExternalLink,
@@ -14,7 +15,10 @@ import {
 import { SessionJoinButton } from "@/components/batches/session-join-button";
 import { Button } from "@/components/ui/button";
 import { SecureVideoPlayer } from "@/components/ui/secure-video-player";
-import type { LessonDetail } from "@/lib/api/services/course-player";
+import type {
+  FileAvailability,
+  LessonDetail,
+} from "@/lib/api/services/course-player";
 import { formatLessonDuration } from "../lib/learn-helpers";
 import { playerStageClass } from "../lib/player-ui";
 import { RichContentViewer } from "./rich-content";
@@ -108,11 +112,53 @@ export function RichContent({
   );
 }
 
+function DocumentUnverifiedStage({
+  title,
+  onSkip,
+  onAskInstructor,
+}: {
+  title: string;
+  onSkip?: (() => void) | null;
+  onAskInstructor?: (() => void) | null;
+}) {
+  return (
+    <PlaceholderStage
+      icon={AlertTriangle}
+      title={title}
+      subtitle="We could not check whether this document is available"
+    >
+      <p className="max-w-sm text-sm text-muted-foreground">
+        This is a problem on our side, not a deleted file. Please try again in a
+        moment.
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {onSkip ? (
+          <Button type="button" size="sm" onClick={onSkip} className="gap-1.5">
+            Skip to next lesson
+          </Button>
+        ) : null}
+        {onAskInstructor ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={onAskInstructor}
+          >
+            Ask your instructor
+          </Button>
+        ) : null}
+      </div>
+    </PlaceholderStage>
+  );
+}
+
 export function DocumentContent({
   lesson,
   documentUrl,
   isResolving,
   fileMissing,
+  fileAvailability = "available",
   onSkip,
   onAskInstructor,
 }: {
@@ -120,6 +166,7 @@ export function DocumentContent({
   documentUrl: string | null;
   isResolving: boolean;
   fileMissing: boolean;
+  fileAvailability?: FileAvailability;
   onSkip?: (() => void) | null;
   onAskInstructor?: (() => void) | null;
 }) {
@@ -131,8 +178,24 @@ export function DocumentContent({
     );
   }
 
-  if (fileMissing || documentUrl === null) {
+  if (fileMissing) {
     return (
+      <MediaUnavailableStage
+        kind="document"
+        onSkip={onSkip}
+        onAskInstructor={onAskInstructor}
+      />
+    );
+  }
+
+  if (documentUrl === null) {
+    return fileAvailability === "unknown" ? (
+      <DocumentUnverifiedStage
+        title={lesson.title}
+        onSkip={onSkip}
+        onAskInstructor={onAskInstructor}
+      />
+    ) : (
       <MediaUnavailableStage
         kind="document"
         onSkip={onSkip}
@@ -144,6 +207,15 @@ export function DocumentContent({
   const pages = lesson.documentPageCount;
   return (
     <div className="flex w-full flex-col">
+      {fileAvailability === "unknown" ? (
+        <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="size-3.5 shrink-0" />
+          <span>
+            We could not verify this document, so it may not open. It has not
+            been deleted.
+          </span>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold leading-tight text-foreground">

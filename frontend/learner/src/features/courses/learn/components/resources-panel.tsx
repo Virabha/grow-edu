@@ -1,9 +1,12 @@
 "use client";
 
-import { AlertCircle, Download, FileText } from "lucide-react";
+import { AlertCircle, AlertTriangle, Download, FileText } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlayerResources, useResolvedFile } from "@/lib/hooks/use-course-player";
-import type { PlayerResource } from "@/lib/api/services/course-player";
+import type {
+  FileAvailability,
+  PlayerResource,
+} from "@/lib/api/services/course-player";
 import { cn } from "@/lib/utils";
 import { playerCardClass, playerEmptyClass, playerEyebrowClass } from "../lib/player-ui";
 
@@ -23,6 +26,7 @@ interface ResourceRow {
   pageCount: number | null;
   typeLabel: string;
   fileMissing: boolean;
+  availability: FileAvailability;
 }
 
 function formatFileSize(bytes: number | null): string {
@@ -47,6 +51,7 @@ function toRow(resource: PlayerResource): ResourceRow {
     pageCount: resource.pageCount,
     typeLabel: TYPE_LABELS[resource.type] ?? resource.type,
     fileMissing: resource.fileMissing,
+    availability: resource.fileAvailability ?? "available",
   };
 }
 
@@ -59,7 +64,7 @@ function ResourceEntry({ row }: { row: ResourceRow }) {
     .filter((part) => part !== "")
     .join(" · ");
 
-  if (row.fileMissing || row.url === null) {
+  if (row.fileMissing) {
     return (
       <div
         className={cn(
@@ -78,6 +83,29 @@ function ResourceEntry({ row }: { row: ResourceRow }) {
     );
   }
 
+  if (row.url === null) {
+    return (
+      <div
+        className={cn(
+          playerCardClass,
+          "flex items-center gap-3 p-3 text-sm opacity-70",
+        )}
+      >
+        <span className="grid size-8 shrink-0 place-items-center rounded-full border border-border bg-background text-amber-600 dark:text-amber-500">
+          <AlertTriangle className="size-3.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-1 font-medium">{row.title}</p>
+          <p className="text-xs text-amber-600 dark:text-amber-500">
+            We could not check this file right now
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const unverified = row.availability === "unknown";
+
   return (
     <a
       href={row.url}
@@ -88,12 +116,27 @@ function ResourceEntry({ row }: { row: ResourceRow }) {
         "flex items-center gap-3 p-3 text-sm transition-colors hover:border-primary/45 hover:bg-muted/40",
       )}
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-border bg-background text-primary">
-        <Download className="size-3.5" />
+      <span
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-full border border-border bg-background",
+          unverified ? "text-amber-600 dark:text-amber-500" : "text-primary",
+        )}
+      >
+        {unverified ? (
+          <AlertTriangle className="size-3.5" />
+        ) : (
+          <Download className="size-3.5" />
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <p className="line-clamp-1 font-medium">{row.title}</p>
-        {meta !== "" ? <p className="text-xs text-muted-foreground">{meta}</p> : null}
+        {unverified ? (
+          <p className="text-xs text-amber-600 dark:text-amber-500">
+            We could not verify this file, but you can still try opening it
+          </p>
+        ) : meta !== "" ? (
+          <p className="text-xs text-muted-foreground">{meta}</p>
+        ) : null}
       </div>
     </a>
   );
@@ -151,7 +194,8 @@ export function ResourcesPanel({
       fileSize: null,
       pageCount: lessonDocumentPageCount,
       typeLabel: "Lesson document",
-      fileMissing: lessonDocument?.fileMissing ?? true,
+      fileMissing: lessonDocument?.fileMissing ?? false,
+      availability: lessonDocument?.fileAvailability ?? "unknown",
     });
   }
 

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type {
   ContentLesson,
+  FileAvailability,
   LessonDetail,
   LessonProgressRow,
   LessonType,
@@ -115,10 +116,20 @@ export function LessonViewer({
   const documentUrl = resolvedDocument?.url ?? null;
   const documentResolving =
     lessonType === "DOCUMENT" && documentKey !== null && documentLoading;
+  const documentAvailability: FileAvailability = documentError
+    ? "unknown"
+    : (resolvedDocument?.fileAvailability ??
+      (resolvedDocument ? "available" : "unknown"));
   const documentMissing =
     lessonType === "DOCUMENT" &&
     !documentResolving &&
-    (documentKey === null || documentError || documentUrl === null);
+    (documentKey === null ||
+      (!documentError && documentAvailability === "missing"));
+  const documentUnverified =
+    lessonType === "DOCUMENT" &&
+    !documentResolving &&
+    !documentMissing &&
+    documentAvailability === "unknown";
 
   if (lessonUnavailable) {
     return (
@@ -225,6 +236,7 @@ export function LessonViewer({
           documentUrl={documentUrl}
           isResolving={documentResolving}
           fileMissing={documentMissing}
+          fileAvailability={documentAvailability}
           onSkip={skipToNext}
           onAskInstructor={onOpenQA ?? null}
         />
@@ -282,6 +294,10 @@ export function LessonViewer({
                 {documentMissing ? (
                   <p className="text-sm font-medium leading-snug text-destructive">
                     This file is no longer available, so there is nothing to read here.
+                  </p>
+                ) : documentUnverified ? (
+                  <p className="text-sm font-medium leading-snug text-amber-600 dark:text-amber-500">
+                    We could not check this file right now. It may still open.
                   </p>
                 ) : metaLine ? (
                   <p className="text-sm leading-snug text-muted-foreground">{metaLine}</p>

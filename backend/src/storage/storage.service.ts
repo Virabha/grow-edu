@@ -5,6 +5,8 @@ import {
 } from "@nestjs/common";
 import { AppConfigService } from "../config";
 
+export type FileExistence = "exists" | "missing" | "unknown";
+
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
@@ -88,18 +90,53 @@ export class StorageService {
   }
 
   async fileExists(key: string): Promise<boolean> {
+    return (await this.checkFileExistence(key)) === "exists";
+  }
+
+  async checkFileExistence(key: string): Promise<FileExistence> {
+    if (!this.apiKey || !this.zoneName) {
+      this.logger.warn(
+        `Cannot check ${key}: BUNNY_STORAGE_API_KEY or BUNNY_STORAGE_ZONE_NAME is not configured`,
+      );
+      return "unknown";
+    }
+
     const url = `${this.storageBaseUrl}/${this.zoneName}/${key}`;
 
+    let response: Response;
     try {
-      const response = await fetch(url, {
-        method: "HEAD",
+      response = await fetch(url, {
+        method: "GET",
         headers: {
           AccessKey: this.apiKey,
+          Range: "bytes=0-0",
         },
       });
-      return response.ok;
+    } catch (cause) {
+      this.logger.warn(
+        `Bunny Storage unreachable while checking ${key}: ${
+          cause instanceof Error ? cause.message : String(cause)
+        }`,
+      );
+      return "unknown";
+    }
+
+    await this.discardBody(response);
+
+    if (response.status === 200 || response.status === 206) return "exists";
+    if (response.status === 404) return "missing";
+
+    this.logger.warn(
+      `Bunny Storage returned ${response.status} while checking ${key}; treating existence as unknown`,
+    );
+    return "unknown";
+  }
+
+  private async discardBody(response: Response): Promise<void> {
+    try {
+      await response.body?.cancel();
     } catch {
-      return false;
+      return;
     }
   }
 

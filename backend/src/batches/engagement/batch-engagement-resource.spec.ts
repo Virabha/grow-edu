@@ -2,7 +2,10 @@ import { Test } from "@nestjs/testing";
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import { BatchAccessService } from "../access/batch-access.service";
 import { BatchMediaService } from "../batch-media.service";
-import { FilesService } from "../../files/files.service";
+import {
+  FilesService,
+  type FileAvailability,
+} from "../../files/files.service";
 import { CLOCK } from "../../common/clock";
 import { JOB_QUEUE } from "../../jobs/job-queue";
 import { NotificationsService } from "../../notifications/notifications.service";
@@ -55,7 +58,7 @@ function stubResource(overrides: Partial<Record<string, unknown>> = {}): Record<
   };
 }
 
-async function makeService(rows: unknown[], availabilityMap: Map<string, boolean>, isStaff = false) {
+async function makeService(rows: unknown[], availabilityMap: Map<string, FileAvailability>, isStaff = false) {
   const checkBulkAvailability = jest.fn().mockResolvedValue(availabilityMap);
   const db = { select: jest.fn(() => makeChain(rows)) };
   const access = {
@@ -97,7 +100,7 @@ describe("BatchEngagementService — resource availability", () => {
   it("returns a URL and fileMissing:false when the file exists", async () => {
     const key = "batches/abc.pdf";
     const row = stubResource({ fileKey: key });
-    const avail = new Map([[key, true]]);
+    const avail = new Map<string, FileAvailability>([[key, "available"]]);
     const { service } = await makeService([row], avail);
 
     const results = await service.listResources(BATCH_ID, VIEWER, {});
@@ -111,7 +114,7 @@ describe("BatchEngagementService — resource availability", () => {
   it("returns url:null and fileMissing:true when the file is missing from CDN", async () => {
     const key = "scaffolds/bad-seed-path.pdf";
     const row = stubResource({ fileKey: key });
-    const avail = new Map([[key, false]]);
+    const avail = new Map<string, FileAvailability>([[key, "missing"]]);
     const { service } = await makeService([row], avail);
 
     const results = await service.listResources(BATCH_ID, VIEWER, {});
@@ -125,7 +128,7 @@ describe("BatchEngagementService — resource availability", () => {
 
   it("does not flag fileMissing for a resource with no fileKey (link-type)", async () => {
     const row = stubResource({ fileKey: null });
-    const avail = new Map<string, boolean>();
+    const avail = new Map<string, FileAvailability>();
     const { service } = await makeService([row], avail);
 
     const results = await service.listResources(BATCH_ID, VIEWER, {});
@@ -137,7 +140,7 @@ describe("BatchEngagementService — resource availability", () => {
   it("issues exactly one checkBulkAvailability call for N resources, not N calls", async () => {
     const keys = ["batches/r1.pdf", "batches/r2.pdf", "batches/r3.pdf"];
     const rows = keys.map((k, i) => stubResource({ resourceId: `res-${i}`, fileKey: k }));
-    const avail = new Map(keys.map((k) => [k, true]));
+    const avail = new Map<string, FileAvailability>(keys.map((k) => [k, "available"]));
     const { service, checkBulkAvailability } = await makeService(rows, avail);
 
     await service.listResources(BATCH_ID, VIEWER, {});
@@ -146,10 +149,37 @@ describe("BatchEngagementService — resource availability", () => {
     expect(checkBulkAvailability).toHaveBeenCalledWith(keys);
   });
 
+  it("keeps the URL and does not claim deletion when availability is unknown", async () => {
+    const key = "documents/real-file.pdf";
+    const row = stubResource({ fileKey: key, isDownloadable: true });
+    const avail = new Map<string, FileAvailability>([[key, "unknown"]]);
+    const { service } = await makeService([row], avail);
+
+    const results = await service.listResources(BATCH_ID, VIEWER, {});
+
+    expect(results[0].fileMissing).toBe(false);
+    expect(results[0].fileAvailability).toBe("unknown");
+    expect(results[0].fileUrl).toBe(`https://cdn.example.com/${key}`);
+    expect(results[0].downloadUrl).toBe(`https://cdn.example.com/${key}`);
+  });
+
+  it("treats a key absent from the availability map as unknown, not missing", async () => {
+    const row = stubResource({ fileKey: "documents/orphan.pdf" });
+    const { service } = await makeService(
+      [row],
+      new Map<string, FileAvailability>(),
+    );
+
+    const results = await service.listResources(BATCH_ID, VIEWER, {});
+
+    expect(results[0].fileMissing).toBe(false);
+    expect(results[0].fileAvailability).toBe("unknown");
+  });
+
   it("downloadUrl is null even for staff when file is missing", async () => {
     const key = "scaffolds/missing.pdf";
     const row = stubResource({ fileKey: key, isDownloadable: true });
-    const avail = new Map([[key, false]]);
+    const avail = new Map<string, FileAvailability>([[key, "missing"]]);
     const { service } = await makeService([row], avail, true);
 
     const results = await service.listResources(BATCH_ID, VIEWER, {});

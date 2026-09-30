@@ -129,9 +129,12 @@ export interface AssignmentBrief {
   } | null;
 }
 
+export type FileAvailability = "available" | "missing" | "unknown";
+
 export interface ResolvedFile {
   url: string | null;
   fileMissing: boolean;
+  fileAvailability: FileAvailability;
 }
 
 export interface PlayerResource {
@@ -151,6 +154,7 @@ export interface PlayerResource {
   viewUrl: string | null;
   downloadUrl: string | null;
   fileMissing: boolean;
+  fileAvailability: FileAvailability;
 }
 
 export interface LessonNote {

@@ -36,7 +36,10 @@ import {
   Viewer,
 } from "../access/batch-access.service";
 import { BatchMediaService } from "../batch-media.service";
-import { FilesService } from "../../files/files.service";
+import {
+  FilesService,
+  type FileAvailability,
+} from "../../files/files.service";
 import { CLOCK, Clock } from "../../common/clock";
 import {
   JOB_QUEUE,
@@ -947,10 +950,13 @@ export class BatchEngagementService implements OnModuleInit {
   private presentResource(
     row: typeof batchResources.$inferSelect,
     isStaff: boolean,
-    availability: Map<string, boolean>,
+    availability: Map<string, FileAvailability>,
   ) {
     const key = row.fileKey;
-    const fileMissing = !!key && availability.get(key) === false;
+    const fileAvailability: FileAvailability = key
+      ? (availability.get(key) ?? "unknown")
+      : "available";
+    const fileMissing = fileAvailability === "missing";
     const url = fileMissing ? null : this.media.url(key);
     return {
       ...row,
@@ -958,6 +964,7 @@ export class BatchEngagementService implements OnModuleInit {
       viewUrl: url,
       downloadUrl: row.isDownloadable || isStaff ? url : null,
       fileMissing,
+      fileAvailability,
     };
   }
 

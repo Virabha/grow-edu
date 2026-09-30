@@ -4,14 +4,8 @@ import { useAuthStore } from "@/lib/store/auth-store";
 import { env } from "@/lib/env";
 
 function getBaseUrl(): string {
-  const configured = env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
-  if (typeof window !== "undefined") {
-    try {
-      if (new URL(configured).port === "6000") return "/api";
-    } catch {
-    }
-  }
-  return configured;
+  return env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+
 }
 
 const getAuthToken = (): string | null => {

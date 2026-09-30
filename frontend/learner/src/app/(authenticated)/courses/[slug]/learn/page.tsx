@@ -23,6 +23,13 @@ import {
 import { LearnShell } from "@/features/courses/learn/components/learn-shell";
 import { playerShellClass } from "@/features/courses/learn/lib/player-ui";
 
+function courseHomeHref(slug: string, deliveryMode?: string) {
+  if (deliveryMode === "LIVE" || deliveryMode === "HYBRID") {
+    return `/batches/${slug}`;
+  }
+  return `/courses/${slug}`;
+}
+
 export default function CourseLearnPage(props: {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ lesson?: string }>;
@@ -80,7 +87,7 @@ export default function CourseLearnPage(props: {
       !isEnrolled &&
       !pendingPaymentId
     ) {
-      router.replace(`/courses/${slug}`);
+      router.replace(courseHomeHref(slug, batch.deliveryMode));
     }
   }, [batchLoading, contentLoading, batch, isEnrolled, pendingPaymentId, slug, router]);
 
@@ -179,7 +186,7 @@ export default function CourseLearnPage(props: {
           }
           action={{
             label: "Return to course page",
-            onClick: () => router.push(`/courses/${slug}`),
+            onClick: () => router.push(courseHomeHref(slug, batch?.deliveryMode)),
           }}
         />
       </div>
@@ -193,7 +200,7 @@ export default function CourseLearnPage(props: {
   return (
     <LearnShell
       batchId={batchId ?? ""}
-      courseHref={`/courses/${slug}`}
+      courseHref={courseHomeHref(slug, batch.deliveryMode)}
       courseTitle={batch.title}
       content={content}
       contentLoading={contentLoading}

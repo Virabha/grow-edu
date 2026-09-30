@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowLeft,
   CalendarDays,
   ClipboardList,
   FileText,
@@ -13,18 +14,15 @@ import {
   Radio,
 } from "lucide-react";
 import { toast } from "sonner";
-import { BackLink } from "@/components/layout/back-link";
 import { Button } from "@/components/ui/button";
-import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  catalogChipClass,
   catalogChipScrollerClass,
   catalogContainerClass,
   catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
 import { getApiError } from "@/lib/api/errors";
-import type { BatchDetail } from "@/lib/api/services/batches";
+import type { BatchDetail, BatchStatus } from "@/lib/api/services/batches";
 import type { ContinueLearningItem } from "@/lib/api/services/study-plan";
 import {
   useBatchAnnouncements,
@@ -51,6 +49,7 @@ import {
   deliveryModeLabel,
   displayTitle,
   formatSchedule,
+  isPlaceholderTitle,
   isUpcoming,
   sessionIsJoinable,
 } from "../lib/batch-helpers";
@@ -102,23 +101,7 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
 
   return (
     <>
-      <CatalogHero
-        eyebrow={batch.targetExam ?? "Your batch"}
-        title={batch.title}
-        subtitle={batch.shortDescription ?? undefined}
-        actions={
-          <>
-            <span className={catalogChipClass}>{batch.status}</span>
-            <span className={catalogChipClass}>
-              {deliveryModeLabel(batch.deliveryMode)}
-            </span>
-            <span className={catalogChipClass}>
-              {formatSchedule(batch.startDate, batch.endDate)}
-            </span>
-            <BackLink href="/my-batches">My batches</BackLink>
-          </>
-        }
-      />
+      <ClassroomHeader batch={batch} />
 
       <section className={catalogSectionClass}>
         <div className={catalogContainerClass}>
@@ -226,6 +209,46 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
         />
       ) : null}
     </>
+  );
+}
+
+const STATUS_LABELS: Record<BatchStatus, string> = {
+  DRAFT: "Draft",
+  UPCOMING: "Upcoming",
+  ONGOING: "Ongoing",
+  COMPLETED: "Completed",
+  ARCHIVED: "Archived",
+};
+
+function ClassroomHeader({ batch }: { batch: BatchDetail }) {
+  const blurb = batch.shortDescription?.trim() ?? "";
+  const summary = [
+    STATUS_LABELS[batch.status],
+    deliveryModeLabel(batch.deliveryMode),
+    formatSchedule(batch.startDate, batch.endDate),
+  ].join(" · ");
+  const detail =
+    blurb.length > 0 && !isPlaceholderTitle(blurb) ? blurb : summary;
+
+  return (
+    <section className="border-b border-border bg-card">
+      <div className={`${catalogContainerClass} flex items-center gap-2.5 py-3`}>
+        <Button variant="outline" size="icon-sm" asChild className="shrink-0 shadow-xs">
+          <Link href="/my-batches" aria-label="My batches">
+            <ArrowLeft className="size-4" />
+          </Link>
+        </Button>
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            {batch.targetExam ?? "Your batch"}
+          </p>
+          <h1 className="truncate text-base font-semibold leading-tight text-foreground">
+            {batch.title}
+          </h1>
+          <p className="truncate text-xs text-muted-foreground">{detail}</p>
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, CircleDashed, Clock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -43,6 +42,13 @@ const QUESTION_TYPE_LABELS: Record<QuizQuestionType, string> = {
   SHORT_ANSWER: "Short answer",
   FILL_BLANK: "Fill in the blank",
 };
+
+function optionClass(selected: boolean) {
+  return cn(
+    "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors",
+    selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
+  );
+}
 
 function questionDomId(questionId: string): string {
   return `quiz-question-${questionId}`;
@@ -194,101 +200,68 @@ export function QuizAttemptView({
   const answeredCount = questions.length - unansweredIds.length;
 
   return (
-    <div className="space-y-4">
-      <div className="sticky top-4 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/95 p-3 backdrop-blur">
-        <p className="flex items-center gap-2 text-sm">
-          <Clock className="size-4 text-amber-500" />
+    <div className="space-y-3">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 shadow-xs">
+        <p className="flex items-center gap-1.5 text-sm">
+          <Clock className="size-3.5 text-muted-foreground" />
           <span
-            className={
-              remainingMs < 60_000
-                ? "font-mono font-bold text-destructive"
-                : "font-mono"
-            }
+            className={cn(
+              "font-mono tabular-nums",
+              remainingMs < 60_000 && "font-semibold text-destructive",
+            )}
           >
             {formatCountdown(remainingMs)}
           </span>
         </p>
         <p className="text-xs text-muted-foreground">
-          {answeredCount} of {questions.length} answered
-          {unansweredIds.length > 0
-            ? ` · ${unansweredIds.length} left`
-            : ""}
+          {answeredCount} of {questions.length}
         </p>
-        <Button size="sm" onClick={requestSubmit} disabled={submit.isPending}>
-          Submit
+        <ul className="flex min-w-0 flex-1 flex-wrap gap-1" aria-label="Questions">
+          {questions.map((question, index) => {
+            const answered = isAnswerGiven(answers[question.questionId]);
+            return (
+              <li key={question.questionId}>
+                <button
+                  type="button"
+                  onClick={() => jumpToQuestion(question.questionId)}
+                  aria-label={`Question ${index + 1}${answered ? ", answered" : ", not answered yet"}`}
+                  className={cn(
+                    "grid size-7 place-items-center rounded-md border text-xs font-medium",
+                    answered
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {index + 1}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <Button size="sm" className="h-8" onClick={requestSubmit} disabled={submit.isPending}>
+          {submit.isPending ? "Submitting…" : "Submit"}
         </Button>
       </div>
 
-      {questions.length > 0 ? (
-        <nav
-          aria-label="Question navigator"
-          className="rounded-2xl border border-border bg-card p-3"
-        >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Questions
-            </p>
-            <p className="flex items-center gap-3 text-[11px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <CheckCircle2 className="size-3 text-emerald-600" aria-hidden="true" />
-                Answered
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <CircleDashed className="size-3 text-amber-600" aria-hidden="true" />
-                Unanswered
-              </span>
-            </p>
-          </div>
-          <ul className="flex flex-wrap gap-2">
-            {questions.map((question, index) => {
-              const answered = isAnswerGiven(answers[question.questionId]);
-              return (
-                <li key={question.questionId}>
-                  <button
-                    type="button"
-                    onClick={() => jumpToQuestion(question.questionId)}
-                    aria-label={`Question ${index + 1}${answered ? ", answered" : ", not answered yet"}`}
-                    className={cn(
-                      "flex size-8 items-center justify-center rounded-lg border font-mono text-xs transition-colors",
-                      answered
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                        : "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-400",
-                    )}
-                  >
-                    {index + 1}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      ) : null}
-
       <ol className="space-y-3">
         {questions.map((q, idx) => {
-          const answered = isAnswerGiven(answers[q.questionId]);
+          const marks = Number(q.marks);
           return (
             <li
               key={q.questionId}
               id={questionDomId(q.questionId)}
-              className="scroll-mt-28 rounded-2xl border border-border bg-card p-4"
+              className="scroll-mt-16 rounded-xl border border-border bg-card p-4"
             >
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="outline">Q{idx + 1}</Badge>
-                <Badge variant="secondary">
+              <div className="flex items-baseline gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">{idx + 1}</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                   {QUESTION_TYPE_LABELS[q.type] ?? q.type}
-                </Badge>
-                <span className="text-xs text-muted-foreground">
-                  {Number(q.marks)} mark{Number(q.marks) === 1 ? "" : "s"}
                 </span>
-                {answered ? null : (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-400">
-                    <CircleDashed className="size-3" aria-hidden="true" />
-                    Unanswered
-                  </span>
-                )}
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {marks} mark{marks === 1 ? "" : "s"}
+                </span>
               </div>
-              <p className="font-medium">{q.prompt}</p>
+              <p className="mt-2 text-sm font-medium leading-relaxed">{q.prompt}</p>
 
               {q.type === "MCQ_SINGLE" && (
                 <RadioGroup
@@ -303,7 +276,7 @@ export function QuizAttemptView({
                   {q.options.map((o) => (
                     <label
                       key={o.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
+                      className={optionClass(answers[q.questionId] === o.id)}
                     >
                       <RadioGroupItem value={o.id} />
                       <span className="text-sm">{o.text}</span>
@@ -324,7 +297,7 @@ export function QuizAttemptView({
                     return (
                       <label
                         key={o.id}
-                        className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
+                        className={optionClass(selected.includes(o.id))}
                       >
                         <Checkbox
                           checked={selected.includes(o.id)}
@@ -379,7 +352,7 @@ export function QuizAttemptView({
                   {(["true", "false"] as const).map((val) => (
                     <label
                       key={val}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2 transition-colors hover:bg-muted/40"
+                      className={optionClass(String(answers[q.questionId]) === val)}
                     >
                       <RadioGroupItem value={val} />
                       <span className="text-sm">
@@ -408,12 +381,6 @@ export function QuizAttemptView({
           );
         })}
       </ol>
-
-      <div className="flex justify-end">
-        <Button onClick={requestSubmit} disabled={submit.isPending}>
-          Submit
-        </Button>
-      </div>
 
       <Dialog
         open={confirmOpen}

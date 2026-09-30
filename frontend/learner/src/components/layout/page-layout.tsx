@@ -14,6 +14,7 @@ interface PageLayoutProps {
   header: string;
   subtitle?: string;
   description?: string;
+  headerContent?: React.ReactNode;
   actions?: React.ReactNode;
   back?: React.ReactNode;
   filters?: React.ReactNode;
@@ -30,6 +31,7 @@ function PageLayout({
   header,
   subtitle,
   description,
+  headerContent,
   actions,
   back,
   filters,
@@ -50,15 +52,23 @@ function PageLayout({
         containerClassName,
       )}
     >
-      <div className={cn(catalogContainerClass, "shrink-0 pt-4 pb-3 sm:pt-5")}>
-        <PageHeader
-          className={catalogHeaderGapClass}
-          title={header}
-          subtitle={subtitle}
-          description={description}
-          actions={actions}
-          back={back}
-        />
+      <div
+        className={cn(
+          catalogContainerClass,
+          "shrink-0",
+          headerContent ? "py-3" : "pt-4 pb-3 sm:pt-5",
+        )}
+      >
+        {headerContent ?? (
+          <PageHeader
+            className={catalogHeaderGapClass}
+            title={header}
+            subtitle={subtitle}
+            description={description}
+            actions={actions}
+            back={back}
+          />
+        )}
       </div>
 
       {filterBar ? (

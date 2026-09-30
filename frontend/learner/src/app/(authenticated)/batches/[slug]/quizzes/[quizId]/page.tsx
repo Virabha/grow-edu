@@ -1,7 +1,9 @@
 "use client";
 
 import { Suspense, use, useCallback, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import {
   CheckCircle2,
@@ -9,7 +11,6 @@ import {
   Trophy,
   XCircle,
 } from "lucide-react";
-import { BackLink } from "@/components/layout/back-link";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,7 +25,7 @@ import {
 } from "@/lib/hooks/use-batches";
 import type { QuizAttempt } from "@/lib/api/services/batches";
 import { getApiError } from "@/lib/api/errors";
-import { describeAttemptLimit, isUnlimitedAttempts } from "@/lib/attempts";
+import { isUnlimitedAttempts } from "@/lib/attempts";
 import { QuizAttemptView } from "@/features/batches/components/quiz-attempt-view";
 import { QuizOverview } from "@/features/batches/components/quiz-overview";
 
@@ -404,13 +405,15 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
 
   return (
     <PageLayout
-      subtitle="Quiz"
       header={quiz.title}
-      description={
-        quiz.description ??
-        `${quiz.durationMinutes} min, ${describeAttemptLimit(quiz.maxAttempts)}`
+      headerContent={
+        <QuizPageHeader
+          href={backHref}
+          backLabel={backLabel}
+          title={quiz.title}
+          description={quiz.description}
+        />
       }
-      back={<BackLink href={backHref}>{backLabel}</BackLink>}
     >
       {!attempt ? (
         <QuizOverview
@@ -443,6 +446,39 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
         />
       )}
     </PageLayout>
+  );
+}
+
+function QuizPageHeader({
+  href,
+  backLabel,
+  title,
+  description,
+}: {
+  href: string;
+  backLabel: string;
+  title: string;
+  description: string | null;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Button variant="outline" size="icon-sm" asChild className="shrink-0 shadow-xs">
+        <Link href={href} aria-label={backLabel}>
+          <ArrowLeft className="size-4" />
+        </Link>
+      </Button>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          Quiz
+        </p>
+        <h1 className="truncate text-base font-semibold leading-tight text-foreground">
+          {title}
+        </h1>
+        {description ? (
+          <p className="truncate text-xs text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

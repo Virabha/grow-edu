@@ -5,4 +5,3 @@ export * from './services/users';
 export * from './services/analytics';
 export * from './services/storage';
 export * from './services/cart';
-export * from './services/companies';

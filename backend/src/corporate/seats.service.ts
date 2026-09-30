@@ -13,7 +13,6 @@ import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
 import {
   batchEnrollments,
-  corporateContractBatches,
   corporateContracts,
   corporateJoinLinks,
   corporateSeatBatchGrants,
@@ -22,6 +21,7 @@ import {
   users,
 } from '../database/schema';
 import { ClaimSeatDto } from './dto/claim-seat.dto';
+import { contractBatchIds, grantContractBatches } from './seat-grants';
 import { Transaction } from '../database/transaction';
 import { CLOCK, Clock } from '../common/clock';
 import {
@@ -268,7 +268,7 @@ export class SeatsService {
         throw new NotFoundException('This student does not hold a seat on this contract');
       }
 
-      const batchIds = await this.contractBatchIds(tx, contractId);
+      const batchIds = await contractBatchIds(tx, contractId);
       const now = new Date();
 
       const revoked = await tx
@@ -375,17 +375,6 @@ export class SeatsService {
     return Number(row?.claimed ?? 0);
   }
 
-  private async contractBatchIds(
-    tx: Transaction,
-    contractId: string,
-  ): Promise<string[]> {
-    const rows = await tx
-      .select({ batchId: corporateContractBatches.batchId })
-      .from(corporateContractBatches)
-      .where(eq(corporateContractBatches.contractId, contractId));
-    return rows.map((r) => r.batchId);
-  }
-
   private async settleEnrollments(
     tx: Transaction,
     userId: string,
@@ -484,79 +473,15 @@ export class SeatsService {
     userId: string,
     accessEndsAt: Date,
   ): Promise<string[]> {
-    const batchIds = await this.contractBatchIds(tx, contractId);
+    const batchIds = await contractBatchIds(tx, contractId);
     if (batchIds.length === 0) return [];
 
-    const existing = await tx
-      .select({
-        batchId: batchEnrollments.batchId,
-        status: batchEnrollments.status,
-        source: batchEnrollments.source,
-        accessEndsAt: batchEnrollments.accessEndsAt,
-      })
-      .from(batchEnrollments)
-      .where(
-        and(
-          eq(batchEnrollments.userId, userId),
-          inArray(batchEnrollments.batchId, batchIds),
-        ),
-      );
-    const priorByBatch = new Map(existing.map((row) => [row.batchId, row]));
-
-    const liveGrants = await tx
-      .select({ batchId: corporateSeatBatchGrants.batchId })
-      .from(corporateSeatBatchGrants)
-      .where(
-        and(
-          eq(corporateSeatBatchGrants.userId, userId),
-          inArray(corporateSeatBatchGrants.batchId, batchIds),
-          isNull(corporateSeatBatchGrants.revokedAt),
-        ),
-      );
-    const alreadyCovered = new Set(liveGrants.map((g) => g.batchId));
-
-    const now = new Date();
-
-    await tx
-      .insert(batchEnrollments)
-      .values(
-        batchIds.map((batchId) => ({
-          batchId,
-          userId,
-          status: 'ACTIVE' as const,
-          source: 'CORPORATE_SEAT' as const,
-          accessEndsAt,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [batchEnrollments.batchId, batchEnrollments.userId],
-        set: {
-          status: 'ACTIVE',
-          source: 'CORPORATE_SEAT',
-          accessEndsAt,
-          updatedAt: now,
-        },
-      });
-
-    await tx
-      .insert(corporateSeatBatchGrants)
-      .values(
-        batchIds.map((batchId) => {
-          const isBaseline = !alreadyCovered.has(batchId);
-          const prior = isBaseline ? priorByBatch.get(batchId) : undefined;
-          return {
-            contractId,
-            batchId,
-            userId,
-            isBaseline,
-            priorStatus: prior?.status ?? null,
-            priorSource: prior?.source ?? null,
-            priorAccessEndsAt: prior?.accessEndsAt ?? null,
-            grantedAt: now,
-          };
-        }),
-      )
-      .onConflictDoNothing();
+    await grantContractBatches(tx, {
+      contractId,
+      batchIds,
+      userIds: [userId],
+      accessEndsAt,
+    });
 
     return batchIds;
   }

@@ -53,17 +53,19 @@ export function MediaUnavailableStage({
   kind: "video" | "audio" | "document";
 }) {
   return (
-    <div className="flex min-h-[16rem] w-full flex-1 flex-col items-center justify-center gap-3 bg-muted/30 px-4 py-10 text-center">
-      <div className="flex size-12 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-        <AlertCircle className="size-6" />
-      </div>
-      <div className="space-y-1">
-        <p className="text-base font-semibold text-foreground">
-          This {MEDIA_LABELS[kind]} is not available
-        </p>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Nothing has been uploaded for this lesson yet.
-        </p>
+    <div className="mx-auto w-full max-w-2xl px-4">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card px-4 py-10 text-center shadow-xs">
+        <div className="flex size-12 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+          <AlertCircle className="size-6" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-base font-semibold text-foreground">
+            This {MEDIA_LABELS[kind]} is not available
+          </p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Nothing has been uploaded for this lesson yet.
+          </p>
+        </div>
       </div>
     </div>
   );

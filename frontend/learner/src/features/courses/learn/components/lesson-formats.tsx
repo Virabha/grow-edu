@@ -20,8 +20,8 @@ export function AudioContent({ lesson }: { lesson: LessonDetail }) {
     formatLessonDuration(lesson.audioDuration) || formatLessonDuration(lesson.duration);
 
   return (
-    <div className="flex min-h-[16rem] flex-1 items-center justify-center bg-muted/30 px-4 py-8">
-      <div className="w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-xs">
+    <div className="mx-auto w-full max-w-2xl px-4">
+      <div className="w-full rounded-xl border border-border bg-card p-5 shadow-xs">
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
             <Headphones className="size-5" />
@@ -64,7 +64,7 @@ export function QuizContent({
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[16rem] flex-1 items-center justify-center">
+      <div className="flex min-h-[12rem] items-center justify-center">
         <Loader2 className="size-6 animate-spin text-primary" />
       </div>
     );
@@ -91,8 +91,8 @@ export function QuizContent({
   const bestMax = quiz.myBestAttempt?.maxScore;
 
   return (
-    <div className="flex min-h-[16rem] flex-1 items-center justify-center bg-muted/30 px-4 py-8">
-      <div className="w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-xs">
+    <div className="mx-auto w-full max-w-2xl px-4">
+      <div className="w-full rounded-xl border border-border bg-card p-5 shadow-xs">
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
             <ListChecks className="size-5" />
@@ -179,8 +179,8 @@ export function LiveSessionContent({
   const canJoin = Boolean(session && !ended);
 
   return (
-    <div className="flex min-h-[16rem] flex-1 items-center justify-center bg-muted/30 px-4 py-8">
-      <div className="w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-xs">
+    <div className="mx-auto w-full max-w-2xl px-4">
+      <div className="w-full rounded-xl border border-border bg-card p-5 shadow-xs">
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
             <Radio className="size-5" />

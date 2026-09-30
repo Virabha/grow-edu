@@ -206,17 +206,23 @@ export function AssignmentContent({
     );
   }
 
-  const instructions = brief.instructions?.trim() || lesson.description;
+  const instructions = brief.instructions?.trim() || null;
+  const note = lesson.description?.trim() || null;
+  const extraNote = note && note !== instructions ? note : null;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 md:py-8">
-      <h2 className="mb-1 text-xl font-semibold">{brief.title || lesson.title}</h2>
+    <div className="mx-auto w-full max-w-2xl px-4">
+      <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        Assignment
+      </p>
+      <h2 className="mt-1 text-lg font-semibold leading-snug">{brief.title || lesson.title}</h2>
       {instructions ? (
-        <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {instructions}
         </p>
       ) : null}
-      <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
+      <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
         <TypeIcon className="mt-0.5 size-4 shrink-0 text-primary" />
         <div className="min-w-0 space-y-0.5">
           <p className="text-sm font-medium text-foreground">
@@ -228,7 +234,7 @@ export function AssignmentContent({
         </div>
       </div>
       {previous ? (
-        <p className="mb-4 rounded-md border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
+        <p className="mt-4 rounded-md border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
           You submitted attempt {previous.attemptNo} already
           {previous.marks !== null
             ? ` · graded ${previous.marks}/${brief.maxMarks}`
@@ -244,11 +250,11 @@ export function AssignmentContent({
               onChange={(e) => setTextAnswer(e.target.value)}
               placeholder="Write your answer here…"
               rows={10}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-relaxed placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="mt-4 w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-relaxed placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           )}
           {brief.submissionType === "FILE" && (
-            <div className="space-y-3">
+            <div className="mt-4 space-y-3">
               <div
                 role="button"
                 tabIndex={0}
@@ -284,32 +290,55 @@ export function AssignmentContent({
               )}
             </div>
           )}
-          {brief.submissionType === "LINK" && (
-            <input
-              type="url"
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder="https://…"
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-            />
+          {brief.submissionType === "LINK" ? (
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://…"
+                className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+              <SubmitButton
+                busy={isSubmitting || isMarkingComplete}
+                label={previous ? "Submit new attempt" : "Submit assignment"}
+                onClick={handleSubmit}
+              />
+            </div>
+          ) : (
+            <div className="mt-4">
+              <SubmitButton
+                busy={isSubmitting || isMarkingComplete}
+                label={previous ? "Submit new attempt" : "Submit assignment"}
+                onClick={handleSubmit}
+              />
+            </div>
           )}
-          <div className="mt-4 flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isSubmitting || isMarkingComplete}
-              className="gap-1.5"
-            >
-              {isSubmitting ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Send className="size-4" />
-              )}
-              {previous ? "Submit new attempt" : "Submit assignment"}
-            </Button>
-          </div>
         </>
       )}
+      {extraNote ? (
+        <p className="mt-4 border-t border-border pt-3 text-sm leading-relaxed text-muted-foreground">
+          {extraNote}
+        </p>
+      ) : null}
+      </div>
     </div>
+  );
+}
+
+function SubmitButton({
+  busy,
+  label,
+  onClick,
+}: {
+  busy: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button type="button" onClick={onClick} disabled={busy} className="shrink-0 gap-1.5">
+      {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+      {label}
+    </Button>
   );
 }

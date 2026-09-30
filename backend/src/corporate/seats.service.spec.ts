@@ -1,130 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { getTableName } from 'drizzle-orm';
 
 import { CLOCK } from '../common/clock';
 import { DATABASE_CONNECTION } from '../database/database.module';
+import { columnsIn, FakeTx, Plan } from './fake-tx';
+import { grantContractBatches } from './seat-grants';
 import { SeatsService } from './seats.service';
-
-type Capture = {
-  table: string;
-  op: 'select' | 'update' | 'insert' | 'delete';
-  set?: Record<string, unknown>;
-  values?: Record<string, unknown>[];
-  where?: unknown;
-};
-
-type Plan = Record<string, unknown[][]>;
-
-function columnsIn(node: unknown, found: Set<string> = new Set()): Set<string> {
-  if (!node || typeof node !== 'object') return found;
-  const candidate = node as Record<string, unknown>;
-  if (typeof candidate.name === 'string' && candidate.table) {
-    found.add(candidate.name);
-  }
-  const chunks = candidate.queryChunks;
-  if (Array.isArray(chunks)) {
-    for (const chunk of chunks) columnsIn(chunk, found);
-  }
-  if (Array.isArray(node)) {
-    for (const item of node) columnsIn(item, found);
-  }
-  return found;
-}
-
-class FakeTx {
-  readonly calls: Capture[] = [];
-
-  private readonly queues = new Map<string, unknown[][]>();
-
-  constructor(plan: Plan) {
-    for (const [key, value] of Object.entries(plan)) {
-      this.queues.set(key, value.map((rows) => [...rows]));
-    }
-  }
-
-  private take(op: string, table: string): unknown[] {
-    const queue = this.queues.get(`${op}:${table}`);
-    if (!queue || queue.length === 0) return [];
-    return queue.shift() as unknown[];
-  }
-
-  private thenable(resolve: () => unknown[]) {
-    const chain: Record<string, unknown> = {};
-    const settle = () => Promise.resolve(resolve());
-    chain.then = (onOk: unknown, onErr: unknown) =>
-      settle().then(onOk as never, onErr as never);
-    return chain;
-  }
-
-  execute(): Promise<unknown[]> {
-    return Promise.resolve(this.take('execute', 'raw'));
-  }
-
-  select() {
-    const outer = this;
-    return {
-      from(table: unknown) {
-        const capture: Capture = { table: getTableName(table as never), op: 'select' };
-        outer.calls.push(capture);
-        const resolve = () => outer.take('select', capture.table);
-        const chain = outer.thenable(resolve) as Record<string, unknown>;
-        chain.where = (predicate: unknown) => {
-          capture.where = predicate;
-          return chain;
-        };
-        chain.orderBy = () => Promise.resolve(resolve());
-        chain.limit = () => Promise.resolve(resolve());
-        return chain as never;
-      },
-    } as never;
-  }
-
-  update(table: unknown) {
-    const capture: Capture = { table: getTableName(table as never), op: 'update' };
-    this.calls.push(capture);
-    const resolve = () => this.take('update', capture.table);
-    const chain = this.thenable(() => []) as Record<string, unknown>;
-    chain.set = (values: Record<string, unknown>) => {
-      capture.set = values;
-      return chain;
-    };
-    chain.where = (predicate: unknown) => {
-      capture.where = predicate;
-      return chain;
-    };
-    chain.returning = () => Promise.resolve(resolve());
-    return chain as never;
-  }
-
-  insert(table: unknown) {
-    const capture: Capture = { table: getTableName(table as never), op: 'insert' };
-    this.calls.push(capture);
-    const resolve = () => this.take('insert', capture.table);
-    const outer = this;
-    return {
-      values(values: Record<string, unknown>[]) {
-        capture.values = values;
-        const chain = outer.thenable(() => []) as Record<string, unknown>;
-        chain.returning = () => Promise.resolve(resolve());
-        chain.onConflictDoNothing = () => chain;
-        chain.onConflictDoUpdate = () => chain;
-        return chain as never;
-      },
-    } as never;
-  }
-
-  delete(table: unknown) {
-    const capture: Capture = { table: getTableName(table as never), op: 'delete' };
-    this.calls.push(capture);
-    const chain = this.thenable(() => []) as Record<string, unknown>;
-    chain.where = (predicate: unknown) => {
-      capture.where = predicate;
-      return chain;
-    };
-    return chain as never;
-  }
-}
 
 const NOW = new Date('2026-06-01T00:00:00.000Z');
 
@@ -361,6 +242,7 @@ describe('SeatsService › enrolIntoContractBatches', () => {
         'select:batch_enrollments': [
           [
             {
+              userId: 'u-1',
               batchId: 'b-1',
               status: 'ACTIVE',
               source: 'ADMIN_GRANT',
@@ -397,6 +279,7 @@ describe('SeatsService › enrolIntoContractBatches', () => {
         'select:batch_enrollments': [
           [
             {
+              userId: 'u-1',
               batchId: 'b-1',
               status: 'ACTIVE',
               source: 'CORPORATE_SEAT',
@@ -404,7 +287,9 @@ describe('SeatsService › enrolIntoContractBatches', () => {
             },
           ],
         ],
-        'select:corporate_seat_batch_grants': [[{ batchId: 'b-1' }]],
+        'select:corporate_seat_batch_grants': [
+          [{ userId: 'u-1', batchId: 'b-1' }],
+        ],
       }),
     );
     const service = await buildService(tx);
@@ -435,5 +320,175 @@ describe('SeatsService › enrolIntoContractBatches', () => {
       isBaseline: true,
       priorSource: null,
     });
+  });
+});
+
+describe('grantContractBatches › bulk', () => {
+  const ACCESS_ENDS_AT = new Date('2027-01-01T00:00:00.000Z');
+  const PRIOR_ENDS_AT = new Date('2026-12-01T00:00:00.000Z');
+
+  function bulkTx() {
+    return new FakeTx({
+      'select:batch_enrollments': [
+        [
+          {
+            userId: 'u-1',
+            batchId: 'b-1',
+            status: 'ACTIVE',
+            source: 'ADMIN_GRANT',
+            accessEndsAt: PRIOR_ENDS_AT,
+          },
+          {
+            userId: 'u-2',
+            batchId: 'b-1',
+            status: 'ACTIVE',
+            source: 'CORPORATE_SEAT',
+            accessEndsAt: ACCESS_ENDS_AT,
+          },
+        ],
+      ],
+      'select:corporate_seat_batch_grants': [
+        [{ userId: 'u-2', batchId: 'b-1' }],
+      ],
+    });
+  }
+
+  function grantValues(tx: FakeTx) {
+    const insert = tx.calls.find(
+      (c) => c.op === 'insert' && c.table === 'corporate_seat_batch_grants',
+    );
+    return insert?.values ?? [];
+  }
+
+  it('captures prior state per user in a single multi-user call', async () => {
+    const tx = bulkTx();
+
+    await grantContractBatches(tx as never, {
+      contractId: 'c-a',
+      batchIds: ['b-1'],
+      userIds: ['u-1', 'u-2', 'u-3'],
+      accessEndsAt: ACCESS_ENDS_AT,
+    });
+
+    const values = grantValues(tx);
+
+    expect(values).toContainEqual({
+      contractId: 'c-a',
+      batchId: 'b-1',
+      userId: 'u-1',
+      isBaseline: true,
+      priorStatus: 'ACTIVE',
+      priorSource: 'ADMIN_GRANT',
+      priorAccessEndsAt: PRIOR_ENDS_AT,
+      grantedAt: expect.any(Date),
+    });
+
+    expect(values).toContainEqual({
+      contractId: 'c-a',
+      batchId: 'b-1',
+      userId: 'u-2',
+      isBaseline: false,
+      priorStatus: null,
+      priorSource: null,
+      priorAccessEndsAt: null,
+      grantedAt: expect.any(Date),
+    });
+
+    expect(values).toContainEqual({
+      contractId: 'c-a',
+      batchId: 'b-1',
+      userId: 'u-3',
+      isBaseline: true,
+      priorStatus: null,
+      priorSource: null,
+      priorAccessEndsAt: null,
+      grantedAt: expect.any(Date),
+    });
+  });
+
+  it('writes a grant row for every user and batch pair', async () => {
+    const tx = new FakeTx({});
+
+    await grantContractBatches(tx as never, {
+      contractId: 'c-a',
+      batchIds: ['b-1', 'b-2'],
+      userIds: ['u-1', 'u-2', 'u-3'],
+      accessEndsAt: ACCESS_ENDS_AT,
+    });
+
+    expect(grantValues(tx)).toHaveLength(6);
+  });
+
+  it('keeps the query count flat as the user list grows', async () => {
+    const small = new FakeTx({});
+    const large = new FakeTx({});
+
+    await grantContractBatches(small as never, {
+      contractId: 'c-a',
+      batchIds: ['b-1'],
+      userIds: ['u-1'],
+      accessEndsAt: ACCESS_ENDS_AT,
+    });
+    await grantContractBatches(large as never, {
+      contractId: 'c-a',
+      batchIds: ['b-1'],
+      userIds: Array.from({ length: 50 }, (_, i) => `u-${i}`),
+      accessEndsAt: ACCESS_ENDS_AT,
+    });
+
+    expect(large.calls).toHaveLength(small.calls.length);
+    expect(small.calls).toHaveLength(4);
+  });
+
+  it('upserts one enrolment row per user and batch pair', async () => {
+    const tx = bulkTx();
+
+    await grantContractBatches(tx as never, {
+      contractId: 'c-a',
+      batchIds: ['b-1'],
+      userIds: ['u-1', 'u-2'],
+      accessEndsAt: ACCESS_ENDS_AT,
+    });
+
+    const insert = tx.calls.find(
+      (c) => c.op === 'insert' && c.table === 'batch_enrollments',
+    );
+    expect(insert?.values).toEqual([
+      {
+        batchId: 'b-1',
+        userId: 'u-1',
+        status: 'ACTIVE',
+        source: 'CORPORATE_SEAT',
+        accessEndsAt: ACCESS_ENDS_AT,
+      },
+      {
+        batchId: 'b-1',
+        userId: 'u-2',
+        status: 'ACTIVE',
+        source: 'CORPORATE_SEAT',
+        accessEndsAt: ACCESS_ENDS_AT,
+      },
+    ]);
+  });
+
+  it('writes nothing when there are no batches or no users', async () => {
+    const noBatches = new FakeTx({});
+    const noUsers = new FakeTx({});
+
+    await grantContractBatches(noBatches as never, {
+      contractId: 'c-a',
+      batchIds: [],
+      userIds: ['u-1'],
+      accessEndsAt: ACCESS_ENDS_AT,
+    });
+    await grantContractBatches(noUsers as never, {
+      contractId: 'c-a',
+      batchIds: ['b-1'],
+      userIds: [],
+      accessEndsAt: ACCESS_ENDS_AT,
+    });
+
+    expect(noBatches.calls).toHaveLength(0);
+    expect(noUsers.calls).toHaveLength(0);
   });
 });

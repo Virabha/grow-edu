@@ -13,14 +13,11 @@ import { CLOCK, Clock } from '../common/clock';
 import { DATABASE_CONNECTION } from '../database/database.module';
 import * as schema from '../database/schema';
 import {
-  batchEnrollments,
-  corporateContractBatches,
   corporateContracts,
   corporateRosterUploads,
   corporateSeats,
   users,
 } from '../database/schema';
-import { Transaction } from '../database/transaction';
 import { JOB_QUEUE, JobQueue } from '../jobs/job-queue';
 import {
   acceptsSeatClaims,
@@ -28,6 +25,7 @@ import {
 } from './contract-lifecycle';
 import { ROSTER_UPLOAD_NOT_FOUND } from './corporate.errors';
 import { BulkUploadRowDto } from './dto/bulk-roster-upload.dto';
+import { contractBatchIds, grantContractBatches } from './seat-grants';
 import { SeatsService } from './seats.service';
 
 const BULK_ROSTER_JOB = 'corporate.bulk-roster';
@@ -394,32 +392,14 @@ export class RosterService implements OnModuleInit {
 
         await tx.insert(corporateSeats).values(seatValues);
 
-        const batchIds = await this.contractBatchIds(tx, contractId);
+        const batchIds = await contractBatchIds(tx, contractId);
         if (batchIds.length > 0) {
-          const enrollmentValues = toAddIndices.flatMap((i) => {
-            const email = (rows[i].email as string).trim().toLowerCase();
-            const userId = emailToUserId.get(email) as string;
-            return batchIds.map((batchId) => ({
-              batchId,
-              userId,
-              status: 'ACTIVE' as const,
-              source: 'CORPORATE_SEAT' as const,
-              accessEndsAt: contract.endsAt,
-            }));
+          await grantContractBatches(tx, {
+            contractId,
+            batchIds,
+            userIds: seatValues.map((seat) => seat.userId),
+            accessEndsAt: contract.endsAt,
           });
-
-          await tx
-            .insert(batchEnrollments)
-            .values(enrollmentValues)
-            .onConflictDoUpdate({
-              target: [batchEnrollments.batchId, batchEnrollments.userId],
-              set: {
-                status: 'ACTIVE',
-                source: 'CORPORATE_SEAT',
-                accessEndsAt: contract.endsAt,
-                updatedAt: new Date(),
-              },
-            });
         }
 
         for (const i of toAddIndices) {
@@ -438,11 +418,4 @@ export class RosterService implements OnModuleInit {
     });
   }
 
-  private async contractBatchIds(tx: Transaction, contractId: string): Promise<string[]> {
-    const rows = await tx
-      .select({ batchId: corporateContractBatches.batchId })
-      .from(corporateContractBatches)
-      .where(eq(corporateContractBatches.contractId, contractId));
-    return rows.map((r) => r.batchId);
-  }
 }

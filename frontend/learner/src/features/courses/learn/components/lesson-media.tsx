@@ -46,8 +46,8 @@ export function TextContent({
 }) {
   if (lesson.textContent) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-6 md:py-8">
-        <div className="prose prose-sm max-w-none dark:prose-invert prose-headings:font-semibold prose-a:text-primary prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-pre:bg-muted">
+      <div className="mx-auto w-full max-w-2xl px-4 pt-6">
+        <div className="rounded-xl border border-border bg-card px-5 py-5 prose prose-sm max-w-none dark:prose-invert prose-headings:font-semibold prose-a:text-primary prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-pre:bg-muted">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{lesson.textContent}</ReactMarkdown>
         </div>
       </div>

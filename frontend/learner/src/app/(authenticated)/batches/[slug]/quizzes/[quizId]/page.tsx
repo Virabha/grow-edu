@@ -1,21 +1,17 @@
 "use client";
 
-import { Suspense, use, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, use, useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   CheckCircle2,
   Circle,
-  ClipboardList,
-  History,
-  PlayCircle,
   Trophy,
   XCircle,
 } from "lucide-react";
 import { BackLink } from "@/components/layout/back-link";
 import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -28,77 +24,14 @@ import {
 } from "@/lib/hooks/use-batches";
 import type { QuizAttempt } from "@/lib/api/services/batches";
 import { getApiError } from "@/lib/api/errors";
-import { describeAttemptLimit, describeAttemptsLeft, isUnlimitedAttempts } from "@/lib/attempts";
-import { formatDateTime } from "@/lib/format";
+import { describeAttemptLimit, isUnlimitedAttempts } from "@/lib/attempts";
 import { QuizAttemptView } from "@/features/batches/components/quiz-attempt-view";
-import { formatCountdown } from "@/features/batches/lib/batch-helpers";
-import { isAnswerGiven } from "@/features/batches/lib/quiz-answer-draft";
-
-const BLOCKED_REASON_ID = "quiz-start-blocked-reason";
-
-function sentenceCase(text: string): string {
-  if (text.length === 0) return text;
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-}
-
-const REASON_LABELS: Record<string, string> = {
-  not_published: "This quiz is not yet published",
-  not_yet_open: "This quiz has not opened yet",
-  quiz_closed: "This quiz has closed",
-  attempts_exhausted: "No attempts remaining",
-};
+import { QuizOverview } from "@/features/batches/components/quiz-overview";
 
 function normaliseTF(value: unknown): boolean | null {
   if (value === true || value === "true") return true;
   if (value === false || value === "false") return false;
   return null;
-}
-
-function AttemptInProgressCard({
-  attempt,
-  questionCount,
-  onResume,
-}: {
-  attempt: QuizAttempt;
-  questionCount: number;
-  onResume: () => void;
-}) {
-  const [remainingMs, setRemainingMs] = useState<number>(
-    () => new Date(attempt.expiresAt).getTime() - Date.now()
-  );
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setRemainingMs(new Date(attempt.expiresAt).getTime() - Date.now());
-    }, 1000);
-    return () => clearInterval(id);
-  }, [attempt.expiresAt]);
-
-  const answered = Object.values(attempt.answers).filter((value) =>
-    isAnswerGiven(value)
-  ).length;
-  const expired = remainingMs <= 0;
-
-  return (
-    <div className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-6 text-center">
-      <PlayCircle className="mx-auto size-10 text-primary" />
-      <p className="mt-3 font-display text-base font-medium">
-        {expired ? "Attempt in progress — time is up" : "Attempt in progress"}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {expired
-          ? "Reopen it to submit what you have."
-          : `${formatCountdown(remainingMs)} remaining`}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Started {formatDateTime(attempt.startedAt)}
-        {questionCount > 0 ? ` · ${answered} of ${questionCount} answered` : ""}
-      </p>
-      <Button className="mt-4" onClick={onResume}>
-        {expired ? "Reopen and submit" : "Resume"}
-      </Button>
-    </div>
-  );
 }
 
 function ResultView(props: {
@@ -452,15 +385,6 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
   );
 
   const passingPercent = quiz?.passMark ?? Number(quiz?.passingPercent ?? 0);
-  const priorAttempts = quiz?.priorAttempts ?? [];
-  const blockedReason =
-    REASON_LABELS[quiz?.reason ?? ""] ?? quiz?.reason ?? "Cannot start";
-  const attemptsLine =
-    quiz === undefined
-      ? ""
-      : quiz.reason === "attempts_exhausted"
-        ? sentenceCase(describeAttemptLimit(quiz.maxAttempts))
-        : describeAttemptsLeft(quiz.maxAttempts, quiz.attemptsRemaining);
 
   if (isLoading || attemptsPending || !batch) {
     return (
@@ -480,7 +404,7 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
 
   return (
     <PageLayout
-      subtitle="Test"
+      subtitle="Quiz"
       header={quiz.title}
       description={
         quiz.description ??
@@ -489,126 +413,14 @@ function QuizPageContent({ slug, quizId }: { slug: string; quizId: string }) {
       back={<BackLink href={backHref}>{backLabel}</BackLink>}
     >
       {!attempt ? (
-        <div className="space-y-4">
-          {inProgressAttempt ? (
-            <AttemptInProgressCard
-              attempt={inProgressAttempt}
-              questionCount={sortedQuestions.length}
-              onResume={() => setAttempt(inProgressAttempt)}
-            />
-          ) : priorAttempts.length > 0 ? (
-            <div className="rounded-2xl border border-border bg-card p-6 text-center">
-              <p className="text-sm text-muted-foreground">Your best score</p>
-              <p className="mt-1 font-display text-3xl font-semibold">
-                {quiz.bestScore ?? 0}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Pass mark: {passingPercent}%
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">{attemptsLine}</p>
-              {quiz.canStart ? (
-                <Button
-                  className="mt-4"
-                  onClick={start}
-                  disabled={startAttempt.isPending}
-                >
-                  {startAttempt.isPending ? "Starting…" : "Re-attempt"}
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    className="mt-4"
-                    disabled
-                    aria-describedby={BLOCKED_REASON_ID}
-                  >
-                    Re-attempt
-                  </Button>
-                  <p
-                    id={BLOCKED_REASON_ID}
-                    className="mt-2 text-xs font-medium text-destructive"
-                  >
-                    {blockedReason}
-                  </p>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-border bg-card p-6 text-center">
-              <ClipboardList className="mx-auto size-10 text-muted-foreground" />
-              <p className="mt-3 font-display text-base font-medium">Ready to start?</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {sortedQuestions.length} questions · {quiz.durationMinutes} minutes ·{" "}
-                {Number(quiz.negativeMarkPercent) > 0
-                  ? `−${quiz.negativeMarkPercent}% per wrong`
-                  : "no negative marking"}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Pass mark: {passingPercent}%
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{attemptsLine}</p>
-              {quiz.canStart ? (
-                <Button
-                  className="mt-4"
-                  onClick={start}
-                  disabled={startAttempt.isPending}
-                >
-                  {startAttempt.isPending ? "Starting…" : "Start attempt"}
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    className="mt-4"
-                    disabled
-                    aria-describedby={BLOCKED_REASON_ID}
-                  >
-                    Start attempt
-                  </Button>
-                  <p
-                    id={BLOCKED_REASON_ID}
-                    className="mt-2 text-xs font-medium text-destructive"
-                  >
-                    {blockedReason}
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-
-          {priorAttempts.length > 0 && (
-            <section className="rounded-2xl border border-border bg-card p-4">
-              <h3 className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                <History className="size-3.5" />
-                Attempt history
-              </h3>
-              <ol className="space-y-2">
-                {priorAttempts.map((a, i) => (
-                  <li
-                    key={a.attemptId}
-                    className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">Attempt {i + 1}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {a.submittedAt ? formatDateTime(a.submittedAt) : "Expired"}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-mono text-sm">
-                        {a.score} / {a.maxScore}
-                      </p>
-                      <Badge
-                        variant={a.passed ? "default" : "destructive"}
-                        className="mt-0.5 text-[10px]"
-                      >
-                        {a.passed ? "Passed" : "Below pass"}
-                      </Badge>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-        </div>
+        <QuizOverview
+          quiz={quiz}
+          questionCount={sortedQuestions.length}
+          inProgress={inProgressAttempt}
+          starting={startAttempt.isPending}
+          onStart={start}
+          onResume={setAttempt}
+        />
       ) : attempt.status === "IN_PROGRESS" ? (
         <QuizAttemptView
           batchId={batch.batchId}

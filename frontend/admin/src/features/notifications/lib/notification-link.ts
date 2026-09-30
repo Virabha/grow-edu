@@ -6,9 +6,9 @@ const PUBLISH_STEP_TYPES = new Set<NotificationType>([
 ]);
 
 const COURSE_EDIT_PATTERNS = [
-  /^course-edit:(?<id>[A-Za-z0-9._~-]+)$/,
-  /^\/admin\/courses\/(?<id>[^/?#]+)\/edit$/,
-  /^\/instructor\/courses\/(?<id>[^/?#]+)\/edit$/,
+  /^course-edit:([A-Za-z0-9._~-]+)$/,
+  /^\/admin\/courses\/([^/?#]+)\/edit$/,
+  /^\/instructor\/courses\/([^/?#]+)\/edit$/,
 ] as const;
 
 export function isInAppPath(value: string): boolean {
@@ -30,8 +30,10 @@ export function resolveNotificationLink(
 
   const courseEditIdFor = (candidate: string): string | null => {
     for (const pattern of COURSE_EDIT_PATTERNS) {
-      const id = pattern.exec(candidate)?.groups?.["id"];
-      if (id !== undefined) return id;
+      const matched = pattern.exec(candidate);
+      if (matched === null) continue;
+      const id = matched[1];
+      if (id !== undefined && id !== "") return id;
     }
     return null;
   };

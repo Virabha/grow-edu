@@ -25,6 +25,7 @@ export type FieldType =
   | "text"
   | "textarea"
   | "number"
+  | "email"
   | "boolean"
   | "select"
   | "colour"
@@ -41,22 +42,18 @@ export interface FieldSpec {
   placeholder?: string;
   required?: boolean;
   options?: { value: string; label: string }[];
-  /** Hide the field from the create/edit form (list-only column). */
   formHidden?: boolean;
-  /** Storage folder hint for `type: "image"` fields. */
   uploadType?: UploadType;
-  /** Crop aspect ratio for `type: "image"` fields. Defaults to 1 (square). */
   imageAspect?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  integer?: boolean;
+  createOnly?: boolean;
 }
 
 export type FieldValue = string | number | boolean | null | undefined;
 
-/**
- * One labelled control, chosen by `type`.
- *
- * Both the CRUD screens and the settings screens render their forms from field
- * specs, so the whole admin area picks up a fix here at once.
- */
 export function ResourceField({
   field,
   value,
@@ -71,7 +68,11 @@ export function ResourceField({
   uploadRef?: Ref<FileUploadHandle>;
 }) {
   const id = `field-${field.key}`;
-  const describedBy = error ? `${id}-error` : field.help ? `${id}-help` : undefined;
+  const describedBy = error
+    ? `${id}-error`
+    : field.help
+      ? `${id}-help`
+      : undefined;
 
   if (field.type === "boolean") {
     return (
@@ -81,7 +82,10 @@ export function ResourceField({
             {field.label}
           </Label>
           {field.help && (
-            <p id={`${id}-help`} className="mt-0.5 text-xs text-muted-foreground">
+            <p
+              id={`${id}-help`}
+              className="mt-0.5 text-xs text-muted-foreground"
+            >
               {field.help}
             </p>
           )}
@@ -191,10 +195,18 @@ export function ResourceField({
           type={
             field.type === "number"
               ? "number"
-              : field.type === "password"
-                ? "password"
-                : "text"
+              : field.type === "email"
+                ? "email"
+                : field.type === "password"
+                  ? "password"
+                  : "text"
           }
+          inputMode={field.type === "email" ? "email" : undefined}
+          autoComplete={field.type === "email" ? "email" : undefined}
+          spellCheck={field.type === "email" ? false : undefined}
+          min={field.type === "number" ? field.min : undefined}
+          max={field.type === "number" ? field.max : undefined}
+          step={field.type === "number" ? field.step : undefined}
           value={value === null || value === undefined ? "" : String(value)}
           placeholder={field.placeholder}
           className="h-9"

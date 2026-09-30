@@ -123,7 +123,7 @@ export function ResourcePage({
   const query = {
     page,
     limit: pageSize,
-    search: debounced || undefined,
+    search: debounced.trim() || undefined,
     ...activeFilters,
   };
 
@@ -165,7 +165,11 @@ export function ResourcePage({
     setEditing(row);
     setErrors({});
     setValues(
-      Object.fromEntries(formFields.map((f) => [f.key, row[f.key] as FieldValue])),
+      Object.fromEntries(
+        formFields
+          .filter((f) => !f.createOnly)
+          .map((f) => [f.key, row[f.key] as FieldValue]),
+      ),
     );
     setFormOpen(true);
   }
@@ -198,9 +202,30 @@ export function ResourcePage({
         value !== undefined
       ) {
         const n = Number(value);
-        if (Number.isNaN(n)) {
+        if (!Number.isFinite(n)) {
           nextErrors[field.key] = `${field.label} must be a valid number`;
+        } else if (field.integer === true && !Number.isInteger(n)) {
+          nextErrors[field.key] = `${field.label} must be a whole number`;
+        } else if (field.min !== undefined && n < field.min) {
+          nextErrors[field.key] =
+            field.max !== undefined
+              ? `${field.label} must be between ${field.min} and ${field.max}`
+              : `${field.label} must be ${field.min} or more`;
+        } else if (field.max !== undefined && n > field.max) {
+          nextErrors[field.key] =
+            field.min !== undefined
+              ? `${field.label} must be between ${field.min} and ${field.max}`
+              : `${field.label} must be ${field.max} or less`;
         }
+      }
+      if (
+        field.type === "email" &&
+        typeof value === "string" &&
+        value.trim() !== "" &&
+        !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value.trim())
+      ) {
+        nextErrors[field.key] =
+          "Enter a valid email address, for example name@example.com";
       }
       if (
         (field.type === "date" || field.type === "datetime") &&
@@ -230,7 +255,20 @@ export function ResourcePage({
       }
     }
 
+    for (const field of formFields) {
+      if (field.type !== "email") continue;
+      const value = flushed[field.key];
+      if (typeof value === "string") {
+        flushed[field.key] = value.trim().toLowerCase();
+      }
+    }
+
     const payload = { ...flushed } as ResourceRow;
+    if (editing) {
+      for (const field of formFields) {
+        if (field.createOnly) delete payload[field.key];
+      }
+    }
 
     if (editing) {
       updateItem.mutate(

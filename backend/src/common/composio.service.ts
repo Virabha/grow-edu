@@ -43,6 +43,17 @@ interface DeleteEventDto {
 
 const COMPOSIO_BASE_URL = 'https://api.composio.dev/api/v1';
 const REQUEST_TIMEOUT_MS = 30_000;
+const MEET_CODE_PATTERN = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
+
+export function normaliseMeetLink(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  if (MEET_CODE_PATTERN.test(trimmed)) {
+    return `https://meet.google.com/${trimmed}`;
+  }
+  if (trimmed.startsWith('https://')) return trimmed;
+  return undefined;
+}
 
 @Injectable()
 export class ComposioService {
@@ -173,7 +184,9 @@ export class ComposioService {
       description: data.description || data.result?.description,
       startTime: data.start || data.result?.start,
       endTime: data.end || data.result?.end,
-      meetLink: data.meet_link || data.hangoutLink || data.result?.hangoutLink,
+      meetLink: normaliseMeetLink(
+        data.hangoutLink || data.result?.hangoutLink || data.meet_link,
+      ),
     };
   }
 

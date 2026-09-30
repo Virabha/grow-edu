@@ -25,6 +25,46 @@ interface SettingsResponse {
   values: Record<string, FieldValue>;
 }
 
+function rangeMessage(min?: number, max?: number): string {
+  if (min !== undefined && max !== undefined) {
+    return `Enter a value between ${min} and ${max}.`;
+  }
+  if (min !== undefined) return `Enter ${min} or more.`;
+  return `Enter ${max} or less.`;
+}
+
+function validateSettings(
+  fields: FieldSpec[],
+  values: Record<string, FieldValue>,
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const field of fields) {
+    if (field.type !== "number") continue;
+    const raw = values[field.key];
+    if (raw === "" || raw === null || raw === undefined) {
+      if (field.required) errors[field.key] = "Enter a value.";
+      continue;
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) {
+      errors[field.key] = "Enter a number.";
+      continue;
+    }
+    if (field.integer && !Number.isInteger(parsed)) {
+      errors[field.key] = "Enter a whole number.";
+      continue;
+    }
+    if (field.min !== undefined && parsed < field.min) {
+      errors[field.key] = rangeMessage(field.min, field.max);
+      continue;
+    }
+    if (field.max !== undefined && parsed > field.max) {
+      errors[field.key] = rangeMessage(field.min, field.max);
+    }
+  }
+  return errors;
+}
+
 /**
  * Renders any settings group from its server-supplied field list.
  *
@@ -66,6 +106,8 @@ export function SettingsPage({
   // Server values are the source of truth until the user edits something.
   const current = values ?? data?.values ?? {};
   const dirty = values !== null;
+  const errors = validateSettings(data?.fields ?? [], current);
+  const hasErrors = Object.keys(errors).length > 0;
 
   const fields = (
     <div className={embedded ? "space-y-4" : "grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,640px)_1fr]"}>
@@ -81,6 +123,7 @@ export function SettingsPage({
                 key={field.key}
                 field={field}
                 value={current[field.key]}
+                error={errors[field.key]}
                 onChange={(value) =>
                   setValues({ ...current, [field.key]: value })
                 }
@@ -91,7 +134,7 @@ export function SettingsPage({
             <div className="flex items-center gap-2 border-t border-border pt-4">
               <Button
                 size="sm"
-                disabled={!dirty || save.isLoading}
+                disabled={!dirty || hasErrors || save.isLoading}
                 onClick={() => save.mutate(current)}
               >
                 {save.isLoading ? "Saving…" : "Save changes"}
@@ -144,7 +187,7 @@ export function SettingsPage({
           </Button>
           <Button
             size="sm"
-            disabled={!dirty || save.isLoading}
+            disabled={!dirty || hasErrors || save.isLoading}
             onClick={() => save.mutate(current)}
           >
             {save.isLoading ? "Saving…" : "Save changes"}

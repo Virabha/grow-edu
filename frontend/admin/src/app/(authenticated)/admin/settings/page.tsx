@@ -115,7 +115,10 @@ export default function SettingsPage() {
                 <Link key={item.href} href={item.href} className="group">
                   <Card className="h-full transition-colors group-hover:border-primary/50 group-hover:bg-accent/30">
                     <CardContent className="flex items-start gap-3 py-3">
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                      <span
+                        aria-hidden
+                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+                      >
                         {item.icon}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -126,7 +129,10 @@ export default function SettingsPage() {
                           {item.description}
                         </span>
                       </span>
-                      <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" />
+                      <ChevronRight
+                        aria-hidden
+                        className="mt-1 h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5"
+                      />
                     </CardContent>
                   </Card>
                 </Link>

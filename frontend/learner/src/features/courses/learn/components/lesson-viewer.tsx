@@ -15,12 +15,14 @@ import type {
   LessonProgressRow,
   LessonType,
 } from "@/lib/api/services/course-player";
+import { useResolvedFile } from "@/lib/hooks/use-course-player";
 import {
   AssignmentContent,
   AudioContent,
   CodingContent,
   DocumentContent,
   LessonLoadingStage,
+  LessonNotFoundStage,
   LiveSessionContent,
   QuizContent,
   RichContent,
@@ -42,6 +44,8 @@ interface LessonViewerProps {
   lessonMeta: ContentLesson | null;
   progress: LessonProgressRow | undefined;
   nextLesson: LessonNav | null;
+  lessonUnavailable?: boolean;
+  resumeLessonId?: string | null;
   onMarkComplete: () => void;
   isMarkingComplete: boolean;
   onSelectLesson: (id: string) => void;
@@ -87,6 +91,8 @@ export function LessonViewer({
   lessonMeta,
   progress,
   nextLesson,
+  lessonUnavailable = false,
+  resumeLessonId = null,
   onMarkComplete,
   isMarkingComplete,
   onSelectLesson,
@@ -95,6 +101,36 @@ export function LessonViewer({
 }: LessonViewerProps) {
   const isComplete = progress?.completed === true;
   const lessonType = lesson?.type ?? lessonMeta?.type ?? null;
+  const documentKey =
+    lessonType === "DOCUMENT"
+      ? lesson?.documentFileKey ?? lessonMeta?.documentFileKey ?? null
+      : null;
+
+  const {
+    data: resolvedDocument,
+    isLoading: documentLoading,
+    isError: documentError,
+  } = useResolvedFile(documentKey);
+
+  const documentUrl = resolvedDocument?.url ?? null;
+  const documentResolving =
+    lessonType === "DOCUMENT" && documentKey !== null && documentLoading;
+  const documentMissing =
+    lessonType === "DOCUMENT" &&
+    !documentResolving &&
+    (documentKey === null || documentError || documentUrl === null);
+
+  if (lessonUnavailable) {
+    return (
+      <div className="flex h-full flex-col overflow-hidden bg-background">
+        <LessonNotFoundStage
+          onGoToResume={
+            resumeLessonId !== null ? () => onSelectLesson(resumeLessonId) : null
+          }
+        />
+      </div>
+    );
+  }
 
   if (lessonType === "CODING") {
     if (!lesson) return <LessonLoadingStage />;
@@ -106,6 +142,10 @@ export function LessonViewer({
     : null;
   const sessionIsFuture = sessionStartAt !== null && sessionStartAt > new Date();
 
+  const skipToNext = nextLesson
+    ? () => onSelectLesson(nextLesson.lessonId)
+    : null;
+
   const renderContent = () => {
     if (!lesson) return <LessonLoadingStage />;
     if (lessonType === "VIDEO")
@@ -113,14 +153,16 @@ export function LessonViewer({
         <VideoContent
           lesson={lesson}
           batchId={batchId}
-          onSkip={nextLesson ? () => onSelectLesson(nextLesson.lessonId) : null}
+          onSkip={skipToNext}
+          onAskInstructor={onOpenQA ?? null}
         />
       );
     if (lessonType === "AUDIO")
       return (
         <AudioContent
           lesson={lesson}
-          onSkip={nextLesson ? () => onSelectLesson(nextLesson.lessonId) : null}
+          onSkip={skipToNext}
+          onAskInstructor={onOpenQA ?? null}
         />
       );
     if (lessonType === "TEXT")
@@ -131,7 +173,11 @@ export function LessonViewer({
       return (
         <DocumentContent
           lesson={lesson}
-          onSkip={nextLesson ? () => onSelectLesson(nextLesson.lessonId) : null}
+          documentUrl={documentUrl}
+          isResolving={documentResolving}
+          fileMissing={documentMissing}
+          onSkip={skipToNext}
+          onAskInstructor={onOpenQA ?? null}
         />
       );
     if (lessonType === "QUIZ")
@@ -173,7 +219,7 @@ export function LessonViewer({
   const metaLine = lesson ? lessonMetaLine(lesson, lessonMeta, lessonType) : null;
   const showDescriptionCard = Boolean(description);
   const showQuickLinks = !description && Boolean(onOpenNotes || onOpenQA);
-  const continueIsPrimary = isComplete && !showMarkComplete;
+  const continueIsPrimary = (isComplete && !showMarkComplete) || documentMissing;
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-background">
@@ -184,7 +230,11 @@ export function LessonViewer({
           <div className="border-t border-border/70">
             <div className="flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div className="min-w-0 flex-1 space-y-1">
-                {metaLine ? (
+                {documentMissing ? (
+                  <p className="text-sm font-medium leading-snug text-destructive">
+                    This file is no longer available, so there is nothing to read here.
+                  </p>
+                ) : metaLine ? (
                   <p className="text-sm leading-snug text-muted-foreground">{metaLine}</p>
                 ) : (
                   <p className={playerEyebrowClass}>Keep learning</p>
@@ -251,16 +301,20 @@ export function LessonViewer({
                 {showMarkComplete ? (
                   <Button
                     size="sm"
+                    variant={documentMissing ? "ghost" : "default"}
                     onClick={onMarkComplete}
                     disabled={isMarkingComplete}
-                    className="h-8 gap-1.5 rounded-full text-xs"
+                    className={cn(
+                      "h-8 gap-1.5 rounded-full text-xs",
+                      documentMissing && "text-muted-foreground hover:text-foreground",
+                    )}
                   >
                     {isMarkingComplete ? (
                       <Loader2 className="size-3 animate-spin" />
                     ) : (
                       <CheckCircle2 className="size-3" />
                     )}
-                    Mark complete
+                    {documentMissing ? "Mark done anyway" : "Mark complete"}
                   </Button>
                 ) : null}
 
@@ -276,7 +330,7 @@ export function LessonViewer({
                         "border-primary/30 text-primary hover:bg-primary/10 hover:text-primary",
                     )}
                   >
-                    Continue
+                    {documentMissing ? "Skip to next lesson" : "Continue"}
                     <ChevronRight className="size-3.5" />
                   </Button>
                 ) : null}

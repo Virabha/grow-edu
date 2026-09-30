@@ -13,13 +13,19 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { getApiError } from "@/lib/api/errors";
 import { Button } from "@/components/ui/button";
-import type { LessonDetail } from "@/lib/api/services/course-player";
+import { useAssignmentBrief } from "@/lib/hooks/use-course-player";
+import type {
+  AssignmentSubmissionType,
+  LessonDetail,
+} from "@/lib/api/services/course-player";
 import { coursePlayerApi } from "@/lib/api/services/course-player";
+import { learnerMessage } from "../lib/learn-helpers";
 import { PlaceholderStage } from "./lesson-stages";
 
-type AssignmentSubmitType = "TEXT" | "FILE" | "LINK";
+type AssignmentSubmitType = AssignmentSubmissionType;
+
+const ALL_SUBMIT_TYPES: AssignmentSubmitType[] = ["TEXT", "FILE", "LINK"];
 
 interface FileState {
   phase: "idle" | "uploading" | "uploaded" | "error";
@@ -42,7 +48,8 @@ export function AssignmentContent({
   isMarkingComplete: boolean;
 }) {
   const assignmentId = lesson.assignmentId;
-  const [submitType, setSubmitType] = useState<AssignmentSubmitType>("TEXT");
+  const { data: brief } = useAssignmentBrief(assignmentId);
+  const [chosenType, setChosenType] = useState<AssignmentSubmitType | null>(null);
   const [textAnswer, setTextAnswer] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [fileState, setFileState] = useState<FileState>({ phase: "idle" });
@@ -62,39 +69,53 @@ export function AssignmentContent({
         setFileState({
           phase: "error",
           name: file.name,
-          errorMsg: getApiError(err, "Upload failed").message,
+          errorMsg: learnerMessage(err, "We could not upload that file."),
         });
       }
     },
     [],
   );
 
+  const submitType: AssignmentSubmitType =
+    chosenType ?? brief?.submissionType ?? "TEXT";
+
   const handleSubmit = useCallback(async () => {
     if (!assignmentId) return;
     if (submitType === "TEXT" && !textAnswer.trim()) {
-      toast.error("Please enter your answer before submitting.");
+      toast.error("Write your answer before submitting.");
       return;
     }
     if (submitType === "LINK" && !linkUrl.trim()) {
-      toast.error("Please enter a URL before submitting.");
+      toast.error("Add the link to your work before submitting.");
       return;
     }
     if (submitType === "FILE" && fileState.phase !== "uploaded") {
-      toast.error("Please upload a file before submitting.");
+      toast.error("Upload your file before submitting.");
       return;
     }
     setIsSubmitting(true);
     try {
-      const dto: { fileKey?: string; textAnswer?: string; linkUrl?: string } = {};
-      if (submitType === "TEXT") dto.textAnswer = textAnswer.trim();
-      if (submitType === "LINK") dto.linkUrl = linkUrl.trim();
-      if (submitType === "FILE") dto.fileKey = fileState.key;
-      await coursePlayerApi.submitAssignment(assignmentId, dto);
+      if (submitType === "TEXT") {
+        await coursePlayerApi.submitAssignment(assignmentId, {
+          submissionType: "TEXT",
+          textAnswer: textAnswer.trim(),
+        });
+      } else if (submitType === "LINK") {
+        await coursePlayerApi.submitAssignment(assignmentId, {
+          submissionType: "LINK",
+          linkUrl: linkUrl.trim(),
+        });
+      } else {
+        await coursePlayerApi.submitAssignment(assignmentId, {
+          submissionType: "FILE",
+          fileKey: fileState.key,
+        });
+      }
       setSubmitted(true);
       onMarkComplete();
       toast.success("Assignment submitted successfully.");
     } catch (err) {
-      toast.error(getApiError(err, "Submission failed").message);
+      toast.error(learnerMessage(err, "We could not submit your assignment."));
     } finally {
       setIsSubmitting(false);
     }
@@ -136,38 +157,56 @@ export function AssignmentContent({
     );
   }
 
-  const TABS: { id: AssignmentSubmitType; label: string; icon: LucideIcon }[] = [
-    { id: "TEXT", label: "Written answer", icon: FileText },
-    { id: "FILE", label: "Upload file", icon: FileUp },
-    { id: "LINK", label: "URL submission", icon: Link2 },
-  ];
+  const TAB_META: Record<
+    AssignmentSubmitType,
+    { label: string; icon: LucideIcon }
+  > = {
+    TEXT: { label: "Written answer", icon: FileText },
+    FILE: { label: "Upload file", icon: FileUp },
+    LINK: { label: "URL submission", icon: Link2 },
+  };
+
+  const offeredTypes: AssignmentSubmitType[] =
+    brief !== undefined ? [brief.submissionType] : ALL_SUBMIT_TYPES;
+  const instructions = brief?.instructions?.trim() || lesson.description;
+  const activeMeta = TAB_META[submitType];
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 md:py-8">
-      <h2 className="mb-1 text-xl font-semibold">{lesson.title}</h2>
-      {lesson.description ? (
+      <h2 className="mb-1 text-xl font-semibold">{brief?.title ?? lesson.title}</h2>
+      {instructions ? (
         <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-          {lesson.description}
+          {instructions}
         </p>
       ) : null}
-      <div className="mb-4 flex gap-1 rounded-lg border border-border bg-muted/30 p-1">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setSubmitType(id)}
-            className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-              submitType === id
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Icon className="size-3.5" />
-            {label}
-          </button>
-        ))}
-      </div>
+      {offeredTypes.length > 1 ? (
+        <div className="mb-4 flex gap-1 rounded-lg border border-border bg-muted/30 p-1">
+          {offeredTypes.map((id) => {
+            const { label, icon: Icon } = TAB_META[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setChosenType(id)}
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                  submitType === id
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/30 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+          <activeMeta.icon className="size-3.5" />
+          {activeMeta.label}
+        </p>
+      )}
       {submitType === "TEXT" && (
         <textarea
           value={textAnswer}

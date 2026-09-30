@@ -60,4 +60,17 @@ export class FilesController {
     const url = this.filesService.getDownloadUrl(key);
     return { url };
   }
+
+  @Authenticated()
+  @Get("storage/resolve")
+  @ApiOperation({
+    summary: "Resolve a storage key to a CDN URL, reporting keys with no file behind them",
+  })
+  @ApiQuery({ name: "key", type: "string", required: true, description: "Storage key of the file" })
+  async resolveFile(@Query("key") key?: string) {
+    if (typeof key !== "string" || key.trim() === "") {
+      throw new BadRequestException("key is required");
+    }
+    return this.filesService.getUrlWithAvailability(key.trim());
+  }
 }

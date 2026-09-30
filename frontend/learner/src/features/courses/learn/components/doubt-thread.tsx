@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBatchDoubt, useReplyToDoubt } from "@/lib/hooks/use-batches";
-import { getApiError } from "@/lib/api/errors";
+import { learnerMessage } from "../lib/learn-helpers";
 import { playerCardClass, playerEmptyClass } from "../lib/player-ui";
 
 export function formatTimeAgo(iso: string): string {
@@ -49,7 +49,7 @@ export function DoubtThread({ batchId, doubtId, onBack }: DoubtThreadProps) {
       await reply.mutateAsync(trimmed);
       setBody("");
     } catch (err) {
-      toast.error(getApiError(err).message);
+      toast.error(learnerMessage(err, "We could not post your reply."));
     }
   };
 
@@ -81,7 +81,9 @@ export function DoubtThread({ batchId, doubtId, onBack }: DoubtThreadProps) {
           <div className={playerEmptyClass}>
             <p className="font-display text-sm font-medium">Thread unavailable</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {isError ? getApiError(error).message : "This question could not be opened."}
+              {isError
+                ? learnerMessage(error, "This question could not be opened.")
+                : "This question could not be opened."}
             </p>
           </div>
         </div>

@@ -20,7 +20,10 @@ import {
 import { CreateAssignmentDto } from "./dto/create-assignment.dto";
 import { UpdateAssignmentDto } from "./dto/update-assignment.dto";
 import { FilterAssignmentsDto } from "./dto/filter-assignments.dto";
-import { SubmitAssignmentDto } from "./dto/submit-assignment.dto";
+import {
+  AssignmentSubmissionType,
+  SubmitAssignmentDto,
+} from "./dto/submit-assignment.dto";
 import { GradeSubmissionDto } from "./dto/grade-submission.dto";
 import { FilterSubmissionsDto } from "./dto/filter-submissions.dto";
 import { PaginationDto } from "../common/dto/pagination.dto";
@@ -29,7 +32,19 @@ import { CLOCK, Clock } from "../common/clock";
 
 const MAX_PAGE_LIMIT = 100;
 
+const MISSING_SUBMISSION_MESSAGE: Record<AssignmentSubmissionType, string> = {
+  TEXT: "Write your answer before submitting this assignment.",
+  FILE: "Upload your file before submitting this assignment.",
+  LINK: "Add the link to your work before submitting this assignment.",
+};
+
 type DbType = PostgresJsDatabase<typeof schema>;
+
+function trimmedOrNull(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
 
 @Injectable()
 export class AssignmentsService {
@@ -404,14 +419,22 @@ export class AssignmentsService {
       throw new UnprocessableEntityException("Assignment is past its due date");
     }
 
-    if (assignment.submissionType === "FILE" && !dto.fileKey) {
-      throw new BadRequestException("File submission requires a fileKey");
-    }
-    if (assignment.submissionType === "TEXT" && !dto.textAnswer) {
-      throw new BadRequestException("Text submission requires a textAnswer");
-    }
-    if (assignment.submissionType === "LINK" && !dto.linkUrl) {
-      throw new BadRequestException("Link submission requires a linkUrl");
+    const submissionType = this.resolveSubmissionType(
+      dto,
+      assignment.submissionType,
+    );
+    const answer = {
+      fileKey: submissionType === "FILE" ? trimmedOrNull(dto.fileKey) : null,
+      textAnswer: submissionType === "TEXT" ? trimmedOrNull(dto.textAnswer) : null,
+      linkUrl: submissionType === "LINK" ? trimmedOrNull(dto.linkUrl) : null,
+    };
+
+    if (
+      answer.fileKey === null &&
+      answer.textAnswer === null &&
+      answer.linkUrl === null
+    ) {
+      throw new BadRequestException(MISSING_SUBMISSION_MESSAGE[submissionType]);
     }
 
     if (!(await this.access.isEnrolled(assignment.batchId, userId))) {
@@ -446,15 +469,89 @@ export class AssignmentsService {
         assignmentId,
         userId,
         attemptNo,
-        fileKey: dto.fileKey ?? null,
-        textAnswer: dto.textAnswer ?? null,
-        linkUrl: dto.linkUrl ?? null,
+        fileKey: answer.fileKey,
+        textAnswer: answer.textAnswer,
+        linkUrl: answer.linkUrl,
         status: "SUBMITTED",
         submittedAt: new Date(),
       })
       .returning();
 
     return submission;
+  }
+
+  private resolveSubmissionType(
+    dto: SubmitAssignmentDto,
+    configured: AssignmentSubmissionType,
+  ): AssignmentSubmissionType {
+    if (dto.submissionType !== undefined && dto.submissionType !== null) {
+      return dto.submissionType;
+    }
+    const supplied: AssignmentSubmissionType[] = [];
+    if (trimmedOrNull(dto.textAnswer) !== null) supplied.push("TEXT");
+    if (trimmedOrNull(dto.fileKey) !== null) supplied.push("FILE");
+    if (trimmedOrNull(dto.linkUrl) !== null) supplied.push("LINK");
+    const [only] = supplied;
+    if (supplied.length === 1 && only !== undefined) return only;
+    return configured;
+  }
+
+  async getAssignmentBrief(assignmentId: string, userId: string) {
+    const [assignment] = await this.db
+      .select({
+        assignmentId: assignments.id,
+        batchId: assignments.batchId,
+        title: assignments.title,
+        instructions: assignments.instructions,
+        submissionType: assignments.submissionType,
+        maxMarks: assignments.maxMarks,
+        passMarks: assignments.passMarks,
+        dueAt: assignments.dueAt,
+        allowResubmission: assignments.allowResubmission,
+        isPublished: assignments.isPublished,
+      })
+      .from(assignments)
+      .where(and(eq(assignments.id, assignmentId), eq(assignments.isDeleted, false)))
+      .limit(1);
+
+    if (!assignment || !assignment.isPublished) {
+      throw new NotFoundException("Assignment not found");
+    }
+    if (!(await this.access.isEnrolled(assignment.batchId, userId))) {
+      throw new NotFoundException("Assignment not found");
+    }
+
+    const [latest] = await this.db
+      .select({
+        submissionId: assignmentSubmissions.id,
+        attemptNo: assignmentSubmissions.attemptNo,
+        status: assignmentSubmissions.status,
+        marks: assignmentSubmissions.marks,
+        feedback: assignmentSubmissions.feedback,
+        submittedAt: assignmentSubmissions.submittedAt,
+      })
+      .from(assignmentSubmissions)
+      .where(
+        and(
+          eq(assignmentSubmissions.assignmentId, assignmentId),
+          eq(assignmentSubmissions.userId, userId),
+        ),
+      )
+      .orderBy(desc(assignmentSubmissions.attemptNo))
+      .limit(1);
+
+    return {
+      assignmentId: assignment.assignmentId,
+      batchId: assignment.batchId,
+      title: assignment.title,
+      instructions: assignment.instructions,
+      submissionType: assignment.submissionType,
+      maxMarks: assignment.maxMarks,
+      passMarks: assignment.passMarks,
+      dueAt: assignment.dueAt,
+      allowResubmission: assignment.allowResubmission,
+      latestSubmission: latest ?? null,
+    };
   }
 
   async gradeSubmission(

@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FlatLesson, PanelId } from "../lib/learn-helpers";
 import { PANEL_LABELS } from "./learn-toolbar";
-import { NotesPanel, QAPanel, ResourcesPanel, SummaryPanel } from "./side-panels";
+import { NotesPanel, QAPanel, ResourcesPanel } from "./side-panels";
 import { playerEyebrowClass } from "../lib/player-ui";
 
 export function LearnSidePanel({
@@ -53,9 +53,18 @@ export function LearnSidePanel({
               subjectId={selectedLessonMeta?.subjectId}
             />
           ) : null}
-          {activePanel === "resources" ? <ResourcesPanel batchId={batchId} /> : null}
-          {activePanel === "summary" && selectedLessonId ? (
-            <SummaryPanel lessonId={selectedLessonId} />
+          {activePanel === "resources" ? (
+            <ResourcesPanel
+              batchId={batchId}
+              lessonId={selectedLessonId}
+              lessonTitle={selectedLessonMeta?.title ?? null}
+              lessonDocumentKey={
+                selectedLessonMeta?.type === "DOCUMENT"
+                  ? selectedLessonMeta.documentFileKey
+                  : null
+              }
+              lessonDocumentPageCount={selectedLessonMeta?.documentPageCount ?? null}
+            />
           ) : null}
         </div>
       </aside>

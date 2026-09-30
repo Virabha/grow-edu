@@ -2,11 +2,20 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ClipboardList, ExternalLink, File, Radio, Volume2 } from "lucide-react";
+import {
+  ClipboardList,
+  Download,
+  ExternalLink,
+  File,
+  Loader2,
+  Radio,
+  Volume2,
+} from "lucide-react";
 import { SessionJoinButton } from "@/components/batches/session-join-button";
 import { Button } from "@/components/ui/button";
 import { SecureVideoPlayer } from "@/components/ui/secure-video-player";
 import type { LessonDetail } from "@/lib/api/services/course-player";
+import { formatLessonDuration } from "../lib/learn-helpers";
 import { playerStageClass } from "../lib/player-ui";
 import { RichContentViewer } from "./rich-content";
 import { MediaUnavailableStage, PlaceholderStage } from "./lesson-stages";
@@ -15,13 +24,15 @@ export function VideoContent({
   lesson,
   batchId,
   onSkip,
+  onAskInstructor,
 }: {
   lesson: LessonDetail;
   batchId: string;
   onSkip?: (() => void) | null;
+  onAskInstructor?: (() => void) | null;
 }) {
   if (!lesson.playbackUrl) {
-    return <MediaUnavailableStage kind="video" onSkip={onSkip} />;
+    return <MediaUnavailableStage kind="video" onSkip={onSkip} onAskInstructor={onAskInstructor} />;
   }
   return (
     <div className={playerStageClass}>
@@ -38,23 +49,22 @@ export function VideoContent({
 export function AudioContent({
   lesson,
   onSkip,
+  onAskInstructor,
 }: {
   lesson: LessonDetail;
   onSkip?: (() => void) | null;
+  onAskInstructor?: (() => void) | null;
 }) {
   const src = lesson.audioUrl ?? lesson.playbackUrl;
   if (!src) {
-    return <MediaUnavailableStage kind="audio" onSkip={onSkip} />;
+    return <MediaUnavailableStage kind="audio" onSkip={onSkip} onAskInstructor={onAskInstructor} />;
   }
+  const duration = formatLessonDuration(lesson.audioDuration);
   return (
     <PlaceholderStage
       icon={Volume2}
       title={lesson.title}
-      subtitle={
-        lesson.audioDuration !== null
-          ? `${Math.floor(lesson.audioDuration / 60)} min audio lesson`
-          : null
-      }
+      subtitle={duration ? `Audio lesson · ${duration}` : "Audio lesson"}
     >
       <audio controls src={src} className="w-full max-w-lg rounded-md" preload="metadata" />
     </PlaceholderStage>
@@ -100,26 +110,80 @@ export function RichContent({
 
 export function DocumentContent({
   lesson,
+  documentUrl,
+  isResolving,
+  fileMissing,
   onSkip,
+  onAskInstructor,
 }: {
   lesson: LessonDetail;
+  documentUrl: string | null;
+  isResolving: boolean;
+  fileMissing: boolean;
   onSkip?: (() => void) | null;
+  onAskInstructor?: (() => void) | null;
 }) {
-  if (!lesson.documentFileKey && lesson.documentPageCount === null) {
-    return <MediaUnavailableStage kind="document" onSkip={onSkip} />;
+  if (isResolving) {
+    return (
+      <PlaceholderStage icon={File} title={lesson.title} subtitle="Opening document">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      </PlaceholderStage>
+    );
   }
+
+  if (fileMissing || documentUrl === null) {
+    return (
+      <MediaUnavailableStage
+        kind="document"
+        onSkip={onSkip}
+        onAskInstructor={onAskInstructor}
+      />
+    );
+  }
+
+  const pages = lesson.documentPageCount;
   return (
-    <PlaceholderStage
-      icon={File}
-      title={lesson.title}
-      subtitle={
-        lesson.documentPageCount !== null ? `${lesson.documentPageCount} pages` : null
-      }
-    >
-      <p className="max-w-xs text-center text-sm text-muted-foreground">
-        Open this file from the Resources panel.
-      </p>
-    </PlaceholderStage>
+    <div className="flex w-full flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold leading-tight text-foreground">
+            {lesson.title}
+          </p>
+          {pages !== null && pages > 0 ? (
+            <p className="text-xs text-muted-foreground">{pages} pages</p>
+          ) : null}
+        </div>
+        <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
+          <a href={documentUrl} target="_blank" rel="noopener noreferrer" download>
+            <Download className="size-3.5" />
+            Download
+          </a>
+        </Button>
+      </div>
+      <object
+        data={documentUrl}
+        type="application/pdf"
+        title={lesson.title}
+        className="h-[min(78vh,52rem)] w-full bg-muted/30"
+      >
+        <iframe
+          src={documentUrl}
+          title={lesson.title}
+          className="h-[min(78vh,52rem)] w-full border-0 bg-muted/30"
+        />
+        <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+          <p className="text-sm text-muted-foreground">
+            Your browser cannot display this file inline.
+          </p>
+          <Button asChild size="sm" className="gap-1.5">
+            <a href={documentUrl} target="_blank" rel="noopener noreferrer" download>
+              <Download className="size-3.5" />
+              Download the file
+            </a>
+          </Button>
+        </div>
+      </object>
+    </div>
   );
 }
 

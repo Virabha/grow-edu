@@ -13,9 +13,13 @@ import {
   useCurrentLesson,
   useRecordProgress,
 } from "@/lib/hooks/use-course-player";
-import { getApiError } from "@/lib/api/errors";
 import type { LessonProgressRow } from "@/lib/api/services/course-player";
-import { findResumeLessonId, flattenLessons, type PanelId } from "@/features/courses/learn/lib/learn-helpers";
+import {
+  findResumeLessonId,
+  flattenLessons,
+  learnerMessage,
+  type PanelId,
+} from "@/features/courses/learn/lib/learn-helpers";
 import { LearnShell } from "@/features/courses/learn/components/learn-shell";
 import { playerShellClass } from "@/features/courses/learn/lib/player-ui";
 
@@ -86,11 +90,17 @@ export default function CourseLearnPage(props: {
     [flatLessons, selectedLessonId],
   );
 
-  const { data: lessonDetail, isLoading: lessonLoading } = useCurrentLesson(
-    batchId,
-    selectedLessonId,
-    isEnrolled,
-  );
+  const {
+    data: lessonDetail,
+    isLoading: lessonLoading,
+    isError: lessonFailed,
+  } = useCurrentLesson(batchId, selectedLessonId, isEnrolled);
+
+  const lessonUnavailable =
+    !contentLoading &&
+    selectedLessonId !== null &&
+    ((flatLessons.length > 0 && selectedLessonMeta === null) ||
+      (!lessonLoading && lessonFailed));
 
   const flatUnlocked = useMemo(
     () => flatLessons.filter((l) => !l.locked),
@@ -128,7 +138,7 @@ export default function CourseLearnPage(props: {
         navigateToLesson(nextLessonMeta.lessonId);
       }
     } catch (err) {
-      toast.error(getApiError(err).message);
+      toast.error(learnerMessage(err, "We could not save your progress."));
     }
   }, [selectedLessonId, batchId, recordProgress, nextLessonMeta, navigateToLesson]);
 
@@ -197,6 +207,8 @@ export default function CourseLearnPage(props: {
       selectedLessonMeta={selectedLessonMeta}
       lessonDetail={lessonDetail}
       lessonLoading={lessonLoading}
+      lessonUnavailable={lessonUnavailable}
+      resumeLessonId={resumeLessonId}
       prevLesson={prevLesson}
       nextLesson={nextLesson}
       totalLessons={totalLessons}

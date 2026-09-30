@@ -107,6 +107,52 @@ export interface RichLessonContent {
   updatedAt: string;
 }
 
+export type AssignmentSubmissionType = "TEXT" | "FILE" | "LINK";
+
+export interface AssignmentBrief {
+  assignmentId: string;
+  batchId: string;
+  title: string;
+  instructions: string | null;
+  submissionType: AssignmentSubmissionType;
+  maxMarks: number;
+  passMarks: number;
+  dueAt: string | null;
+  allowResubmission: boolean;
+  latestSubmission: {
+    submissionId: string;
+    attemptNo: number;
+    status: string;
+    marks: number | null;
+    feedback: string | null;
+    submittedAt: string | null;
+  } | null;
+}
+
+export interface ResolvedFile {
+  url: string | null;
+  fileMissing: boolean;
+}
+
+export interface PlayerResource {
+  resourceId: string;
+  batchId: string;
+  subjectId: string | null;
+  title: string;
+  description: string | null;
+  type: string;
+  fileKey: string;
+  fileSize: number | null;
+  pageCount: number | null;
+  lessonId: string | null;
+  attachedToLessonId: string | null;
+  isDownloadable: boolean;
+  fileUrl: string | null;
+  viewUrl: string | null;
+  downloadUrl: string | null;
+  fileMissing: boolean;
+}
+
 export interface LessonNote {
   noteId: string;
   userId: string;
@@ -177,9 +223,29 @@ export const coursePlayerApi = {
       .delete(`/batches/${batchId}/lessons/${lessonId}/note`)
       .then((r) => r.data),
 
+  resolveFile: (key: string) =>
+    apiClient
+      .get<ResolvedFile>("/files/storage/resolve", { params: { key } })
+      .then((r) => r.data),
+
+  listResources: (batchId: string) =>
+    apiClient
+      .get<PlayerResource[]>(`/batches/${batchId}/resources`)
+      .then((r) => r.data),
+
+  getAssignmentBrief: (assignmentId: string) =>
+    apiClient
+      .get<AssignmentBrief>(`/assignments/${assignmentId}/brief`)
+      .then((r) => r.data),
+
   submitAssignment: (
     assignmentId: string,
-    dto: { fileKey?: string; textAnswer?: string; linkUrl?: string },
+    dto: {
+      submissionType: AssignmentSubmissionType;
+      fileKey?: string;
+      textAnswer?: string;
+      linkUrl?: string;
+    },
   ) =>
     apiClient
       .post(`/assignments/${assignmentId}/submissions`, dto)

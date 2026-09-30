@@ -1,5 +1,6 @@
 export {
   LessonLoadingStage,
+  LessonNotFoundStage,
   MediaUnavailableStage,
   UnsupportedLessonStage,
 } from "./lesson-stages";

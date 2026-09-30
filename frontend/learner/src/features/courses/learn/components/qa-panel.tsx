@@ -9,8 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBatchDoubts, useCreateDoubt } from "@/lib/hooks/use-batches";
-import { getApiError } from "@/lib/api/errors";
 import type { BatchDoubt, BatchDoubtStatus } from "@/lib/api/services/batches";
+import { learnerMessage } from "../lib/learn-helpers";
 import { playerCardClass, playerEmptyClass } from "../lib/player-ui";
 import { DoubtThread, formatTimeAgo } from "./doubt-thread";
 
@@ -100,7 +100,7 @@ export function QAPanel({ batchId, lessonId, subjectId }: QAPanelProps) {
       setBody("");
       toast.success("Question posted");
     } catch (err) {
-      toast.error(getApiError(err).message);
+      toast.error(learnerMessage(err, "We could not post your question."));
     }
   };
 
@@ -127,7 +127,7 @@ export function QAPanel({ batchId, lessonId, subjectId }: QAPanelProps) {
           <div className={playerEmptyClass}>
             <p className="font-display text-sm font-medium">Couldn’t load Q&amp;A</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {getApiError(error).message}
+              {learnerMessage(error, "Please try again in a moment.")}
             </p>
           </div>
         ) : doubts.length === 0 ? (

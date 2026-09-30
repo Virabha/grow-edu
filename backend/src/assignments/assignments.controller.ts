@@ -113,6 +113,18 @@ export class AssignmentsController {
   }
 
   @Authenticated()
+  @ApiOperation({
+    summary: "Assignment brief plus the caller's latest attempt (enrolled learner)",
+  })
+  @Get(":assignmentId/brief")
+  async brief(
+    @Param("assignmentId") assignmentId: string,
+    @CurrentUser() user: AuthedUser,
+  ) {
+    return this.assignmentsService.getAssignmentBrief(assignmentId, user.userId);
+  }
+
+  @Authenticated()
   @ApiOperation({ summary: "Submit an assignment (enrolled learner)" })
   @Post(":assignmentId/submissions")
   async submit(

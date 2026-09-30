@@ -117,6 +117,38 @@ describe("isComplete – threshold-based paths still work when not marked comple
     ).toBe(false);
   });
 
+  it("DOCUMENT: a zero pageCount never auto-completes, however many pages are claimed", () => {
+    expect(
+      isComplete(base({ type: "DOCUMENT", pageCount: 0, pagesViewed: 0 }), T),
+    ).toBe(false);
+    expect(
+      isComplete(base({ type: "DOCUMENT", pageCount: 0, pagesViewed: 25 }), T),
+    ).toBe(false);
+  });
+
+  it("DOCUMENT: a null pageCount never auto-completes, however many pages are claimed", () => {
+    expect(
+      isComplete(
+        base({ type: "DOCUMENT", pageCount: null, pagesViewed: 25 }),
+        T,
+      ),
+    ).toBe(false);
+  });
+
+  it("DOCUMENT: a missing file still completes when the learner marks it done", () => {
+    expect(
+      isComplete(
+        base({
+          type: "DOCUMENT",
+          pageCount: null,
+          pagesViewed: 0,
+          markedComplete: true,
+        }),
+        T,
+      ),
+    ).toBe(true);
+  });
+
   it("LIVE_SESSION: completes when attendance meets threshold", () => {
     expect(
       isComplete(

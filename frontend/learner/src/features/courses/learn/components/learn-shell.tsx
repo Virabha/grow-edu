@@ -25,6 +25,8 @@ interface LearnShellProps {
   selectedLessonMeta: FlatLesson | null;
   lessonDetail: LessonDetail | null | undefined;
   lessonLoading: boolean;
+  lessonUnavailable: boolean;
+  resumeLessonId: string | null;
   prevLesson: { lessonId: string; title: string } | null;
   nextLesson: { lessonId: string; title: string } | null;
   totalLessons: number;
@@ -50,6 +52,8 @@ export function LearnShell({
   selectedLessonMeta,
   lessonDetail,
   lessonLoading,
+  lessonUnavailable,
+  resumeLessonId,
   prevLesson,
   nextLesson,
   totalLessons,
@@ -122,6 +126,8 @@ export function LearnShell({
                 lessonMeta={selectedLessonMeta}
                 progress={selectedLessonId ? progressMap.get(selectedLessonId) : undefined}
                 nextLesson={nextLesson}
+                lessonUnavailable={lessonUnavailable}
+                resumeLessonId={resumeLessonId}
                 onMarkComplete={onMarkComplete}
                 isMarkingComplete={isMarkingComplete}
                 onSelectLesson={onSelectLesson}

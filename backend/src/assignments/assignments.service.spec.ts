@@ -340,6 +340,260 @@ describe("AssignmentsService › submitAssignment", () => {
   });
 });
 
+describe("AssignmentsService › submitAssignment validates by submission type", () => {
+  async function firstAttempt(configured: "TEXT" | "FILE" | "LINK") {
+    const assignment = {
+      ...FAKE_ASSIGNMENT,
+      submissionType: configured,
+      isPublished: true,
+      dueAt: null,
+    };
+    let call = 0;
+    const selectChain = jest.fn().mockImplementation(() => {
+      call += 1;
+      return call === 1 ? makeChain([assignment]) : makeChain([]);
+    });
+
+    const values = jest
+      .fn()
+      .mockReturnValue(makeChain([{ id: "sub-new", attemptNo: 1 }]));
+    const dbInsert = jest.fn().mockReturnValue({ ...makeChain([]), values });
+
+    const { service } = await makeService({
+      select: selectChain,
+      insert: dbInsert,
+    });
+    return { service, values };
+  }
+
+  it("stores a TEXT answer, trimmed, and leaves the other columns null", async () => {
+    const { service, values } = await firstAttempt("TEXT");
+
+    await service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+      submissionType: "TEXT",
+      textAnswer: "  My written answer  ",
+    });
+
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        textAnswer: "My written answer",
+        fileKey: null,
+        linkUrl: null,
+      }),
+    );
+  });
+
+  it("stores a LINK answer and leaves the other columns null", async () => {
+    const { service, values } = await firstAttempt("LINK");
+
+    await service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+      submissionType: "LINK",
+      linkUrl: "https://github.com/learner/work",
+    });
+
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        linkUrl: "https://github.com/learner/work",
+        textAnswer: null,
+        fileKey: null,
+      }),
+    );
+  });
+
+  it("stores a FILE answer and leaves the other columns null", async () => {
+    const { service, values } = await firstAttempt("FILE");
+
+    await service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+      submissionType: "FILE",
+      fileKey: "documents/learner/answer.pdf",
+    });
+
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileKey: "documents/learner/answer.pdf",
+        textAnswer: null,
+        linkUrl: null,
+      }),
+    );
+  });
+
+  it("accepts a written answer on an assignment configured for links", async () => {
+    const { service, values } = await firstAttempt("LINK");
+
+    await expect(
+      service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+        submissionType: "TEXT",
+        textAnswer: "My written answer",
+      }),
+    ).resolves.toBeDefined();
+
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        textAnswer: "My written answer",
+        linkUrl: null,
+      }),
+    );
+  });
+
+  it("infers TEXT from the payload when no discriminator is sent", async () => {
+    const { service, values } = await firstAttempt("LINK");
+
+    await expect(
+      service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+        textAnswer: "Inferred written answer",
+      }),
+    ).resolves.toBeDefined();
+
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        textAnswer: "Inferred written answer",
+        linkUrl: null,
+      }),
+    );
+  });
+
+  it("rejects a TEXT submission whose answer is only whitespace", async () => {
+    const { service } = await firstAttempt("TEXT");
+
+    await expect(
+      service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+        submissionType: "TEXT",
+        textAnswer: "   ",
+      }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining("Write your answer"),
+    });
+  });
+
+  it("rejects a LINK submission with no url", async () => {
+    const { service } = await firstAttempt("LINK");
+
+    await expect(
+      service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+        submissionType: "LINK",
+      }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining("Add the link"),
+    });
+  });
+
+  it("rejects a FILE submission with no file key", async () => {
+    const { service } = await firstAttempt("FILE");
+
+    await expect(
+      service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+        submissionType: "FILE",
+      }),
+    ).rejects.toMatchObject({
+      message: expect.stringContaining("Upload your file"),
+    });
+  });
+
+  it("never demands a linkUrl for a written answer", async () => {
+    const { service } = await firstAttempt("FILE");
+
+    await expect(
+      service.submitAssignment(ASSIGNMENT_ID, LEARNER_ID, {
+        submissionType: "TEXT",
+        textAnswer: "No link needed",
+      }),
+    ).resolves.toBeDefined();
+  });
+});
+
+describe("AssignmentsService › getAssignmentBrief", () => {
+  it("returns the brief with the caller's latest attempt", async () => {
+    const LATEST = {
+      submissionId: SUBMISSION_ID,
+      attemptNo: 2,
+      status: "GRADED",
+      marks: 80,
+      feedback: "Good",
+      submittedAt: new Date("2026-09-01T00:00:00.000Z"),
+    };
+    let call = 0;
+    const selectChain = jest.fn().mockImplementation(() => {
+      call += 1;
+      return call === 1
+        ? makeChain([
+            {
+              assignmentId: ASSIGNMENT_ID,
+              batchId: "batch-001",
+              title: "Test Assignment",
+              instructions: "Do the thing",
+              submissionType: "TEXT",
+              maxMarks: 100,
+              passMarks: 40,
+              dueAt: null,
+              allowResubmission: true,
+              isPublished: true,
+            },
+          ])
+        : makeChain([LATEST]);
+    });
+
+    const { service } = await makeService({ select: selectChain });
+
+    await expect(
+      service.getAssignmentBrief(ASSIGNMENT_ID, LEARNER_ID),
+    ).resolves.toMatchObject({
+      submissionType: "TEXT",
+      allowResubmission: true,
+      latestSubmission: LATEST,
+    });
+  });
+
+  it("404s rather than 403s when the caller is not enrolled", async () => {
+    const selectChain = jest.fn().mockReturnValue(
+      makeChain([
+        {
+          assignmentId: ASSIGNMENT_ID,
+          batchId: "batch-001",
+          title: "Test Assignment",
+          instructions: null,
+          submissionType: "TEXT",
+          maxMarks: 100,
+          passMarks: 40,
+          dueAt: null,
+          allowResubmission: false,
+          isPublished: true,
+        },
+      ]),
+    );
+
+    const { service } = await makeService({ select: selectChain }, false);
+
+    await expect(
+      service.getAssignmentBrief(ASSIGNMENT_ID, LEARNER_ID),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("404s when the assignment is unpublished", async () => {
+    const selectChain = jest.fn().mockReturnValue(
+      makeChain([
+        {
+          assignmentId: ASSIGNMENT_ID,
+          batchId: "batch-001",
+          title: "Draft",
+          instructions: null,
+          submissionType: "TEXT",
+          maxMarks: 100,
+          passMarks: 40,
+          dueAt: null,
+          allowResubmission: false,
+          isPublished: false,
+        },
+      ]),
+    );
+
+    const { service } = await makeService({ select: selectChain });
+
+    await expect(
+      service.getAssignmentBrief(ASSIGNMENT_ID, LEARNER_ID),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
 describe("AssignmentsService › createAssignment", () => {
   it("throws BadRequestException when passMarks exceeds maxMarks", async () => {
     const selectChain = jest

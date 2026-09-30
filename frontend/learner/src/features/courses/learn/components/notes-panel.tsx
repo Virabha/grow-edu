@@ -11,7 +11,7 @@ import {
   useUpsertLessonNote,
   useDeleteLessonNote,
 } from "@/lib/hooks/use-course-player";
-import { getApiError } from "@/lib/api/errors";
+import { learnerMessage } from "../lib/learn-helpers";
 import { playerCardClass, playerEmptyClass } from "../lib/player-ui";
 
 interface NotesPanelProps {
@@ -34,7 +34,7 @@ export function NotesPanel({ batchId, lessonId }: NotesPanelProps) {
       setDraft(null);
       toast.success("Note saved");
     } catch (err) {
-      toast.error(getApiError(err).message);
+      toast.error(learnerMessage(err, "We could not save your note."));
     }
   };
 
@@ -44,7 +44,7 @@ export function NotesPanel({ batchId, lessonId }: NotesPanelProps) {
       setDraft(null);
       toast.success("Note deleted");
     } catch (err) {
-      toast.error(getApiError(err).message);
+      toast.error(learnerMessage(err, "We could not delete your note."));
     }
   };
 

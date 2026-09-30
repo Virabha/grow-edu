@@ -50,6 +50,42 @@ export function useCurrentLesson(
   });
 }
 
+export function useResolvedFile(key: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["course-player", "file", key],
+    queryFn: () => coursePlayerApi.resolveFile(key ?? ""),
+    enabled: typeof key === "string" && key.trim() !== "" && enabled,
+    staleTime: 240_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+export function usePlayerResources(batchId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["course-player", "resources", batchId],
+    queryFn: () => coursePlayerApi.listResources(batchId ?? ""),
+    enabled: !!batchId && enabled,
+    staleTime: 120_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useAssignmentBrief(
+  assignmentId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["course-player", "assignment-brief", assignmentId],
+    queryFn: () => coursePlayerApi.getAssignmentBrief(assignmentId ?? ""),
+    enabled: !!assignmentId && enabled,
+    retry: false,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useRichContent(
   batchId: string | null,
   lessonId: string | null,

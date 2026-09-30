@@ -10,7 +10,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PenLine,
-  Sparkles,
 } from "lucide-react";
 import { BackLink } from "@/components/layout/back-link";
 import { Button } from "@/components/ui/button";
@@ -27,7 +26,6 @@ export const PANEL_LABELS: Record<PanelId, { label: string; icon: ElementType }>
   notes: { label: "Notes", icon: PenLine },
   qa: { label: "Q&A", icon: MessageCircle },
   resources: { label: "Resources", icon: Download },
-  summary: { label: "Summary", icon: Sparkles },
 };
 
 export function LearnToolbar({

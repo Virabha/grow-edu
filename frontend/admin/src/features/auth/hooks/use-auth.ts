@@ -32,7 +32,6 @@ function applyAuthSuccess(
     setUser: (user: User | null) => void,
     setToken: (token: string | null) => void,
     invalidateQueries: () => void,
-    push: (href: string) => void,
 ) {
     persistAuthCookie(data.access_token);
     setToken(data.access_token);
@@ -46,22 +45,17 @@ function applyAuthSuccess(
                 new URLSearchParams(window.location.search).get("redirect"),
             )
             : defaultDest;
-    if (dest.startsWith("http://") || dest.startsWith("https://")) {
-        window.location.assign(dest);
-    } else {
-        push(dest);
-    }
+    window.location.assign(dest);
 }
 
 export function useLogin() {
     const { setUser, setToken } = useAuthStore();
     const queryClient = useQueryClient();
-    const router = useRouter();
     return useMutation({
         mutationFn: (dto: LoginDto) => authApi.login(dto),
         onSuccess: (data) => {
             if (!("secondFactorRequired" in data)) {
-                applyAuthSuccess(data, setUser, setToken, () => queryClient.invalidateQueries(), router.push);
+                applyAuthSuccess(data, setUser, setToken, () => queryClient.invalidateQueries());
             }
         },
     });
@@ -70,11 +64,10 @@ export function useLogin() {
 export function useCompleteSecondFactor() {
     const { setUser, setToken } = useAuthStore();
     const queryClient = useQueryClient();
-    const router = useRouter();
     return useMutation({
         mutationFn: (dto: SecondFactorCompleteDto) => authApi.completeLogin(dto),
         onSuccess: (data) => {
-            applyAuthSuccess(data, setUser, setToken, () => queryClient.invalidateQueries(), router.push);
+            applyAuthSuccess(data, setUser, setToken, () => queryClient.invalidateQueries());
         },
     });
 }
@@ -82,11 +75,10 @@ export function useCompleteSecondFactor() {
 export function useConfirmSecondFactor() {
     const { setUser, setToken } = useAuthStore();
     const queryClient = useQueryClient();
-    const router = useRouter();
     return useMutation({
         mutationFn: (dto: SecondFactorCompleteDto) => authApi.confirmSetup(dto),
         onSuccess: (data) => {
-            applyAuthSuccess(data, setUser, setToken, () => queryClient.invalidateQueries(), router.push);
+            applyAuthSuccess(data, setUser, setToken, () => queryClient.invalidateQueries());
         },
     });
 }

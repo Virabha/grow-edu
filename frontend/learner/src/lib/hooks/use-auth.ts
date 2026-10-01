@@ -53,19 +53,18 @@ export function deviceLimitFrom(err: unknown): DeviceLimitRefusal | null {
   return refusal as DeviceLimitRefusal;
 }
 
-function resolvePostLoginPath(): string {
+function goToRequestedPage() {
   const params = new URLSearchParams(window.location.search);
   const requested = params.get("redirect");
   const isSameOrigin =
     requested !== null &&
     requested.startsWith("/") &&
     !requested.startsWith("//");
-  return isSameOrigin ? requested : "/";
+  window.location.href = isSameOrigin ? requested : "/";
 }
 
 export function useLogin() {
   const { login } = useAuthStore();
-  const router = useRouter();
 
   return useMutation({
     mutationKey: ["login"],
@@ -84,14 +83,13 @@ export function useLogin() {
     },
     onSuccess: (data) => {
       login(data.user, data.access_token);
-      router.push(resolvePostLoginPath());
+      goToRequestedPage();
     },
   });
 }
 
 export function useSignOutOtherDeviceAndContinue() {
   const { login } = useAuthStore();
-  const router = useRouter();
 
   return useMutation({
     mutationKey: ["login", "evict-devices"],
@@ -107,7 +105,7 @@ export function useSignOutOtherDeviceAndContinue() {
     },
     onSuccess: (data) => {
       login(data.user, data.access_token);
-      router.push(resolvePostLoginPath());
+      goToRequestedPage();
     },
   });
 }

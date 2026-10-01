@@ -10,6 +10,7 @@ export const UPLOAD_TYPES = [
   "thumbnails",
   "documents",
   "misc",
+  "attachments",
 ] as const;
 
 export type UploadType = (typeof UPLOAD_TYPES)[number];

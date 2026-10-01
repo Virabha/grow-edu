@@ -12,7 +12,8 @@ export type UploadType =
     | "qr"
     | "thumbnails"
     | "documents"
-    | "misc";
+    | "misc"
+    | "attachments";
 
 export interface UploadedFile {
     key: string;

@@ -48,7 +48,7 @@ export function ItemAttachments({
   async function add(file: File) {
     setBusy(true);
     try {
-      const uploaded = await uploadFileWithKey(file, "misc");
+      const uploaded = await uploadFileWithKey(file, "attachments");
       await apiClient.post(`/batches/${batchId}/resources`, {
         title: file.name.slice(0, 160),
         type: "REFERENCE",
@@ -88,6 +88,7 @@ export function ItemAttachments({
             <input
               type="file"
               className="hidden"
+              accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.docx,.xlsx,.pptx,.zip,.csv"
               disabled={busy}
               onChange={(e) => {
                 const file = e.target.files?.[0];

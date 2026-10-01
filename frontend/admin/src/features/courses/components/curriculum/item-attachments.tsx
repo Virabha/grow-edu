@@ -48,7 +48,7 @@ export function ItemAttachments({
   async function add(file: File) {
     setBusy(true);
     try {
-      const uploaded = await uploadFileWithKey(file, "documents");
+      const uploaded = await uploadFileWithKey(file, "misc");
       await apiClient.post(`/batches/${batchId}/resources`, {
         title: file.name.slice(0, 160),
         type: "REFERENCE",

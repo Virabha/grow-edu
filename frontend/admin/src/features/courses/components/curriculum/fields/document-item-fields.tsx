@@ -42,7 +42,7 @@ export function DocumentItemFields({
       <label>
         <input
           type="file"
-          accept=".pdf,.ppt,.pptx,.doc,.docx"
+          accept="application/pdf,.pdf"
           className="hidden"
           disabled={!editable || busy}
           onChange={(e) => {

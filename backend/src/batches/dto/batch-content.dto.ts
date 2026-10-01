@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  Matches,
   Min,
   MinLength,
   ValidateNested,
@@ -96,6 +97,7 @@ export class CreateLessonDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @Matches(/\.pdf$/i, { message: "documentFileKey must be a .pdf file path" })
   documentFileKey?: string;
 
   @ApiPropertyOptional()

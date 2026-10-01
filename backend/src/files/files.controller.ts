@@ -20,6 +20,9 @@ import {
   ApiConsumes,
 } from "@nestjs/swagger";
 import { Authenticated } from '../auth/decorators/authenticated.decorator';
+import { assertPdfUpload } from "../storage/upload-validation";
+
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 @ApiTags("files")
 @Controller('files')
@@ -30,17 +33,20 @@ export class FilesController {
 
   @Authenticated()
   @Post("storage/upload-url")
-  @UseInterceptors(FileInterceptor("file"))
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_UPLOAD_BYTES } }))
   @ApiOperation({ summary: "Upload a file to storage" })
   @ApiConsumes("multipart/form-data")
   async uploadFile(
-    @UploadedFile() file: { buffer: Buffer; mimetype: string } | undefined,
+    @UploadedFile() file: { buffer: Buffer; mimetype: string; originalname: string } | undefined,
     @Body() body: { contentType?: string; folder?: string },
   ) {
     if (!file) {
       throw new BadRequestException(
         "File upload required. Send a multipart form with a 'file' field.",
       );
+    }
+    if (body.folder === "documents") {
+      assertPdfUpload(file.mimetype, file.originalname, file.buffer);
     }
     return this.filesService.uploadFile(
       file.buffer,

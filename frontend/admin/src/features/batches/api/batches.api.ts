@@ -264,6 +264,13 @@ export const batchesApi = {
     apiClient
       .get<LeaderboardEntry[]>(`/batches/${batchId}/quizzes/${quizId}/leaderboard`)
       .then((r) => r.data),
+  grantExtraAttempt: (batchId: string, quizId: string, userId: string) =>
+    apiClient
+      .post<{ grantId: string; quizId: string; userId: string; extraAttempts: number }>(
+        `/batches/${batchId}/quizzes/${quizId}/learners/${userId}/extra-attempt`,
+        {}
+      )
+      .then((r) => r.data),
 
   analytics: (batchId: string) =>
     apiClient

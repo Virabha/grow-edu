@@ -17,6 +17,8 @@ import {
 import { DATABASE_CONNECTION } from "../../database/database.module";
 import * as schema from "../../database/schema";
 import {
+  batchEnrollments,
+  batchQuizAttemptGrants,
   batchQuizAttempts,
   batchQuizQuestions,
   batchQuizzes,
@@ -24,6 +26,7 @@ import {
 } from "../../database/schema";
 import { Queryable } from "../../database/transaction";
 import { NotificationsService } from "../../notifications/notifications.service";
+import { AuditLogService } from "../../audit/audit-log.service";
 import { BatchAccessService, SignedInViewer, Viewer } from "../access/batch-access.service";
 import { CLOCK, Clock } from "../../common/clock";
 import { BatchMediaService } from "../batch-media.service";
@@ -56,6 +59,7 @@ export class BatchAssessmentService {
     private readonly notifications: NotificationsService,
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly lessonProgress: LessonProgressService,
+    private readonly auditLog: AuditLogService,
   ) {}
 
   async listQuizzes(batchId: string, viewer: SignedInViewer) {
@@ -161,6 +165,11 @@ export class BatchAssessmentService {
         ? 0
         : await this.consumedAttempts(quizId, viewer.userId);
 
+    const granted =
+      viewer.userId !== undefined
+        ? await this.getGrantedExtra(quizId, viewer.userId)
+        : 0;
+
     const priorAttemptRows =
       viewer.userId !== undefined
         ? await this.db
@@ -213,7 +222,7 @@ export class BatchAssessmentService {
     } else if (quiz.closesAt && quiz.closesAt.getTime() < now.getTime()) {
       canStart = false;
       reason = "quiz_closed";
-    } else if (!hasAttemptsLeft(used, quiz.maxAttempts)) {
+    } else if (!hasAttemptsLeft(used, quiz.maxAttempts, granted)) {
       canStart = false;
       reason = "attempts_exhausted";
     }
@@ -222,7 +231,7 @@ export class BatchAssessmentService {
       ...quiz,
       questions: safeQuestions,
       attemptsUsed: used,
-      attemptsRemaining: attemptsRemaining(used, quiz.maxAttempts),
+      attemptsRemaining: attemptsRemaining(used, quiz.maxAttempts, granted),
       passMark: passingPercent,
       bestScore,
       canStart,
@@ -495,7 +504,8 @@ export class BatchAssessmentService {
           inArray(batchQuizAttempts.status, ["SUBMITTED", "EXPIRED"]),
         ),
       );
-    if (!hasAttemptsLeft(used, quiz.maxAttempts)) {
+    const granted = await this.getGrantedExtra(quizId, userId);
+    if (!hasAttemptsLeft(used, quiz.maxAttempts, granted)) {
       throw new BadRequestException("Maximum attempts reached");
     }
 
@@ -860,6 +870,110 @@ export class BatchAssessmentService {
         }`,
       );
     }
+  }
+
+  async grantExtraAttempt(
+    batchId: string,
+    quizId: string,
+    targetUserId: string,
+    viewer: SignedInViewer,
+  ) {
+    await this.requireQuiz(batchId, quizId);
+
+    const [enrollment] = await this.db
+      .select({ enrollmentId: batchEnrollments.enrollmentId })
+      .from(batchEnrollments)
+      .where(
+        and(
+          eq(batchEnrollments.batchId, batchId),
+          eq(batchEnrollments.userId, targetUserId),
+          eq(batchEnrollments.status, "ACTIVE"),
+        ),
+      )
+      .limit(1);
+    if (!enrollment) throw new NotFoundException("Learner not enrolled in batch");
+
+    const existing = await this.db
+      .select({
+        grantId: batchQuizAttemptGrants.grantId,
+        extraAttempts: batchQuizAttemptGrants.extraAttempts,
+      })
+      .from(batchQuizAttemptGrants)
+      .where(
+        and(
+          eq(batchQuizAttemptGrants.quizId, quizId),
+          eq(batchQuizAttemptGrants.userId, targetUserId),
+        ),
+      )
+      .limit(1);
+
+    const now = this.clock.now();
+    let result: { grantId: string; quizId: string; userId: string; extraAttempts: number };
+
+    if (existing.length > 0) {
+      const row = existing[0];
+      const [updated] = await this.db
+        .update(batchQuizAttemptGrants)
+        .set({
+          extraAttempts: row.extraAttempts + 1,
+          grantedBy: viewer.userId,
+          updatedAt: now,
+        })
+        .where(eq(batchQuizAttemptGrants.grantId, row.grantId))
+        .returning({
+          grantId: batchQuizAttemptGrants.grantId,
+          quizId: batchQuizAttemptGrants.quizId,
+          userId: batchQuizAttemptGrants.userId,
+          extraAttempts: batchQuizAttemptGrants.extraAttempts,
+        });
+      result = updated;
+    } else {
+      const [inserted] = await this.db
+        .insert(batchQuizAttemptGrants)
+        .values({
+          quizId,
+          userId: targetUserId,
+          extraAttempts: 1,
+          grantedBy: viewer.userId,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning({
+          grantId: batchQuizAttemptGrants.grantId,
+          quizId: batchQuizAttemptGrants.quizId,
+          userId: batchQuizAttemptGrants.userId,
+          extraAttempts: batchQuizAttemptGrants.extraAttempts,
+        });
+      result = inserted;
+    }
+
+    await this.auditLog.record({
+      action: "quiz.attempt_grant",
+      targetType: "batch_quiz",
+      targetId: quizId,
+      after: {
+        grantId: result.grantId,
+        userId: targetUserId,
+        extraAttempts: result.extraAttempts,
+        grantedBy: viewer.userId,
+      },
+    });
+
+    return result;
+  }
+
+  private async getGrantedExtra(quizId: string, userId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ extraAttempts: batchQuizAttemptGrants.extraAttempts })
+      .from(batchQuizAttemptGrants)
+      .where(
+        and(
+          eq(batchQuizAttemptGrants.quizId, quizId),
+          eq(batchQuizAttemptGrants.userId, userId),
+        ),
+      )
+      .limit(1);
+    return row?.extraAttempts ?? 0;
   }
 
   private async bumpVersion(tx: Queryable, quizId: string): Promise<void> {

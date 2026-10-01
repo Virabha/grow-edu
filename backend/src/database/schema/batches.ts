@@ -966,3 +966,27 @@ export const courseRatings = pgTable(
     ratingIdx: index("course_ratings_rating_idx").on(table.rating),
   }),
 );
+
+export const batchQuizAttemptGrants = pgTable(
+  "batch_quiz_attempt_grants",
+  {
+    organizationId: organizationId(),
+    grantId: text("grant_id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    quizId: text("quiz_id").notNull(),
+    userId: text("user_id").notNull(),
+    extraAttempts: integer("extra_attempts").notNull().default(1),
+    grantedBy: text("granted_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    quizUserUnique: unique("batch_quiz_attempt_grants_quiz_user_unique").on(
+      table.quizId,
+      table.userId,
+    ),
+    quizIdx: index("batch_quiz_attempt_grants_quiz_idx").on(table.quizId),
+    userIdx: index("batch_quiz_attempt_grants_user_idx").on(table.userId),
+  }),
+);

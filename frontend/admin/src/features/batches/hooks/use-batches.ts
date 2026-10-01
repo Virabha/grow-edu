@@ -476,6 +476,19 @@ export function useQuizLeaderboard(batchId: string | null, quizId: string | null
   });
 }
 
+export function useGrantExtraAttempt(batchId: string, quizId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => batchesApi.grantExtraAttempt(batchId, quizId, userId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.batches.leaderboard(batchId, quizId) });
+      qc.invalidateQueries({ queryKey: queryKeys.batches.quiz(batchId, quizId) });
+    },
+    onError: (err: unknown) =>
+      toast.error(getApiError(err, "Failed to grant extra attempt").message),
+  });
+}
+
 export function useBatchAnalytics(batchId: string | null) {
   return useQuery({
     queryKey: ["batches", "analytics", batchId],

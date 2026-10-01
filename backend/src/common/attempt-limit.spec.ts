@@ -2,6 +2,7 @@ import {
   UNLIMITED_ATTEMPTS,
   attemptsRemaining,
   describeAttemptLimit,
+  effectiveMax,
   hasAttemptsLeft,
   isUnlimitedAttempts,
 } from "./attempt-limit";
@@ -73,5 +74,52 @@ describe("describeAttemptLimit", () => {
 
   it("uses the plural beyond one", () => {
     expect(describeAttemptLimit(3)).toBe("Max 3 attempts");
+  });
+});
+
+describe("effectiveMax", () => {
+  it("returns the base limit when no extra attempts are granted", () => {
+    expect(effectiveMax(3, 0)).toBe(3);
+    expect(effectiveMax(1)).toBe(1);
+  });
+
+  it("adds granted extras to the base limit", () => {
+    expect(effectiveMax(1, 1)).toBe(2);
+    expect(effectiveMax(3, 2)).toBe(5);
+  });
+
+  it("leaves unlimited unchanged regardless of granted", () => {
+    expect(effectiveMax(UNLIMITED_ATTEMPTS, 5)).toBe(UNLIMITED_ATTEMPTS);
+  });
+});
+
+describe("hasAttemptsLeft with grants", () => {
+  it("unlocks a blocked learner when granted extras", () => {
+    expect(hasAttemptsLeft(1, 1, 0)).toBe(false);
+    expect(hasAttemptsLeft(1, 1, 1)).toBe(true);
+  });
+
+  it("unlimited ignores granted extras", () => {
+    expect(hasAttemptsLeft(99, UNLIMITED_ATTEMPTS, 0)).toBe(true);
+    expect(hasAttemptsLeft(99, UNLIMITED_ATTEMPTS, 5)).toBe(true);
+  });
+
+  it("blocks again once the effective limit is consumed", () => {
+    expect(hasAttemptsLeft(2, 1, 1)).toBe(false);
+  });
+});
+
+describe("attemptsRemaining with grants", () => {
+  it("shows additional remaining after a grant", () => {
+    expect(attemptsRemaining(1, 1, 1)).toBe(1);
+    expect(attemptsRemaining(3, 3, 2)).toBe(2);
+  });
+
+  it("remains null for unlimited regardless of grant", () => {
+    expect(attemptsRemaining(0, UNLIMITED_ATTEMPTS, 3)).toBeNull();
+  });
+
+  it("never reports a negative remainder even if over-consumed", () => {
+    expect(attemptsRemaining(4, 1, 1)).toBe(0);
   });
 });

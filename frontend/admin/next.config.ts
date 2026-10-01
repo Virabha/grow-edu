@@ -163,6 +163,11 @@ const nextConfig: NextConfig = {
         destination: "/instructor/coding",
         permanent: false,
       },
+      {
+        source: "/corporate/enrolments/:path*",
+        destination: "/corporate/enrollments/:path*",
+        permanent: true,
+      },
     ];
   },
 };

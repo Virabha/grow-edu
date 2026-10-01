@@ -105,7 +105,7 @@ export class StorageController {
     if (!containsUserId)
       throw new BadRequestException("Upload key does not belong to this user");
 
-    if (key.startsWith(DOCUMENT_KEY_PREFIX)) {
+    if (key.startsWith(DOCUMENT_KEY_PREFIX) || key.toLowerCase().endsWith(".pdf")) {
       assertPdfUpload(file.mimetype, file.originalname, file.buffer);
     }
 

@@ -45,7 +45,7 @@ export class FilesController {
         "File upload required. Send a multipart form with a 'file' field.",
       );
     }
-    if (body.folder === "documents") {
+    if (body.folder === "documents" || file.mimetype === "application/pdf") {
       assertPdfUpload(file.mimetype, file.originalname, file.buffer);
     }
     return this.filesService.uploadFile(

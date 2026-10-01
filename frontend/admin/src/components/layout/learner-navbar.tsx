@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
-import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
+import { env } from "@/lib/env";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ModeToggle } from "@/components/theme-toggle";
@@ -44,10 +44,11 @@ export function LearnerNavbar() {
         }
         return user.email ? user.email.charAt(0).toUpperCase() : "L";
     };
+    const learnerBase = env.NEXT_PUBLIC_LEARNER_URL.replace(/\/$/, "");
     const navItems = [
-        { href: "/learner/dashboard", label: "Dashboard", icon: TrendingUp },
-        { href: "/learner/courses", label: "Courses", icon: BookOpen },
-        { href: "/learner/my-courses", label: "My Courses", icon: BookOpen },
+        { href: `${learnerBase}/dashboard`, label: "Dashboard", icon: TrendingUp },
+        { href: `${learnerBase}/courses`, label: "Courses", icon: BookOpen },
+        { href: `${learnerBase}/my-courses`, label: "My Courses", icon: BookOpen },
     ];
     return (<motion.header variants={{
             visible: { y: 0 },
@@ -58,7 +59,7 @@ export function LearnerNavbar() {
             <ArrowLeft className="h-4 w-4"/>
             <span>Back</span>
           </Button>)}
-        <Link href="/learner/dashboard" className="flex items-center gap-2.5">
+        <a href={`${learnerBase}/dashboard`} className="flex items-center gap-2.5">
           <Image
             src="/logo.png"
             alt="grotutor"
@@ -70,29 +71,26 @@ export function LearnerNavbar() {
           <span className="font-display text-base font-medium tracking-tight text-foreground hidden sm:inline">
             grotutor
           </span>
-        </Link>
+        </a>
       </div>
 
       <nav className="hidden md:flex items-center gap-1">
         {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (<Link key={item.href} href={item.href}>
-              <Button variant="ghost" size="sm" className={cn("gap-2 transition-all duration-200 rounded-lg font-medium", isActive
-                    ? "bg-primary/10 text-primary hover:bg-primary/15 shadow-sm"
-                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground")}>
+            return (<a key={item.href} href={item.href}>
+              <Button variant="ghost" size="sm" className={cn("gap-2 transition-all duration-200 rounded-lg font-medium", "text-muted-foreground hover:bg-muted/50 hover:text-foreground")}>
                 <Icon className="h-4 w-4"/>
                 <span>{item.label}</span>
               </Button>
-            </Link>);
+            </a>);
         })}
       </nav>
 
       <div className="flex items-center gap-2 sm:gap-3">
         <Button variant="ghost" size="icon" className="relative h-9 w-9 sm:h-10 sm:w-10 hover:bg-muted/50 transition-colors" asChild>
-          <Link href="/learner/cart">
+          <a href={`${learnerBase}/orders`}>
             <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5"/>
-          </Link>
+          </a>
         </Button>
 
         <ModeToggle />
@@ -122,16 +120,16 @@ export function LearnerNavbar() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/learner/dashboard" className="cursor-pointer">
+                <a href={`${learnerBase}/dashboard`} className="cursor-pointer">
                   <TrendingUp className="mr-2 h-4 w-4"/>
                   <span>Dashboard</span>
-                </Link>
+                </a>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/learner/my-courses" className="cursor-pointer">
+                <a href={`${learnerBase}/my-courses`} className="cursor-pointer">
                   <BookOpen className="mr-2 h-4 w-4"/>
                   <span>My Courses</span>
-                </Link>
+                </a>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive">

@@ -1,6 +1,6 @@
 "use client";
 import { BookOpen, GraduationCap } from "lucide-react";
-import Link from "next/link";
+import { env } from "@/lib/env";
 
 import { PageLayout } from "@/components/layout/page-layout";
 import { Badge } from "@/components/ui/badge";
@@ -86,12 +86,14 @@ export default function CorporateBatchesPage() {
                 <Badge className={STATUS_TONE[batch.contractStatus]}>
                   {batch.contractStatus.toLowerCase().replace("_", " ")}
                 </Badge>
-                <Link
-                  href={`/courses/${batch.slug}/learn`}
+                <a
+                  href={`${env.NEXT_PUBLIC_LEARNER_URL.replace(/\/$/, "")}/courses/${batch.slug}/learn`}
+                  target="_blank"
+                  rel="noreferrer"
                   className="text-xs text-primary underline-offset-4 hover:underline"
                 >
                   Open
-                </Link>
+                </a>
               </div>
             </li>
           ))}

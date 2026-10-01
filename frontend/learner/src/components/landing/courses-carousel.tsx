@@ -83,11 +83,15 @@ function ListingRail({
                 ) : null
               }
               price={
-                <CatalogPrice
-                  price={course.price}
-                  currency={course.currency}
-                  compareAtPrice={course.compareAtPrice}
-                />
+                course.price !== undefined ? (
+                  <CatalogPrice
+                    price={course.price}
+                    currency={course.currency ?? "INR"}
+                    compareAtPrice={course.compareAtPrice}
+                  />
+                ) : (
+                  <span className="text-xs text-muted-foreground">View details</span>
+                )
               }
               badges={
                 tone === "batch" && course.status ? (

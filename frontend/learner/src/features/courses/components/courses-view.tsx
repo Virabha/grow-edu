@@ -89,13 +89,13 @@ export function CoursesView({ chrome }: { chrome: PageChrome }) {
     if (priceFilter === "free") {
       result = result.filter((b) => b.price === 0);
     } else if (priceFilter === "paid") {
-      result = result.filter((b) => b.price > 0);
+      result = result.filter((b) => (b.price ?? 0) > 0);
     }
 
     if (sortBy === "price-asc") {
-      result = [...result].sort((a, b) => a.price - b.price);
+      result = [...result].sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
     } else if (sortBy === "price-desc") {
-      result = [...result].sort((a, b) => b.price - a.price);
+      result = [...result].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
     }
 
     return result;
@@ -314,7 +314,10 @@ export function CoursesView({ chrome }: { chrome: PageChrome }) {
 }
 
 function CourseCard({ batch }: { batch: Batch }) {
-  const discount = catalogDiscountPercent(batch.price, batch.compareAtPrice);
+  const discount =
+    batch.price !== undefined
+      ? catalogDiscountPercent(batch.price, batch.compareAtPrice)
+      : null;
 
   return (
     <CatalogListingCard
@@ -331,11 +334,15 @@ function CourseCard({ batch }: { batch: Batch }) {
         ) : null
       }
       price={
-        <CatalogPrice
-          price={batch.price}
-          currency={batch.currency}
-          compareAtPrice={batch.compareAtPrice}
-        />
+        batch.price !== undefined ? (
+          <CatalogPrice
+            price={batch.price}
+            currency={batch.currency ?? "INR"}
+            compareAtPrice={batch.compareAtPrice}
+          />
+        ) : (
+          <span className="text-xs text-muted-foreground">View details</span>
+        )
       }
       badges={
         discount !== null && discount > 0 ? (

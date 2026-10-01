@@ -31,9 +31,9 @@ export interface Batch {
   language: string;
   thumbnail: string | null;
   bannerImage?: string | null;
-  price: number;
-  compareAtPrice: number | null;
-  currency: string;
+  price?: number;
+  compareAtPrice?: number | null;
+  currency?: string;
   capacity?: number | null;
   startDate: string | null;
   endDate: string | null;
@@ -86,6 +86,9 @@ export interface BatchTeacher {
 
 export interface BatchDetail extends Omit<Batch, "batchId"> {
   batchId: string;
+  price: number;
+  compareAtPrice: number | null;
+  currency: string;
   description: string | null;
   awardsCertificate: boolean;
   outcomes: string[];

@@ -117,13 +117,14 @@ export class BatchCatalogueService {
         ? await this.access.taughtBatchIds(viewer.userId)
         : null;
     const isPublic = !isOwnerView && teachingScope === null;
+    const isAnonymous = isPublic && !viewer.userId;
 
     const limit = isPublic
       ? Math.min(filters.limit ?? 20, ANON_PAGE_LIMIT)
       : Math.min(filters.limit ?? 20, MAX_PAGE_LIMIT);
     const offset = (page - 1) * limit;
 
-    const cacheKey = `${CACHE_PREFIX}list:public:${JSON.stringify(filters)}`;
+    const cacheKey = `${CACHE_PREFIX}list:${isAnonymous ? "anon" : "learner"}:${JSON.stringify(filters)}`;
     if (isPublic) {
       const cached = await this.cache.get(cacheKey);
       if (cached) return cached;
@@ -218,7 +219,11 @@ export class BatchCatalogueService {
       data: rows.map((b) => {
         const presented = this.present(b);
         const batchTeachers = teachers.get(b.batchId) ?? [];
-        if (isPublic) return this.presentPublic(presented, batchTeachers);
+        if (isPublic) {
+          return isAnonymous
+            ? this.presentPublicAnon(presented, batchTeachers)
+            : this.presentPublicLearner(presented, batchTeachers);
+        }
         return { ...presented, teachers: batchTeachers };
       }),
       pagination: {
@@ -1423,7 +1428,33 @@ export class BatchCatalogueService {
     };
   }
 
-  private presentPublic(
+  private presentPublicAnon(
+    b: ReturnType<BatchCatalogueService["present"]>,
+    teachers: Instructor[],
+  ) {
+    return {
+      slug: b.slug,
+      title: b.title,
+      shortDescription: b.shortDescription,
+      targetExam: b.targetExam,
+      language: b.language,
+      thumbnail: b.thumbnail,
+      startDate: b.startDate,
+      endDate: b.endDate,
+      deliveryMode: b.deliveryMode,
+      status: b.status,
+      categoryId: b.categoryId,
+      level: b.level,
+      teachers: teachers.map(({ firstName, lastName, profileImage, role }) => ({
+        firstName,
+        lastName,
+        profileImage,
+        role,
+      })),
+    };
+  }
+
+  private presentPublicLearner(
     b: ReturnType<BatchCatalogueService["present"]>,
     teachers: Instructor[],
   ) {

@@ -264,8 +264,39 @@ type FindAllResult = {
   pagination: { limit: number; page: number; total: number; totalPages: number };
 };
 
+async function buildFindAllServiceWithCache(dbMock: unknown) {
+  const cacheSetSpy = jest.fn().mockResolvedValue(undefined);
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      BatchCatalogueService,
+      { provide: DATABASE_CONNECTION, useValue: dbMock },
+      {
+        provide: BatchAccessService,
+        useValue: { taughtBatchIds: jest.fn().mockResolvedValue([]) },
+      },
+      {
+        provide: BatchMediaService,
+        useValue: { url: jest.fn().mockImplementation((v: unknown) => v) },
+      },
+      {
+        provide: CacheService,
+        useValue: {
+          get: jest.fn().mockResolvedValue(null),
+          set: cacheSetSpy,
+          epochToken: jest.fn().mockResolvedValue("tok"),
+        },
+      },
+      { provide: CdnService, useValue: {} },
+      { provide: CLOCK, useValue: { now: () => new Date("2024-06-01") } },
+      { provide: AuditLogService, useValue: { record: jest.fn() } },
+      { provide: AuthoringCapabilityService, useValue: {} },
+    ],
+  }).compile();
+  return { service: moduleRef.get(BatchCatalogueService), cacheSetSpy };
+}
+
 describe("BatchCatalogueService.findAll — public (anonymous) projection", () => {
-  it("omits internal fields from anonymous response", async () => {
+  it("omits internal fields and price fields from anonymous response", async () => {
     const db = makeDbForFindAll([PUBLISHED_BATCH_ROW], 1);
     const service = await buildFindAllService(db);
 
@@ -274,12 +305,15 @@ describe("BatchCatalogueService.findAll — public (anonymous) projection", () =
     const item = result.data[0];
     const allowed = new Set([
       "slug", "title", "shortDescription", "targetExam", "language",
-      "thumbnail", "price", "compareAtPrice", "currency",
+      "thumbnail",
       "startDate", "endDate", "deliveryMode", "status", "categoryId", "level", "teachers",
     ]);
     for (const key of Object.keys(item)) {
       expect(allowed.has(key)).toBe(true);
     }
+    expect(item).not.toHaveProperty("price");
+    expect(item).not.toHaveProperty("compareAtPrice");
+    expect(item).not.toHaveProperty("currency");
     expect(item).not.toHaveProperty("batchId");
     expect(item).not.toHaveProperty("createdBy");
     expect(item).not.toHaveProperty("reviewState");
@@ -289,6 +323,38 @@ describe("BatchCatalogueService.findAll — public (anonymous) projection", () =
     expect(item).not.toHaveProperty("scheduledPublishAt");
     expect(item).not.toHaveProperty("description");
     expect(item).not.toHaveProperty("version");
+  });
+
+  it("includes price fields for an authenticated learner", async () => {
+    const db = makeDbForFindAll([PUBLISHED_BATCH_ROW], 1);
+    const service = await buildFindAllService(db);
+
+    const result = (await service.findAll({} as never, {
+      userId: "learner-1",
+      role: "LEARNER",
+    })) as FindAllResult;
+
+    const item = result.data[0];
+    expect(item).toHaveProperty("price", 1000);
+    expect(item).toHaveProperty("currency", "INR");
+    expect(item).not.toHaveProperty("batchId");
+    expect(item).not.toHaveProperty("reviewState");
+  });
+
+  it("uses distinct cache keys for anonymous vs learner callers", async () => {
+    const db1 = makeDbForFindAll([PUBLISHED_BATCH_ROW], 1);
+    const db2 = makeDbForFindAll([PUBLISHED_BATCH_ROW], 1);
+    const { service: svc1, cacheSetSpy: spy1 } = await buildFindAllServiceWithCache(db1);
+    const { service: svc2, cacheSetSpy: spy2 } = await buildFindAllServiceWithCache(db2);
+
+    await svc1.findAll({} as never, {});
+    await svc2.findAll({} as never, { userId: "learner-1", role: "LEARNER" });
+
+    const anonKey: string = spy1.mock.calls[0][0] as string;
+    const learnerKey: string = spy2.mock.calls[0][0] as string;
+    expect(anonKey).not.toBe(learnerKey);
+    expect(anonKey).toContain(":anon:");
+    expect(learnerKey).toContain(":learner:");
   });
 
   it("omits teacher email and userId from anonymous response", async () => {

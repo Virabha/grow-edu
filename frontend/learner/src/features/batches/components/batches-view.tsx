@@ -221,7 +221,10 @@ export function BatchesView({ chrome }: { chrome: PageChrome }) {
 }
 
 function BatchCard({ batch }: { batch: Batch }) {
-  const discount = catalogDiscountPercent(batch.price, batch.compareAtPrice);
+  const discount =
+    batch.price !== undefined
+      ? catalogDiscountPercent(batch.price, batch.compareAtPrice)
+      : null;
 
   return (
     <CatalogListingCard
@@ -237,11 +240,15 @@ function BatchCard({ batch }: { batch: Batch }) {
         </p>
       }
       price={
-        <CatalogPrice
-          price={batch.price}
-          currency={batch.currency}
-          compareAtPrice={batch.compareAtPrice}
-        />
+        batch.price !== undefined ? (
+          <CatalogPrice
+            price={batch.price}
+            currency={batch.currency ?? "INR"}
+            compareAtPrice={batch.compareAtPrice}
+          />
+        ) : (
+          <span className="text-xs text-muted-foreground">View details</span>
+        )
       }
       badges={
         <>

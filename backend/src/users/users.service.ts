@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException, UnauthorizedException, ConflictException, Logger } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'node:crypto';
 import { eq, desc, and, gt, sql, isNull, ne, inArray } from 'drizzle-orm';
 import { pushSubscriptions, userDevices, users } from '../database/schema';
 import { DATABASE_CONNECTION } from '../database/database.module';
@@ -56,7 +57,7 @@ export class UsersService {
       throw new ConflictException('An account with that email already exists');
     }
 
-    const tempPassword = Math.random().toString(36).slice(-10) + 'A1!';
+    const tempPassword = `${randomBytes(12).toString('base64url')}A1!`;
     const hashed = await bcrypt.hash(tempPassword, 10);
 
     const [created] = await this.db

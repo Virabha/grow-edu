@@ -181,7 +181,7 @@ export default function InstructorDashboardPage() {
                 <ArrowUpRight className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />
               </Link>
               <Link
-                href="/admin/coding"
+                href="/instructor/coding"
                 className="group flex items-center justify-between gap-3 rounded-md border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
               >
                 <span className="flex items-center gap-3">

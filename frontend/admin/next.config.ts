@@ -158,6 +158,11 @@ const nextConfig: NextConfig = {
         destination: "/learner/courses",
         permanent: true,
       },
+      {
+        source: "/instructor/coding-questions",
+        destination: "/instructor/coding",
+        permanent: false,
+      },
     ];
   },
 };

@@ -26,7 +26,7 @@ export const INSTRUCTOR_NAV_ITEMS = [
   },
   {
     label: "Coding questions",
-    href: "/admin/coding",
+    href: "/instructor/coding",
     icon: <Code2 className="h-4 w-4" />,
   },
   {

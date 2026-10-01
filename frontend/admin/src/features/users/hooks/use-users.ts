@@ -1,8 +1,9 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
-import { axiosGet, axiosPut, axiosDelete } from "@/lib/api/client";
+import { axiosGet, axiosPut, axiosDelete, axiosPost } from "@/lib/api/client";
 import { UserFilters, UpdateUserDto, UsersResponse, User } from "@/lib/api/services/users";
+import type { CreateUserDto, CreatedUser } from "../types";
 interface UseUsersParams {
     enabled?: boolean;
     filters?: UserFilters & {
@@ -81,6 +82,19 @@ export const useDeleteUser = () => {
             queryClient.invalidateQueries({
                 queryKey: queryKeys.users.all(),
             });
+        },
+    });
+};
+export const useCreateUser = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationKey: ["createUser"],
+        mutationFn: async (dto: CreateUserDto): Promise<CreatedUser> => {
+            const res = await axiosPost<CreatedUser>("users", dto);
+            return res.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: queryKeys.users.all() });
         },
     });
 };

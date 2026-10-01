@@ -10,6 +10,7 @@ import { DeviceRevocationService } from '../auth/device-revocation.service';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from '../database/schema';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { CreateUserDto } from './dto/create-user.dto';
 import { EmailService } from '../email/email.service';
 import { FilesService } from '../files/files.service';
 import { AuditLogService } from '../audit/audit-log.service';
@@ -42,6 +43,45 @@ export class UsersService {
     if (!profileImage) return null;
     if (profileImage.startsWith('http')) return profileImage;
     return this.filesService.getDownloadUrl(profileImage);
+  }
+
+  async create(dto: CreateUserDto): Promise<ReturnType<typeof this.findOne>> {
+    const [existing] = await this.db
+      .select({ userId: users.userId })
+      .from(users)
+      .where(eq(users.email, dto.email.trim().toLowerCase()))
+      .limit(1);
+
+    if (existing) {
+      throw new ConflictException('An account with that email already exists');
+    }
+
+    const tempPassword = Math.random().toString(36).slice(-10) + 'A1!';
+    const hashed = await bcrypt.hash(tempPassword, 10);
+
+    const [created] = await this.db
+      .insert(users)
+      .values({
+        email: dto.email.trim().toLowerCase(),
+        firstName: dto.firstName.trim(),
+        lastName: dto.lastName.trim(),
+        password: hashed,
+        role: dto.role,
+        emailVerified: false,
+      })
+      .returning({ userId: users.userId });
+
+    await this.auditLog.record({
+      action: 'user.create',
+      targetType: 'user',
+      targetId: created.userId,
+      after: { email: dto.email, role: dto.role },
+    });
+
+    return {
+      ...(await this.findOne(created.userId)),
+      temporaryPassword: tempPassword,
+    } as Awaited<ReturnType<typeof this.findOne>> & { temporaryPassword: string };
   }
 
   async findAll(filters?: {

@@ -10,6 +10,15 @@ export interface UpdateUserDto {
     role?: 'LEARNER' | 'INSTRUCTOR' | 'CORPORATE_ADMIN' | 'PLATFORM_ADMIN';
     emailVerified?: boolean;
 }
+export interface CreateUserDto {
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: 'LEARNER' | 'INSTRUCTOR';
+}
+export interface CreatedUser extends UserWithDates {
+    temporaryPassword: string;
+}
 export interface UsersResponse {
     data: UserWithDates[];
     pagination: {

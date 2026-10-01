@@ -3,10 +3,17 @@ import type {
   User,
   UsersResponse,
   UpdateUserDto,
+  CreateUserDto,
+  CreatedUser,
   UserFilters,
 } from "../types";
 
 export const usersApi = {
+  async create(dto: CreateUserDto): Promise<CreatedUser> {
+    const res = await apiClient.post<CreatedUser>("/users", dto);
+    return res.data;
+  },
+
   async getAll(
     filters?: UserFilters & { companyId?: string },
   ): Promise<UsersResponse> {

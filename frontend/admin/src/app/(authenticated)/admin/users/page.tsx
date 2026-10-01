@@ -28,6 +28,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { useUsers } from "@/features/users/hooks/use-users";
 import type { User } from "@/features/users/types";
 import { EditUserDialog } from "@/features/users/components/edit-user-dialog";
+import { CreateUserDialog } from "@/features/users/components/create-user-dialog";
 
 const ROLE_STYLES: Record<string, string> = {
   PLATFORM_ADMIN: "border-primary/40 bg-primary/10 text-primary",
@@ -110,6 +111,7 @@ export default function AdminUserManagementPage() {
   const [page, setPage] = useState(1);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const limit = 20;
 
   const { data, isLoading, isFetching } = useUsers({
@@ -141,11 +143,17 @@ export default function AdminUserManagementPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel className="font-normal text-muted-foreground">
-              Learners create their own account from the sign-up page, so there
-              is nothing to fill in here. Pick what you actually need:
-            </DropdownMenuLabel>
+            <DropdownMenuItem
+              onSelect={() => setIsCreateOpen(true)}
+              className="gap-2"
+            >
+              <UserPlus aria-hidden="true" className="size-3.5" />
+              Create a learner or instructor
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <DropdownMenuLabel className="font-normal text-muted-foreground">
+              Other options
+            </DropdownMenuLabel>
             <DropdownMenuItem asChild>
               <Link href="/admin/manual-enrollment" className="gap-2">
                 <Ticket aria-hidden="true" className="size-3.5" />
@@ -239,6 +247,8 @@ export default function AdminUserManagementPage() {
         onOpenChange={setIsEditOpen}
         user={editingUser}
       />
+
+      <CreateUserDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
     </PageLayout>
   );
 }

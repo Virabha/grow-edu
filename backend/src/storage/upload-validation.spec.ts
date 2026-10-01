@@ -5,6 +5,8 @@ import {
   assertAttachmentUpload,
   assertNoExecutableContent,
   assertKeyExtensionAllowed,
+  assertUploadKeyAllowed,
+  resolveFilesUpload,
 } from "./upload-validation";
 
 const MINIMAL_PDF = Buffer.from(
@@ -332,15 +334,103 @@ describe("assertKeyExtensionAllowed", () => {
     ).toThrow(BadRequestException);
   });
 
-  it("accepts .jpg for documents type (extension check only, not MIME)", () => {
+  it("rejects .jpg for documents type", () => {
     expect(() =>
       assertKeyExtensionAllowed("image.jpg", "documents"),
-    ).not.toThrow();
+    ).toThrow(BadRequestException);
   });
 
   it("accepts .jpg for batch type", () => {
     expect(() =>
       assertKeyExtensionAllowed("thumbnail.jpg", "batch"),
     ).not.toThrow();
+  });
+});
+
+describe("assertUploadKeyAllowed", () => {
+  const uid = "0069b09e-fe0a-40d8-b52d-a081fb430379";
+
+  it("accepts an image key matching the uploaded file", () => {
+    expect(assertUploadKeyAllowed(`images/misc/${uid}/1-a.jpg`, "photo.jpeg", "image/jpeg")).toBe("jpg");
+  });
+
+  it("rejects an html key under an allowed prefix", () => {
+    expect(() =>
+      assertUploadKeyAllowed(`payment-proofs/${uid}/x.html`, "x.html", "text/html"),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects an unknown key prefix", () => {
+    expect(() =>
+      assertUploadKeyAllowed(`anything/${uid}/x.png`, "x.png", "image/png"),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects a key whose extension differs from the uploaded file", () => {
+    expect(() =>
+      assertUploadKeyAllowed(`images/misc/${uid}/x.png`, "x.svg", "image/svg+xml"),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects path traversal in the key", () => {
+    expect(() =>
+      assertUploadKeyAllowed(`images/../${uid}/x.png`, "x.png", "image/png"),
+    ).toThrow(BadRequestException);
+  });
+
+  it("requires an audio or video mimetype under videos/", () => {
+    expect(assertUploadKeyAllowed(`videos/${uid}/b/l/1-a.mp3`, "a.mp3", "audio/mpeg")).toBe("mp3");
+    expect(() =>
+      assertUploadKeyAllowed(`videos/${uid}/b/l/1-a.mp4`, "a.mp4", "text/html"),
+    ).toThrow(BadRequestException);
+  });
+});
+
+describe("resolveFilesUpload", () => {
+  it("derives extension and content type from the validated file name", () => {
+    expect(resolveFilesUpload("cms", "image/png", "a.png", Buffer.from("x"))).toEqual({
+      folder: "cms",
+      extension: "png",
+      contentType: "image/png",
+    });
+  });
+
+  it("rejects an html upload declared as text/html", () => {
+    expect(() =>
+      resolveFilesUpload("cms", "text/html", "a.html", Buffer.from("<script>")),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects an unknown folder", () => {
+    expect(() =>
+      resolveFilesUpload("../secrets", "image/png", "a.png", Buffer.from("x")),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects non-image files in image-only folders", () => {
+    expect(() =>
+      resolveFilesUpload("profiles", "application/pdf", "a.pdf", MINIMAL_PDF),
+    ).toThrow(BadRequestException);
+  });
+
+  it("accepts a real pdf in batch-resources and rejects a fake one", () => {
+    expect(resolveFilesUpload("batch-resources", "application/pdf", "r.pdf", MINIMAL_PDF).contentType).toBe("application/pdf");
+    expect(() =>
+      resolveFilesUpload("batch-resources", "application/pdf", "r.pdf", FAKE_HEADER_PDF),
+    ).toThrow(BadRequestException);
+  });
+
+  it("lets assignment submissions default folder take code files served as plain text", () => {
+    expect(resolveFilesUpload(undefined, "text/x-python", "main.py", Buffer.from("print(1)"))).toEqual({
+      folder: "batches",
+      extension: "py",
+      contentType: "text/plain",
+    });
+  });
+
+  it("rejects executables in assignment submissions", () => {
+    expect(() =>
+      resolveFilesUpload(undefined, "application/octet-stream", "a.exe", Buffer.from("MZ")),
+    ).toThrow(BadRequestException);
   });
 });

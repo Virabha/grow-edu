@@ -30,9 +30,9 @@ export class FilesService {
     file: Buffer,
     contentType: string,
     folder: string = "batches",
+    extension: string = contentType.split("/")[1] || "bin",
   ): Promise<{ url: string; key: string }> {
-    const fileExtension = contentType.split("/")[1] || "bin";
-    const key = `${folder}/${uuidv4()}.${fileExtension}`;
+    const key = `${folder}/${uuidv4()}.${extension}`;
 
     await this.storageService.uploadFile(file, key, contentType);
     const url = this.storageService.getCdnUrl(key);

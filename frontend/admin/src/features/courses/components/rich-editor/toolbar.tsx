@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { uploadFile } from "@/lib/api/upload";
 import { cn } from "@/lib/utils";
 
 interface RichEditorToolbarProps {
@@ -87,7 +88,7 @@ export function RichEditorToolbar({
   async function pickVideo(file: File) {
     if (!uploadImage) return;
     try {
-      const url = await uploadImage(file);
+      const url = await uploadFile(file, "lesson");
       editor.tf.insertNodes({
         type: "video",
         url,
@@ -115,7 +116,7 @@ export function RichEditorToolbar({
   async function pickAttachment(file: File) {
     if (!uploadImage) return;
     try {
-      const url = await uploadImage(file);
+      const url = await uploadFile(file, "attachments");
       editor.tf.insertNodes({
         type: "file",
         url,
@@ -230,7 +231,7 @@ export function RichEditorToolbar({
       <input
         ref={videoRef}
         type="file"
-        accept="video/*"
+        accept=".mp4,.webm,.mov,.m4v"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -241,6 +242,7 @@ export function RichEditorToolbar({
       <input
         ref={attachmentRef}
         type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.csv,.zip,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];

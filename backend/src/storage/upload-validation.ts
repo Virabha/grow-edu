@@ -23,10 +23,140 @@ const IMAGE_MIME: Record<string, string> = {
   gif: "image/gif",
 };
 
+const MEDIA_EXTENSIONS = new Set([
+  "mp4", "webm", "mov", "m4v", "mp3", "wav", "m4a", "ogg", "aac",
+]);
+
+const SUBMISSION_EXTENSIONS = new Set([
+  ...ATTACHMENT_EXTENSIONS,
+  "txt", "md", "json", "py", "java", "c", "cpp", "ipynb", "sql",
+]);
+
 const ALLOWLIST_BY_TYPE: Record<string, Set<string>> = {
   misc: IMAGE_EXTENSIONS,
   attachments: ATTACHMENT_EXTENSIONS,
+  documents: new Set(["pdf"]),
+  "payment-proofs": new Set([...IMAGE_EXTENSIONS, "pdf"]),
+  lesson: MEDIA_EXTENSIONS,
+  batch: IMAGE_EXTENSIONS,
+  profile: IMAGE_EXTENSIONS,
+  qr: IMAGE_EXTENSIONS,
+  thumbnails: IMAGE_EXTENSIONS,
 };
+
+const KEY_PREFIX_RULES: ReadonlyArray<readonly [string, Set<string>]> = [
+  ["documents/", new Set(["pdf"])],
+  ["attachments/", ATTACHMENT_EXTENSIONS],
+  ["images/", IMAGE_EXTENSIONS],
+  ["payment-proofs/", new Set([...IMAGE_EXTENSIONS, "pdf"])],
+  ["videos/", MEDIA_EXTENSIONS],
+];
+
+const FILES_FOLDER_RULES: Record<string, Set<string>> = {
+  "about-us": IMAGE_EXTENSIONS,
+  banners: IMAGE_EXTENSIONS,
+  blog: IMAGE_EXTENSIONS,
+  categories: IMAGE_EXTENSIONS,
+  cms: IMAGE_EXTENSIONS,
+  courses: IMAGE_EXTENSIONS,
+  misc: IMAGE_EXTENSIONS,
+  profiles: IMAGE_EXTENSIONS,
+  services: IMAGE_EXTENSIONS,
+  "services/screenshots": IMAGE_EXTENSIONS,
+  testimonials: IMAGE_EXTENSIONS,
+  "batch-resources": ATTACHMENT_EXTENSIONS,
+  documents: new Set(["pdf"]),
+  batches: SUBMISSION_EXTENSIONS,
+};
+
+const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
+  ...IMAGE_MIME,
+  pdf: "application/pdf",
+  csv: "text/csv",
+  zip: "application/zip",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  txt: "text/plain",
+  md: "text/plain",
+  json: "text/plain",
+  py: "text/plain",
+  java: "text/plain",
+  c: "text/plain",
+  cpp: "text/plain",
+  sql: "text/plain",
+  ipynb: "text/plain",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
+  m4v: "video/x-m4v",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  m4a: "audio/mp4",
+  ogg: "audio/ogg",
+  aac: "audio/aac",
+};
+
+function sameExtension(a: string, b: string): boolean {
+  if (a === b) return true;
+  const mimeA = IMAGE_MIME[a];
+  return mimeA !== undefined && mimeA === IMAGE_MIME[b];
+}
+
+export function safeContentType(extension: string): string {
+  return CONTENT_TYPE_BY_EXTENSION[extension] ?? "application/octet-stream";
+}
+
+export function assertUploadKeyAllowed(
+  key: string,
+  originalname: string,
+  mimetype: string,
+): string {
+  if (key.includes("..") || key.includes("\\") || key.startsWith("/")) {
+    throw new BadRequestException(REJECTED);
+  }
+  const rule = KEY_PREFIX_RULES.find(([prefix]) => key.startsWith(prefix));
+  const keyExtension = fileExtension(key);
+  if (!rule || !keyExtension || !rule[1].has(keyExtension)) {
+    throw new BadRequestException(REJECTED);
+  }
+  if (!sameExtension(fileExtension(originalname), keyExtension)) {
+    throw new BadRequestException(REJECTED);
+  }
+  if (rule[0] === "videos/" && !/^(audio|video)\//.test(mimetype)) {
+    throw new BadRequestException(REJECTED);
+  }
+  return keyExtension;
+}
+
+export function resolveFilesUpload(
+  folder: string | undefined,
+  mimetype: string,
+  originalname: string,
+  buffer: Buffer,
+): { folder: string; extension: string; contentType: string } {
+  const target = folder ?? "batches";
+  const allowed = FILES_FOLDER_RULES[target];
+  if (!allowed) {
+    throw new BadRequestException(REJECTED);
+  }
+  assertNoExecutableContent(buffer);
+  const extension = fileExtension(originalname);
+  if (!extension || BLOCKED_EXTENSIONS.has(extension) || !allowed.has(extension)) {
+    throw new BadRequestException(REJECTED);
+  }
+  if (extension === "pdf") {
+    assertPdfUpload(mimetype, originalname, buffer);
+  } else if (IMAGE_EXTENSIONS.has(extension)) {
+    assertImageUpload(mimetype, originalname);
+  } else if (ATTACHMENT_EXTENSIONS.has(extension)) {
+    assertAttachmentUpload(mimetype, originalname, buffer);
+  }
+  return { folder: target, extension, contentType: safeContentType(extension) };
+}
 
 export function fileExtension(fileName: string): string {
   const base = fileName.split(/[/\\]/).pop() ?? "";

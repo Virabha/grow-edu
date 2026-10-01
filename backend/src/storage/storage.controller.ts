@@ -25,6 +25,9 @@ import {
   assertKeyExtensionAllowed,
   assertNoExecutableContent,
   assertPdfUpload,
+  assertUploadKeyAllowed,
+  fileExtension,
+  safeContentType,
 } from "./upload-validation";
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -41,6 +44,7 @@ interface MulterFile {
 const DOCUMENT_KEY_PREFIX = "documents/";
 const ATTACHMENT_KEY_PREFIX = "attachments/";
 const IMAGE_KEY_PREFIX = "images/";
+const PAYMENT_PROOF_KEY_PREFIX = "payment-proofs/";
 
 @ApiTags("storage")
 @Controller('storage')
@@ -61,7 +65,7 @@ export class StorageController {
       throw new BadRequestException("File name is required");
     }
     assertKeyExtensionAllowed(body.fileName, body.type);
-    const extension = body.fileName.split(".").pop()!.toLowerCase();
+    const extension = fileExtension(body.fileName);
     const timestamp = Date.now();
     const random = Math.random().toString(36).substring(2, 9);
 
@@ -120,16 +124,17 @@ export class StorageController {
       throw new BadRequestException("Upload key does not belong to this user");
 
     assertNoExecutableContent(file.buffer);
+    const keyExtension = assertUploadKeyAllowed(key, file.originalname, file.mimetype);
 
     if (key.startsWith(DOCUMENT_KEY_PREFIX) || key.toLowerCase().endsWith(".pdf")) {
       assertPdfUpload(file.mimetype, file.originalname, file.buffer);
     } else if (key.startsWith(ATTACHMENT_KEY_PREFIX)) {
       assertAttachmentUpload(file.mimetype, file.originalname, file.buffer);
-    } else if (key.startsWith(IMAGE_KEY_PREFIX)) {
+    } else if (key.startsWith(IMAGE_KEY_PREFIX) || key.startsWith(PAYMENT_PROOF_KEY_PREFIX)) {
       assertImageUpload(file.mimetype, file.originalname);
     }
 
-    await this.storageService.uploadFile(file.buffer, key, file.mimetype);
+    await this.storageService.uploadFile(file.buffer, key, safeContentType(keyExtension));
 
     return { url: this.storageService.getCdnUrl(key), key };
   }

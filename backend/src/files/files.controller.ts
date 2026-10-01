@@ -20,7 +20,7 @@ import {
   ApiConsumes,
 } from "@nestjs/swagger";
 import { Authenticated } from '../auth/decorators/authenticated.decorator';
-import { assertPdfUpload } from "../storage/upload-validation";
+import { resolveFilesUpload } from "../storage/upload-validation";
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
@@ -45,13 +45,17 @@ export class FilesController {
         "File upload required. Send a multipart form with a 'file' field.",
       );
     }
-    if (body.folder === "documents" || file.mimetype === "application/pdf") {
-      assertPdfUpload(file.mimetype, file.originalname, file.buffer);
-    }
+    const target = resolveFilesUpload(
+      body.folder,
+      file.mimetype,
+      file.originalname,
+      file.buffer,
+    );
     return this.filesService.uploadFile(
       file.buffer,
-      file.mimetype,
-      body.folder,
+      target.contentType,
+      target.folder,
+      target.extension,
     );
   }
 

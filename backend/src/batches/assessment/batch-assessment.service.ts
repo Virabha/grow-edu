@@ -739,7 +739,7 @@ export class BatchAssessmentService {
   }
 
   async leaderboard(batchId: string, quizId: string, viewer: Viewer) {
-    await this.access.require(batchId, viewer, "READ");
+    const { isStaff } = await this.access.require(batchId, viewer, "READ");
     const quiz = await this.requireQuiz(batchId, quizId);
     if (!quiz.showLeaderboard) {
       throw new ForbiddenException("Leaderboard disabled for this quiz");
@@ -784,12 +784,16 @@ export class BatchAssessmentService {
     let rank = 0;
     for (const r of ranked) {
       rank++;
+      const isYou = r.user.userId === viewer.userId;
+      const showIdentity = isStaff || isYou;
       leaderboard.push({
-        userId: r.user.userId,
-        name:
-          [r.user.firstName, r.user.lastName].filter(Boolean).join(" ") ||
-          "Student",
-        profileImage: this.media.url(r.user.profileImage),
+        userId: showIdentity ? r.user.userId : null,
+        isYou,
+        name: showIdentity
+          ? [r.user.firstName, r.user.lastName].filter(Boolean).join(" ") ||
+            "Student"
+          : leaderboardDisplayName(r.user.firstName, r.user.lastName),
+        profileImage: showIdentity ? this.media.url(r.user.profileImage) : null,
         score: r.attempt.score ? Number(r.attempt.score) : null,
         maxScore: r.attempt.maxScore ? Number(r.attempt.maxScore) : null,
         submittedAt: r.attempt.submittedAt,
@@ -900,4 +904,14 @@ export class BatchAssessmentService {
     if (!quiz) throw new NotFoundException("Quiz not found");
     return quiz;
   }
+}
+
+export function leaderboardDisplayName(
+  firstName: string | null,
+  lastName: string | null,
+): string {
+  const first = firstName?.trim() ?? "";
+  const initial = lastName?.trim().charAt(0).toUpperCase() ?? "";
+  if (!first) return "Student";
+  return initial ? `${first} ${initial}.` : first;
 }

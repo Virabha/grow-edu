@@ -28,6 +28,7 @@ import { getApiError } from "@/lib/api/errors";
 import { isUnlimitedAttempts } from "@/lib/attempts";
 import { QuizAttemptView } from "@/features/batches/components/quiz-attempt-view";
 import { QuizOverview } from "@/features/batches/components/quiz-overview";
+import { cn } from "@/lib/utils";
 
 function normaliseTF(value: unknown): boolean | null {
   if (value === true || value === "true") return true;
@@ -326,14 +327,19 @@ function ResultView(props: {
           <ol className="space-y-2">
             {leaderboard.map((row) => (
               <li
-                key={row.userId}
-                className="flex items-center justify-between rounded-lg border border-border/60 p-2"
+                key={row.rank}
+                className={cn(
+                  "flex items-center justify-between rounded-lg border border-border/60 p-2",
+                  row.isYou && "border-primary/40 bg-primary/5",
+                )}
               >
                 <div className="flex items-center gap-3">
                   <span className="w-6 text-center font-mono text-sm font-semibold">
                     {row.rank}
                   </span>
-                  <span className="text-sm">{row.name}</span>
+                  <span className="text-sm">
+                    {row.isYou ? `${row.name} (you)` : row.name}
+                  </span>
                 </div>
                 <span className="font-mono text-sm">
                   {row.score} / {row.maxScore}

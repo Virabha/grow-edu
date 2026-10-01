@@ -435,7 +435,8 @@ export interface SavedQuizAnswers {
 }
 
 export interface LeaderboardEntry {
-  userId: string;
+  userId: string | null;
+  isYou: boolean;
   name: string;
   profileImage: string | null;
   score: number | null;

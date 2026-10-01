@@ -25,6 +25,8 @@ import { getApiError } from "@/lib/api/errors";
 const DEAD_LINK_MESSAGE =
   "This invitation link is no longer valid. It may have expired, been withdrawn, or already been used. Ask whoever invited you for a fresh link.";
 
+const MIN_TOKEN_LENGTH = 20;
+
 const SIGN_IN_NOTE =
   "Sign in whenever you are ready and pick up from the first lesson.";
 
@@ -199,7 +201,7 @@ function AcceptInvitation() {
   });
 
   useEffect(() => {
-    if (!token) {
+    if (!token || token.length < MIN_TOKEN_LENGTH) {
       setLoadError(DEAD_LINK_MESSAGE);
       return;
     }

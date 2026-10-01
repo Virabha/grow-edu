@@ -38,7 +38,7 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/learner/courses" className="hover:text-primary transition-colors">
+              <Link href="/admin/courses" className="hover:text-primary transition-colors">
                 Courses
               </Link>
             </li>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Radio, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getApiError } from "@/lib/api/errors";
@@ -118,6 +119,7 @@ export function LiveClassRoom({
   batchId: string;
   sessionId: string;
 }) {
+  const router = useRouter();
   const meetingNodeRef = useRef<HTMLDivElement>(null);
   const meetingApiRef = useRef<JitsiExternalApiInstance | null>(null);
   const attendanceRecordedRef = useRef(false);
@@ -152,8 +154,8 @@ export function LiveClassRoom({
   const leaveClass = useCallback(() => {
     meetingApiRef.current?.executeCommand("hangup");
     window.close();
-    if (!window.closed) window.location.replace("/my-batches");
-  }, []);
+    if (!window.closed) router.replace("/my-batches");
+  }, [router]);
 
   useEffect(() => {
     const meetingNode = meetingNodeRef.current;

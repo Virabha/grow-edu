@@ -110,6 +110,10 @@ const nextConfig: NextConfig = {
       { source: "/enrollments", destination: "/my-courses", permanent: false },
       { source: "/certificates", destination: "/dashboard", permanent: false },
       { source: "/notifications", destination: "/dashboard", permanent: false },
+      { source: "/batches/:slug/certificate", destination: "/my-batches", permanent: false },
+      { source: "/practice/problems/:slug", destination: "/coding", permanent: false },
+      { source: "/paths/:pathId/certificate", destination: "/dashboard", permanent: false },
+      { source: "/habits/report/:reportId", destination: "/dashboard", permanent: false },
     ];
   },
   async rewrites() {

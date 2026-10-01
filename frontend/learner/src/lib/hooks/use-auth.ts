@@ -153,3 +153,16 @@ export function useResetPassword() {
     },
   });
 }
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationKey: ["verify-email"],
+    mutationFn: async (token: string) => {
+      const { data } = await apiClient.post<{ message?: string }>(
+        "/auth/verify-email",
+        { token },
+      );
+      return data;
+    },
+  });
+}

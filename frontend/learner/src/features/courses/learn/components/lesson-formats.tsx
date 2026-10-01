@@ -1,6 +1,7 @@
 "use client";
 
 import { Headphones, ListChecks, Loader2, Radio } from "lucide-react";
+import Link from "next/link";
 import { SessionJoinButton } from "@/components/batches/session-join-button";
 import { Button } from "@/components/ui/button";
 import { SecureVideoPlayer } from "@/components/ui/secure-video-player";
@@ -122,9 +123,9 @@ export function QuizContent({
         ) : null}
         {quiz.canStart ? (
           <Button asChild className="mt-4">
-            <a href={`/batches/${batchId}/quizzes/${quizId}`}>
+            <Link href={`/batches/${batchId}/quizzes/${quizId}`}>
               {quiz.attemptsUsed ? "Continue quiz" : "Start quiz"}
-            </a>
+            </Link>
           </Button>
         ) : (
           <p className="mt-4 text-sm text-muted-foreground">

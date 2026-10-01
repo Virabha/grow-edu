@@ -155,7 +155,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/courses",
-        destination: "/learner/courses",
+        destination: "/admin/courses",
         permanent: true,
       },
       {

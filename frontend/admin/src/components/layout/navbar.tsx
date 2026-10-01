@@ -47,7 +47,16 @@ function dashboardForRole(role?: string): string {
     case "CORPORATE_ADMIN":
       return "/corporate/dashboard";
     default:
-      return "/learner/dashboard";
+      return "/admin/dashboard";
+  }
+}
+
+function profileForRole(role?: string): string {
+  switch (role) {
+    case "INSTRUCTOR":
+      return "/instructor/profile";
+    default:
+      return "/admin/profile";
   }
 }
 
@@ -161,7 +170,7 @@ export function Navbar() {
                   Dashboard
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() => router.push("/profile")}
+                  onClick={() => router.push(profileForRole(user.role))}
                   className="cursor-pointer"
                 >
                   <User className="size-4" />

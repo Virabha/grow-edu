@@ -43,7 +43,7 @@ function instructorName(course: Pick<Batch, "teachers">) {
 
 export function showcaseFromBatch(course: Batch): ShowcaseItem {
   return {
-    id: course.batchId,
+    id: course.slug,
     href: hrefFor(course.slug, course.deliveryMode),
     title: course.title,
     thumbnail: course.thumbnail,

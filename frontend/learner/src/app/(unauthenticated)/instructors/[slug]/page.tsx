@@ -215,7 +215,7 @@ export default function InstructorDetailPage() {
             <div className={catalogGridClass}>
               {courses.map((course) => (
                 <CatalogListingCard
-                  key={course.batchId}
+                  key={course.slug}
                   tone="batch"
                   href={`/batches/${course.slug}`}
                   title={course.title}

@@ -82,7 +82,7 @@ export function isUpcoming(s: BatchSession): boolean {
 
 export function teacherDisplayName(t: BatchTeacher): string {
   const parts = [t.firstName, t.lastName].filter(Boolean);
-  return parts.length > 0 ? parts.join(" ") : t.email;
+  return parts.length > 0 ? parts.join(" ") : (t.email ?? "");
 }
 
 export function teacherInitials(t: BatchTeacher): string {

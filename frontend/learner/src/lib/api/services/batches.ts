@@ -22,38 +22,38 @@ export type BatchLiveProvider =
 export type BatchSessionStatus = "SCHEDULED" | "LIVE" | "ENDED" | "CANCELLED";
 
 export interface Batch {
-  batchId: string;
+  batchId?: string;
   title: string;
   slug: string;
-  description: string | null;
+  description?: string | null;
   shortDescription: string | null;
   targetExam: string | null;
   language: string;
   thumbnail: string | null;
-  bannerImage: string | null;
+  bannerImage?: string | null;
   price: number;
   compareAtPrice: number | null;
   currency: string;
-  capacity: number | null;
+  capacity?: number | null;
   startDate: string | null;
   endDate: string | null;
   deliveryMode: BatchDeliveryMode;
   teachers?: BatchTeacher[];
   categoryId: string | null;
   status: BatchStatus;
-  descriptionRich: RichDocument | null;
+  descriptionRich?: RichDocument | null;
   level: CourseLevel | null;
-  promoVideoId: string | null;
-  outcomes: string[];
-  requirements: string[];
-  targetAudience: string[];
-  skills: string[];
-  faq: CourseFaqEntry[];
-  estimatedDurationMinutes: number | null;
-  awardsCertificate: boolean;
-  createdAt: string;
-  updatedAt: string;
-  publishedAt: string | null;
+  promoVideoId?: string | null;
+  outcomes?: string[];
+  requirements?: string[];
+  targetAudience?: string[];
+  skills?: string[];
+  faq?: CourseFaqEntry[];
+  estimatedDurationMinutes?: number | null;
+  awardsCertificate?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  publishedAt?: string | null;
 }
 
 export type CourseLevel =
@@ -76,15 +76,23 @@ export interface BatchSubject {
 }
 
 export interface BatchTeacher {
-  userId: string;
+  userId?: string;
   firstName: string | null;
   lastName: string | null;
-  email: string;
+  email?: string;
   profileImage: string | null;
-  role: "LEAD" | "SUBJECT" | "ASSISTANT";
+  role: "LEAD" | "SUBJECT" | "ASSISTANT" | "MENTOR";
 }
 
-export interface BatchDetail extends Batch {
+export interface BatchDetail extends Omit<Batch, "batchId"> {
+  batchId: string;
+  description: string | null;
+  awardsCertificate: boolean;
+  outcomes: string[];
+  requirements: string[];
+  targetAudience: string[];
+  skills: string[];
+  faq: CourseFaqEntry[];
   subjects: BatchSubject[];
   teachers: BatchTeacher[];
   isEnrolled: boolean;
@@ -141,7 +149,8 @@ export interface BatchAnnouncement {
   updatedAt: string;
 }
 
-export interface MyBatch extends Batch {
+export interface MyBatch extends Omit<Batch, "batchId"> {
+  batchId: string;
   enrollment: {
     enrollmentId: string;
     status: string;

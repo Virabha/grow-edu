@@ -63,7 +63,7 @@ function ListingRail({
           ? [lead.firstName, lead.lastName].filter(Boolean).join(" ")
           : null;
         return (
-          <SwiperSlide key={course.batchId} className="h-auto">
+          <SwiperSlide key={course.slug} className="h-auto">
             <CatalogListingCard
               tone={tone}
               href={tone === "batch" ? `/batches/${course.slug}` : `/courses/${course.slug}`}

@@ -17,7 +17,6 @@ export type MegaCategory = {
 };
 
 export type MegaCourse = {
-  batchId: string;
   slug: string;
   title: string;
   thumbnail?: string | null;
@@ -114,7 +113,7 @@ export function MegaPanel({
               ) : (
                 menuCourses.map((course) => (
                   <Link
-                    key={course.batchId}
+                    key={course.slug}
                     href={`/batches/${course.slug}`}
                     className="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted"
                   >

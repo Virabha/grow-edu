@@ -271,7 +271,7 @@ export function CoursesView({ chrome }: { chrome: PageChrome }) {
               )}
             >
               {displayed.map((b) => (
-                <CourseCard key={b.batchId} batch={b} />
+                <CourseCard key={b.slug} batch={b} />
               ))}
             </div>
             {totalPages > 1 && priceFilter === "all" ? (

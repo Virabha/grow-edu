@@ -146,6 +146,199 @@ async function buildService(
   return { service, db };
 }
 
+const PUBLISHED_BATCH_ROW = {
+  organizationId: "org-1",
+  batchId: "batch-pub-1",
+  slug: "test-course",
+  title: "Test Course",
+  shortDescription: "Short desc",
+  targetExam: null,
+  language: "English",
+  thumbnail: null,
+  bannerImage: null,
+  price: "1000.00",
+  compareAtPrice: null,
+  currency: "INR",
+  capacity: null,
+  startDate: null,
+  endDate: null,
+  descriptionRich: null,
+  level: null,
+  levelId: null,
+  levelKey: null,
+  goalKey: null,
+  promoVideoId: null,
+  outcomes: [],
+  requirements: [],
+  targetAudience: [],
+  skills: [],
+  faq: [],
+  estimatedDurationMinutes: null,
+  deliveryMode: "RECORDED",
+  selfHostedMeetings: false,
+  courseFamilyId: null,
+  categoryId: null,
+  status: "UPCOMING",
+  visibility: "PUBLIC",
+  reviewState: "APPROVED",
+  isActive: true,
+  submittedBy: null,
+  submittedAt: null,
+  reviewedBy: null,
+  reviewedAt: null,
+  reviewNotes: null,
+  certificateDesignId: null,
+  awardsCertificate: false,
+  scheduledPublishAt: null,
+  isDeleted: false,
+  createdBy: "user-internal-id",
+  createdAt: new Date("2024-01-01"),
+  updatedAt: new Date("2024-01-01"),
+  publishedAt: new Date("2024-01-01"),
+  description: "Full internal description",
+  isLive: false,
+};
+
+function makeDbForFindAll(rows: unknown[], count: number, instructorRows: unknown[] = []) {
+  let callCount = 0;
+  return {
+    select: jest.fn().mockImplementation(() => {
+      callCount++;
+      const n = callCount;
+      if (n === 1) {
+        return {
+          from: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          orderBy: jest.fn().mockReturnThis(),
+          limit: jest.fn().mockReturnThis(),
+          offset: jest.fn().mockResolvedValue(rows),
+        };
+      }
+      if (n === 2) {
+        return {
+          from: jest.fn().mockReturnThis(),
+          where: jest.fn().mockResolvedValue([{ count }]),
+        };
+      }
+      return {
+        from: jest.fn().mockReturnThis(),
+        innerJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockResolvedValue(instructorRows),
+      };
+    }),
+  };
+}
+
+async function buildFindAllService(dbMock: unknown) {
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      BatchCatalogueService,
+      { provide: DATABASE_CONNECTION, useValue: dbMock },
+      {
+        provide: BatchAccessService,
+        useValue: { taughtBatchIds: jest.fn().mockResolvedValue([]) },
+      },
+      {
+        provide: BatchMediaService,
+        useValue: { url: jest.fn().mockImplementation((v: unknown) => v) },
+      },
+      {
+        provide: CacheService,
+        useValue: {
+          get: jest.fn().mockResolvedValue(null),
+          set: jest.fn().mockResolvedValue(undefined),
+          epochToken: jest.fn().mockResolvedValue("tok"),
+        },
+      },
+      { provide: CdnService, useValue: {} },
+      { provide: CLOCK, useValue: { now: () => new Date("2024-06-01") } },
+      { provide: AuditLogService, useValue: { record: jest.fn() } },
+      { provide: AuthoringCapabilityService, useValue: {} },
+    ],
+  }).compile();
+  return moduleRef.get(BatchCatalogueService);
+}
+
+type FindAllResult = {
+  data: Record<string, unknown>[];
+  pagination: { limit: number; page: number; total: number; totalPages: number };
+};
+
+describe("BatchCatalogueService.findAll — public (anonymous) projection", () => {
+  it("omits internal fields from anonymous response", async () => {
+    const db = makeDbForFindAll([PUBLISHED_BATCH_ROW], 1);
+    const service = await buildFindAllService(db);
+
+    const result = (await service.findAll({} as never, {})) as FindAllResult;
+
+    const item = result.data[0];
+    const allowed = new Set([
+      "slug", "title", "shortDescription", "targetExam", "language",
+      "thumbnail", "price", "compareAtPrice", "currency",
+      "startDate", "endDate", "deliveryMode", "status", "categoryId", "level", "teachers",
+    ]);
+    for (const key of Object.keys(item)) {
+      expect(allowed.has(key)).toBe(true);
+    }
+    expect(item).not.toHaveProperty("batchId");
+    expect(item).not.toHaveProperty("createdBy");
+    expect(item).not.toHaveProperty("reviewState");
+    expect(item).not.toHaveProperty("isActive");
+    expect(item).not.toHaveProperty("visibility");
+    expect(item).not.toHaveProperty("isDeleted");
+    expect(item).not.toHaveProperty("scheduledPublishAt");
+    expect(item).not.toHaveProperty("description");
+    expect(item).not.toHaveProperty("version");
+  });
+
+  it("omits teacher email and userId from anonymous response", async () => {
+    const instructorRow = {
+      batchId: PUBLISHED_BATCH_ROW.batchId,
+      userId: "user-teacher-1",
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "jane@internal.com",
+      profileImage: null,
+      role: "LEAD",
+    };
+    const db = makeDbForFindAll([PUBLISHED_BATCH_ROW], 1, [instructorRow]);
+    const service = await buildFindAllService(db);
+
+    const result = (await service.findAll({} as never, {})) as FindAllResult;
+
+    const teacher = result.data[0].teachers as Record<string, unknown>[];
+    expect(teacher).toHaveLength(1);
+    expect(teacher[0]).not.toHaveProperty("email");
+    expect(teacher[0]).not.toHaveProperty("userId");
+    expect(teacher[0]).toHaveProperty("firstName", "Jane");
+    expect(teacher[0]).toHaveProperty("role", "LEAD");
+  });
+
+  it("caps anonymous pagination at ANON_PAGE_LIMIT (24)", async () => {
+    const db = makeDbForFindAll([], 0);
+    const service = await buildFindAllService(db);
+
+    const result = (await service.findAll({ limit: 200 } as never, {})) as FindAllResult;
+
+    expect(result.pagination.limit).toBeLessThanOrEqual(24);
+  });
+
+  it("admin response includes batchId and internal fields", async () => {
+    const db = makeDbForFindAll([PUBLISHED_BATCH_ROW], 1);
+    const service = await buildFindAllService(db);
+
+    const result = (await service.findAll({} as never, {
+      userId: "admin-1",
+      role: "PLATFORM_ADMIN",
+    })) as FindAllResult;
+
+    const item = result.data[0];
+    expect(item).toHaveProperty("batchId", PUBLISHED_BATCH_ROW.batchId);
+    expect(item).toHaveProperty("createdBy");
+    expect(item).toHaveProperty("reviewState");
+  });
+});
+
 describe("BatchCatalogueService.update — categoryId handling", () => {
   it("leaves categoryId unchanged when not present in dto", async () => {
     const existing = makeBatch({ categoryId: PARENT_CAT_ID });

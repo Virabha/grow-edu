@@ -71,6 +71,7 @@ import {
 } from "../dto/batch-content.dto";
 
 const MAX_PAGE_LIMIT = 100;
+const ANON_PAGE_LIMIT = 24;
 export const CACHE_PREFIX = "batches:";
 
 function assertScheduleOrder(
@@ -109,8 +110,6 @@ export class BatchCatalogueService {
 
   async findAll(filters: FilterBatchesDto, viewer: Viewer) {
     const page = filters.page ?? 1;
-    const limit = Math.min(filters.limit ?? 20, MAX_PAGE_LIMIT);
-    const offset = (page - 1) * limit;
 
     const isOwnerView = viewer.role === "PLATFORM_ADMIN";
     const teachingScope =
@@ -118,6 +117,11 @@ export class BatchCatalogueService {
         ? await this.access.taughtBatchIds(viewer.userId)
         : null;
     const isPublic = !isOwnerView && teachingScope === null;
+
+    const limit = isPublic
+      ? Math.min(filters.limit ?? 20, ANON_PAGE_LIMIT)
+      : Math.min(filters.limit ?? 20, MAX_PAGE_LIMIT);
+    const offset = (page - 1) * limit;
 
     const cacheKey = `${CACHE_PREFIX}list:public:${JSON.stringify(filters)}`;
     if (isPublic) {
@@ -211,10 +215,12 @@ export class BatchCatalogueService {
     const teachers = await this.instructorsFor(rows.map((b) => b.batchId));
 
     const response = {
-      data: rows.map((b) => ({
-        ...this.present(b),
-        teachers: teachers.get(b.batchId) ?? [],
-      })),
+      data: rows.map((b) => {
+        const presented = this.present(b);
+        const batchTeachers = teachers.get(b.batchId) ?? [];
+        if (isPublic) return this.presentPublic(presented, batchTeachers);
+        return { ...presented, teachers: batchTeachers };
+      }),
       pagination: {
         page,
         limit,
@@ -1414,6 +1420,35 @@ export class BatchCatalogueService {
       compareAtPrice:
         batch.compareAtPrice == null ? null : Number(batch.compareAtPrice),
       version: versionOf(batch.updatedAt),
+    };
+  }
+
+  private presentPublic(
+    b: ReturnType<BatchCatalogueService["present"]>,
+    teachers: Instructor[],
+  ) {
+    return {
+      slug: b.slug,
+      title: b.title,
+      shortDescription: b.shortDescription,
+      targetExam: b.targetExam,
+      language: b.language,
+      thumbnail: b.thumbnail,
+      price: b.price,
+      compareAtPrice: b.compareAtPrice,
+      currency: b.currency,
+      startDate: b.startDate,
+      endDate: b.endDate,
+      deliveryMode: b.deliveryMode,
+      status: b.status,
+      categoryId: b.categoryId,
+      level: b.level,
+      teachers: teachers.map(({ firstName, lastName, profileImage, role }) => ({
+        firstName,
+        lastName,
+        profileImage,
+        role,
+      })),
     };
   }
 

@@ -178,7 +178,7 @@ export function BatchesView({ chrome }: { chrome: PageChrome }) {
               )}
             >
               {batches.map((b) => (
-                <BatchCard key={b.batchId} batch={b} />
+                <BatchCard key={b.slug} batch={b} />
               ))}
             </div>
             {totalPages > 1 ? (

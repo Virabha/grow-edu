@@ -9,6 +9,7 @@ import {
   catalogRailClass,
 } from "@/components/catalog/catalog-ui";
 import { extraStr, type SectionCopy } from "@/lib/home-copy";
+import { landingSectionClass } from "./landing-section";
 import { CopyHeading } from "./section-heading";
 
 function difficultyLabel(d: number): string {
@@ -28,7 +29,7 @@ export function CodingRail({ copy }: { copy: SectionCopy }) {
 
   return (
     <section
-      className="bg-background py-12 md:py-16"
+      className={landingSectionClass}
       aria-labelledby={copy.title ? "coding-heading" : undefined}
     >
       <div className={catalogContainerClass}>

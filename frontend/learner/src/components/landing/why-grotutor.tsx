@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getWhyChooseUs, getHomeSections } from "@/lib/public-content";
 import { extraStr, homeCopy } from "@/lib/home-copy";
 import { catalogContainerClass } from "@/components/catalog/catalog-ui";
+import { landingSectionClass } from "./landing-section";
 import { LandingZigzag } from "./landing-zigzag";
 import { WhyFeatures } from "./why-features";
 
@@ -19,7 +20,7 @@ export async function WhyGrotutor() {
 
   return (
     <section
-      className="bg-background py-12 md:py-16"
+      className={landingSectionClass}
       aria-labelledby={title ? "why-heading" : undefined}
     >
       <div className={catalogContainerClass}>

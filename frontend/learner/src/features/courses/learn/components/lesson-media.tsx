@@ -145,12 +145,6 @@ export function DocumentContent({
             <p className="text-xs text-muted-foreground">{pages} pages</p>
           ) : null}
         </div>
-        <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
-          <a href={documentUrl} target="_blank" rel="noopener noreferrer" download>
-            <Download className="size-3.5" />
-            Download
-          </a>
-        </Button>
       </div>
       <object
         data={documentUrl}

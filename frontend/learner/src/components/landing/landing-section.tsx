@@ -1,6 +1,8 @@
 import { catalogContainerClass } from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
 
+export const landingSectionClass = "bg-background py-8 md:py-10";
+
 export function LandingSection({
   labelledBy,
   label,
@@ -16,7 +18,7 @@ export function LandingSection({
 }) {
   return (
     <section
-      className={cn("bg-background py-12 md:py-16", className)}
+      className={cn(landingSectionClass, className)}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : label}
     >

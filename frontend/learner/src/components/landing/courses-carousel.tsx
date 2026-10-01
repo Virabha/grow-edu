@@ -21,6 +21,7 @@ import {
 import { extraStr, featuredCourses, idList, type SectionCopy } from "@/lib/home-copy";
 import { cn } from "@/lib/utils";
 import { CourseShowcaseRail, showcaseFromBatch, showcaseFromPick } from "./course-showcase-card";
+import { landingSectionClass } from "./landing-section";
 import { SectionHeading, TextLink, ViewAllButton } from "./section-heading";
 
 const deliveryLabels: Record<string, string> = {
@@ -146,7 +147,7 @@ export function CoursesCarousel({ copy }: { copy: SectionCopy }) {
     const waiting = featured.length === 0 && isLoading;
     if (!waiting && showcaseItems.length === 0) return null;
     return (
-      <section className="bg-background py-12 md:py-16" aria-labelledby={copy.title ? "courses-heading" : undefined}>
+      <section className={landingSectionClass} aria-labelledby={copy.title ? "courses-heading" : undefined}>
         <div className={catalogContainerClass}>
           <SectionHeading
             id="courses-heading"
@@ -198,7 +199,7 @@ export function CoursesCarousel({ copy }: { copy: SectionCopy }) {
   return (
     <>
       {showBatches ? (
-        <section className="bg-background py-12 md:py-16" aria-labelledby={copy.title ? "batches-heading" : undefined}>
+        <section className={landingSectionClass} aria-labelledby={copy.title ? "batches-heading" : undefined}>
           <div className={catalogContainerClass}>
             <SectionHeading
               id="batches-heading"
@@ -233,7 +234,7 @@ export function CoursesCarousel({ copy }: { copy: SectionCopy }) {
       ) : null}
 
       {showLibrary ? (
-        <section className="bg-background py-12 md:py-16" aria-labelledby={libraryTitle ? "home-courses-heading" : undefined}>
+        <section className={landingSectionClass} aria-labelledby={libraryTitle ? "home-courses-heading" : undefined}>
           <div className={catalogContainerClass}>
             <SectionHeading
               id="home-courses-heading"

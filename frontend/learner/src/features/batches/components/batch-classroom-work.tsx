@@ -21,7 +21,7 @@ import type {
 } from "@/lib/api/services/batches";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "../lib/batch-helpers";
-import { batchRowClass, batchRowLinkClass, batchSectionLabelClass } from "../lib/batch-ui";
+import { batchPanelClass, batchRowClass, batchRowLinkClass, batchSectionLabelClass } from "../lib/batch-ui";
 import { describeAttemptLimit } from "@/lib/attempts";
 
 const DOUBT_STATUS_CLASS: Record<BatchDoubtStatus, string> = {
@@ -45,7 +45,7 @@ function DoubtStatusPill({ status }: { status: BatchDoubtStatus }) {
 
 export function BatchResourcesTab({ resources }: { resources: BatchResource[] }) {
   return (
-    <TabsContent value="resources" className="space-y-4">
+    <TabsContent value="resources" className={`${batchPanelClass} gap-4`}>
       {resources.length === 0 ? (
         <EmptyState
           title="No resources yet"
@@ -98,7 +98,7 @@ export function BatchQuizzesTab({
   slug: string;
 }) {
   return (
-    <TabsContent value="quizzes" className="space-y-3">
+    <TabsContent value="quizzes" className={`${batchPanelClass} gap-3`}>
       {quizzes.length === 0 ? (
         <EmptyState
           title="No tests scheduled"
@@ -159,7 +159,7 @@ export function BatchDoubtsTab({
   posting: boolean;
 }) {
   return (
-    <TabsContent value="doubts" className="space-y-4">
+    <TabsContent value="doubts" className={`${batchPanelClass} gap-4`}>
       <section className="rounded-xl border border-border/80 bg-card p-4">
         <h3 className="font-display mb-3 text-base font-medium">Ask a doubt</h3>
         <div className="space-y-2">
@@ -243,7 +243,7 @@ export function BatchAnnouncementsTab({
   announcements: BatchAnnouncement[];
 }) {
   return (
-    <TabsContent value="announcements" className="space-y-3">
+    <TabsContent value="announcements" className={`${batchPanelClass} gap-3`}>
       {announcements.length === 0 ? (
         <EmptyState
           title="No announcements yet"

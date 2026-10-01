@@ -19,7 +19,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   catalogChipScrollerClass,
   catalogContainerClass,
-  catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
 import { getApiError } from "@/lib/api/errors";
 import type { BatchDetail, BatchStatus } from "@/lib/api/services/batches";
@@ -103,8 +102,8 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
     <>
       <ClassroomHeader batch={batch} />
 
-      <section className={catalogSectionClass}>
-        <div className={catalogContainerClass}>
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden pt-4 pb-4 md:pt-5">
+        <div className={`${catalogContainerClass} flex min-h-0 flex-1 flex-col`}>
           {batch.isEnrolled ? (
             <ClassroomSummary
               batchSlug={batch.slug}
@@ -115,8 +114,8 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
               progress={progress ?? null}
             />
           ) : null}
-          <Tabs defaultValue="today">
-            <div className={`${catalogChipScrollerClass} border-b border-border`}>
+          <Tabs defaultValue="today" className="flex min-h-0 flex-1 flex-col">
+            <div className={`${catalogChipScrollerClass} shrink-0 border-b border-border`}>
               <TabsList className={batchTabListClass}>
                 <TabsTrigger value="today" className={batchTabTriggerClass}>
                   <Radio className="size-3.5" />

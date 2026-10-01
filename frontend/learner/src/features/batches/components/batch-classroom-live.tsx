@@ -8,7 +8,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import type { BatchDetail, BatchSession } from "@/lib/api/services/batches";
 import { CourseArchiveSection } from "./course-archive-section";
 import { formatDate, formatDateTime, sessionIsJoinable } from "../lib/batch-helpers";
-import { batchRowClass, batchSectionLabelClass } from "../lib/batch-ui";
+import { batchPanelClass, batchRowClass, batchSectionLabelClass } from "../lib/batch-ui";
 
 function liveFormatLabel(provider: BatchSession["liveProvider"]): string {
   return provider === "YOUTUBE_LIVE" ? "Live stream" : "Hosted meeting";
@@ -31,7 +31,7 @@ export function BatchTodayTab({
   liveUpcoming: BatchSession[];
 }) {
   return (
-    <TabsContent value="today" className="space-y-4">
+    <TabsContent value="today" className={`${batchPanelClass} gap-4`}>
       {liveJoinable.length === 0 && liveUpcoming.length === 0 ? (
         <EmptyState
           title="Nothing scheduled today"
@@ -112,7 +112,7 @@ export function BatchScheduleTab({
     });
 
   return (
-    <TabsContent value="schedule" className="space-y-3">
+    <TabsContent value="schedule" className={`${batchPanelClass} gap-3`}>
       {live.length === 0 ? (
         <EmptyState
           title="No live classes scheduled"
@@ -166,18 +166,16 @@ export function BatchRecordingsTab({
   onPlay: (sessionId: string) => void;
 }) {
   return (
-    <TabsContent value="recordings">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <TabsContent value="recordings" className={`${batchPanelClass} gap-4`}>
       {recordings.length === 0 ? (
-        <div className="col-span-full">
-          <EmptyState
-            title="No recordings yet"
-            description="Recorded lectures will appear here."
-            icon={<Video />}
-          />
-        </div>
+        <EmptyState
+          title="No recordings yet"
+          description="Recorded lectures will appear here."
+          icon={<Video />}
+        />
       ) : (
-        recordings.map((s) => {
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {recordings.map((s) => {
           const subject = batch.subjects.find((sub) => sub.subjectId === s.subjectId);
           return (
             <button
@@ -219,9 +217,9 @@ export function BatchRecordingsTab({
               </div>
             </button>
           );
-        })
+        })}
+        </div>
       )}
-      </div>
       <CourseArchiveSection batchId={batch.batchId} />
     </TabsContent>
   );

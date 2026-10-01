@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
 import { A11y, Autoplay, Navigation } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
+import { catalogDiscountPercent } from "@/components/catalog/catalog-listing-card";
 import { SecureImage } from "@/components/ui/secure-image";
-import { CatalogPrice } from "@/components/catalog/catalog-listing-card";
 import type { Batch } from "@/lib/api/services/batches";
 import type { FeaturedCourse } from "@/lib/home-copy";
 import { cn } from "@/lib/utils";
@@ -23,12 +22,39 @@ export type ShowcaseItem = {
   categoryId?: string | null;
 };
 
-const levelColors: Record<string, string> = {
-  BEGINNER: "bg-emerald-100 text-emerald-700",
-  INTERMEDIATE: "bg-amber-100 text-amber-700",
-  ADVANCED: "bg-red-100 text-red-700",
-  ALL_LEVELS: "bg-slate-100 text-slate-700",
-};
+const covers = [
+  "bg-[linear-gradient(135deg,#1e3a8a,#2563eb)]",
+  "bg-[linear-gradient(135deg,#4c1d95,#7c3aed)]",
+  "bg-[linear-gradient(135deg,#0f172a,#0e7490)]",
+  "bg-[linear-gradient(135deg,#1d4ed8,#6366f1)]",
+];
+
+function coverClass(id: string) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (hash + id.charCodeAt(i)) % covers.length;
+  return covers[hash] ?? covers[0];
+}
+
+function money(currency: string, amount: number) {
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${currency} ${Math.round(amount)}`;
+  }
+}
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 function hrefFor(slug: string, deliveryMode?: string) {
   return deliveryMode === "RECORDED" ? `/courses/${slug}` : `/batches/${slug}`;
@@ -74,36 +100,64 @@ export function CourseShowcaseCard({
   item: ShowcaseItem;
   compact?: boolean;
 }) {
-  const level = item.eyebrow?.toUpperCase().replace(" ", "_") ?? "";
+  const price = typeof item.price === "number" ? item.price : null;
+  const currency = item.currency ?? null;
+  const discount =
+    price !== null ? catalogDiscountPercent(price, item.compareAtPrice) : null;
   return (
     <Link
       href={item.href}
-      className="group block h-full overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:border-primary/30 hover:shadow-lg"
+      className={cn(
+        "group relative flex w-full flex-col justify-end overflow-hidden rounded-2xl shadow-sm ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        compact ? "h-44" : "h-52",
+        coverClass(item.id),
+      )}
     >
-      <div className={cn("relative flex items-center justify-center overflow-hidden bg-muted", compact ? "h-28" : "h-40")}>
-        {item.thumbnail ? (
-          <SecureImage
-            src={item.thumbnail}
-            alt=""
-            className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <BookOpen className="size-10 text-muted-foreground/40" />
-        )}
-        {item.eyebrow ? (
-          <span className={cn("absolute top-3 right-3 rounded-full px-2 py-0.5 text-[10px] font-semibold", levelColors[level] ?? "bg-slate-100 text-slate-700")}>
-            {item.eyebrow}
-          </span>
-        ) : null}
-      </div>
-      <div className={cn(compact ? "p-3" : "p-4")}>
-        <h3 className="line-clamp-2 text-sm font-bold text-foreground group-hover:text-primary">{item.title}</h3>
-        {item.instructor ? <p className="mt-1 truncate text-xs text-muted-foreground">{item.instructor}</p> : null}
-        {typeof item.price === "number" && item.currency ? (
-          <div className="mt-3">
-            <CatalogPrice price={item.price} currency={item.currency} compareAtPrice={item.compareAtPrice} />
-          </div>
-        ) : null}
+      {item.thumbnail ? (
+        <SecureImage
+          src={item.thumbnail}
+          alt=""
+          className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_0%,rgba(255,255,255,0.35),transparent_42%)]" />
+      )}
+      {item.eyebrow ? (
+        <span className="absolute top-3 left-3 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-sm">
+          {item.eyebrow}
+        </span>
+      ) : null}
+      {discount ? (
+        <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-primary backdrop-blur-sm">
+          {discount}% off
+        </span>
+      ) : null}
+      <div className="relative m-2 rounded-xl border border-white/30 bg-white/20 px-2.5 py-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] backdrop-blur-md">
+        <h3 className="line-clamp-2 min-h-8 text-[13px] font-semibold leading-4">
+          {item.title}
+        </h3>
+        <div className="mt-1.5 flex h-4 items-center justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-1 text-[11px] text-white/80">
+            {item.instructor ? (
+              <>
+                <span className="grid size-3.5 shrink-0 place-items-center rounded-full bg-white/25 text-[7px] font-semibold">
+                  {initials(item.instructor)}
+                </span>
+                <span className="truncate">{item.instructor}</span>
+              </>
+            ) : null}
+          </p>
+          {price !== null && currency ? (
+            <p className="shrink-0 text-xs font-semibold leading-none">
+              {money(currency, price)}
+              {item.compareAtPrice && item.compareAtPrice > price ? (
+                <span className="ml-1 text-[10px] font-normal text-white/70 line-through">
+                  {money(currency, item.compareAtPrice)}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
+        </div>
       </div>
     </Link>
   );
@@ -132,7 +186,7 @@ export function CourseShowcaseRail({
       autoplay={multiple ? { delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true } : false}
     >
       {items.map((item) => (
-        <SwiperSlide key={item.id} className="h-auto">
+        <SwiperSlide key={item.id} className="!flex !h-auto">
           <CourseShowcaseCard item={item} compact={compact} />
         </SwiperSlide>
       ))}

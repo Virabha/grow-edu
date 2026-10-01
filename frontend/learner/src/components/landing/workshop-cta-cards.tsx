@@ -7,6 +7,7 @@ import {
   pressClass,
 } from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
+import { landingSectionClass } from "./landing-section";
 import { SectionHeading } from "./section-heading";
 
 function CtaCard({
@@ -68,7 +69,7 @@ function CtaCard({
 
 export function WorkshopCtaCards({ block }: { block: WorkshopCtaBlock }) {
   return (
-    <section className="bg-background py-12 md:py-16">
+    <section className={landingSectionClass}>
       <div className={catalogContainerClass}>
         <SectionHeading
           kicker={block.headingKicker || undefined}

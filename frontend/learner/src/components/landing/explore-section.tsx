@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getExploreTiles, getHomeSections } from "@/lib/public-content";
 import { homeCopy } from "@/lib/home-copy";
+import { landingSectionClass } from "./landing-section";
 import { CopyHeading } from "./section-heading";
 
 export async function ExploreSection() {
@@ -23,7 +24,7 @@ export async function ExploreSection() {
 
   return (
     <section
-      className="bg-background py-12 md:py-16"
+      className={landingSectionClass}
       aria-labelledby={copy.title ? "explore-heading" : undefined}
     >
       <div className={catalogContainerClass}>

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Bell, Check } from "lucide-react";
@@ -48,7 +47,6 @@ export function SidebarNotificationsItem({
 }) {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const { data: unread } = useUnreadCount(mounted);
   const { data: list, isLoading } = useNotifications(
     { limit: 15 },
@@ -80,6 +78,27 @@ export function SidebarNotificationsItem({
 
   const centrePath = notificationCentrePath(role);
 
+  if (centrePath !== null) {
+    return (
+      <motion.div
+        layout
+        transition={{ duration: 0.25, ease: "easeInOut" }}
+        className="shrink-0"
+      >
+        <Link
+          href={centrePath}
+          suppressHydrationWarning
+          title="Notifications"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadLabel}` : "Notifications"}
+          className={cn(triggerClassName)}
+        >
+          <Bell className="size-4" />
+          {badge}
+        </Link>
+      </motion.div>
+    );
+  }
+
   const trigger = (
     <button
       type="button"
@@ -89,24 +108,11 @@ export function SidebarNotificationsItem({
         unreadCount > 0 ? `Notifications, ${unreadLabel}` : "Notifications"
       }
       className={cn(triggerClassName)}
-      onClick={centrePath === null ? undefined : () => router.push(centrePath)}
     >
       <Bell className="size-4" />
       {badge}
     </button>
   );
-
-  if (centrePath !== null) {
-    return (
-      <motion.div
-        layout
-        transition={{ duration: 0.25, ease: "easeInOut" }}
-        className="shrink-0"
-      >
-        {trigger}
-      </motion.div>
-    );
-  }
 
   return (
     <motion.div

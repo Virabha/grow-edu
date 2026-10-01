@@ -1,6 +1,7 @@
 "use client";
 import { Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { CheckCircle2, Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,6 @@ import { useMyPayment } from "@/lib/hooks/use-payments";
 
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const paymentId = searchParams.get("paymentId");
 
   const { data: payment, isLoading } = useMyPayment(paymentId);
@@ -69,18 +69,11 @@ function PaymentSuccessContent() {
         </p>
 
         <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button
-            variant="outline"
-            onClick={() => router.push("/batches")}
-            className="rounded-full"
-          >
-            Browse more
+          <Button asChild variant="outline" className="rounded-full">
+            <Link href="/batches">Browse more</Link>
           </Button>
-          <Button
-            onClick={() => router.push("/my-batches")}
-            className="rounded-full"
-          >
-            My courses
+          <Button asChild className="rounded-full">
+            <Link href="/my-batches">My courses</Link>
           </Button>
         </div>
       </motion.div>

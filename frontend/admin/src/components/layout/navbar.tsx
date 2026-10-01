@@ -8,7 +8,6 @@ import {
 } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ModeToggle } from "@/components/theme-toggle";
@@ -61,7 +60,6 @@ function profileForRole(role?: string): string {
 }
 
 export function Navbar() {
-  const router = useRouter();
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -162,19 +160,17 @@ export function Navbar() {
                   </p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => router.push(dashboardForRole(user.role))}
-                  className="cursor-pointer"
-                >
-                  <LayoutDashboard className="size-4" />
-                  Dashboard
+                <DropdownMenuItem asChild>
+                  <Link href={dashboardForRole(user.role)} className="cursor-pointer">
+                    <LayoutDashboard className="size-4" />
+                    Dashboard
+                  </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => router.push(profileForRole(user.role))}
-                  className="cursor-pointer"
-                >
-                  <User className="size-4" />
-                  Profile
+                <DropdownMenuItem asChild>
+                  <Link href={profileForRole(user.role)} className="cursor-pointer">
+                    <User className="size-4" />
+                    Profile
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

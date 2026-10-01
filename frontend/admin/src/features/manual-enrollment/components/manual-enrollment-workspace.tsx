@@ -46,6 +46,22 @@ export function ManualEnrollmentWorkspace() {
     (Boolean(token) && (batchesQuery.isLoading || !batchesQuery.isFetched));
 
   return (
+    <div className="space-y-3">
+      {chosenBatch ? (
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 rounded-md border border-primary/30 bg-background/95 px-3 py-2 shadow-sm backdrop-blur">
+          <p className="min-w-0 truncate text-sm">
+            <span className="text-muted-foreground">Selected batch · </span>
+            <span className="font-medium">{chosenBatch.title}</span>
+          </p>
+          <button
+            type="button"
+            className="shrink-0 text-xs font-medium text-primary hover:underline"
+            onClick={() => setChosenBatch(null)}
+          >
+            Clear
+          </button>
+        </div>
+      ) : null}
     <div className="grid gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-4">
         <BatchPicker
@@ -119,6 +135,7 @@ export function ManualEnrollmentWorkspace() {
           </CardContent>
         </Card>
       </aside>
+    </div>
     </div>
   );
 }

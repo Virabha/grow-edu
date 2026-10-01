@@ -66,8 +66,8 @@ export default function InstructorDashboardPage() {
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               <StatCard
-                title="Total students"
-                description="Across all batches"
+                title="Enrolled learners"
+                description="Active enrolments, not seat capacity"
                 value={formatCompact(totalStudents)}
                 icon={Users}
               />
@@ -120,8 +120,8 @@ export default function InstructorDashboardPage() {
                           </Badge>
                           <span>·</span>
                           <span>
-                            {batch.enrollmentCount || 0} student
-                            {batch.enrollmentCount === 1 ? "" : "s"}
+                            {batch.enrollmentCount || 0} enrolled
+                            {batch.capacity != null ? ` · ${batch.capacity} seats` : ""}
                           </span>
                         </div>
                       </div>

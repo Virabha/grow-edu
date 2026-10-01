@@ -134,23 +134,27 @@ export default function AdminUserManagementPage() {
       header="Users"
       description="Every account on the platform, by role."
       actions={
-        <DropdownMenu>
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            className="gap-1.5"
+            onClick={() => setIsCreateOpen(true)}
+          >
+            <UserPlus aria-hidden="true" className="size-3.5" />
+            Add user
+          </Button>
+          <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" className="gap-1.5">
-              <UserPlus aria-hidden="true" className="size-3.5" />
-              Add user
+            <Button
+              size="sm"
+              variant="outline"
+              className="px-2"
+              aria-label="More ways to add someone"
+            >
               <ChevronDown aria-hidden="true" className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuItem
-              onSelect={() => setIsCreateOpen(true)}
-              className="gap-2"
-            >
-              <UserPlus aria-hidden="true" className="size-3.5" />
-              Create a learner or instructor
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuLabel className="font-normal text-muted-foreground">
               Other options
             </DropdownMenuLabel>
@@ -167,7 +171,8 @@ export default function AdminUserManagementPage() {
               </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
+          </DropdownMenu>
+        </div>
       }
       filters={
         <PageFilters

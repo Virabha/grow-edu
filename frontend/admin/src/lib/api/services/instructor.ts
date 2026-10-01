@@ -8,6 +8,7 @@ interface InstructorBatch {
     currency: string;
     thumbnail?: string;
     enrollmentCount?: number;
+    capacity?: number | null;
     myRole?: string;
     createdAt: string;
 }

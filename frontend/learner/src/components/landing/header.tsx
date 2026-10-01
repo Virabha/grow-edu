@@ -182,6 +182,8 @@ export function Header() {
                     "flex items-center rounded-md px-1 py-1 hover:bg-muted",
                     pressClass,
                   )}
+                  aria-label="Account menu"
+                  aria-haspopup="menu"
                   aria-expanded={userMenuOpen}
                 >
                   <span className="flex size-8 items-center justify-center rounded-md bg-primary font-mono text-[11px] font-bold text-primary-foreground">

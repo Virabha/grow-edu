@@ -88,8 +88,16 @@ export function CreateUserDialog({ open, onOpenChange }: Props) {
         },
         onError: (err: unknown) => {
           const apiError = getApiError(err, "Could not create the user");
-          if (apiError.fieldErrors.email) {
-            setErrors((prev) => ({ ...prev, email: apiError.fieldErrors.email }));
+          const duplicate =
+            apiError.statusCode === 409 ||
+            /already exists/i.test(apiError.message);
+          if (apiError.fieldErrors.email || duplicate) {
+            setErrors((prev) => ({
+              ...prev,
+              email:
+                apiError.fieldErrors.email ??
+                "An account with that email already exists",
+            }));
             return;
           }
           toast.error(apiError.message, AWAY);

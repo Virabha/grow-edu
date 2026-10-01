@@ -25,7 +25,7 @@ import { getApiError } from "@/lib/api/errors";
 const DEAD_LINK_MESSAGE =
   "This invitation link is no longer valid. It may have expired, been withdrawn, or already been used. Ask whoever invited you for a fresh link.";
 
-const MIN_TOKEN_LENGTH = 20;
+const MIN_TOKEN_LENGTH = 43;
 
 const SIGN_IN_NOTE =
   "Sign in whenever you are ready and pick up from the first lesson.";
@@ -205,17 +205,25 @@ function AcceptInvitation() {
       setLoadError(DEAD_LINK_MESSAGE);
       return;
     }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
     let active = true;
     apiClient
-      .get<InvitationBrief>("/invitations/accept", { params: { token } })
+      .get<InvitationBrief>("/invitations/accept", {
+        params: { token },
+        signal: controller.signal,
+      })
       .then(({ data }) => {
         if (active) setBrief(data);
       })
       .catch(() => {
         if (active) setLoadError(DEAD_LINK_MESSAGE);
-      });
+      })
+      .finally(() => window.clearTimeout(timer));
     return () => {
       active = false;
+      controller.abort();
+      window.clearTimeout(timer);
     };
   }, [token]);
 

@@ -87,8 +87,8 @@ export function ItemAttachments({
           <label>
             <input
               type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.csv,.zip,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
               className="hidden"
-              accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.docx,.xlsx,.pptx,.zip,.csv"
               disabled={busy}
               onChange={(e) => {
                 const file = e.target.files?.[0];

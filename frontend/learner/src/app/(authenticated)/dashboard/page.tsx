@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SecureImage } from "@/components/ui/secure-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBatchDashboard } from "@/lib/hooks/use-batches";
+import { useContinueLearning } from "@/lib/hooks/use-study-plan";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { formatDate, formatRelative } from "@/lib/format";
 import { getApiError } from "@/lib/api/errors";
@@ -51,6 +52,7 @@ function StatCard({
 export default function DashboardPage() {
   const { user } = useAuthStore();
   const { data, isLoading, isError, error, refetch } = useBatchDashboard();
+  const { data: resume = [] } = useContinueLearning();
 
   if (isLoading) {
     return (
@@ -78,6 +80,13 @@ export default function DashboardPage() {
   }
 
   const firstName = user?.firstName ?? "there";
+  const firstResume = resume[0];
+  const firstBatch = data.batches[0];
+  const continueHref = firstResume
+    ? `/courses/${firstResume.batchSlug}/learn?lesson=${firstResume.lessonId}`
+    : firstBatch
+      ? `/courses/${firstBatch.slug}/learn`
+      : "/my-batches";
 
   return (
     <PageLayout
@@ -114,7 +123,11 @@ export default function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Continue learning</CardTitle>
+            <CardTitle>
+              <Link href={continueHref} className="hover:text-primary">
+                Continue learning
+              </Link>
+            </CardTitle>
             <Button asChild variant="ghost" size="sm">
               <Link href="/my-batches">
                 All batches <ChevronRight className="size-4" />
@@ -122,37 +135,53 @@ export default function DashboardPage() {
             </Button>
           </CardHeader>
           <CardContent>
-            {data.batches.length === 0 ? (
+            {data.batches.length === 0 && resume.length === 0 ? (
               <EmptyState
                 title="You have not joined a batch yet"
                 description="Browse what is on offer and enrol to get started."
               />
             ) : (
               <ul className="divide-y divide-border">
-                {data.batches.slice(0, 5).map((batch) => (
-                  <li key={batch.batchId}>
-                    <Link
-                      href={`/batches/${batch.slug}`}
-                      className="flex items-center gap-3 py-3 transition-colors hover:text-primary"
-                    >
-                      <SecureImage
-                        src={batch.thumbnail ?? ""}
-                        alt={batch.title}
-                        fallbackIcon={BookOpen}
-                        className="h-10 w-16 shrink-0 rounded-md object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
-                          {batch.title}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {batch.targetExam ?? batch.language}
-                        </p>
-                      </div>
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                    </Link>
-                  </li>
-                ))}
+                {resume.length > 0
+                  ? resume.slice(0, 5).map((item) => (
+                      <li key={item.lessonId}>
+                        <Link
+                          href={`/courses/${item.batchSlug}/learn?lesson=${item.lessonId}`}
+                          className="flex items-center gap-3 py-3 transition-colors hover:text-primary"
+                        >
+                          <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                            <BookOpen className="size-4" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">{item.batchTitle}</p>
+                            <p className="truncate text-xs text-muted-foreground">{item.title}</p>
+                          </div>
+                          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                        </Link>
+                      </li>
+                    ))
+                  : data.batches.slice(0, 5).map((batch) => (
+                      <li key={batch.batchId}>
+                        <Link
+                          href={`/courses/${batch.slug}/learn`}
+                          className="flex items-center gap-3 py-3 transition-colors hover:text-primary"
+                        >
+                          <SecureImage
+                            src={batch.thumbnail ?? ""}
+                            alt={batch.title}
+                            fallbackIcon={BookOpen}
+                            className="h-10 w-16 shrink-0 rounded-md object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">{batch.title}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {batch.targetExam ?? batch.language}
+                            </p>
+                          </div>
+                          <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                        </Link>
+                      </li>
+                    ))}
               </ul>
             )}
           </CardContent>

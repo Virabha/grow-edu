@@ -145,13 +145,12 @@ export function CourseWizard({
     setBatch(initialBatch);
   }, [initialBatch]);
 
-  const { data: capabilities = NO_CAPABILITIES } = useCourseCapabilities(
-    batch.batchId,
-  );
-
+  const capsQuery = useCourseCapabilities(batch.batchId);
+  const capabilities = capsQuery.data ?? NO_CAPABILITIES;
   const reviewEditable = isEditableIn(batch.reviewState);
-  const editable =
-    mode === "author" && reviewEditable && capabilities.canEditContent;
+  const capsKnown = capsQuery.isFetched;
+  const canEditContent = capsKnown ? capabilities.canEditContent : reviewEditable;
+  const editable = mode === "author" && reviewEditable && canEditContent;
 
   const save = useCallback(
     async (patch: Record<string, unknown>, version: string | null) => {
@@ -171,7 +170,10 @@ export function CourseWizard({
     readOnlyReason:
       mode === "review"
         ? "Read-only while you review"
-        : readOnlyReasonFor(batch.reviewState, batch.publishedAt),
+        : readOnlyReasonFor(batch.reviewState, batch.publishedAt) ??
+          (reviewEditable && capsKnown && !capabilities.canEditContent
+            ? "You can view this draft, but your account cannot change it."
+            : undefined),
     partition: partitionCourseDraft,
     save,
     onSaved: () => {

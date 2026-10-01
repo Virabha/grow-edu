@@ -20,11 +20,11 @@ import {
 } from "@nestjs/swagger";
 import { Authenticated } from '../auth/decorators/authenticated.decorator';
 import {
-  assertPdfUpload,
-  assertImageUpload,
   assertAttachmentUpload,
-  assertNoExecutableContent,
+  assertImageUpload,
   assertKeyExtensionAllowed,
+  assertNoExecutableContent,
+  assertPdfUpload,
 } from "./upload-validation";
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -57,14 +57,11 @@ export class StorageController {
     @Body() body: GetUploadKeyDto,
     @CurrentUser() user: { userId: string },
   ) {
-    if (body.fileName) {
-      assertKeyExtensionAllowed(body.fileName, body.type);
-    }
-
     if (!body.fileName?.trim()) {
       throw new BadRequestException("File name is required");
     }
-    const extension = assertAllowedUploadName(body.type, body.fileName);
+    assertKeyExtensionAllowed(body.fileName, body.type);
+    const extension = body.fileName.split(".").pop()!.toLowerCase();
     const timestamp = Date.now();
     const random = Math.random().toString(36).substring(2, 9);
 
@@ -124,8 +121,8 @@ export class StorageController {
 
     assertNoExecutableContent(file.buffer);
 
-    if (key.startsWith(DOCUMENT_KEY_PREFIX) || key.toLowerCase().endsWith(".pdf") || file.buffer) {
-      assertUploadedBytes(key, file.mimetype, file.originalname, file.buffer);
+    if (key.startsWith(DOCUMENT_KEY_PREFIX) || key.toLowerCase().endsWith(".pdf")) {
+      assertPdfUpload(file.mimetype, file.originalname, file.buffer);
     } else if (key.startsWith(ATTACHMENT_KEY_PREFIX)) {
       assertAttachmentUpload(file.mimetype, file.originalname, file.buffer);
     } else if (key.startsWith(IMAGE_KEY_PREFIX)) {

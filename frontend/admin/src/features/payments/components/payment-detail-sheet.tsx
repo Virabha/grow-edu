@@ -349,6 +349,9 @@ export function PaymentDetailSheet({
                           <span>Open full size</span>
                           <ExternalLink className="size-3.5 transition-colors group-hover:text-foreground" />
                         </div>
+                        <p className="px-3 pb-2 text-[11px] text-muted-foreground">
+                          Learners can attach JPG, PNG, or WEBP up to 5 MB.
+                        </p>
                       </a>
                     </Section>
                     <Separator />

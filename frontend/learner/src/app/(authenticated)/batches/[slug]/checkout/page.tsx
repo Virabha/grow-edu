@@ -156,7 +156,12 @@ export default function BatchCheckoutPage(props: {
   return (
     <CheckoutFrame
       back={
-        <CheckoutBackLink href={`/batches/${slug}`}>Back to batch</CheckoutBackLink>
+        <div className="flex items-center gap-2">
+          <CheckoutBackLink href={`/batches/${slug}`}>Back to batch</CheckoutBackLink>
+          <Button asChild variant="outline" size="sm" className="h-7 px-2 text-xs">
+            <Link href={`/batches/${slug}`}>Cancel</Link>
+          </Button>
+        </div>
       }
       title={completed ? "All set" : "Pay to enroll"}
       left={

@@ -14,6 +14,13 @@ function liveFormatLabel(provider: BatchSession["liveProvider"]): string {
   return provider === "YOUTUBE_LIVE" ? "Live stream" : "Hosted meeting";
 }
 
+function sessionStatusLabel(status: BatchSession["status"]): string {
+  if (status === "SCHEDULED") return "Scheduled";
+  if (status === "LIVE") return "Live";
+  if (status === "ENDED") return "Ended";
+  return "Cancelled";
+}
+
 export function BatchTodayTab({
   batchId,
   liveJoinable,
@@ -139,7 +146,7 @@ export function BatchScheduleTab({
                   className="rounded-full"
                 />
               ) : (
-                <Badge variant="outline">{s.status}</Badge>
+                <Badge variant="outline">{sessionStatusLabel(s.status)}</Badge>
               )}
             </article>
           );

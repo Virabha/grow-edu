@@ -7,7 +7,6 @@ import {
   MessageCircleQuestion,
   Pin,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -121,16 +120,16 @@ export function BatchQuizzesTab({
                 </p>
               </div>
               {q.myBestAttempt && score != null && max != null ? (
-                <div className="text-right">
-                  <p className="font-display text-base font-semibold">
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-medium">
                     {score} / {max}
                   </p>
-                  <Badge variant={passed ? "default" : "destructive"} className="mt-1">
+                  <p className="text-xs text-muted-foreground">
                     {passed ? "Passed" : "Below pass"}
-                  </Badge>
+                  </p>
                 </div>
               ) : (
-                <Badge variant="outline">Not attempted</Badge>
+                <span className="shrink-0 text-xs text-muted-foreground">Not attempted</span>
               )}
             </Link>
           );

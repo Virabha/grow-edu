@@ -106,41 +106,17 @@ export function BatchClassroom({ batch, slug }: { batch: BatchDetail; slug: stri
       <section className={catalogSectionClass}>
         <div className={catalogContainerClass}>
           {batch.isEnrolled ? (
-            <ContinueLearningCard
+            <ClassroomSummary
               batchSlug={batch.slug}
               nextUp={
                 continueItems.find((item) => item.batchId === batch.batchId) ??
                 null
               }
-              lessonsCompleted={progress?.lessons.completed ?? 0}
-              lessonsTotal={progress?.lessons.total ?? 0}
+              progress={progress ?? null}
             />
           ) : null}
-          {progress && batch.isEnrolled ? (
-            <div className="mb-4 grid grid-cols-3 gap-2">
-              <LightStat
-                label="Attendance"
-                value={`${progress.sessions.attendancePercent}%`}
-                hint={`${progress.sessions.attended}/${progress.sessions.liveTotal}`}
-              />
-              <LightStat
-                label="Tests"
-                value={`${progress.quizzes.attempted}`}
-                hint={`of ${progress.quizzes.total}`}
-              />
-              <LightStat
-                label="Avg score"
-                value={
-                  progress.quizzes.averageScorePercent != null
-                    ? `${progress.quizzes.averageScorePercent}%`
-                    : "—"
-                }
-                hint="tests"
-              />
-            </div>
-          ) : null}
           <Tabs defaultValue="today">
-            <div className={catalogChipScrollerClass}>
+            <div className={`${catalogChipScrollerClass} border-b border-border`}>
               <TabsList className={batchTabListClass}>
                 <TabsTrigger value="today" className={batchTabTriggerClass}>
                   <Radio className="size-3.5" />
@@ -252,61 +228,90 @@ function ClassroomHeader({ batch }: { batch: BatchDetail }) {
   );
 }
 
-function ContinueLearningCard({
+type ClassroomProgress = NonNullable<
+  ReturnType<typeof useMyBatchProgress>["data"]
+>;
+
+function ClassroomSummary({
   batchSlug,
   nextUp,
-  lessonsCompleted,
-  lessonsTotal,
+  progress,
 }: {
   batchSlug: string;
   nextUp: ContinueLearningItem | null;
-  lessonsCompleted: number;
-  lessonsTotal: number;
+  progress: ClassroomProgress | null;
 }) {
+  const lessonsCompleted = progress?.lessons.completed ?? 0;
+  const lessonsTotal = progress?.lessons.total ?? 0;
   const started = lessonsCompleted > 0 || nextUp?.resumed === true;
   const href =
     nextUp === null
       ? `/courses/${batchSlug}/learn`
       : `/courses/${batchSlug}/learn?lesson=${nextUp.lessonId}`;
-
   const nextLabel =
     nextUp === null
-      ? null
+      ? "Open the lesson player"
       : displayTitle(nextUp.title, started ? "Your next lesson" : "Lesson 1");
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3.5">
-      <div className="min-w-0">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          {started ? "Pick up where you left off" : "Course content"}
-        </p>
-        <p className="mt-1 truncate text-sm font-medium">
-          {nextLabel ?? "Open the lesson player"}
-        </p>
-        {lessonsTotal > 0 ? (
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {lessonsCompleted} of {lessonsTotal} lessons done
-          </p>
-        ) : null}
+    <div className="mb-5 overflow-hidden rounded-xl border bg-card">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium">{nextLabel}</p>
+          {lessonsTotal > 0 ? (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {lessonsCompleted} of {lessonsTotal} lessons done
+            </p>
+          ) : null}
+        </div>
+        <Button asChild size="sm" className="shrink-0">
+          <Link href={href}>
+            <PlayCircle />
+            {started ? "Continue" : "Start"}
+          </Link>
+        </Button>
       </div>
-      <Button asChild size="sm" className="shrink-0 rounded-full">
-        <Link href={href}>
-          <PlayCircle className="size-4" />
-          {started ? "Continue learning" : "Start learning"}
-        </Link>
-      </Button>
+      {progress ? (
+        <dl className="grid grid-cols-3 border-t text-sm">
+          <SummaryFact
+            label="Attendance"
+            value={`${progress.sessions.attendancePercent}%`}
+            hint={`${progress.sessions.attended} of ${progress.sessions.liveTotal} classes`}
+          />
+          <SummaryFact
+            label="Tests"
+            value={`${progress.quizzes.attempted} of ${progress.quizzes.total}`}
+            hint="attempted"
+          />
+          <SummaryFact
+            label="Avg score"
+            value={
+              progress.quizzes.averageScorePercent != null
+                ? `${progress.quizzes.averageScorePercent}%`
+                : "—"
+            }
+            hint="across tests"
+          />
+        </dl>
+      ) : null}
     </div>
   );
 }
 
-function LightStat({ label, value, hint }: { label: string; value: string; hint: string }) {
+function SummaryFact({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+}) {
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-3">
-      <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 font-mono text-lg font-semibold">{value}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+    <div className="border-r border-border px-4 py-3 last:border-r-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium">{value}</dd>
+      <dd className="text-xs text-muted-foreground">{hint}</dd>
     </div>
   );
 }

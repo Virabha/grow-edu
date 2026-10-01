@@ -564,6 +564,94 @@ describe("InvitationsService — resend", () => {
   });
 });
 
+describe("InvitationsService — getLink", () => {
+  it("returns an acceptUrl for a pending invitation without enqueuing an email", async () => {
+    const db = new FakeDb()
+      .queueSelect(invitations, [pendingInvitation()])
+      .queueUpdateReturning(invitations, [pendingInvitation()]);
+    const harness = await build(db);
+
+    const result = await harness.service.getLink("inv-1");
+
+    expect(result.acceptUrl).toMatch(/^https:\/\/grotutor\.com\/invitations\/accept\?token=/);
+    expect(harness.jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("rotates the token so the acceptUrl contains a fresh token, never the hash", async () => {
+    const db = new FakeDb()
+      .queueSelect(invitations, [pendingInvitation()])
+      .queueUpdateReturning(invitations, [pendingInvitation()]);
+    const harness = await build(db);
+
+    const result = await harness.service.getLink("inv-1");
+
+    const rotated = db.updatesTo(invitations).at(-1) as Row;
+    expect(rotated.tokenHash).not.toBe(hashInvitationToken(RAW_TOKEN));
+    expect(result.acceptUrl).not.toContain(rotated.tokenHash as string);
+    expect(JSON.stringify(result)).not.toContain(rotated.tokenHash as string);
+  });
+
+  it("revives an expired invitation and returns an acceptUrl", async () => {
+    const db = new FakeDb()
+      .queueSelect(invitations, [pendingInvitation({ status: "EXPIRED" })])
+      .queueSelect(invitations, [])
+      .queueUpdateReturning(invitations, [pendingInvitation()]);
+    const harness = await build(db);
+
+    const result = await harness.service.getLink("inv-1");
+
+    expect(result.revived).toBe(true);
+    expect(result.acceptUrl).toContain("/invitations/accept?token=");
+    expect(harness.jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("revives a revoked invitation and returns an acceptUrl", async () => {
+    const db = new FakeDb()
+      .queueSelect(invitations, [pendingInvitation({ status: "REVOKED", revokedAt: NOW })])
+      .queueSelect(invitations, [])
+      .queueUpdateReturning(invitations, [pendingInvitation()]);
+    const harness = await build(db);
+
+    const result = await harness.service.getLink("inv-1");
+
+    expect(result.revived).toBe(true);
+    expect(result.acceptUrl).toContain("/invitations/accept?token=");
+  });
+
+  it("refuses to get a link for an accepted invitation", async () => {
+    const db = new FakeDb().queueSelect(invitations, [
+      pendingInvitation({ status: "ACCEPTED", acceptedAt: NOW }),
+    ]);
+    const harness = await build(db);
+
+    const error = await rejection(harness.service.getLink("inv-1"));
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(harness.jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("refuses when a live invitation already exists for the address", async () => {
+    const db = new FakeDb()
+      .queueSelect(invitations, [pendingInvitation({ status: "REVOKED", revokedAt: NOW })])
+      .queueSelect(invitations, [pendingInvitation({ invitationId: "inv-live" })]);
+    const harness = await build(db);
+
+    const error = await rejection(harness.service.getLink("inv-1"));
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(harness.jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("404s on an unknown invitation id", async () => {
+    const db = new FakeDb().queueSelect(invitations, []);
+    const harness = await build(db);
+
+    await expect(harness.service.getLink("nope")).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+});
+
 describe("InvitationsService — revoke", () => {
   it("marks a pending invitation revoked", async () => {
     const db = new FakeDb()

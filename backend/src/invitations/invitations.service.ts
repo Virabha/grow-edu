@@ -256,55 +256,7 @@ export class InvitationsService implements OnModuleInit {
   }
 
   async resend(invitationId: string) {
-    const now = this.clock.now();
-    await this.expireStale(now);
-
-    const invitation = await this.findOrThrow(invitationId);
-    if (invitation.status === "ACCEPTED") {
-      throw new BadRequestException(
-        "This invitation has already been accepted.",
-      );
-    }
-    const revived = invitation.status !== "PENDING";
-    if (revived) {
-      const live = await this.livePendingFor(
-        invitation.batchId,
-        invitation.email,
-      );
-      if (live) throw stillLive();
-
-      const accounts = await this.accountsFor([invitation.email]);
-      const userId = accounts.get(invitation.email);
-      if (userId && (await this.access.isEnrolled(invitation.batchId, userId))) {
-        throw new BadRequestException(
-          "This address is already enrolled in the batch.",
-        );
-      }
-    }
-
-    const token = issueInvitationToken();
-    const expiresAt = new Date(
-      now.getTime() + DEFAULT_EXPIRY_DAYS * MILLIS_PER_DAY,
-    );
-
-    let updated: Invitation;
-    try {
-      [updated] = await this.db
-        .update(invitations)
-        .set({
-          status: "PENDING",
-          tokenHash: hashInvitationToken(token),
-          expiresAt,
-          revokedAt: null,
-          lastSentAt: now,
-          updatedAt: now,
-        })
-        .where(eq(invitations.invitationId, invitationId))
-        .returning();
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      throw stillLive();
-    }
+    const { updated, token, revived } = await this.rotateToken(invitationId);
 
     await this.jobs.enqueue<SendInvitationPayload>(SEND_INVITATION_JOB, {
       invitationId,
@@ -312,6 +264,11 @@ export class InvitationsService implements OnModuleInit {
     });
 
     return { ...publicView(updated), resent: true, revived };
+  }
+
+  async getLink(invitationId: string) {
+    const { updated, token, revived } = await this.rotateToken(invitationId);
+    return { ...publicView(updated), acceptUrl: this.buildAcceptUrl(token), revived };
   }
 
   async revoke(invitationId: string) {
@@ -481,6 +438,65 @@ export class InvitationsService implements OnModuleInit {
     };
   }
 
+  private buildAcceptUrl(token: string): string {
+    const base = (this.config.learnerUrl ?? this.config.frontendUrl).replace(/\/+$/, "");
+    return `${base}/invitations/accept?token=${encodeURIComponent(token)}`;
+  }
+
+  private async rotateToken(invitationId: string): Promise<{ updated: Invitation; token: string; revived: boolean }> {
+    const now = this.clock.now();
+    await this.expireStale(now);
+
+    const invitation = await this.findOrThrow(invitationId);
+    if (invitation.status === "ACCEPTED") {
+      throw new BadRequestException(
+        "This invitation has already been accepted.",
+      );
+    }
+    const revived = invitation.status !== "PENDING";
+    if (revived) {
+      const live = await this.livePendingFor(
+        invitation.batchId,
+        invitation.email,
+      );
+      if (live) throw stillLive();
+
+      const accounts = await this.accountsFor([invitation.email]);
+      const userId = accounts.get(invitation.email);
+      if (userId && (await this.access.isEnrolled(invitation.batchId, userId))) {
+        throw new BadRequestException(
+          "This address is already enrolled in the batch.",
+        );
+      }
+    }
+
+    const token = issueInvitationToken();
+    const expiresAt = new Date(
+      now.getTime() + DEFAULT_EXPIRY_DAYS * MILLIS_PER_DAY,
+    );
+
+    let updated: Invitation;
+    try {
+      [updated] = await this.db
+        .update(invitations)
+        .set({
+          status: "PENDING",
+          tokenHash: hashInvitationToken(token),
+          expiresAt,
+          revokedAt: null,
+          lastSentAt: now,
+          updatedAt: now,
+        })
+        .where(eq(invitations.invitationId, invitationId))
+        .returning();
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      throw stillLive();
+    }
+
+    return { updated, token, revived };
+  }
+
   private async deliver(payload: SendInvitationPayload): Promise<void> {
     const [invitation] = await this.db
       .select()
@@ -496,8 +512,7 @@ export class InvitationsService implements OnModuleInit {
       .limit(1);
 
     const courseName = batch?.title ?? "a course";
-    const base = this.config.frontendUrl.replace(/\/+$/, "");
-    const acceptUrl = `${base}/invitations/accept?token=${encodeURIComponent(payload.token)}`;
+    const acceptUrl = this.buildAcceptUrl(payload.token);
 
     await this.email.sendNotificationEmail(
       invitation.email,

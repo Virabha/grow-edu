@@ -78,3 +78,14 @@ export function useRevokeInvitation() {
     },
   });
 }
+
+export function useGetInvitationLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      manualEnrollmentApi.getInvitationLink(invitationId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: invitationKeys.all() });
+    },
+  });
+}

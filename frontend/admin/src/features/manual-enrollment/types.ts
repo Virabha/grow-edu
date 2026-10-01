@@ -67,6 +67,11 @@ export interface RevokeInvitationResult extends Invitation {
   alreadyRevoked: boolean;
 }
 
+export interface GetLinkResult extends Invitation {
+  acceptUrl: string;
+  revived: boolean;
+}
+
 export interface InvitationsResponse {
   data: Invitation[];
   pagination: {

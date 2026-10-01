@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { RefreshCw, Trash2 } from "lucide-react";
+import { Link, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -21,6 +22,7 @@ import { getApiError } from "@/lib/api/errors";
 
 import {
   useBatchInvitations,
+  useGetInvitationLink,
   useResendInvitation,
   useRevokeInvitation,
 } from "../hooks/use-manual-enrollment";
@@ -93,6 +95,7 @@ export function BatchInvitationsPanel({
     null,
   );
   const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [fallbackLink, setFallbackLink] = React.useState<{ id: string; url: string } | null>(null);
 
   const invitations = useBatchInvitations(
     batchId,
@@ -100,6 +103,7 @@ export function BatchInvitationsPanel({
   );
   const resend = useResendInvitation();
   const revoke = useRevokeInvitation();
+  const getLink = useGetInvitationLink();
 
   const rows = invitations.data?.data ?? [];
 
@@ -129,6 +133,25 @@ export function BatchInvitationsPanel({
         ),
       onError: (err) =>
         toast.error(getApiError(err, "Could not revoke").message),
+      onSettled: () => setBusyId(null),
+    });
+  }
+
+  function handleCopyLink(invitation: Invitation) {
+    setBusyId(invitation.invitationId);
+    getLink.mutate(invitation.invitationId, {
+      onSuccess: (result) => {
+        if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(result.acceptUrl).then(
+            () => toast.success(`Accept link copied for ${invitation.email}`),
+            () => setFallbackLink({ id: invitation.invitationId, url: result.acceptUrl }),
+          );
+        } else {
+          setFallbackLink({ id: invitation.invitationId, url: result.acceptUrl });
+        }
+      },
+      onError: (err) =>
+        toast.error(getApiError(err, "Could not get link").message),
       onSettled: () => setBusyId(null),
     });
   }
@@ -187,11 +210,43 @@ export function BatchInvitationsPanel({
                   <p className="text-[11px] text-muted-foreground">
                     {describe(invitation)}
                   </p>
+                  {fallbackLink?.id === invitation.invitationId && (
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      <Input
+                        readOnly
+                        value={fallbackLink.url}
+                        className="h-7 text-[11px] font-mono"
+                        onClick={(e) => (e.target as HTMLInputElement).select()}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 shrink-0 px-2 text-xs"
+                        onClick={() => setFallbackLink(null)}
+                      >
+                        Dismiss
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Badge variant={STATUS_VARIANT[invitation.status]}>
                     {invitation.status}
                   </Badge>
+                  {invitation.status !== "ACCEPTED" && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      disabled={busyId === invitation.invitationId}
+                      onClick={() => handleCopyLink(invitation)}
+                    >
+                      <Link className="mr-1 size-3.5" />
+                      Copy link
+                    </Button>
+                  )}
                   {invitation.status !== "ACCEPTED" && (
                     <Button
                       type="button"

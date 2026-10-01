@@ -3,6 +3,7 @@ import { apiClient } from "@/lib/api/client";
 import type {
   AddEnrollmentsResponse,
   CreateInvitationsResponse,
+  GetLinkResult,
   InvitationStatus,
   InvitationsResponse,
   ResendInvitationResult,
@@ -41,5 +42,10 @@ export const manualEnrollmentApi = {
   revokeInvitation: (invitationId: string) =>
     apiClient
       .post<RevokeInvitationResult>(`/invitations/${invitationId}/revoke`)
+      .then((r) => r.data),
+
+  getInvitationLink: (invitationId: string) =>
+    apiClient
+      .post<GetLinkResult>(`/invitations/${invitationId}/get-link`)
       .then((r) => r.data),
 };

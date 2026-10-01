@@ -73,4 +73,14 @@ export class InvitationsController {
   revoke(@Param("invitationId") invitationId: string) {
     return this.invitations.revoke(invitationId);
   }
+
+  @ApiOperation({ summary: "Rotate the token and return the accept URL (no email sent)" })
+  @ApiBearerAuth()
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  @HttpCode(HttpStatus.OK)
+  @Post(":invitationId/get-link")
+  getLink(@Param("invitationId") invitationId: string) {
+    return this.invitations.getLink(invitationId);
+  }
 }

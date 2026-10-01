@@ -49,6 +49,8 @@ Guard chain order: ThrottlerGuard → JwtAuthGuard → AuthenticatedGuard → Ro
 
 **"Not yours" returns 404, not 403** — indistinguishable from "does not exist". This is deliberate: a 403 confirms the record exists. It applies to batch content, corporate scoping, parent scoping and portfolio items alike. When adding a resource, match it.
 
+**The batch catalogue is public on purpose (SEC-1).** Anonymous `GET /batches` feeds the marketing site's catalogue, so it stays `@Public()` and keeps prices — they are already printed on every public batch page. What anonymous callers must not get is anything beyond a catalogue card: the anonymous projection in `batch-catalogue.service.ts` is limited to slug, title, shortDescription, targetExam, language, thumbnail, price, compareAtPrice, currency, startDate, endDate, deliveryMode, status, categoryId, level, and teachers as name, photo and role only. No `batchId`, no staff identifiers or emails, no review/visibility state, no unpublished, inactive or non-PUBLIC-visibility batches. Pages are capped at 24. `batch-catalogue.service.spec.ts` pins this field list; adding a field to the anonymous response means changing that test deliberately.
+
 ---
 
 ## 3. Schema

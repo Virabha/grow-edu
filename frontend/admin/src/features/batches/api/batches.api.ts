@@ -43,7 +43,9 @@ import type {
 export const batchesApi = {
   // Batches
   getAll: (filters?: BatchFilters) =>
-    apiClient.get<BatchesResponse>("/batches", { params: filters }).then((r) => r.data),
+    apiClient
+      .get<BatchesResponse>("/batches", { params: filters })
+      .then((r) => r.data),
   getById: (idOrSlug: string) =>
     apiClient.get<BatchDetail>(`/batches/${idOrSlug}`).then((r) => r.data),
   create: (dto: CreateBatchDto) =>
@@ -51,14 +53,24 @@ export const batchesApi = {
   update: (batchId: string, dto: UpdateBatchDto) =>
     apiClient.patch<Batch>(`/batches/${batchId}`, dto).then((r) => r.data),
   remove: (batchId: string) =>
-    apiClient.delete<{ success: boolean }>(`/batches/${batchId}`).then((r) => r.data),
+    apiClient
+      .delete<{ success: boolean }>(`/batches/${batchId}`)
+      .then((r) => r.data),
 
   // Subjects
   listSubjects: (batchId: string) =>
-    apiClient.get<BatchSubject[]>(`/batches/${batchId}/subjects`).then((r) => r.data),
+    apiClient
+      .get<BatchSubject[]>(`/batches/${batchId}/subjects`)
+      .then((r) => r.data),
   createSubject: (batchId: string, dto: CreateBatchSubjectDto) =>
-    apiClient.post<BatchSubject>(`/batches/${batchId}/subjects`, dto).then((r) => r.data),
-  updateSubject: (batchId: string, subjectId: string, dto: UpdateBatchSubjectDto) =>
+    apiClient
+      .post<BatchSubject>(`/batches/${batchId}/subjects`, dto)
+      .then((r) => r.data),
+  updateSubject: (
+    batchId: string,
+    subjectId: string,
+    dto: UpdateBatchSubjectDto,
+  ) =>
     apiClient
       .patch<BatchSubject>(`/batches/${batchId}/subjects/${subjectId}`, dto)
       .then((r) => r.data),
@@ -70,7 +82,9 @@ export const batchesApi = {
   // Sessions
   listSessions: (batchId: string, type?: "LIVE" | "RECORDING") =>
     apiClient
-      .get<BatchSession[]>(`/batches/${batchId}/sessions`, { params: type ? { type } : {} })
+      .get<
+        BatchSession[]
+      >(`/batches/${batchId}/sessions`, { params: type ? { type } : {} })
       .then((r) => r.data),
   getSession: (batchId: string, sessionId: string) =>
     apiClient
@@ -84,13 +98,19 @@ export const batchesApi = {
     apiClient
       .post<BatchSession>(`/batches/${batchId}/sessions`, dto)
       .then((r) => r.data),
-  updateSession: (batchId: string, sessionId: string, dto: UpdateBatchSessionDto) =>
+  updateSession: (
+    batchId: string,
+    sessionId: string,
+    dto: UpdateBatchSessionDto,
+  ) =>
     apiClient
       .patch<BatchSession>(`/batches/${batchId}/sessions/${sessionId}`, dto)
       .then((r) => r.data),
   cancelSession: (batchId: string, sessionId: string) =>
     apiClient
-      .post<{ success: boolean }>(`/batches/${batchId}/sessions/${sessionId}/cancel`)
+      .post<{
+        success: boolean;
+      }>(`/batches/${batchId}/sessions/${sessionId}/cancel`)
       .then((r) => r.data),
   deleteSession: (batchId: string, sessionId: string) =>
     apiClient
@@ -98,16 +118,20 @@ export const batchesApi = {
       .then((r) => r.data),
 
   // Enrollments
-  listEnrollments: (batchId: string, params?: { page?: number; limit?: number; search?: string }) =>
+  listEnrollments: (
+    batchId: string,
+    params?: { page?: number; limit?: number; search?: string },
+  ) =>
     apiClient
       .get<EnrollmentsResponse>(`/batches/${batchId}/enrollments`, { params })
       .then((r) => r.data),
   addEnrollments: (batchId: string, dto: CreateBatchEnrollmentsDto) =>
     apiClient
-      .post<{ enrolled: number; alreadyEnrolled: number; notFoundEmails: string[] }>(
-        `/batches/${batchId}/enrollments`,
-        dto
-      )
+      .post<{
+        enrolled: number;
+        alreadyEnrolled: number;
+        notFoundEmails: string[];
+      }>(`/batches/${batchId}/enrollments`, dto)
       .then((r) => r.data),
   removeEnrollment: (batchId: string, userId: string) =>
     apiClient
@@ -126,21 +150,26 @@ export const batchesApi = {
   updateAnnouncement: (
     batchId: string,
     announcementId: string,
-    dto: UpdateBatchAnnouncementDto
+    dto: UpdateBatchAnnouncementDto,
   ) =>
     apiClient
       .patch<BatchAnnouncement>(
         `/batches/${batchId}/announcements/${announcementId}`,
-        dto
+        dto,
       )
       .then((r) => r.data),
   deleteAnnouncement: (batchId: string, announcementId: string) =>
     apiClient
-      .delete<{ success: boolean }>(`/batches/${batchId}/announcements/${announcementId}`)
+      .delete<{
+        success: boolean;
+      }>(`/batches/${batchId}/announcements/${announcementId}`)
       .then((r) => r.data),
 
   // Resources
-  listResources: (batchId: string, params?: { type?: BatchResourceType; subjectId?: string }) =>
+  listResources: (
+    batchId: string,
+    params?: { type?: BatchResourceType; subjectId?: string },
+  ) =>
     apiClient
       .get<BatchResource[]>(`/batches/${batchId}/resources`, { params })
       .then((r) => r.data),
@@ -148,13 +177,19 @@ export const batchesApi = {
     apiClient
       .post<BatchResource>(`/batches/${batchId}/resources`, dto)
       .then((r) => r.data),
-  updateResource: (batchId: string, resourceId: string, dto: UpdateBatchResourceDto) =>
+  updateResource: (
+    batchId: string,
+    resourceId: string,
+    dto: UpdateBatchResourceDto,
+  ) =>
     apiClient
       .patch<BatchResource>(`/batches/${batchId}/resources/${resourceId}`, dto)
       .then((r) => r.data),
   deleteResource: (batchId: string, resourceId: string) =>
     apiClient
-      .delete<{ success: boolean }>(`/batches/${batchId}/resources/${resourceId}`)
+      .delete<{
+        success: boolean;
+      }>(`/batches/${batchId}/resources/${resourceId}`)
       .then((r) => r.data),
 
   // Doubts
@@ -180,24 +215,31 @@ export const batchesApi = {
       .then((r) => r.data),
   replyToDoubt: (batchId: string, doubtId: string, dto: CreateDoubtReplyDto) =>
     apiClient
-      .post<BatchDoubtReply>(`/batches/${batchId}/doubts/${doubtId}/replies`, dto)
+      .post<BatchDoubtReply>(
+        `/batches/${batchId}/doubts/${doubtId}/replies`,
+        dto,
+      )
       .then((r) => r.data),
   deleteDoubtReply: (batchId: string, doubtId: string, replyId: string) =>
     apiClient
-      .delete<{ success: boolean }>(
-        `/batches/${batchId}/doubts/${doubtId}/replies/${replyId}`
-      )
+      .delete<{
+        success: boolean;
+      }>(`/batches/${batchId}/doubts/${doubtId}/replies/${replyId}`)
       .then((r) => r.data),
 
   // Attendance
   listAttendance: (batchId: string, sessionId: string) =>
     apiClient
-      .get<AttendanceRow[]>(`/batches/${batchId}/sessions/${sessionId}/attendance`)
+      .get<
+        AttendanceRow[]
+      >(`/batches/${batchId}/sessions/${sessionId}/attendance`)
       .then((r) => r.data),
 
   // Quizzes
   listQuizzes: (batchId: string) =>
-    apiClient.get<BatchQuiz[]>(`/batches/${batchId}/quizzes`).then((r) => r.data),
+    apiClient
+      .get<BatchQuiz[]>(`/batches/${batchId}/quizzes`)
+      .then((r) => r.data),
   getQuiz: (batchId: string, quizId: string) =>
     apiClient
       .get<BatchQuizDetail>(`/batches/${batchId}/quizzes/${quizId}`)
@@ -214,27 +256,34 @@ export const batchesApi = {
     apiClient
       .delete<{ success: boolean }>(`/batches/${batchId}/quizzes/${quizId}`)
       .then((r) => r.data),
-  createQuizQuestion: (batchId: string, quizId: string, dto: CreateQuizQuestionDto) =>
+  createQuizQuestion: (
+    batchId: string,
+    quizId: string,
+    dto: CreateQuizQuestionDto,
+  ) =>
     apiClient
-      .post<QuizQuestion>(`/batches/${batchId}/quizzes/${quizId}/questions`, dto)
+      .post<QuizQuestion>(
+        `/batches/${batchId}/quizzes/${quizId}/questions`,
+        dto,
+      )
       .then((r) => r.data),
   updateQuizQuestion: (
     batchId: string,
     quizId: string,
     questionId: string,
-    dto: UpdateQuizQuestionDto
+    dto: UpdateQuizQuestionDto,
   ) =>
     apiClient
       .patch<QuizQuestion>(
         `/batches/${batchId}/quizzes/${quizId}/questions/${questionId}`,
-        dto
+        dto,
       )
       .then((r) => r.data),
   deleteQuizQuestion: (batchId: string, quizId: string, questionId: string) =>
     apiClient
-      .delete<{ success: boolean }>(
-        `/batches/${batchId}/quizzes/${quizId}/questions/${questionId}`
-      )
+      .delete<{
+        success: boolean;
+      }>(`/batches/${batchId}/quizzes/${quizId}/questions/${questionId}`)
       .then((r) => r.data),
   startAttempt: (batchId: string, quizId: string) =>
     apiClient
@@ -244,17 +293,19 @@ export const batchesApi = {
     batchId: string,
     quizId: string,
     attemptId: string,
-    answers: Record<string, unknown>
+    answers: Record<string, unknown>,
   ) =>
     apiClient
       .post<QuizAttempt>(
         `/batches/${batchId}/quizzes/${quizId}/attempts/${attemptId}/submit`,
-        { answers }
+        { answers },
       )
       .then((r) => r.data),
   getAttempt: (batchId: string, quizId: string, attemptId: string) =>
     apiClient
-      .get<QuizAttempt>(`/batches/${batchId}/quizzes/${quizId}/attempts/${attemptId}`)
+      .get<QuizAttempt>(
+        `/batches/${batchId}/quizzes/${quizId}/attempts/${attemptId}`,
+      )
       .then((r) => r.data),
   myAttempts: (batchId: string, quizId: string) =>
     apiClient
@@ -262,13 +313,20 @@ export const batchesApi = {
       .then((r) => r.data),
   leaderboard: (batchId: string, quizId: string) =>
     apiClient
-      .get<LeaderboardEntry[]>(`/batches/${batchId}/quizzes/${quizId}/leaderboard`)
+      .get<
+        LeaderboardEntry[]
+      >(`/batches/${batchId}/quizzes/${quizId}/leaderboard`)
       .then((r) => r.data),
   grantExtraAttempt: (batchId: string, quizId: string, userId: string) =>
     apiClient
-      .post<{ grantId: string; quizId: string; userId: string; extraAttempts: number }>(
+      .post<{
+        grantId: string;
+        quizId: string;
+        userId: string;
+        extraAttempts: number;
+      }>(
         `/batches/${batchId}/quizzes/${quizId}/learners/${userId}/extra-attempt`,
-        {}
+        {},
       )
       .then((r) => r.data),
 

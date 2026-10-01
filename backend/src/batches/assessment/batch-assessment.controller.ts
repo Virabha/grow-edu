@@ -190,7 +190,9 @@ export class BatchAssessmentController {
   }
 
   @BatchAccess("MANAGE")
-  @ApiOperation({ summary: "Grant one extra attempt to a learner (admin or batch teacher)" })
+  @ApiOperation({
+    summary: "Grant one extra attempt to a learner (admin or batch teacher)",
+  })
   @Post(":batchId/quizzes/:quizId/learners/:userId/extra-attempt")
   grantExtraAttempt(
     @Param("batchId") batchId: string,
@@ -211,12 +213,6 @@ export class BatchAssessmentController {
     @Body() dto: SubmitQuizAnswerDto,
     @CurrentUser() user: AuthedUser,
   ) {
-    return this.assessment.submitAttempt(
-      batchId,
-      quizId,
-      attemptId,
-      dto,
-      user,
-    );
+    return this.assessment.submitAttempt(batchId, quizId, attemptId, dto, user);
   }
 }

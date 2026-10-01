@@ -1,4 +1,5 @@
 CREATE TABLE IF NOT EXISTS "batch_quiz_attempt_grants" (
+	"organization_id" text DEFAULT '00000000-0000-0000-0000-000000000001' NOT NULL,
 	"grant_id" text PRIMARY KEY NOT NULL,
 	"quiz_id" text NOT NULL,
 	"user_id" text NOT NULL,

@@ -604,7 +604,7 @@ export const batchesApi = {
         sessions: {
           liveTotal: number;
           attended: number;
-          attendancePercent: number;
+          attendancePercent: number | null;
           recordings: number;
         };
         lessons: {

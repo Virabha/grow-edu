@@ -127,7 +127,7 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>
               <Link href={continueHref} className="hover:text-primary">
                 Continue learning
@@ -222,7 +222,7 @@ export default function DashboardPage() {
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card className="gap-0 py-3">
-          <CardHeader className="flex-row items-center gap-1.5 px-3.5 pb-2.5">
+          <CardHeader className="flex flex-row items-center gap-1.5 px-3.5 pb-2.5">
             <Target className="size-3.5 text-primary/80" />
             <CardTitle>Tests you can take</CardTitle>
           </CardHeader>
@@ -254,7 +254,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card className="gap-0 py-3">
-          <CardHeader className="flex-row items-center gap-1.5 px-3.5 pb-2.5">
+          <CardHeader className="flex flex-row items-center gap-1.5 px-3.5 pb-2.5">
             <Megaphone className="size-3.5 text-primary/80" />
             <CardTitle>Recent announcements</CardTitle>
           </CardHeader>

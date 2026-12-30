@@ -85,9 +85,7 @@ function InvalidInvite({ reason }: { reason: string }) {
         <div className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4">
           <XCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
           <div>
-            <p className="text-sm font-medium text-foreground">
-              Invalid invite
-            </p>
+            <h1 className="text-lg font-semibold text-foreground">Invalid invite</h1>
             <p className="mt-1 text-sm text-muted-foreground">{reason}</p>
           </div>
         </div>

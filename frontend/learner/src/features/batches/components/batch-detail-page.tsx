@@ -69,10 +69,10 @@ export function BatchDetailPage({
 
   if (!batch.isEnrolled && !batch.canManage) {
     return (
-      <>
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <BatchMarketing batch={batch} slug={slug} />
         {footer}
-      </>
+      </div>
     );
   }
 

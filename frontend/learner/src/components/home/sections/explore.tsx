@@ -1,46 +1,42 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import type { ExploreTile } from "@/lib/public-content";
-import { cn } from "@/lib/utils";
+import { ArrowRight } from "lucide-react";
+import { SubjectArt, subjectKind, subjectTone } from "../course-cover";
 import type { HomeSectionProps } from "../home-data";
 import { HomeHeading, HomeSection } from "../primitives";
-
-const dotClass: Record<ExploreTile["tone"], string> = {
-  batch: "bg-primary",
-  course: "bg-code",
-  neutral: "bg-muted-foreground",
-};
 
 export function HomeExplore({ data, copy }: HomeSectionProps) {
   if (data.explore.length === 0) return null;
 
   return (
-    <HomeSection
-      tone="tint"
-      labelledBy={copy.title ? "explore-heading" : undefined}
-      label={copy.kicker || undefined}
-    >
+    <HomeSection labelledBy={copy.title ? "explore-heading" : undefined} label={copy.kicker || undefined}>
       <HomeHeading id="explore-heading" copy={copy} />
-      <ul className="border-t border-(--h-line)" data-reveal>
+      <ul className="h-tilt grid gap-3 sm:gap-5 md:grid-cols-3">
         {data.explore.map((tile) => (
-          <li key={tile.href} className="border-b border-(--h-line)">
+          <li key={tile.href}>
             <Link
               href={tile.href}
-              className="group grid gap-x-8 gap-y-2 py-6 outline-none transition-colors hover:text-primary focus-visible:text-primary motion-reduce:transition-none md:grid-cols-12 md:items-center md:py-8"
+              style={subjectTone(subjectKind(tile.title))}
+              className="group relative isolate flex h-full min-h-72 md:min-h-96 flex-col justify-between gap-8 overflow-hidden rounded-[28px] p-6 outline-none transition-transform duration-200 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:p-7"
             >
-              <span className="h-mono flex items-center gap-3 text-muted-foreground md:col-span-1">
-                <span className={cn("size-2 shrink-0 rounded-full", dotClass[tile.tone])} aria-hidden />
-                {tile.mark}
-              </span>
-              <span className="h-display text-3xl md:col-span-5 md:text-4xl">{tile.title}</span>
-              <span className="text-sm text-muted-foreground md:col-span-4">{tile.detail}</span>
-              <span className="h-mono mt-2 inline-flex min-h-11 items-center gap-2 md:col-span-2 md:mt-0 md:justify-self-end">
-                {tile.actionLabel}
-                <ArrowUpRight
-                  className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-                  aria-hidden
-                />
-              </span>
+              <SubjectArt
+                kind={subjectKind(tile.title)}
+                sizes="(min-width: 768px) 22vw, 60vw"
+                className="absolute -right-4 -bottom-4 -z-10 h-auto w-[62%] transition-transform duration-500 ease-out group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none"
+              />
+              <div>
+                {tile.mark ? <p className="mb-2 text-sm font-semibold">{tile.mark}</p> : null}
+                <h3 className="h-display text-3xl md:text-4xl">{tile.title}</h3>
+                {tile.detail ? <p className="mt-2 text-sm font-medium">{tile.detail}</p> : null}
+              </div>
+              {tile.actionLabel ? (
+                <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                  {tile.actionLabel}
+                  <ArrowRight
+                    className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+                    aria-hidden
+                  />
+                </span>
+              ) : null}
             </Link>
           </li>
         ))}

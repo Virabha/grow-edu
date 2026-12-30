@@ -11,7 +11,7 @@ import {
 import { MarketingHero } from "@/components/landing/marketing-hero";
 import { MarketingSection } from "@/components/landing/marketing-section";
 import { StatsStrip } from "@/components/landing/stats-strip";
-import { TextLink } from "@/components/landing/section-heading";
+import { TextLink } from "@/components/landing/text-link";
 import { cn } from "@/lib/utils";
 import { AboutCharter } from "./about-charter";
 import { AboutNav, type AboutNavItem } from "./about-nav";

@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight, Briefcase } from "lucide-react";
+import { ArrowRight, Briefcase } from "lucide-react";
 import { extraStr } from "@/lib/home-copy";
 import { getLucideIcon } from "@/lib/lucide-icons";
 import type { HomeSectionProps } from "../home-data";
 import { HomeHeading, HomeImage, HomeSection } from "../primitives";
+import { tileStyle } from "./color-tile";
 
 const SERVICE_LIMIT = 3;
 
@@ -13,43 +14,37 @@ export function HomeServices({ data, copy }: HomeSectionProps) {
 
   return (
     <HomeSection
-      tone="paper"
+      tone="tint"
       labelledBy={copy.title ? "services-heading" : undefined}
       label={copy.kicker || undefined}
     >
       <HomeHeading id="services-heading" copy={copy} />
-      <ul className="grid gap-x-8 gap-y-12 md:grid-cols-3" data-reveal>
-        {data.services.slice(0, SERVICE_LIMIT).map((service) => {
+      <ul className="h-tilt grid gap-3 sm:gap-5 md:grid-cols-3">
+        {data.services.slice(0, SERVICE_LIMIT).map((service, index) => {
           const Icon = service.iconName ? getLucideIcon(service.iconName) : Briefcase;
           const image = service.imageUrl?.trim() ?? "";
           return (
             <li key={service.serviceId}>
-              <Link href="/services" className="group flex h-full flex-col outline-none">
-                {image ? (
-                  <div className="relative mb-5 aspect-[4/3] overflow-hidden rounded-md bg-(--h-tint)">
-                    <HomeImage
-                      src={image}
-                      alt=""
-                      sizes="(min-width: 768px) 33vw, 100vw"
-                      className="transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
-                    />
-                  </div>
-                ) : null}
-                <div className="flex flex-1 flex-col gap-3 border-t border-(--h-line) pt-5">
-                  {image ? null : <Icon className="size-6 text-primary" aria-hidden />}
-                  <h3 className="h-display text-2xl transition-colors group-hover:text-primary group-focus-visible:text-primary motion-reduce:transition-none">
-                    {service.title}
-                  </h3>
+              <Link
+                href="/services"
+                className="group flex h-full flex-col overflow-hidden rounded-[28px] bg-(--h-card) outline-none transition-transform duration-200 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              >
+                <div style={tileStyle(index)} className="relative grid aspect-[16/10] place-items-center overflow-hidden">
+                  <Icon className="size-14" aria-hidden />
+                  {image ? <HomeImage src={image} alt="" sizes="(min-width: 768px) 33vw, 100vw" /> : null}
+                </div>
+                <div className="flex flex-1 flex-col gap-2 p-6">
+                  <h3 className="text-xl font-semibold">{service.title}</h3>
                   {service.description ? (
-                    <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                    <p className="line-clamp-3 text-[0.9375rem] leading-relaxed text-muted-foreground">
                       {service.description}
                     </p>
                   ) : null}
                   {rowAction ? (
-                    <span className="h-mono mt-auto inline-flex min-h-11 items-center gap-2 pt-2 text-primary">
+                    <span className="mt-auto inline-flex items-center gap-2 pt-3 text-sm font-semibold text-primary">
                       {rowAction}
-                      <ArrowUpRight
-                        className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+                      <ArrowRight
+                        className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
                         aria-hidden
                       />
                     </span>

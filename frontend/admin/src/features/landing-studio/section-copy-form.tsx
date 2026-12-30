@@ -398,9 +398,9 @@ export function SectionCopyForm({
       {mediaSpecs.length > 0 ? (
         <div className="space-y-3 rounded-md border border-dashed border-border p-3">
           <div>
-            <p className="text-sm font-medium">New design media</p>
+            <p className="text-sm font-medium">Images and video</p>
             <p className="text-xs text-muted-foreground">
-              These fields are used by the new design preview.
+              Leave these empty to use the standard artwork.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

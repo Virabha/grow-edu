@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { catalogContainerClass } from "@/components/catalog/catalog-ui";
 import { CmsTitle } from "@/components/landing/cms-title";
 import { extraStr, type SectionCopy } from "@/lib/home-copy";
 import { cn } from "@/lib/utils";
 import { HomeVideo } from "./home-video";
+import { canOptimize, isExternalHref } from "./media-url";
 import { QuietImage } from "./quiet-image";
 
 export type HomeTone = "paper" | "tint" | "ink";
@@ -14,31 +14,6 @@ const toneClass: Record<HomeTone, string> = {
   tint: "bg-(--h-tint) text-foreground",
   ink: "bg-(--h-ink) text-(--h-on-ink)",
 };
-
-const OPTIMIZED_HOSTS = [
-  ".b-cdn.net",
-  ".bunny.net",
-  ".amazonaws.com",
-  "storage.bunnycdn.com",
-  "images.unsplash.com",
-];
-
-export function canOptimize(src: string): boolean {
-  if (src.startsWith("/")) return true;
-  try {
-    const { protocol, hostname } = new URL(src);
-    if (protocol !== "https:") return false;
-    return OPTIMIZED_HOSTS.some((host) =>
-      host.startsWith(".") ? hostname.endsWith(host) : hostname === host || hostname.endsWith(`.${host}`),
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function isExternalHref(href: string): boolean {
-  return /^(https?:)?\/\//i.test(href) || /^(mailto|tel):/i.test(href);
-}
 
 export function HomeSection({
   tone = "paper",
@@ -55,7 +30,7 @@ export function HomeSection({
 }) {
   return (
     <section
-      className={cn(toneClass[tone], "py-14 md:py-24", className)}
+      className={cn(toneClass[tone], "py-16 md:py-28", className)}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : label}
     >
@@ -82,27 +57,30 @@ export function HomeHeading({
   if (!copy.kicker && !copy.title && !copy.description && !hasActions) return null;
 
   return (
-    <header className={cn("mb-10 border-t pt-5 md:mb-14", ink ? "border-(--h-ink-line)" : "border-(--h-line)", className)}>
-      <p className={cn("h-mono", ink ? "text-(--h-on-ink-muted)" : "text-muted-foreground")}>
-        <span className={cn("h-index", ink ? "text-(--h-accent)" : "text-primary")} aria-hidden />
-        {copy.kicker ? <span> / {copy.kicker}</span> : null}
-      </p>
-      {copy.title ? (
-        <h2 id={id} className="h-display mt-5 max-w-4xl text-4xl sm:text-5xl lg:text-6xl">
-          <CmsTitle html={copy.title} />
-        </h2>
-      ) : null}
-      {copy.description ? (
-        <p
-          className={cn(
-            "mt-4 max-w-2xl text-base leading-relaxed md:text-lg",
-            ink ? "text-(--h-on-ink-muted)" : "text-muted-foreground",
-          )}
-        >
-          {copy.description}
-        </p>
-      ) : null}
-      {hasActions ? <HomeActions copy={copy} tone={tone} className="mt-7" /> : null}
+    <header
+      className={cn("mb-9 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between", className)}
+    >
+      <div className="max-w-5xl">
+        {copy.kicker ? (
+          <p className={cn("mb-3 text-sm font-semibold", ink ? "text-(--h-accent)" : "text-primary")}>{copy.kicker}</p>
+        ) : null}
+        {copy.title ? (
+          <h2 id={id} className="h-display h-poster h-title origin-left text-[clamp(2.75rem,7vw,6.75rem)]">
+            <CmsTitle html={copy.title} />
+          </h2>
+        ) : null}
+        {copy.description ? (
+          <p
+            className={cn(
+              "mt-4 max-w-2xl text-base leading-relaxed md:text-lg",
+              ink ? "text-(--h-on-ink-muted)" : "text-muted-foreground",
+            )}
+          >
+            {copy.description}
+          </p>
+        ) : null}
+      </div>
+      {hasActions ? <HomeActions copy={copy} tone={tone} className="shrink-0" /> : null}
     </header>
   );
 }
@@ -157,36 +135,27 @@ export function HomeButton({
 }) {
   const ink = tone === "ink";
   const classes = cn(
-    "group inline-flex h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none",
+    "inline-flex min-h-13 items-center justify-center rounded-[12px] px-6 text-[0.9375rem] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none",
     variant === "solid" &&
       (ink
-        ? "bg-(--h-accent) text-(--h-ink) hover:bg-(--h-on-ink) focus-visible:ring-(--h-accent) focus-visible:ring-offset-(--h-ink)"
-        : "bg-primary text-primary-foreground hover:bg-foreground hover:text-background focus-visible:ring-primary focus-visible:ring-offset-background"),
+        ? "bg-(--h-accent) text-[#0b1220] hover:bg-white focus-visible:ring-white focus-visible:ring-offset-(--h-ink)"
+        : "bg-(--h-ink) text-(--h-on-ink) hover:bg-(--h-blue) focus-visible:ring-primary focus-visible:ring-offset-background"),
     variant === "outline" &&
       (ink
-        ? "border border-(--h-ink-line) text-(--h-on-ink) hover:border-(--h-on-ink) focus-visible:ring-(--h-on-ink) focus-visible:ring-offset-(--h-ink)"
-        : "border border-foreground/25 text-foreground hover:border-foreground focus-visible:ring-primary focus-visible:ring-offset-background"),
+        ? "border-2 border-white/40 text-white hover:border-white focus-visible:ring-white focus-visible:ring-offset-(--h-ink)"
+        : "border-2 border-(--h-line) text-foreground hover:border-foreground focus-visible:ring-primary focus-visible:ring-offset-background"),
     className,
-  );
-  const content = (
-    <>
-      {children}
-      <ArrowUpRight
-        className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
-        aria-hidden
-      />
-    </>
   );
   if (isExternalHref(href)) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
-        {content}
+        {children}
       </a>
     );
   }
   return (
     <Link href={href} className={classes}>
-      {content}
+      {children}
     </Link>
   );
 }

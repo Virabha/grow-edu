@@ -10,6 +10,7 @@ export function QuietImage({
   priority = false,
   optimized = false,
   className,
+  overlayClassName,
 }: {
   src: string;
   alt?: string;
@@ -17,6 +18,7 @@ export function QuietImage({
   priority?: boolean;
   optimized?: boolean;
   className?: string;
+  overlayClassName?: string;
 }) {
   const [failedSrc, setFailedSrc] = useState("");
   const fail = useCallback(() => setFailedSrc(src), [src]);
@@ -28,20 +30,27 @@ export function QuietImage({
   );
 
   if (failedSrc === src) return null;
+  const overlay = overlayClassName ? <span className={overlayClassName} aria-hidden /> : null;
   if (optimized) {
     return (
-      <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={className} onError={fail} />
+      <>
+        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={className} onError={fail} />
+        {overlay}
+      </>
     );
   }
   return (
-    <img
-      ref={checkLoaded}
-      src={src}
-      alt={alt}
-      loading={priority ? "eager" : "lazy"}
-      decoding="async"
-      className={className}
-      onError={fail}
-    />
+    <>
+      <img
+        ref={checkLoaded}
+        src={src}
+        alt={alt}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        className={className}
+        onError={fail}
+      />
+      {overlay}
+    </>
   );
 }

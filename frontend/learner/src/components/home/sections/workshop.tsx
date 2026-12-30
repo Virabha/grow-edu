@@ -1,9 +1,12 @@
 import { Check } from "lucide-react";
 import { extraStr, type SectionCopy } from "@/lib/home-copy";
 import type { WorkshopCtaBlock } from "@/lib/public-content";
-import { cn } from "@/lib/utils";
 import type { HomeSectionProps } from "../home-data";
 import { HomeButton, HomeHeading, HomeImage, HomeSection } from "../primitives";
+import { tileStyle } from "./color-tile";
+
+const LEARNER_PHOTO = "/images/landing/hero-student.jpg";
+const INSTRUCTOR_PHOTO = "/images/landing/mentor-headline.jpg";
 
 type Panel = {
   kicker: string;
@@ -11,51 +14,26 @@ type Panel = {
   points: string[];
   cta: string;
   href: string;
+  key: string;
   image: string;
-  ink: boolean;
 };
 
-function WorkshopPanel({ panel }: { panel: Panel }) {
-  const { ink } = panel;
+function WorkshopPanel({ panel, index }: { panel: Panel; index: number }) {
   return (
-    <div
-      data-reveal
-      className={cn(
-        "flex flex-col overflow-hidden rounded-md",
-        ink
-          ? "bg-(--h-ink) text-(--h-on-ink)"
-          : "border border-(--h-line) bg-(--h-tint) text-foreground",
-      )}
-    >
-      {panel.image ? (
-        <div className="relative aspect-[16/10] w-full overflow-hidden">
-          <HomeImage src={panel.image} alt="" sizes="(min-width: 1024px) 50vw, 100vw" />
-        </div>
-      ) : null}
+    <div style={tileStyle(index === 0 ? 4 : 2)} className="h-open flex flex-col overflow-hidden rounded-[28px]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-(--h-blue)">
+        <HomeImage src={panel.image} alt="" sizes="(min-width: 1024px) 50vw, 100vw" />
+      </div>
       <div className="flex flex-1 flex-col p-6 md:p-10">
-        {panel.kicker ? (
-          <p className={cn("h-mono", ink ? "text-(--h-accent)" : "text-primary")}>{panel.kicker}</p>
-        ) : null}
-        {panel.title ? <h3 className="h-display mt-4 text-3xl md:text-4xl">{panel.title}</h3> : null}
+        {panel.kicker ? <p className="mb-2 text-sm font-semibold">{panel.kicker}</p> : null}
+        {panel.title ? <h3 className="h-display h-poster text-[clamp(2.25rem,4.4vw,4.25rem)]">{panel.title}</h3> : null}
         {panel.points.length > 0 ? (
-          <ul
-            className={cn(
-              "mt-6 divide-y border-y",
-              ink ? "divide-(--h-ink-line) border-(--h-ink-line)" : "divide-(--h-line) border-(--h-line)",
-            )}
-          >
+          <ul className="mt-6 flex flex-col gap-3.5">
             {panel.points.map((point) => (
-              <li
-                key={point}
-                className={cn(
-                  "flex items-start gap-3 py-3 text-sm leading-relaxed md:text-base",
-                  ink ? "text-(--h-on-ink-muted)" : "text-muted-foreground",
-                )}
-              >
-                <Check
-                  className={cn("mt-1 size-4 shrink-0", ink ? "text-(--h-accent)" : "text-primary")}
-                  aria-hidden
-                />
+              <li key={point} className="flex items-start gap-3 text-lg leading-snug font-medium">
+                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-[#0b1220] text-white">
+                  <Check className="size-3.5" strokeWidth={3} aria-hidden />
+                </span>
                 {point}
               </li>
             ))}
@@ -63,9 +41,7 @@ function WorkshopPanel({ panel }: { panel: Panel }) {
         ) : null}
         {panel.cta && panel.href ? (
           <div className="mt-auto pt-8">
-            <HomeButton href={panel.href} tone={ink ? "ink" : "paper"}>
-              {panel.cta}
-            </HomeButton>
+            <HomeButton href={panel.href} className="bg-[#0b1220] text-white">{panel.cta}</HomeButton>
           </div>
         ) : null}
       </div>
@@ -96,8 +72,8 @@ export function HomeWorkshop({ data, copy }: HomeSectionProps) {
       points: block.learnerPoints,
       cta: block.learnerCtaText,
       href: block.learnerCtaLink,
-      image: extraStr(copy, "learnerImageUrl"),
-      ink: false,
+      image: extraStr(copy, "learnerImageUrl") || LEARNER_PHOTO,
+      key: "learner",
     },
     {
       kicker: block.instructorKicker,
@@ -105,8 +81,8 @@ export function HomeWorkshop({ data, copy }: HomeSectionProps) {
       points: block.instructorPoints,
       cta: block.instructorCtaText,
       href: block.instructorCtaLink,
-      image: extraStr(copy, "instructorImageUrl"),
-      ink: true,
+      image: extraStr(copy, "instructorImageUrl") || INSTRUCTOR_PHOTO,
+      key: "instructor",
     },
   ].filter((panel) => panel.points.length > 0 || panel.title || panel.cta);
   if (panels.length === 0) return null;
@@ -118,9 +94,9 @@ export function HomeWorkshop({ data, copy }: HomeSectionProps) {
       label="Workshops"
     >
       <HomeHeading id="workshop-heading" copy={headingCopy(block)} tone="paper" />
-      <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-        {panels.map((panel) => (
-          <WorkshopPanel key={panel.ink ? "instructor" : "learner"} panel={panel} />
+      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+        {panels.map((panel, index) => (
+          <WorkshopPanel key={panel.key} panel={panel} index={index} />
         ))}
       </div>
     </HomeSection>

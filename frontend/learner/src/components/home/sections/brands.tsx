@@ -59,7 +59,7 @@ export function HomeBrands({ data, copy }: HomeSectionProps) {
       className="py-10 md:py-10"
     >
       {heading ? (
-        <h2 id="brands-heading" className="h-mono mb-6 text-center text-muted-foreground">
+        <h2 id="brands-heading" className="mb-6 text-center text-sm font-semibold text-muted-foreground">
           {heading}
         </h2>
       ) : null}

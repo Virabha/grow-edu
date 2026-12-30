@@ -1,32 +1,26 @@
 "use client";
 
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   CatalogDiscountBadge,
   CatalogPrice,
   CatalogStatusBadge,
   catalogDiscountPercent,
 } from "@/components/catalog/catalog-listing-card";
-import { letterMark } from "@/components/catalog/letter-mark";
-import { SecureImage } from "@/components/ui/secure-image";
 import { batchesApi, type Batch, type BatchesListResponse } from "@/lib/api/services/batches";
 import { categoriesApi, type Category } from "@/lib/api/services/categories";
 import { extraStr, featuredCourses, idList, type FeaturedCourse, type SectionCopy } from "@/lib/home-copy";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+import { CourseCover } from "../course-cover";
+import { DeliveryBadge } from "../delivery-badge";
 import { HomeSection } from "../primitives";
 
 const LISTING_LIMIT = 20;
+const CARD_LIMIT = 8;
 const STALE_MS = 60_000;
-
-const deliveryLabels: Record<string, string> = {
-  LIVE: "Live",
-  RECORDED: "Recorded",
-  HYBRID: "Live + recorded",
-};
 
 type CardVariant = "portrait" | "compact" | "row";
 
@@ -35,6 +29,7 @@ type CardItem = {
   href: string;
   title: string;
   thumbnail: string | null;
+  deliveryMode: string;
   eyebrow?: string;
   instructor?: string | null;
   price?: number;
@@ -56,6 +51,7 @@ function itemFromBatch(batch: Batch, href: string, eyebrow: string | undefined, 
     href,
     title: batch.title,
     thumbnail: batch.thumbnail,
+    deliveryMode: batch.deliveryMode,
     eyebrow,
     instructor: instructorName(batch),
     price: batch.price,
@@ -81,36 +77,16 @@ function itemFromPick(pick: FeaturedCourse, loaded: Batch | undefined, variant: 
     href: row || pick.deliveryMode === "RECORDED" ? `/courses/${pick.slug}` : `/batches/${pick.slug}`,
     title: pick.title,
     thumbnail: pick.thumbnail,
+    deliveryMode: pick.deliveryMode,
     categoryId: pick.categoryId,
   };
 }
 
-function scrollRail(rail: HTMLDivElement | null, direction: 1 | -1) {
-  if (!rail) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  rail.scrollBy({ left: direction * rail.clientWidth * 0.8, behavior: reduce ? "auto" : "smooth" });
-}
-
-export function RailButtons({
-  railRef,
-  className,
-}: {
-  railRef: RefObject<HTMLDivElement | null>;
-  className?: string;
-}) {
-  const button =
-    "grid size-11 place-items-center rounded-full border border-foreground/25 text-foreground outline-none transition-colors hover:border-foreground focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none";
-  return (
-    <div className={cn("flex gap-2", className)}>
-      <button type="button" aria-label="Previous" className={button} onClick={() => scrollRail(railRef.current, -1)}>
-        <ChevronLeft className="size-5" aria-hidden />
-      </button>
-      <button type="button" aria-label="Next" className={button} onClick={() => scrollRail(railRef.current, 1)}>
-        <ChevronRight className="size-5" aria-hidden />
-      </button>
-    </div>
-  );
-}
+const gridClass: Record<CardVariant, string> = {
+  portrait: "grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4",
+  compact: "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5",
+  row: "grid gap-3 md:grid-cols-2 md:gap-4",
+};
 
 function CourseCard({ item, variant }: { item: CardItem; variant: CardVariant }) {
   const row = variant === "row";
@@ -121,87 +97,68 @@ function CourseCard({ item, variant }: { item: CardItem; variant: CardVariant })
     <Link
       href={item.href}
       className={cn(
-        "group flex outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-(--h-tint)",
-        row ? "w-[88vw] flex-row gap-4 sm:w-[30rem]" : "flex-col gap-4",
-        variant === "portrait" && "w-[80vw] sm:w-[22rem]",
-        variant === "compact" && "w-[66vw] sm:w-72",
+        "group flex h-full overflow-hidden rounded-[18px] bg-(--h-card) outline-none transition-transform duration-200 hover:-translate-y-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-(--h-tint) motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        row ? "flex-row" : "flex-col",
       )}
     >
-      <div
-        className={cn(
-          "relative shrink-0 overflow-hidden rounded-md bg-(--h-ink-soft)",
-          row ? "aspect-[4/3] w-28 self-start sm:w-40" : variant === "compact" ? "aspect-[2/1]" : "aspect-video",
-        )}
-      >
-        {item.thumbnail ? (
-          <SecureImage
-            src={item.thumbnail}
-            alt=""
-            fallbackInitials={letterMark(item.title)}
-            className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
-          />
-        ) : (
-          <span
-            className="h-display absolute inset-0 grid place-items-center text-4xl text-(--h-on-ink-muted)"
-            aria-hidden
-          >
-            {letterMark(item.title)}
-          </span>
-        )}
+      <div className={cn("relative", row && "w-28 shrink-0 sm:w-40")}>
+        <CourseCover
+          title={item.title}
+          image={item.thumbnail}
+          sizes="(min-width: 1024px) 25vw, 50vw"
+          className={row ? "h-full min-h-28" : variant === "compact" ? "aspect-[2/1]" : "aspect-square sm:aspect-[5/4]"}
+        />
         {discount ? (
           <span className="absolute top-3 left-3">
             <CatalogDiscountBadge percent={discount} />
           </span>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        {item.eyebrow || item.status ? (
-          <div className="flex items-center gap-2">
-            {item.eyebrow ? <p className="h-mono truncate text-muted-foreground">{item.eyebrow}</p> : null}
-            {item.status ? <CatalogStatusBadge status={item.status} /> : null}
-          </div>
-        ) : null}
-        <h3 className="line-clamp-2 text-lg leading-snug font-semibold group-hover:underline">{item.title}</h3>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3.5 sm:p-5">
+        <h3 className="line-clamp-3 text-[0.9375rem] leading-snug font-semibold sm:text-base">{item.title}</h3>
         {item.instructor ? <p className="truncate text-sm text-muted-foreground">{item.instructor}</p> : null}
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
+          <DeliveryBadge mode={item.deliveryMode} />
+          {item.eyebrow ? (
+            <span className="text-xs text-muted-foreground first-letter:uppercase">{item.eyebrow.toLowerCase()}</span>
+          ) : null}
+          {item.status ? <CatalogStatusBadge status={item.status} /> : null}
+        </div>
         {price !== null ? (
-          <div className="mt-auto border-t border-(--h-line) pt-3">
-            <CatalogPrice price={price} currency={item.currency ?? "INR"} compareAtPrice={item.compareAtPrice} />
-          </div>
-        ) : row ? (
-          <p className="mt-auto border-t border-(--h-line) pt-3 text-xs text-muted-foreground">View details</p>
+          <CatalogPrice price={price} currency={item.currency ?? "INR"} compareAtPrice={item.compareAtPrice} />
         ) : null}
       </div>
     </Link>
   );
 }
 
-function CardRail({ items, variant }: { items: CardItem[]; variant: CardVariant }) {
-  const railRef = useRef<HTMLDivElement>(null);
+function CardGrid({ items, variant }: { items: CardItem[]; variant: CardVariant }) {
   return (
-    <div data-reveal>
-      <div ref={railRef} className="h-rail pb-2">
-        {items.map((item) => (
-          <CourseCard key={item.id} item={item} variant={variant} />
-        ))}
-      </div>
-      {items.length > 1 ? <RailButtons railRef={railRef} className="mt-6 justify-end max-sm:hidden" /> : null}
+    <ul className={cn(gridClass[variant], "h-tilt")}>
+      {items.map((item) => (
+        <li key={item.id}>
+          <CourseCard item={item} variant={variant} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function GridSkeleton({ variant }: { variant: CardVariant }) {
+  return (
+    <div className={gridClass[variant]} aria-hidden>
+      {[1, 2, 3, 4].map((key) => (
+        <div key={key} className={cn("animate-pulse rounded-[18px] bg-muted", variant === "row" ? "h-32" : "h-64")} />
+      ))}
     </div>
   );
 }
 
-function RailSkeleton({ variant }: { variant: CardVariant }) {
+function EmptyMessage({ text }: { text: string }) {
   return (
-    <div className="flex gap-5 overflow-hidden md:gap-8" aria-hidden>
-      {[1, 2, 3].map((key) => (
-        <div
-          key={key}
-          className={cn(
-            "h-64 shrink-0 animate-pulse rounded-md bg-muted",
-            variant === "row" ? "w-[88vw] sm:w-[30rem]" : variant === "compact" ? "w-[66vw] sm:w-72" : "w-[80vw] sm:w-[22rem]",
-          )}
-        />
-      ))}
-    </div>
+    <p className="rounded-[18px] bg-(--h-card) p-8 text-base text-muted-foreground" role="status">
+      {text}
+    </p>
   );
 }
 
@@ -224,10 +181,10 @@ function FilterPills({
           aria-pressed={active === filter.id}
           onClick={() => onChange(filter.id)}
           className={cn(
-            "min-h-11 rounded-full border px-5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none",
+            "min-h-11 rounded-full px-5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none",
             active === filter.id
-              ? "border-foreground bg-foreground text-background"
-              : "border-(--h-line) hover:border-foreground",
+              ? "bg-(--h-ink) text-(--h-on-ink) dark:bg-white dark:text-[#0b1220]"
+              : "bg-(--h-card) hover:bg-(--h-blue) hover:text-white",
           )}
         >
           {filter.label}
@@ -303,7 +260,7 @@ export function CoursesClient({
     const waiting = featured.length === 0 && isLoading;
     const source = featured.length
       ? featured.map((pick, index) => itemFromPick(pick, featuredQueries[index]?.data, variant))
-      : rows.slice(0, 12).map((batch) =>
+      : rows.slice(0, CARD_LIMIT).map((batch) =>
           itemFromBatch(
             batch,
             variant === "row" || batch.deliveryMode === "RECORDED"
@@ -321,13 +278,11 @@ export function CoursesClient({
         {heading}
         {pills}
         {waiting ? (
-          <RailSkeleton variant={variant} />
+          <GridSkeleton variant={variant} />
         ) : items.length > 0 ? (
-          <CardRail items={items} variant={variant} />
+          <CardGrid items={items} variant={variant} />
         ) : (
-          <p className="border-t border-(--h-line) pt-6 text-base text-muted-foreground" role="status">
-            {emptyText}
-          </p>
+          <EmptyMessage text={emptyText} />
         )}
       </HomeSection>
     );
@@ -335,13 +290,13 @@ export function CoursesClient({
 
   const batchItems = rows
     .filter((batch) => batch.deliveryMode !== "RECORDED")
-    .slice(0, 8)
+    .slice(0, CARD_LIMIT)
     .map((batch) =>
-      itemFromBatch(batch, `/batches/${batch.slug}`, deliveryLabels[batch.deliveryMode] ?? batch.deliveryMode, true),
+      itemFromBatch(batch, `/batches/${batch.slug}`, undefined, true),
     );
   const libraryItems = rows
     .filter((batch) => batch.deliveryMode === "RECORDED")
-    .slice(0, 8)
+    .slice(0, CARD_LIMIT)
     .map((batch) => itemFromBatch(batch, `/courses/${batch.slug}`, batch.language || undefined, false));
   const showBatches = isLoading || batchItems.length > 0 || activeCategoryId !== null;
   const showLibrary = isLoading || libraryItems.length > 0;
@@ -354,13 +309,11 @@ export function CoursesClient({
           {heading}
           {pills}
           {isLoading ? (
-            <RailSkeleton variant="row" />
+            <GridSkeleton variant="row" />
           ) : batchItems.length > 0 ? (
-            <CardRail items={batchItems} variant="row" />
+            <CardGrid items={batchItems} variant="row" />
           ) : (
-            <p className="border-t border-(--h-line) pt-6 text-base text-muted-foreground" role="status">
-              {emptyText}
-            </p>
+            <EmptyMessage text={emptyText} />
           )}
         </HomeSection>
       ) : null}
@@ -371,7 +324,7 @@ export function CoursesClient({
           label="Course library"
         >
           {libraryHeading}
-          {isLoading ? <RailSkeleton variant="row" /> : <CardRail items={libraryItems} variant="row" />}
+          {isLoading ? <GridSkeleton variant="row" /> : <CardGrid items={libraryItems} variant="row" />}
         </HomeSection>
       ) : null}
     </>

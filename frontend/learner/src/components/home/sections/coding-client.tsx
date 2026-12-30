@@ -23,22 +23,20 @@ export function CodingClient({ guest }: { guest: Guest }) {
     return (
       <div
         data-reveal
-        className="grid gap-8 border-t border-(--h-ink-line) pt-8 md:grid-cols-12 md:gap-8 md:pt-12"
+        className="flex flex-col gap-6 rounded-[18px] bg-(--h-ink-soft) p-6 md:flex-row md:items-center md:justify-between md:p-8"
       >
-        <div className="md:col-span-8">
+        <div>
           {guest.title ? (
-            <p className="h-display text-4xl md:text-6xl">{guest.title}</p>
+            <p className="text-xl font-semibold md:text-2xl">{guest.title}</p>
           ) : null}
           {guest.body ? (
-            <p className="h-mono mt-5 max-w-xl leading-relaxed text-(--h-on-ink-muted)">{guest.body}</p>
+            <p className="mt-2 max-w-xl leading-relaxed text-(--h-on-ink-muted)">{guest.body}</p>
           ) : null}
         </div>
         {guest.cta && guest.href ? (
-          <div className="md:col-span-4 md:flex md:items-end md:justify-end">
-            <HomeButton href={guest.href} tone="ink">
-              {guest.cta}
-            </HomeButton>
-          </div>
+          <HomeButton href={guest.href} tone="ink" className="shrink-0 self-start md:self-auto">
+            {guest.cta}
+          </HomeButton>
         ) : null}
       </div>
     );
@@ -55,7 +53,7 @@ export function CodingClient({ guest }: { guest: Guest }) {
   }
 
   if (featured.length === 0) {
-    return <p className="h-mono text-(--h-on-ink-muted)">No published problems yet.</p>;
+    return <p className="text-(--h-on-ink-muted)">No published problems yet.</p>;
   }
 
   return (
@@ -66,9 +64,9 @@ export function CodingClient({ guest }: { guest: Guest }) {
             href={`/coding/${problem.problemId}`}
             className="group grid min-h-16 grid-cols-[2.5rem_1fr_auto] items-center gap-3 px-1 py-3 outline-none transition-colors hover:bg-(--h-on-ink)/5 focus-visible:bg-(--h-on-ink)/5 motion-reduce:transition-none md:grid-cols-[4rem_1fr_auto] md:gap-6"
           >
-            <span className="h-mono text-(--h-on-ink-muted)">{String(index + 1).padStart(2, "0")}</span>
+            <span className="text-sm font-semibold text-(--h-on-ink-muted)">{index + 1}</span>
             <span className="min-w-0 truncate text-base font-medium md:text-xl">{problem.title}</span>
-            <span className="h-mono text-(--h-accent)">{difficultyLabel(problem.difficulty)}</span>
+            <span className="text-sm font-semibold text-(--h-accent)">{difficultyLabel(problem.difficulty)}</span>
           </Link>
         </li>
       ))}

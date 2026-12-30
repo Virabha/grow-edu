@@ -100,25 +100,25 @@ export type MediaFieldSpec = {
 
 export const MEDIA_FIELDS: Record<string, MediaFieldSpec[]> = {
   hero: [
-    { field: "imageUrl", label: "Still image", kind: "image", aspectClassName: "aspect-video", cropAspect: 16 / 9 },
+    { field: "imageUrl", label: "Hero image (replaces the student)", kind: "image", aspectClassName: "aspect-[4/5]", cropAspect: 4 / 5 },
     { field: "mobileImageUrl", label: "Phone image (portrait)", kind: "image", aspectClassName: "aspect-[4/5]", cropAspect: 4 / 5 },
-    { field: "videoUrl", label: "Background video", kind: "video" },
+    { field: "videoUrl", label: "Hero video (replaces the student)", kind: "video" },
     { field: "mediaAlt", label: "Image description", kind: "text" },
     { field: "popularLabel", label: "Label before category chips", kind: "text" },
   ],
   why: [
-    { field: "imageUrl", label: "Side image", kind: "image", aspectClassName: "aspect-[4/3]", cropAspect: 4 / 3 },
-    { field: "videoUrl", label: "Side video", kind: "video" },
+    { field: "imageUrl", label: "First card image", kind: "image", aspectClassName: "aspect-[4/5]", cropAspect: 4 / 5 },
+    { field: "videoUrl", label: "First card video", kind: "video" },
     { field: "mediaAlt", label: "Image description", kind: "text" },
   ],
   about: [
-    { field: "imageUrl", label: "Image", kind: "image", aspectClassName: "aspect-[4/5]", cropAspect: 4 / 5 },
+    { field: "imageUrl", label: "Image", kind: "image", aspectClassName: "aspect-video", cropAspect: 16 / 9 },
     { field: "videoUrl", label: "Video", kind: "video" },
     { field: "mediaAlt", label: "Image description", kind: "text" },
   ],
   workshop: [
-    { field: "learnerImageUrl", label: "Learner card image", kind: "image", aspectClassName: "aspect-[16/10]", cropAspect: 16 / 10 },
-    { field: "instructorImageUrl", label: "Instructor card image", kind: "image", aspectClassName: "aspect-[16/10]", cropAspect: 16 / 10 },
+    { field: "learnerImageUrl", label: "Learner card image", kind: "image", aspectClassName: "aspect-[4/3]", cropAspect: 4 / 3 },
+    { field: "instructorImageUrl", label: "Instructor card image", kind: "image", aspectClassName: "aspect-[4/3]", cropAspect: 4 / 3 },
   ],
 };
 

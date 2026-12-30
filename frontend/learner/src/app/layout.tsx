@@ -3,9 +3,6 @@ import { IBM_Plex_Mono, Sora } from "next/font/google";
 import Script from "next/script";
 
 import "../../globals.css";
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";

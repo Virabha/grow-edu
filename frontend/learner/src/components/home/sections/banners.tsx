@@ -1,11 +1,21 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { isUsablePromoBanner, promoImageUrl } from "@/lib/promo-banner";
 import type { PublicBanner } from "@/lib/public-content";
+import { SubjectArt, type SubjectKind } from "../course-cover";
 import type { HomeSectionProps } from "../home-data";
-import { HomeButton, HomeHeading, HomeImage, HomeSection } from "../primitives";
-import { BannersRail } from "./banners-client";
+import { canOptimize } from "../media-url";
+import { HomeButton, HomeHeading, HomeSection } from "../primitives";
+import { QuietImage } from "../quiet-image";
 
-function BannerSlide({ banner }: { banner: PublicBanner }) {
+const LOOKS: { kind: SubjectKind; background: string; color: string }[] = [
+  { kind: "cap", background: "#6d28d9", color: "#ffffff" },
+  { kind: "laptop", background: "#0b1220", color: "#ffffff" },
+  { kind: "spark", background: "#0b6b4a", color: "#ffffff" },
+  { kind: "bars", background: "#1d4ed8", color: "#ffffff" },
+];
+
+function BannerPanel({ banner, index }: { banner: PublicBanner; index: number }) {
   const title = banner.title.trim();
   const href = banner.ctaLink?.trim() ?? "";
   const badge = banner.badgeText?.trim() ?? "";
@@ -16,36 +26,43 @@ function BannerSlide({ banner }: { banner: PublicBanner }) {
   const image = promoImageUrl(banner.imageUrl?.trim() ?? "");
   const hasPrimary = Boolean(ctaText && href);
   const hasSecondary = Boolean(secondaryText && secondaryHref);
+  const { kind, ...tone } = LOOKS[index % LOOKS.length] ?? {};
 
   return (
-    <article className="relative flex aspect-[4/3] w-[88%] flex-col justify-end rounded-md bg-(--h-ink-soft) text-(--h-on-ink) md:aspect-[21/9] lg:w-[70%]">
-      <div className="absolute inset-0 overflow-hidden rounded-[inherit]" aria-hidden>
-        {image ? (
-          <HomeImage src={image} alt="" sizes="(min-width: 1024px) 70vw, 88vw" />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-(--h-ink) via-(--h-ink)/55 to-(--h-ink)/10 md:bg-gradient-to-r md:via-(--h-ink)/70 md:to-transparent" />
-      </div>
-      <div className="relative flex max-w-2xl flex-col items-start gap-3 p-5 md:p-10">
-        {badge ? (
-          <p className="h-mono inline-flex items-center gap-2.5 text-(--h-on-ink-muted)">
-            <span className="size-1.5 rounded-full bg-(--h-accent)" aria-hidden />
-            {badge}
-          </p>
-        ) : null}
-        <h3 className="h-display text-3xl md:text-5xl">
+    <article
+      style={Object.assign<CSSProperties, Record<string, string | number>>({}, { "--i": index, ...tone })}
+      className="isolate flex min-h-[32rem] flex-col justify-end overflow-hidden rounded-[28px] p-6 md:min-h-[min(64svh,36rem)] md:p-14"
+    >
+      {kind ? (
+        <SubjectArt
+          kind={kind}
+          sizes="(min-width: 768px) 38vw, 60vw"
+          className="h-drift absolute -top-4 -right-6 -z-10 h-auto w-48 md:top-[6%] md:right-[3%] md:w-[min(38vw,33rem)]"
+        />
+      ) : null}
+      {image ? (
+        <QuietImage
+          src={image}
+          sizes="(min-width: 1024px) 50vw, 88vw"
+          optimized={canOptimize(image)}
+          className="absolute inset-0 -z-10 size-full object-cover"
+          overlayClassName="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b1220] via-[#0b1220]/65 to-[#0b1220]/10"
+        />
+      ) : null}
+      <div className="flex max-w-3xl flex-col items-start gap-4">
+        {badge ? <p className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#0b1220]">{badge}</p> : null}
+        <h3 className="h-display h-poster text-[clamp(2.25rem,5.6vw,5.25rem)]">
           {href ? (
-            <Link href={href} className="transition-colors hover:text-(--h-accent) motion-reduce:transition-none">
+            <Link href={href} className="hover:underline">
               {title}
             </Link>
           ) : (
             title
           )}
         </h3>
-        {subtitle ? (
-          <p className="line-clamp-2 text-sm leading-relaxed text-(--h-on-ink-muted) md:text-base">{subtitle}</p>
-        ) : null}
+        {subtitle ? <p className="line-clamp-2 max-w-xl text-base leading-relaxed opacity-90 md:text-xl">{subtitle}</p> : null}
         {hasPrimary || hasSecondary ? (
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             {hasPrimary ? (
               <HomeButton href={href} tone="ink">
                 {ctaText}
@@ -68,18 +85,12 @@ export function HomeBanners({ data, copy }: HomeSectionProps) {
   if (banners.length === 0) return null;
 
   return (
-    <HomeSection
-      tone="paper"
-      labelledBy={copy.title ? "banners-heading" : undefined}
-      label={copy.kicker || undefined}
-    >
+    <HomeSection labelledBy={copy.title ? "banners-heading" : undefined} label={copy.kicker || undefined}>
       <HomeHeading id="banners-heading" copy={copy} />
-      <div data-reveal>
-        <BannersRail controls={banners.length > 1}>
-          {banners.map((banner) => (
-            <BannerSlide key={banner.bannerId} banner={banner} />
-          ))}
-        </BannersRail>
+      <div className="h-stack flex flex-col gap-5">
+        {banners.map((banner, index) => (
+          <BannerPanel key={banner.bannerId} banner={banner} index={index} />
+        ))}
       </div>
     </HomeSection>
   );

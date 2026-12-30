@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import { openingHours } from "@/components/landing/footer";
 import { MarketingHero } from "@/components/landing/marketing-hero";
+import { getSiteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "Contact Us",
@@ -8,34 +10,18 @@ export const metadata: Metadata = {
     "Get in touch with the grotutor team. We are here to help with course questions, technical support, and general enquiries.",
 };
 
-const details = [
-  {
-    icon: Mail,
-    label: "Email",
-    value: "contact@grotutor.com",
-    href: "mailto:contact@grotutor.com",
-  },
-  {
-    icon: Phone,
-    label: "Phone",
-    value: "+91-6309046611",
-    href: "tel:+916309046611",
-  },
-  {
-    icon: MapPin,
-    label: "Address",
-    value: "House No# 2-13-58, Uppal, Hyderabad, Telangana, Pin - 500039",
-    href: null,
-  },
-  {
-    icon: Clock,
-    label: "Support hours",
-    value: "Monday – Saturday, 9 am – 6 pm IST",
-    href: null,
-  },
-];
+export default async function ContactPage() {
+  const config = await getSiteConfig();
+  const { general } = config.settings;
+  const email = general.contactEmail.trim();
+  const phone = general.contactPhone.trim();
+  const details = [
+    { icon: Mail, label: "Email", value: email, href: `mailto:${email}` },
+    { icon: Phone, label: "Phone", value: phone, href: `tel:${phone.replace(/[^+\d]/g, "")}` },
+    { icon: MapPin, label: "Address", value: general.address.trim(), href: null },
+    { icon: Clock, label: "Support hours", value: openingHours(config).join(", "), href: null },
+  ].filter((item) => item.value);
 
-export default function ContactPage() {
   return (
     <main className="bg-background">
       <MarketingHero
@@ -78,18 +64,20 @@ export default function ContactPage() {
             ))}
           </div>
 
-          <div className="mt-3 rounded-2xl border border-border bg-card p-5 md:p-5 text-center">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              The fastest way to reach us is by email at{" "}
-              <a
-                href="mailto:contact@grotutor.com"
-                className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
-              >
-                contact@grotutor.com
-              </a>
-              . We aim to respond within 48 business hours.
-            </p>
-          </div>
+          {email ? (
+            <div className="mt-3 rounded-2xl border border-border bg-card p-5 md:p-5 text-center">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                The fastest way to reach us is by email at{" "}
+                <a
+                  href={`mailto:${email}`}
+                  className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
+                >
+                  {email}
+                </a>
+                . We aim to respond within 48 business hours.
+              </p>
+            </div>
+          ) : null}
         </div>
       </section>
     </main>

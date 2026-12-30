@@ -136,6 +136,12 @@ function FooterHoursColumn({
   );
 }
 
+export function openingHours(config: SiteConfig): string[] {
+  return footerKeys(config)
+    .filter((key) => isHoursColumn(key, config.menuNames[key] || ""))
+    .flatMap((key) => menuItems(config, key).filter(isHoursLine).map((item) => item.label.trim()));
+}
+
 export async function Footer() {
   const config = await getSiteConfig();
   const { general, footer: footerSettings, logo } = config.settings;
@@ -168,7 +174,7 @@ export async function Footer() {
   return (
     <footer
       id="site-footer"
-      className="scroll-mt-20 bg-[#0b1220] pb-[calc(var(--learner-tabbar-offset)+0.75rem)] text-white lg:pb-4"
+      className="scroll-mt-20 bg-(--h-night) pb-[calc(var(--learner-tabbar-offset)+0.75rem)] text-white lg:pb-4"
     >
       <div className={`${catalogContainerClass} py-8 md:py-10`}>
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:grid-cols-12">

@@ -4,7 +4,7 @@ import { useRef, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const buttonClass =
-  "grid size-12 place-items-center rounded-full bg-(--h-ink) text-(--h-on-ink) outline-none transition-colors hover:bg-(--h-blue) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none";
+  "grid size-12 place-items-center rounded-full bg-(--h-button) text-(--h-on-button) outline-none transition-colors hover:bg-(--h-blue) hover:text-(--h-on-ink) focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none";
 
 export function Rail({ controls, children }: { controls: boolean; children: ReactNode }) {
   const rail = useRef<HTMLDivElement>(null);

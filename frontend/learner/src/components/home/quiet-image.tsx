@@ -21,20 +21,24 @@ export function QuietImage({
   overlayClassName?: string;
 }) {
   const [failedSrc, setFailedSrc] = useState("");
+  const [loadedSrc, setLoadedSrc] = useState("");
   const fail = useCallback(() => setFailedSrc(src), [src]);
+  const markLoaded = useCallback(() => setLoadedSrc(src), [src]);
   const checkLoaded = useCallback(
     (node: HTMLImageElement | null) => {
-      if (node?.complete && node.naturalWidth === 0) fail();
+      if (!node?.complete) return;
+      if (node.naturalWidth === 0) fail();
+      else markLoaded();
     },
-    [fail],
+    [fail, markLoaded],
   );
 
   if (failedSrc === src) return null;
-  const overlay = overlayClassName ? <span className={overlayClassName} aria-hidden /> : null;
+  const overlay = overlayClassName && loadedSrc === src ? <span className={overlayClassName} aria-hidden /> : null;
   if (optimized) {
     return (
       <>
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={className} onError={fail} />
+        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={className} onLoad={markLoaded} onError={fail} />
         {overlay}
       </>
     );
@@ -48,6 +52,7 @@ export function QuietImage({
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         className={className}
+        onLoad={markLoaded}
         onError={fail}
       />
       {overlay}

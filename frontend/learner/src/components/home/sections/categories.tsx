@@ -55,7 +55,7 @@ export function HomeCategories({ data, copy }: HomeSectionProps) {
                     sizes="(min-width: 1024px) 33vw, 100vw"
                     optimized={canOptimize(image)}
                     className="absolute inset-0 -z-10 size-full object-cover"
-                    overlayClassName="h-photo-veil absolute inset-0 -z-10 bg-[#0b1220]/65"
+                    overlayClassName="h-photo-veil absolute inset-0 -z-10 bg-(--h-night)/65"
                   />
                 ) : null}
                 <h3 className={cn("h-display max-w-[14ch]", compact ? "text-2xl" : "text-3xl md:text-5xl", image && "group-has-[.h-photo-veil]:text-white")}>

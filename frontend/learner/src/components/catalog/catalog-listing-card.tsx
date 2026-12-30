@@ -112,7 +112,7 @@ export function CatalogStatusBadge({ status }: { status: string }) {
       className={cn(
         "rounded-full px-2.5 py-0.5 text-xs font-semibold first-letter:uppercase",
         status === "ONGOING" && "bg-primary text-primary-foreground",
-        status === "UPCOMING" && "bg-(--h-accent) text-[#0b1220]",
+        status === "UPCOMING" && "bg-(--h-accent) text-(--h-night)",
         (status === "COMPLETED" || status === "ARCHIVED") &&
           "bg-muted text-muted-foreground",
       )}

@@ -199,7 +199,7 @@ export function InstructorsView({ chrome }: { chrome: PageChrome }) {
                   <Link
                     href={chrome.instructorsTeachSecondaryHref}
                     className={cn(
-                      "inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted",
+                      "inline-flex h-9 items-center rounded-md border border-(--h-button-line) bg-background px-4 text-sm font-medium text-foreground hover:bg-muted",
                       pressClass,
                     )}
                   >

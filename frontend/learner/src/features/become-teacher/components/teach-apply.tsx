@@ -38,7 +38,7 @@ export function TeachApply({
             <Link
               href="/instructors"
               className={cn(
-                "mt-5 inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted",
+                "mt-5 inline-flex h-9 items-center gap-1.5 rounded-md border border-(--h-button-line) bg-card px-3 text-sm font-medium text-foreground hover:bg-muted",
                 pressClass,
               )}
             >

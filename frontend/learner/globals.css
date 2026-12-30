@@ -125,6 +125,28 @@
   --h-line: color-mix(in oklab, var(--foreground) 12%, transparent);
   --h-tint: #f1f5fd;
   --h-card: #ffffff;
+  --h-night: #0b1220;
+  --h-lime: #c6f135;
+  --h-violet: #6d28d9;
+  --h-green: #0b6b4a;
+  --h-forest: #0d5c33;
+  --h-orange: #ff9d3c;
+  --h-sky: #5aa9ff;
+  --h-lilac: #d9ccff;
+  --h-coral: #ff6b4a;
+  --h-peach: #ffd9cf;
+  --h-slate: #51607a;
+  --h-live: #ffe3dc;
+  --h-on-live: #a32a0c;
+  --h-hybrid: #e7defc;
+  --h-on-hybrid: #4b23a0;
+  --h-recorded: #dcf3e4;
+  --h-glow: #5b8bff;
+  --h-deep: #0a2a9c;
+  --h-lift: 0 24px 50px -18px rgb(5 12 40 / 0.6);
+  --h-button: var(--h-night);
+  --h-on-button: var(--h-on-ink);
+  --h-button-line: color-mix(in oklab, var(--foreground) 45%, transparent);
   --learner-tabbar-height: 3.5rem;
   --learner-tabbar-offset: calc(
     var(--learner-tabbar-height) + env(safe-area-inset-bottom, 0px)
@@ -136,6 +158,8 @@
   --h-ink-soft: #1f2a44;
   --h-tint: #111827;
   --h-card: #1a2234;
+  --h-button: var(--h-on-ink);
+  --h-on-button: var(--h-night);
   --background: #0a0a0a;
   --foreground: #fafafa;
   --card: #18181b;

@@ -36,7 +36,7 @@ export function HomeTestimonials({ data, copy }: HomeSectionProps) {
                   />
                 ) : (
                   <span
-                    className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-[#0b1220]"
+                    className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-(--h-night)"
                     aria-hidden
                   >
                     {letterMark(item.name)}

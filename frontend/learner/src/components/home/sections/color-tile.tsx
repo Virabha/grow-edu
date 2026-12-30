@@ -1,9 +1,9 @@
 const TILES = [
-  { background: "#ffd23f", color: "#0b1220" },
-  { background: "#0b1220", color: "#ffffff" },
-  { background: "#ffb8e0", color: "#0b1220" },
-  { background: "#1d4ed8", color: "#ffffff" },
-  { background: "#c6f135", color: "#0b1220" },
+  { background: "var(--h-accent)", color: "var(--h-night)" },
+  { background: "var(--h-night)", color: "var(--h-on-ink)" },
+  { background: "var(--h-pink)", color: "var(--h-night)" },
+  { background: "var(--h-blue)", color: "var(--h-on-ink)" },
+  { background: "var(--h-lime)", color: "var(--h-night)" },
 ];
 
 export function tileStyle(index: number) {

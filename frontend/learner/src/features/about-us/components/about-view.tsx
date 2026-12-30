@@ -147,7 +147,7 @@ export function AboutView({
                 <Link
                   href={ctaSecondary.href}
                   className={cn(
-                    "inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted",
+                    "inline-flex h-9 items-center rounded-md border border-(--h-button-line) bg-background px-4 text-sm font-medium text-foreground hover:bg-muted",
                     pressClass,
                   )}
                 >

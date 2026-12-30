@@ -37,10 +37,10 @@ export const catalogEyebrowClass =
   "text-sm font-semibold text-primary";
 
 export const catalogPillActiveClass =
-  "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-(--h-ink) px-4 text-sm font-semibold leading-none text-white dark:bg-white dark:text-[#0b1220]";
+  "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-(--h-button) text-(--h-on-button) px-4 text-sm font-semibold leading-none";
 
 export const catalogPillIdleClass =
-  "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-card px-4 text-sm font-semibold leading-none text-foreground hover:border-foreground";
+  "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-(--h-button-line) bg-card px-4 text-sm font-semibold leading-none text-foreground hover:border-foreground";
 
 /** Shared width for listing / header / section search fields (not tiny w-44). */
 export const catalogSearchWidthClass =
@@ -53,7 +53,7 @@ export const catalogToolbarSearchClass =
   "flex h-11 w-full min-w-0 items-center gap-2 rounded-full border border-border bg-card px-4 focus-within:border-primary lg:w-72 lg:flex-none";
 
 export const catalogHeroSearchClass =
-  "flex h-12 w-full min-w-0 max-w-md items-center gap-2 rounded-full bg-background px-4 text-foreground focus-within:ring-2 focus-within:ring-[#0b1220]";
+  "flex h-12 w-full min-w-0 max-w-md items-center gap-2 rounded-full bg-background px-4 text-foreground focus-within:ring-2 focus-within:ring-(--h-night)";
 
 export const catalogToolbarRowClass =
   "mb-4 flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center";
@@ -77,7 +77,7 @@ export const catalogSegmentButtonClass =
   "inline-flex h-9 items-center px-2 text-[11px] font-medium leading-none";
 
 export const catalogSelectTriggerClass =
-  "h-10 w-[176px] rounded-full border-border bg-card px-4 text-sm font-semibold";
+  "h-10 w-[176px] rounded-full border-(--h-button-line) bg-card px-4 text-sm font-semibold";
 
 export const catalogToolbarClearButtonClass =
   "size-8 shrink-0 rounded-md p-0 text-muted-foreground hover:text-foreground";

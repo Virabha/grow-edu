@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, Mail, Phone, Tag } from "lucide-react";
 import { MarketingHero } from "@/components/landing/marketing-hero";
+import { getSiteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -27,7 +28,11 @@ const highlights = [
   },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const { general } = (await getSiteConfig()).settings;
+  const email = general.contactEmail.trim();
+  const phone = general.contactPhone.trim();
+
   return (
     <main className="bg-background">
       <MarketingHero
@@ -73,7 +78,7 @@ export default function PricingPage() {
               </Link>
               <Link
                 href="/courses"
-                className="inline-flex h-10 items-center rounded-md border border-border bg-background px-5 text-sm font-semibold hover:bg-muted"
+                className="inline-flex h-10 items-center rounded-md border border-(--h-button-line) bg-background px-5 text-sm font-semibold hover:bg-muted"
               >
                 Browse courses
               </Link>
@@ -88,20 +93,18 @@ export default function PricingPage() {
               two business days.
             </p>
             <div className="mt-5 space-y-3 text-sm text-muted-foreground">
-              <a
-                href="mailto:contact@grotutor.com"
-                className="flex items-center gap-2.5 hover:text-foreground"
-              >
-                <Mail className="size-4 shrink-0 text-primary" />
-                contact@grotutor.com
-              </a>
-              <a
-                href="tel:+916309046611"
-                className="flex items-center gap-2.5 hover:text-foreground"
-              >
-                <Phone className="size-4 shrink-0 text-primary" />
-                +91-6309046611
-              </a>
+              {email ? (
+                <a href={`mailto:${email}`} className="flex items-center gap-2.5 hover:text-foreground">
+                  <Mail className="size-4 shrink-0 text-primary" />
+                  {email}
+                </a>
+              ) : null}
+              {phone ? (
+                <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="flex items-center gap-2.5 hover:text-foreground">
+                  <Phone className="size-4 shrink-0 text-primary" />
+                  {phone}
+                </a>
+              ) : null}
             </div>
           </div>
         </div>

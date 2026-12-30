@@ -9,10 +9,10 @@ import { HomeButton, HomeHeading, HomeSection } from "../primitives";
 import { QuietImage } from "../quiet-image";
 
 const LOOKS: { kind: SubjectKind; background: string; color: string }[] = [
-  { kind: "cap", background: "#6d28d9", color: "#ffffff" },
-  { kind: "laptop", background: "#0b1220", color: "#ffffff" },
-  { kind: "spark", background: "#0b6b4a", color: "#ffffff" },
-  { kind: "bars", background: "#1d4ed8", color: "#ffffff" },
+  { kind: "cap", background: "var(--h-violet)", color: "var(--h-on-ink)" },
+  { kind: "laptop", background: "var(--h-night)", color: "var(--h-on-ink)" },
+  { kind: "spark", background: "var(--h-green)", color: "var(--h-on-ink)" },
+  { kind: "bars", background: "var(--h-blue)", color: "var(--h-on-ink)" },
 ];
 
 function BannerPanel({ banner, index }: { banner: PublicBanner; index: number }) {
@@ -46,11 +46,11 @@ function BannerPanel({ banner, index }: { banner: PublicBanner; index: number })
           sizes="(min-width: 1024px) 50vw, 88vw"
           optimized={canOptimize(image)}
           className="absolute inset-0 -z-10 size-full object-cover"
-          overlayClassName="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b1220] via-[#0b1220]/65 to-[#0b1220]/10"
+          overlayClassName="absolute inset-0 -z-10 bg-gradient-to-t from-(--h-night) via-(--h-night)/65 to-(--h-night)/10"
         />
       ) : null}
       <div className="flex max-w-3xl flex-col items-start gap-4">
-        {badge ? <p className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#0b1220]">{badge}</p> : null}
+        {badge ? <p className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-(--h-night)">{badge}</p> : null}
         <h3 className="h-display h-poster text-[clamp(2.25rem,5.6vw,5.25rem)]">
           {href ? (
             <Link href={href} className="hover:underline">

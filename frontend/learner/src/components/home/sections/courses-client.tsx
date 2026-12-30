@@ -184,8 +184,8 @@ function FilterPills({
           className={cn(
             "min-h-11 shrink-0 rounded-full px-5 text-sm whitespace-nowrap font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none",
             active === filter.id
-              ? "bg-(--h-ink) text-(--h-on-ink) dark:bg-white dark:text-[#0b1220]"
-              : "bg-(--h-card) hover:bg-(--h-blue) hover:text-white",
+              ? "bg-(--h-button) text-(--h-on-button)"
+              : "border border-(--h-button-line) bg-(--h-card) hover:bg-(--h-blue) hover:text-white",
           )}
         >
           {filter.label}

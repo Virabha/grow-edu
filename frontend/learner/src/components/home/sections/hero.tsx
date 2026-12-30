@@ -142,20 +142,20 @@ export function HomeHero({ data, copy }: HomeSectionProps) {
               action="/batches"
               method="get"
               role="search"
-              className="flex h-15 w-full max-w-lg items-center rounded-2xl bg-white p-1.5 text-[#0b1220]"
+              className="flex h-15 w-full max-w-lg items-center rounded-2xl bg-white p-1.5 text-(--h-night)"
             >
-              <Search className="ml-3 size-5 shrink-0 text-[#51607a]" aria-hidden />
+              <Search className="ml-3 size-5 shrink-0 text-(--h-slate)" aria-hidden />
               <input
                 type="search"
                 name="search"
                 placeholder={simple.searchPlaceholder}
                 aria-label={simple.searchPlaceholder}
-                className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-[#51607a]"
+                className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-(--h-slate)"
               />
               {simple.searchButtonLabel ? (
                 <button
                   type="submit"
-                  className="h-full shrink-0 rounded-xl bg-[#0b1220] px-5 text-sm font-semibold text-white outline-none hover:bg-(--h-blue) focus-visible:ring-2 focus-visible:ring-(--h-accent)"
+                  className="h-full shrink-0 rounded-xl bg-(--h-night) px-5 text-sm font-semibold text-white outline-none hover:bg-(--h-blue) focus-visible:ring-2 focus-visible:ring-(--h-accent)"
                 >
                   {simple.searchButtonLabel}
                 </button>
@@ -181,7 +181,7 @@ export function HomeHero({ data, copy }: HomeSectionProps) {
                 <Link
                   key={category.categoryId}
                   href={`/batches?category=${category.categoryId}`}
-                  className="inline-flex min-h-11 items-center rounded-full bg-white/15 px-4 text-sm font-medium outline-none transition-colors hover:bg-white hover:text-[#0b1220] focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
+                  className="inline-flex min-h-11 items-center rounded-full bg-white/15 px-4 text-sm font-medium outline-none transition-colors hover:bg-white hover:text-(--h-night) focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
                 >
                   {category.name}
                 </Link>
@@ -231,7 +231,7 @@ export function HomeHero({ data, copy }: HomeSectionProps) {
               >
                 <Link
                   href={batch.deliveryMode === "RECORDED" ? `/courses/${batch.slug}` : `/batches/${batch.slug}`}
-                  className="group flex h-full items-center gap-3 overflow-hidden rounded-[18px] bg-white p-2 text-[#0b1220] shadow-[0_24px_50px_-18px_rgb(5_12_40/0.6)] outline-none focus-visible:ring-4 focus-visible:ring-(--h-accent) lg:flex-col lg:items-stretch lg:gap-0 lg:p-2.5"
+                  className="group flex h-full items-center gap-3 overflow-hidden rounded-[18px] bg-white p-2 text-(--h-night) shadow-(--h-lift) outline-none focus-visible:ring-4 focus-visible:ring-(--h-accent) lg:flex-col lg:items-stretch lg:gap-0 lg:p-2.5"
                 >
                   <CourseCover
                     title={batch.title}

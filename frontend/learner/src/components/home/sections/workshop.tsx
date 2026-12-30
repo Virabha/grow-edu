@@ -31,7 +31,7 @@ function WorkshopPanel({ panel, index }: { panel: Panel; index: number }) {
           <ul className="mt-6 flex flex-col gap-3.5">
             {panel.points.map((point) => (
               <li key={point} className="flex items-start gap-3 text-lg leading-snug font-medium">
-                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-[#0b1220] text-white">
+                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-(--h-night) text-white">
                   <Check className="size-3.5" strokeWidth={3} aria-hidden />
                 </span>
                 {point}
@@ -41,7 +41,7 @@ function WorkshopPanel({ panel, index }: { panel: Panel; index: number }) {
         ) : null}
         {panel.cta && panel.href ? (
           <div className="mt-auto pt-8">
-            <HomeButton href={panel.href} className="bg-[#0b1220] text-white">{panel.cta}</HomeButton>
+            <HomeButton href={panel.href} className="bg-(--h-night) text-(--h-on-ink)">{panel.cta}</HomeButton>
           </div>
         ) : null}
       </div>

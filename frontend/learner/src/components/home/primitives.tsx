@@ -138,12 +138,12 @@ export function HomeButton({
     "inline-flex min-h-13 items-center justify-center rounded-[12px] px-6 text-[0.9375rem] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none",
     variant === "solid" &&
       (ink
-        ? "bg-(--h-accent) text-[#0b1220] hover:bg-white focus-visible:ring-white focus-visible:ring-offset-(--h-ink)"
-        : "bg-(--h-ink) text-(--h-on-ink) hover:bg-(--h-blue) focus-visible:ring-primary focus-visible:ring-offset-background"),
+        ? "bg-(--h-accent) text-(--h-night) hover:bg-white focus-visible:ring-white focus-visible:ring-offset-(--h-ink)"
+        : "bg-(--h-button) text-(--h-on-button) hover:bg-(--h-blue) hover:text-(--h-on-ink) focus-visible:ring-primary focus-visible:ring-offset-background"),
     variant === "outline" &&
       (ink
-        ? "border-2 border-white/40 text-white hover:border-white focus-visible:ring-white focus-visible:ring-offset-(--h-ink)"
-        : "border-2 border-(--h-line) text-foreground hover:border-foreground focus-visible:ring-primary focus-visible:ring-offset-background"),
+        ? "border-2 border-white/60 text-white hover:border-white focus-visible:ring-white focus-visible:ring-offset-(--h-ink)"
+        : "border-2 border-(--h-button-line) text-foreground hover:border-foreground focus-visible:ring-primary focus-visible:ring-offset-background"),
     className,
   );
   if (isExternalHref(href)) {

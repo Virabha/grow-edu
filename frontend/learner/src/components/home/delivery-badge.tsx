@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
 const DELIVERY: Record<string, { label: string; className: string }> = {
-  LIVE: { label: "Live", className: "bg-[#ffe3dc] text-[#a32a0c]" },
-  HYBRID: { label: "Live + recorded", className: "bg-[#e7defc] text-[#4b23a0]" },
-  RECORDED: { label: "Recorded", className: "bg-[#dcf3e4] text-[#0d5c33]" },
+  LIVE: { label: "Live", className: "bg-(--h-live) text-(--h-on-live)" },
+  HYBRID: { label: "Live + recorded", className: "bg-(--h-hybrid) text-(--h-on-hybrid)" },
+  RECORDED: { label: "Recorded", className: "bg-(--h-recorded) text-(--h-forest)" },
 };
 
 export function DeliveryBadge({ mode, className }: { mode: string; className?: string }) {

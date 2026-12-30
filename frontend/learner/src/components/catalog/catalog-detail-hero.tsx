@@ -51,7 +51,7 @@ export function CatalogDetailHero({
           {chips.length > 0 ? (
             <ul className="mt-4 flex flex-wrap gap-2">
               {chips.map((chip) => (
-                <li key={chip} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#0b1220]">
+                <li key={chip} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-(--h-night)">
                   {chip}
                 </li>
               ))}

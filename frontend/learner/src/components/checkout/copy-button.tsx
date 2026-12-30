@@ -12,7 +12,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
         navigator.clipboard.writeText(value);
         toast.success(`${label} copied`);
       }}
-      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground"
+      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-(--h-button-line) bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground"
       aria-label={`Copy ${label}`}
     >
       <Copy className="size-3" />

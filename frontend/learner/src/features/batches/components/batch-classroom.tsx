@@ -209,7 +209,7 @@ function ClassroomHeader({ batch }: { batch: BatchDetail }) {
   return (
     <section style={subjectTone(subjectKind(batch.title))} className="shrink-0">
       <div className={`${catalogContainerClass} flex items-center gap-3 py-4 md:py-5`}>
-        <Button variant="outline" size="icon-sm" asChild className="shrink-0 border-transparent bg-white text-[#0b1220] shadow-none hover:bg-white/85 hover:text-[#0b1220] dark:border-transparent dark:bg-white dark:hover:bg-white/85">
+        <Button variant="outline" size="icon-sm" asChild className="shrink-0 border-transparent bg-white text-(--h-night) shadow-none hover:bg-white/85 hover:text-(--h-night) dark:border-transparent dark:bg-white dark:hover:bg-white/85">
           <Link href="/my-batches" aria-label="My batches">
             <ArrowLeft className="size-4" />
           </Link>

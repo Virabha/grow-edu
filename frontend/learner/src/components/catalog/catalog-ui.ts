@@ -79,18 +79,6 @@ export const catalogSearchInputClass =
 export const catalogMediaFrameClass =
   "relative aspect-video w-full overflow-hidden rounded-md border border-border bg-muted";
 
-export const catalogBannerStripClass =
-  "promo-rail relative h-[13rem] w-full shrink-0 overflow-hidden rounded-md bg-[#0A0A0A] ring-1 ring-black/10 dark:ring-white/10 sm:h-[16rem] lg:h-[18.5rem]";
-
-export const catalogBannerCopyClass =
-  "absolute inset-0 z-[1] flex max-w-[min(40rem,calc(100%-3.5rem))] flex-col justify-end px-4 pb-10 sm:max-w-[min(44rem,calc(100%-9rem))] sm:px-[4.5rem] sm:pb-9";
-
-export const catalogBannerBarClass =
-  "flex min-w-0 max-w-[min(calc(100%-3.25rem),22rem)] items-center gap-1.5 rounded-md border border-border bg-card/90 px-1.5 py-1";
-
-export const catalogBannerCtaClass =
-  "mt-2.5 inline-flex h-8 w-fit shrink-0 items-center rounded-md bg-[#1D4ED8] px-3 font-mono text-[11px] font-medium text-white hover:bg-[#1D4ED8]/90";
-
 export const catalogSegmentGroupClass =
   "flex h-9 shrink-0 items-stretch overflow-hidden rounded-md border border-border";
 

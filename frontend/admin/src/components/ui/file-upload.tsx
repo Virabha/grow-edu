@@ -21,10 +21,12 @@ function ImagePreview({
   preview,
   storageKey,
   alt,
+  kind,
 }: {
   preview?: string | null;
   storageKey?: string | null;
   alt: string;
+  kind: "image" | "video";
 }) {
   const [imgError, setImgError] = useState(false);
 
@@ -37,6 +39,19 @@ function ImagePreview({
       <div className="flex h-full w-full items-center justify-center bg-muted">
         <ImageOff className="h-8 w-8 text-muted-foreground/40" />
       </div>
+    );
+  }
+
+  if (kind === "video") {
+    return (
+      <video
+        src={preview || storageKey || undefined}
+        muted
+        playsInline
+        preload="metadata"
+        className="h-full w-full object-cover"
+        onError={() => setImgError(true)}
+      />
     );
   }
 
@@ -63,6 +78,8 @@ interface FileUploadProps {
   label?: string;
   folder?: string;
   accept?: string;
+  maxBytes?: number;
+  mediaKind?: "image" | "video";
   compact?: boolean;
   className?: string;
   onFileSelect?: (file: File) => void;
@@ -87,6 +104,8 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
       onFileSelect,
       folder = "courses",
       accept = "image/*",
+      maxBytes,
+      mediaKind = "image",
       label = "Upload File",
       className,
       compact = false,
@@ -111,6 +130,7 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
     } = useStorageUpload({
       folder,
       accept,
+      maxBytes,
       onUploadComplete,
       onFileSelect,
     });
@@ -307,6 +327,7 @@ export const FileUpload = forwardRef<FileUploadHandle, FileUploadProps>(
               preview={displayPreview}
               storageKey={value}
               alt="Uploaded image preview"
+              kind={mediaKind}
             />
             {!uploading && (
               <div

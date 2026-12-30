@@ -74,8 +74,9 @@ export function SectionPreview({
       if (typeof parsed.fit === "boolean") setFit(parsed.fit);
     } catch {
       /* ignore a bad saved preference */
+    } finally {
+      setPreviewReady(true);
     }
-    setPreviewReady(true);
   }, []);
 
   useEffect(() => {

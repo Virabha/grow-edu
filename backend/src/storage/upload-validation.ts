@@ -23,6 +23,8 @@ const IMAGE_MIME: Record<string, string> = {
   gif: "image/gif",
 };
 
+const LANDING_VIDEO_EXTENSIONS = new Set(["mp4", "webm"]);
+
 const MEDIA_EXTENSIONS = new Set([
   "mp4", "webm", "mov", "m4v", "mp3", "wav", "m4a", "ogg", "aac",
 ]);
@@ -58,6 +60,7 @@ const FILES_FOLDER_RULES: Record<string, Set<string>> = {
   blog: IMAGE_EXTENSIONS,
   categories: IMAGE_EXTENSIONS,
   cms: IMAGE_EXTENSIONS,
+  "cms-video": LANDING_VIDEO_EXTENSIONS,
   courses: IMAGE_EXTENSIONS,
   misc: IMAGE_EXTENSIONS,
   profiles: IMAGE_EXTENSIONS,
@@ -150,6 +153,8 @@ export function resolveFilesUpload(
   }
   if (extension === "pdf") {
     assertPdfUpload(mimetype, originalname, buffer);
+  } else if (LANDING_VIDEO_EXTENSIONS.has(extension)) {
+    assertLandingVideoUpload(mimetype, extension, buffer);
   } else if (IMAGE_EXTENSIONS.has(extension)) {
     assertImageUpload(mimetype, originalname);
   } else if (ATTACHMENT_EXTENSIONS.has(extension)) {
@@ -204,6 +209,17 @@ export function assertNoExecutableContent(buffer: Buffer): void {
     buffer[2] === 0x4c &&
     buffer[3] === 0x46;
   if (mz || elf) throw new BadRequestException(REJECTED);
+}
+
+function assertLandingVideoUpload(mimetype: string, extension: string, buffer: Buffer): void {
+  const isMp4 = extension === "mp4";
+  if (mimetype !== (isMp4 ? "video/mp4" : "video/webm")) {
+    throw new BadRequestException(REJECTED);
+  }
+  const validMagic = isMp4
+    ? buffer.length >= 8 && buffer.subarray(4, 8).toString("latin1") === "ftyp"
+    : buffer.length >= 4 && buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+  if (!validMagic) throw new BadRequestException(REJECTED);
 }
 
 export function assertImageUpload(mimetype: string, originalname: string): void {

@@ -14,6 +14,8 @@ import {
   User,
   Video,
 } from "lucide-react";
+import { CatalogDetailHero } from "@/components/catalog/catalog-detail-hero";
+import { catalogContainerClass } from "@/components/catalog/catalog-ui";
 import { BackLink } from "@/components/layout/back-link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -101,7 +103,7 @@ export function CourseDetailClient({ slug }: { slug: string }) {
 
   if (!batch || error) {
     return (
-      <div className="container mx-auto px-4 py-12 sm:px-6 md:py-14">
+      <div className="container mx-auto px-4 py-8 sm:px-6">
         <EmptyState
           title="Course not found"
           description="This course doesn't exist or may have been removed."
@@ -115,16 +117,16 @@ export function CourseDetailClient({ slug }: { slug: string }) {
   const cta = coursePurchaseCta(batch, slug, isLoggedIn);
 
   return (
-    <div className="min-h-screen pb-40 lg:pb-0">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <CourseHeader batch={batch} />
-        <div className="grid gap-6 py-5 lg:grid-cols-[minmax(0,1fr)_19.5rem] lg:items-start">
+    <div className="pb-24 lg:pb-0">
+      <CourseHeader batch={batch} />
+      <div className={catalogContainerClass}>
+        <div className="grid gap-6 py-6 md:py-8 lg:grid-cols-[minmax(0,1fr)_19.5rem] lg:items-start">
           <aside className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24">
-            <div className="rounded-lg border border-border bg-card p-4">
+            <div className="rounded-[22px] border border-border bg-card p-5">
               <PurchaseCard batch={batch} slug={slug} isLoggedIn={isLoggedIn} />
             </div>
           </aside>
-          <div className="min-w-0 space-y-8 lg:col-start-1 lg:row-start-1">
+          <div className="min-w-0 space-y-7 lg:col-start-1 lg:row-start-1">
             <WhatYoullLearnSection
               subjects={batch.subjects}
               outcomes={batch.outcomes ?? []}
@@ -160,78 +162,23 @@ export function CourseDetailClient({ slug }: { slug: string }) {
 }
 
 function CourseHeader({ batch }: { batch: BatchDetail }) {
-  const leadTeachers = batch.teachers.filter(
-    (t) => t.role === "LEAD" || t.role === "SUBJECT",
-  );
+  const leadTeachers = batch.teachers.filter((t) => t.role === "LEAD" || t.role === "SUBJECT");
+  const chips = [
+    batch.language,
+    batch.subjects.length > 0 ? `${batch.subjects.length} subject${batch.subjects.length === 1 ? "" : "s"}` : "",
+    batch.updatedAt ? `Updated ${formatDate(batch.updatedAt)}` : "",
+  ].filter(Boolean);
 
   return (
-    <header className="relative overflow-hidden border-b border-border py-8 md:py-10">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_12%,rgba(29,78,216,0.16),transparent_34%),radial-gradient(circle_at_8%_92%,rgba(168,85,247,0.12),transparent_32%)]"
-      />
-      <div className="relative z-[1] flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-        {batch.thumbnail ? (
-          <SecureImage
-            src={batch.thumbnail}
-            alt=""
-            className="aspect-video w-full max-w-sm overflow-hidden rounded-lg border border-border object-cover lg:w-72 lg:shrink-0"
-          />
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <nav aria-label="Breadcrumb" className="font-mono text-[11px] text-muted-foreground">
-            <ol className="flex flex-wrap items-center gap-1.5">
-              <li>
-                <Link href="/" className="hover:text-foreground">
-                  Home
-                </Link>
-              </li>
-              <li aria-hidden>/</li>
-              <li>
-                <Link href="/courses" className="hover:text-foreground">
-                  Courses
-                </Link>
-              </li>
-              <li aria-hidden>/</li>
-              <li className="max-w-[20rem] truncate text-foreground">{batch.title}</li>
-            </ol>
-          </nav>
-          {batch.targetExam ? (
-            <p className="mt-4 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
-              {batch.targetExam}
-            </p>
-          ) : null}
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl sm:leading-tight">
-            {batch.title}
-          </h1>
-          {batch.shortDescription ? (
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-              {batch.shortDescription}
-            </p>
-          ) : null}
-          <div className="mt-5 flex flex-wrap gap-2 font-mono text-[11px] text-muted-foreground">
-            <span className="rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
-              {batch.language}
-            </span>
-            {batch.subjects.length > 0 ? (
-              <span className="rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
-                {batch.subjects.length} subject{batch.subjects.length === 1 ? "" : "s"}
-              </span>
-            ) : null}
-            {batch.updatedAt ? (
-              <span className="rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
-                Updated {formatDate(batch.updatedAt)}
-              </span>
-            ) : null}
-          </div>
-          {leadTeachers.length > 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Taught by {leadTeachers.map((t) => teacherDisplayName(t)).join(", ")}
-            </p>
-          ) : null}
-        </div>
-      </div>
-    </header>
+    <CatalogDetailHero
+      parent={{ href: "/courses", label: "Courses" }}
+      title={batch.title}
+      eyebrow={batch.targetExam}
+      description={batch.shortDescription}
+      credit={leadTeachers.length > 0 ? `Taught by ${leadTeachers.map(teacherDisplayName).join(", ")}` : null}
+      thumbnail={batch.thumbnail}
+      chips={chips}
+    />
   );
 }
 
@@ -269,14 +216,14 @@ function PurchaseCard({
         </div>
       )}
 
-      <div className="flex items-baseline gap-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {batch.price === 0 ? (
-          <span className="font-mono text-2xl font-semibold text-signal">
+          <span className="h-display text-3xl whitespace-nowrap text-signal">
             Free
           </span>
         ) : (
           <>
-            <span className="font-mono text-2xl font-semibold">
+            <span className="h-display text-3xl whitespace-nowrap">
               {batch.currency} {batch.price.toFixed(0)}
             </span>
             {compareAt && compareAt > batch.price && (
@@ -355,7 +302,7 @@ function WhatYoullLearnSection({
 
   return (
     <section>
-      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 className="h-display text-2xl md:text-3xl">
         What you&apos;ll learn
       </h2>
       <div className="mt-4 divide-y divide-border border-y border-border">
@@ -410,7 +357,7 @@ function DescriptionSection({
 
   return (
     <section>
-      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 className="h-display text-2xl md:text-3xl">
         About this course
       </h2>
       <div className="mt-4">
@@ -453,7 +400,7 @@ function RequirementsSection({ requirements }: { requirements: string[] }) {
 
   return (
     <section>
-      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 className="h-display text-2xl md:text-3xl">
         Requirements
       </h2>
       <ul className="mt-4 space-y-2">
@@ -477,7 +424,7 @@ function TargetAudienceSection({ targetAudience }: { targetAudience: string[] })
 
   return (
     <section>
-      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 className="h-display text-2xl md:text-3xl">
         Who this course is for
       </h2>
       <ul className="mt-4 space-y-2">
@@ -501,7 +448,7 @@ function SkillsSection({ skills }: { skills: string[] }) {
 
   return (
     <section>
-      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 className="h-display text-2xl md:text-3xl">
         Skills you&apos;ll gain
       </h2>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -552,7 +499,7 @@ function FaqSection({ faq }: { faq: CourseFaqEntry[] }) {
 
   return (
     <section>
-      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 className="h-display text-2xl md:text-3xl">
         Frequently asked questions
       </h2>
       <div className="mt-4 overflow-hidden rounded-2xl border border-border">
@@ -689,7 +636,7 @@ function CurriculumSection({
   return (
     <section>
       <div className="flex flex-wrap items-baseline gap-3">
-        <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+        <h2 className="h-display text-2xl md:text-3xl">
           Course curriculum
         </h2>
         {hasCurriculum && (
@@ -761,7 +708,7 @@ function InstructorsSection({ teachers }: { teachers: BatchTeacher[] }) {
 
   return (
     <section>
-      <h2 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 className="h-display text-2xl md:text-3xl">
         {displayTeachers.length === 1 ? "Your instructor" : "Your instructors"}
       </h2>
       <div className="mt-4 space-y-4">

@@ -255,16 +255,7 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-border/70 bg-card">
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 120% 90% at top left, oklch(0.72 0.13 75 / 0.11), transparent 60%), radial-gradient(ellipse 80% 60% at bottom right, oklch(0.58 0.13 72 / 0.06), transparent 70%)",
-        }}
-        aria-hidden={true}
-      />
-
+    <div className="relative overflow-hidden rounded-[22px] bg-(--h-tint)">
       <ImageUpload
         ref={uploadRef}
         folder="profiles"
@@ -278,15 +269,11 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
         className="sr-only"
       />
 
-      <div className="relative flex flex-col items-center gap-2.5 px-3.5 py-3 sm:flex-row sm:items-start sm:gap-3 sm:px-4">
+      <div className="relative flex flex-col items-center gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:gap-5 sm:px-6 sm:py-5">
         <div className="flex shrink-0 flex-col items-center gap-1">
           <div className="relative">
             <div
-              className="size-20 rounded-full p-[2px]"
-              style={{
-                background:
-                  "linear-gradient(135deg, oklch(0.78 0.14 75), oklch(0.58 0.13 72) 50%, oklch(0.7 0.13 75))",
-              }}
+              className="size-20 rounded-full bg-(--h-accent) p-[3px]"
             >
               <div className="flex size-full items-center justify-center overflow-hidden rounded-full border-2 border-background bg-muted">
                 {displayImage ? (
@@ -366,11 +353,8 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
         </div>
 
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <p className="mb-0.5 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            <span className="inline-block h-px w-6 bg-border" />
-            Your account
-          </p>
-          <h1 className="font-display text-3xl font-medium leading-[1.05] tracking-tight text-foreground sm:text-4xl">
+          <p className="mb-1 text-sm font-semibold text-primary">Your account</p>
+          <h1 className="h-display text-3xl text-foreground sm:text-5xl">
             {fullName}
           </h1>
 

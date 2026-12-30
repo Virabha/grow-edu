@@ -104,10 +104,10 @@ export default function LoginPage() {
       >
             {deviceLimit ? (
               <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   One device too many
                 </p>
-                <h1 className="font-display mt-3 text-4xl font-medium leading-tight tracking-tight text-foreground">
+                <h1 className="h-display mt-3 text-4xl text-foreground md:text-5xl">
                   Free up a spot.
                 </h1>
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -211,10 +211,10 @@ export default function LoginPage() {
               </>
             ) : (
               <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                <p className="text-xs font-semibold text-primary">
                   Welcome back
                 </p>
-                <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+                <h1 className="h-display mt-2 text-4xl text-foreground md:text-5xl">
                   Sign in
                 </h1>
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -234,7 +234,7 @@ export default function LoginPage() {
                   <div>
                     <label
                       htmlFor="login-email"
-                      className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                      className="mb-2 block text-xs font-semibold text-muted-foreground"
                     >
                       Email
                     </label>
@@ -256,7 +256,7 @@ export default function LoginPage() {
                     <div className="mb-2 flex items-end justify-between">
                       <label
                         htmlFor="login-password"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                        className="block text-xs font-semibold text-muted-foreground"
                       >
                         Password
                       </label>

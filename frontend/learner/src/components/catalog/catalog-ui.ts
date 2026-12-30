@@ -1,16 +1,14 @@
-export type CatalogTone = "batch" | "course" | "instructor" | "neutral";
-
 export const catalogContainerClass =
   "container mx-auto px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] lg:pl-[max(2rem,env(safe-area-inset-left))] lg:pr-[max(2rem,env(safe-area-inset-right))]";
 
-export const catalogSectionClass = "pt-4 pb-6 md:pt-5 md:pb-8";
+export const catalogSectionClass = "py-6 md:py-8";
 
 export const catalogHeaderGapClass = "mb-3 md:mb-4";
 
 export const catalogEmptyClass =
   "flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border bg-muted/40 px-6 py-8 text-center";
 
-export const catalogGridClass = "grid grid-cols-1 gap-2 lg:grid-cols-2";
+export const catalogGridClass = "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4";
 
 export const catalogInstructorGridClass = catalogGridClass;
 
@@ -21,35 +19,28 @@ export const catalogThumbClass =
   "relative size-10 shrink-0 overflow-hidden rounded-md bg-muted";
 
 export const letterTileClass =
-  "flex size-10 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-[11px] font-medium text-muted-foreground";
-
-export const catalogRailClass: Record<CatalogTone, string> = {
-  batch: "border-l-[4px] border-l-primary",
-  course: "border-l-[4px] border-l-code",
-  instructor: "border-l-[4px] border-l-zinc-400 dark:border-l-zinc-500",
-  neutral: "border-l-[4px] border-l-zinc-300 dark:border-l-zinc-600",
-};
+  "flex size-10 shrink-0 items-center justify-center rounded-md bg-(--h-tint) text-sm font-bold text-primary";
 
 export const catalogRowClass =
-  "flex min-w-0 items-center gap-2.5 rounded-md border border-border bg-card py-2.5 pr-3 pl-2.5 outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-primary/40";
+  "flex min-w-0 items-center gap-2.5 rounded-md border border-border bg-card p-3 outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-primary/40";
 
 export const catalogActionClass =
-  "shrink-0 font-mono text-[11px] font-medium text-muted-foreground";
+  "shrink-0 text-sm font-semibold text-primary";
 
 export const catalogChipClass =
-  "inline-flex max-w-[12rem] items-center truncate rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide text-foreground";
+  "inline-flex max-w-[12rem] items-center truncate rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground";
 
 export const catalogOverlayMetaClass =
-  "flex min-w-0 items-center gap-1.5 truncate font-mono text-[11px] text-muted-foreground";
+  "flex min-w-0 items-start gap-1.5 text-xs text-muted-foreground";
 
 export const catalogEyebrowClass =
-  "font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground";
+  "text-sm font-semibold text-primary";
 
 export const catalogPillActiveClass =
-  "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-md bg-primary px-2.5 text-[11px] font-medium leading-none text-primary-foreground";
+  "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-(--h-ink) px-4 text-sm font-semibold leading-none text-white dark:bg-white dark:text-[#0b1220]";
 
 export const catalogPillIdleClass =
-  "inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-md border border-border bg-card px-2.5 text-[11px] font-medium leading-none text-muted-foreground hover:border-primary/50 hover:text-foreground";
+  "inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border border-border bg-card px-4 text-sm font-semibold leading-none text-foreground hover:border-foreground";
 
 /** Shared width for listing / header / section search fields (not tiny w-44). */
 export const catalogSearchWidthClass =
@@ -59,10 +50,10 @@ export const catalogSearchClass =
   `flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 focus-within:border-primary ${catalogSearchWidthClass}`;
 
 export const catalogToolbarSearchClass =
-  "flex h-9 w-full min-w-0 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 focus-within:border-primary lg:w-64 lg:flex-none";
+  "flex h-11 w-full min-w-0 items-center gap-2 rounded-full border border-border bg-card px-4 focus-within:border-primary lg:w-72 lg:flex-none";
 
 export const catalogHeroSearchClass =
-  "flex h-9 w-full min-w-0 max-w-md items-center gap-1.5 rounded-md border border-border bg-background/90 px-2.5 shadow-sm backdrop-blur-sm focus-within:border-primary";
+  "flex h-12 w-full min-w-0 max-w-md items-center gap-2 rounded-full bg-background px-4 text-foreground focus-within:ring-2 focus-within:ring-[#0b1220]";
 
 export const catalogToolbarRowClass =
   "mb-4 flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center";
@@ -86,12 +77,12 @@ export const catalogSegmentButtonClass =
   "inline-flex h-9 items-center px-2 text-[11px] font-medium leading-none";
 
 export const catalogSelectTriggerClass =
-  "h-9 w-[148px] rounded-md border-border text-[11px]";
+  "h-10 w-[176px] rounded-full border-border bg-card px-4 text-sm font-semibold";
 
 export const catalogToolbarClearButtonClass =
   "size-8 shrink-0 rounded-md p-0 text-muted-foreground hover:text-foreground";
 
 export const catalogChipScrollerClass =
-  "flex h-9 min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scrollbar-hide";
+  "flex h-10 min-w-0 items-center gap-1.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scrollbar-hide";
 
 export const catalogChipWrapClass = "flex flex-wrap gap-1.5";

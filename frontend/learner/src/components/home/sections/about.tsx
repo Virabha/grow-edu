@@ -43,14 +43,14 @@ export function HomeAbout({ data, copy }: HomeSectionProps) {
           </p>
         </ScrollScene>
       ) : null}
-      <HomeActions copy={copy} tone="ink" className="mt-10" />
+      <HomeActions copy={copy} tone="ink" className="mt-8" />
       {hasMedia ? (
-        <div className="h-open relative mt-14 aspect-video overflow-hidden rounded-[28px]">
+        <div className="h-open relative mt-10 aspect-video overflow-hidden rounded-[28px]">
           <HomeMedia image={media.image} video={media.video} alt={media.alt} sizes="100vw" />
         </div>
       ) : null}
       {blocks.length > 0 ? (
-        <div className={cn("mt-16 grid gap-10 md:mt-24 md:gap-16", blocks.length > 1 && "md:grid-cols-2")}>
+        <div className={cn("mt-10 grid gap-8 md:mt-14 md:gap-12", blocks.length > 1 && "md:grid-cols-2")}>
           {blocks.map((block) => {
             const Icon = block.iconName ? getLucideIcon(block.iconName) : null;
             return (

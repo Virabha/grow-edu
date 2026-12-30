@@ -1,22 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
 import Link from "next/link";
-import { SecureImage } from "@/components/ui/secure-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import {
-  catalogActionClass,
-  catalogGridClass,
-  catalogRailClass,
-  catalogRowClass,
-  catalogThumbClass,
-  letterTileClass,
-  pressClass,
-  type CatalogTone,
-} from "@/components/catalog/catalog-ui";
-import { letterMark } from "@/components/catalog/letter-mark";
+import { catalogGridClass } from "@/components/catalog/catalog-ui";
+import { CourseCover } from "@/components/home/course-cover";
 
 interface CatalogListingCardProps {
   href: string;
@@ -28,34 +17,6 @@ interface CatalogListingCardProps {
   price?: ReactNode;
   footerLabel?: string;
   badges?: ReactNode;
-  showArrow?: boolean;
-  tone?: CatalogTone;
-}
-
-function CardThumb({
-  thumbnail,
-  title,
-}: {
-  thumbnail?: string | null;
-  title: string;
-}) {
-  const [failed, setFailed] = useState(false);
-  const showImage = Boolean(thumbnail) && !failed;
-
-  if (!showImage) {
-    return <span className={letterTileClass}>{letterMark(title)}</span>;
-  }
-
-  return (
-    <div className={catalogThumbClass}>
-      <SecureImage
-        src={thumbnail!}
-        alt=""
-        className="absolute inset-0 h-full w-full object-cover"
-        onError={() => setFailed(true)}
-      />
-    </div>
-  );
 }
 
 export function CatalogListingCard({
@@ -68,45 +29,33 @@ export function CatalogListingCard({
   price,
   footerLabel,
   badges,
-  showArrow = true,
-  tone = "neutral",
 }: CatalogListingCardProps) {
   return (
     <Link
       href={href}
-      className={cn(catalogRowClass, catalogRailClass[tone], pressClass)}
+      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-border bg-card outline-none transition-transform duration-200 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-      <CardThumb thumbnail={thumbnail} title={title} />
-
-      <div className="flex min-w-0 flex-1 flex-col justify-center">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {eyebrow ? (
-            <span className="max-w-[10rem] truncate font-mono text-[11px] font-medium text-muted-foreground">
-              {eyebrow}
-            </span>
-          ) : null}
-          {badges}
-        </div>
-        <h3 className="line-clamp-2 text-sm font-medium leading-snug text-foreground">
-          {title}
-        </h3>
+      <CourseCover
+        title={title}
+        image={thumbnail}
+        sizes="(min-width: 1024px) 25vw, 50vw"
+        className="aspect-[5/4] w-full"
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 sm:p-4">
+        {eyebrow || badges ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {badges}
+            {eyebrow ? <span className="max-w-full truncate text-xs font-medium text-muted-foreground">{eyebrow}</span> : null}
+          </div>
+        ) : null}
+        <h3 className="line-clamp-3 text-[0.9375rem] leading-snug font-semibold text-foreground sm:text-base">{title}</h3>
         {meta ? <div className="min-w-0">{meta}</div> : null}
-        {description ? (
-          <p className="line-clamp-1 text-xs text-muted-foreground">
-            {description}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="flex shrink-0 flex-col items-end justify-center gap-0.5">
+        {description ? <p className="line-clamp-2 text-sm text-muted-foreground">{description}</p> : null}
         {footerLabel ? (
-          <span className="font-mono text-[11px] font-medium text-foreground">
-            {footerLabel}
-          </span>
+          <span className="mt-auto pt-1 text-sm font-semibold text-primary">{footerLabel}</span>
         ) : price ? (
-          <div className="min-w-0">{price}</div>
+          <div className="mt-auto min-w-0 pt-1">{price}</div>
         ) : null}
-        {showArrow ? <span className={catalogActionClass}>Open</span> : null}
       </div>
     </Link>
   );
@@ -123,17 +72,17 @@ export function CatalogPrice({
 }) {
   if (price === 0) {
     return (
-      <span className="font-mono text-sm font-medium text-primary">Free</span>
+      <span className="text-base font-bold text-primary">Free</span>
     );
   }
 
   return (
-    <div className="text-right leading-none">
-      <span className="font-mono text-sm font-medium text-foreground">
+    <div className="leading-none">
+      <span className="text-base font-bold text-foreground">
         {currency} {price.toFixed(0)}
       </span>
       {compareAtPrice && compareAtPrice > price ? (
-        <span className="ml-1.5 font-mono text-[11px] text-muted-foreground line-through">
+        <span className="ml-1.5 text-xs text-muted-foreground line-through">
           {currency} {compareAtPrice.toFixed(0)}
         </span>
       ) : null}
@@ -151,7 +100,7 @@ export function catalogDiscountPercent(
 
 export function CatalogDiscountBadge({ percent }: { percent: number }) {
   return (
-    <span className="rounded-md bg-primary px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary-foreground">
+    <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
       −{percent}%
     </span>
   );
@@ -161,31 +110,31 @@ export function CatalogStatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide",
+        "rounded-full px-2.5 py-0.5 text-xs font-semibold first-letter:uppercase",
         status === "ONGOING" && "bg-primary text-primary-foreground",
-        status === "UPCOMING" && "bg-amber-500 text-white dark:text-zinc-950",
+        status === "UPCOMING" && "bg-(--h-accent) text-[#0b1220]",
         (status === "COMPLETED" || status === "ARCHIVED") &&
           "bg-muted text-muted-foreground",
       )}
     >
-      {status}
+      {status.toLowerCase()}
     </span>
   );
 }
 
 export function CatalogCardSkeleton() {
   return (
-    <div className={cn(catalogRowClass, catalogRailClass.neutral)}>
-      <Skeleton className="size-10 rounded-md" />
-      <div className="flex-1 space-y-1.5">
-        <Skeleton className="h-3.5 w-3/4" />
-        <Skeleton className="h-3 w-1/3" />
+    <div className="overflow-hidden rounded-[18px] border border-border bg-card">
+      <Skeleton className="aspect-[5/4] w-full rounded-none" />
+      <div className="space-y-2 p-4">
+        <Skeleton className="h-4 w-4/5" />
+        <Skeleton className="h-4 w-1/3" />
       </div>
     </div>
   );
 }
 
-export function CatalogCardGridSkeleton({ count = 6 }: { count?: number }) {
+export function CatalogCardGridSkeleton({ count = 8 }: { count?: number }) {
   return (
     <div className={catalogGridClass}>
       {Array.from({ length: count }).map((_, i) => (

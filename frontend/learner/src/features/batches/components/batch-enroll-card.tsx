@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CalendarDays, Globe, GraduationCap, Radio, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { catalogDiscountPercent } from "@/components/catalog/catalog-listing-card";
-import { catalogRailClass, pressClass } from "@/components/catalog/catalog-ui";
+import { pressClass } from "@/components/catalog/catalog-ui";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth-store";
 import { buildPurchaseCta } from "@/lib/purchase-cta";
@@ -48,7 +48,7 @@ export function BatchEnrollCard({
   const discount = catalogDiscountPercent(batch.price, batch.compareAtPrice);
 
   return (
-    <div className={cn("rounded-md border border-border bg-card p-4", catalogRailClass.batch)}>
+    <div className={"rounded-[22px] border border-border bg-card p-5"}>
       {batch.pendingPaymentId && !batch.isEnrolled ? (
         <div className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
           <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
@@ -64,23 +64,23 @@ export function BatchEnrollCard({
         </div>
       ) : null}
 
-      <div className="flex items-baseline gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {batch.price === 0 ? (
-          <span className="font-mono text-2xl font-semibold text-primary">Free</span>
+          <span className="h-display text-3xl whitespace-nowrap text-primary">Free</span>
         ) : (
           <>
-            <span className="font-mono text-2xl font-semibold text-foreground">
+            <span className="h-display text-3xl whitespace-nowrap text-foreground">
               {batch.currency} {batch.price.toFixed(0)}
             </span>
             {batch.compareAtPrice && batch.compareAtPrice > batch.price ? (
-              <span className="font-mono text-sm text-muted-foreground line-through">
+              <span className="text-sm text-muted-foreground line-through">
                 {batch.currency} {batch.compareAtPrice.toFixed(0)}
               </span>
             ) : null}
           </>
         )}
         {discount ? (
-          <span className="rounded-md bg-primary px-2 py-0.5 font-mono text-[11px] font-medium text-primary-foreground">
+          <span className="rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
             −{discount}%
           </span>
         ) : null}
@@ -89,7 +89,7 @@ export function BatchEnrollCard({
       <Button
         asChild
         className={cn(
-          "mt-4 h-10 w-full rounded-md text-sm",
+          "mt-4 h-12 w-full text-base font-semibold",
           pressClass,
         )}
       >
@@ -133,7 +133,7 @@ function Fact({
         <Icon className="size-3.5 shrink-0 opacity-70" />
         {label}
       </dt>
-      <dd className="font-mono text-sm font-medium text-foreground">{value}</dd>
+      <dd className="text-sm font-semibold text-foreground">{value}</dd>
     </div>
   );
 }

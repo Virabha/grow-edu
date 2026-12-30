@@ -116,7 +116,7 @@ export function OrderDetailDialog({
         </div>
 
         <section>
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
             Items
           </h3>
           <ul className="divide-y divide-border/60 rounded-lg border border-border/60">
@@ -190,7 +190,7 @@ export function OrderDetailDialog({
 
         {order.refundStatus !== "NONE" && order.refundReason && (
           <section className="rounded-lg border border-border/60 bg-muted/40 p-3">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <h3 className="text-xs font-semibold text-muted-foreground">
               {order.refundStatus === "DECLINED"
                 ? "Why the refund was declined"
                 : "Your refund reason"}
@@ -303,7 +303,7 @@ function Row({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <p className="truncate text-sm">{value}</p>

@@ -41,7 +41,7 @@ export function MegaPanel({
     <div className="w-[min(42rem,calc(100vw-1.5rem))] overflow-hidden rounded-lg border border-border bg-card shadow-lg">
       <div className="flex min-h-0 max-h-[min(24rem,70svh)]">
         <div className="w-44 shrink-0 overflow-y-auto border-r border-border bg-muted/40 p-2 sm:w-52">
-          <p className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
             Categories
           </p>
           {mainCategories.map((cat) => (
@@ -78,7 +78,7 @@ export function MegaPanel({
           </Link>
         </div>
         <div className="min-w-0 flex-1 overflow-y-auto p-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">
             {activeCategory?.name ?? "Batches"}
           </p>
           {hasChildren ? (

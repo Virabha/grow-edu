@@ -1,17 +1,15 @@
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { SubjectArt } from "@/components/home/course-cover";
 import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="mb-5 grid size-14 place-items-center rounded-full bg-muted">
-        <BookOpen className="size-7 text-muted-foreground" />
-      </div>
-      <h1 className="font-display text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-8 text-center">
+      <SubjectArt kind="book" sizes="14rem" className="h-bob h-auto w-48" />
+      <h1 className="h-display h-poster mt-4 text-5xl text-foreground md:text-7xl">
         Page not found
       </h1>
-      <p className="mt-3 max-w-md text-sm text-muted-foreground">
+      <p className="mt-3 max-w-md text-base text-muted-foreground">
         The page you&apos;re looking for doesn&apos;t exist or may have been moved.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">

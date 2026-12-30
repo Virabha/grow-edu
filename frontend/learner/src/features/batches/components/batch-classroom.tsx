@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { subjectKind, subjectTone } from "@/components/home/course-cover";
 import {
   catalogChipScrollerClass,
   catalogContainerClass,
@@ -206,21 +207,21 @@ function ClassroomHeader({ batch }: { batch: BatchDetail }) {
     blurb.length > 0 && !isPlaceholderTitle(blurb) ? blurb : summary;
 
   return (
-    <section className="border-b border-border bg-card">
-      <div className={`${catalogContainerClass} flex items-center gap-2.5 py-3`}>
-        <Button variant="outline" size="icon-sm" asChild className="shrink-0 shadow-xs">
+    <section style={subjectTone(subjectKind(batch.title))} className="shrink-0">
+      <div className={`${catalogContainerClass} flex items-center gap-3 py-4 md:py-5`}>
+        <Button variant="outline" size="icon-sm" asChild className="shrink-0 border-transparent bg-white text-[#0b1220] shadow-none hover:bg-white/85 hover:text-[#0b1220] dark:border-transparent dark:bg-white dark:hover:bg-white/85">
           <Link href="/my-batches" aria-label="My batches">
             <ArrowLeft className="size-4" />
           </Link>
         </Button>
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="text-sm font-semibold">
             {batch.targetExam ?? "Your batch"}
           </p>
-          <h1 className="truncate text-base font-semibold leading-tight text-foreground">
+          <h1 className="h-display truncate text-2xl md:text-4xl">
             {batch.title}
           </h1>
-          <p className="truncate text-xs text-muted-foreground">{detail}</p>
+          <p className="mt-0.5 truncate text-sm">{detail}</p>
         </div>
       </div>
     </section>
@@ -274,7 +275,9 @@ function ClassroomSummary({
         <dl className="grid grid-cols-3 border-t text-sm">
           <SummaryFact
             label="Attendance"
-            value={`${progress.sessions.attendancePercent}%`}
+            value={
+              progress.sessions.attendancePercent === null ? "—" : `${progress.sessions.attendancePercent}%`
+            }
             hint={`${progress.sessions.attended} of ${progress.sessions.liveTotal} classes`}
           />
           <SummaryFact

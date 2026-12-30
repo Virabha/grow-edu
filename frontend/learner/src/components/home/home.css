@@ -1,44 +1,11 @@
 .home2 {
-  --h-ink: #0b1220;
-  --h-ink-soft: #18233c;
-  --h-on-ink: #ffffff;
-  --h-on-ink-muted: rgb(255 255 255 / 0.76);
-  --h-ink-line: rgb(255 255 255 / 0.18);
-  --h-blue: #1d4ed8;
-  --h-accent: #ffd23f;
-  --h-pink: #ffb8e0;
-  --h-line: color-mix(in oklab, var(--foreground) 12%, transparent);
-  --h-tint: #f1f5fd;
-  --h-card: #ffffff;
-}
-
-.dark .home2 {
-  --h-ink: #141c2e;
-  --h-ink-soft: #1f2a44;
-  --h-tint: #111827;
-  --h-card: #1a2234;
-}
-
-.home2 {
   overflow-x: clip;
-}
-
-.home2 .h-display {
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.08;
-  text-wrap: balance;
 }
 
 .home2 .h-display em,
 .home2 .h-accent-word {
   font-style: normal;
   color: var(--h-accent);
-}
-
-.home2 .h-poster {
-  letter-spacing: -0.055em;
-  line-height: 0.92;
 }
 
 .home2 .h-hero {
@@ -280,12 +247,6 @@
 @media (prefers-reduced-motion: reduce) and (min-width: 1024px) {
   .home2 .h-pan-track {
     flex-wrap: wrap;
-  }
-}
-
-@keyframes h-bob {
-  50% {
-    transform: translateY(-7%) rotate(5deg);
   }
 }
 

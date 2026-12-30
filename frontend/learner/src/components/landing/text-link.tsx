@@ -10,7 +10,7 @@ export function TextLink({
   return (
     <Link
       href={href}
-      className="font-mono text-[11px] font-medium text-primary underline-offset-4 hover:underline"
+      className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
     >
       {children}
     </Link>

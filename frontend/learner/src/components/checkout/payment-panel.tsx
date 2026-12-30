@@ -23,7 +23,7 @@ export function PaymentPanel({
 
   return (
     <div className="space-y-3">
-      <p className="font-mono text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Transfer {formatMoney(amount, currency)} exactly.
       </p>
 
@@ -42,7 +42,7 @@ export function PaymentPanel({
             </div>
           ) : null}
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               UPI
             </p>
             {qr.upiId ? (
@@ -58,7 +58,7 @@ export function PaymentPanel({
 
       {hasBank ? (
         <div className={hasUpi ? "border-t border-border pt-2" : undefined}>
-          <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          <p className="mb-1 text-xs font-semibold text-muted-foreground">
             Bank transfer
           </p>
           {qr.bankAccountHolder ? (

@@ -167,7 +167,7 @@ function SubjectSection({
         ) : (
           <span
             className={cn(
-              "shrink-0 font-mono text-[10px] tabular-nums",
+              "shrink-0 text-xs tabular-nums",
               hasSelected ? "text-primary" : "text-muted-foreground",
             )}
           >

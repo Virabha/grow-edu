@@ -30,9 +30,9 @@ export function HomeWhy({ data, copy }: HomeSectionProps) {
         className="h-pan"
         style={Object.assign<CSSProperties, Record<string, number>>({}, { "--n": data.why.length + offset })}
       >
-        <div className="h-pan-stage py-16 md:py-20 lg:py-0">
+        <div className="h-pan-stage py-10 md:py-14 lg:py-0">
           <div className={catalogContainerClass}>
-            <HomeHeading id="why-heading" copy={copy} className="lg:mb-10" />
+            <HomeHeading id="why-heading" copy={copy} />
           </div>
           <ul className="h-pan-track px-4 sm:px-6 lg:gap-5 lg:px-[6vw]">
             {hasMedia ? (

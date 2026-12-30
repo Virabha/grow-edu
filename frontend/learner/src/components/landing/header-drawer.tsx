@@ -298,7 +298,7 @@ export function LearnerMobileNav({
                     return (
                       <li key={`${row.label}-${row.href ?? "group"}`}>
                         {showSection ? (
-                          <p className="px-2.5 pb-1 pt-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                          <p className="px-2.5 pb-1 pt-2 text-xs font-semibold text-muted-foreground">
                             {row.section}
                           </p>
                         ) : null}
@@ -475,7 +475,7 @@ function YouIntro({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{userName}</p>
-          <p className="truncate font-mono text-[11px] text-muted-foreground">
+          <p className="truncate text-xs text-muted-foreground">
             {userEmail}
           </p>
         </div>

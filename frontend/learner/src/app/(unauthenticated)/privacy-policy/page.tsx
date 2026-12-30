@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MarketingHero } from "@/components/landing/marketing-hero";
 import { Shield, Lock, Cookie, Eye, Server, Baby, RefreshCw, Mail } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -127,28 +128,15 @@ const sections = [
 export default function PrivacyPolicyPage() {
   return (
     <main className="bg-background">
-        <section className="border-b border-border bg-card py-16 md:py-20">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                — Legal —
-              </p>
-              <h1 className="font-display mt-4 text-4xl font-medium leading-tight tracking-tight text-foreground sm:text-5xl md:text-6xl">
-                Privacy <em className="text-primary">Policy.</em>
-              </h1>
-              <p className="mt-5 text-base leading-relaxed text-muted-foreground">
-                Your privacy matters. This policy explains how we collect,
-                use, and safeguard your personal information.
-              </p>
-              <p className="mt-2 text-xs uppercase tracking-widest text-muted-foreground/70">
-                Last updated February 2026
-              </p>
-            </div>
-          </div>
-        </section>
+      <MarketingHero
+        tone="ink"
+        eyebrow="Last updated February 2026"
+        title="Privacy policy"
+        subtitle="Your privacy matters. This policy explains how we collect, use, and safeguard your personal information."
+      />
 
-        <section className="py-10 md:py-14">
-          <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <section className="py-6 md:py-9">
+          <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <div className="space-y-6">
               {sections.map((section) => (
                 <div key={section.title} className="group">
@@ -157,32 +145,32 @@ export default function PrivacyPolicyPage() {
                       <section.icon className="size-4 text-primary" />
                     </div>
                     <div className="flex-1">
-                      <h2 className="font-display text-xl font-medium leading-snug text-foreground sm:text-2xl">
+                      <h2 className="h-display text-xl text-foreground md:text-2xl">
                         {section.title}
                       </h2>
                       {section.content.map((paragraph, i) => (
                         <p
                           key={i}
-                          className="mt-2 text-sm leading-relaxed text-muted-foreground"
+                          className="mt-2 text-base leading-relaxed text-muted-foreground"
                         >
                           {paragraph}
                         </p>
                       ))}
                       {section.list && (
-                        <ul className="mt-3 space-y-2">
+                        <ul className="mt-2 space-y-1.5">
                           {section.list.map((item, i) => (
                             <li
                               key={i}
-                              className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"
+                              className="flex items-start gap-2 text-base leading-relaxed text-muted-foreground"
                             >
-                              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary/60" />
+                              <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-primary/60" />
                               {item}
                             </li>
                           ))}
                         </ul>
                       )}
                       {section.footer && (
-                        <p className="mt-3 text-sm leading-relaxed text-muted-foreground italic">
+                        <p className="mt-3 text-base leading-relaxed text-muted-foreground italic">
                           {section.footer}
                         </p>
                       )}
@@ -192,8 +180,8 @@ export default function PrivacyPolicyPage() {
               ))}
             </div>
 
-            <div className="mt-12 rounded-2xl border border-border bg-card p-7 text-center">
-              <p className="text-sm leading-relaxed text-muted-foreground">
+            <div className="mt-6 rounded-2xl border border-border bg-card p-5 md:p-6 text-center">
+              <p className="text-base leading-relaxed text-muted-foreground">
                 Questions about our privacy practices?{" "}
                 <a
                   href="mailto:contact@grotutor.com"

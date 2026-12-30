@@ -46,8 +46,8 @@ export default async function BlogCategoryPage({
         eyebrow={chrome.blogKicker || "Writing"}
         title={`${category.name} articles`}
         subtitle={`Everything we have published under ${category.name}.`}
-        imageSrc="/images/landing/books.jpg"
-        imagePosition="center"
+        tone="ink"
+        art={["book", "spark", "layers"]}
         headingId="blog-category-hero-heading"
       />
       <BlogListing

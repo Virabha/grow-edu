@@ -8,7 +8,6 @@ import {
 } from "@/components/catalog/catalog-listing-card";
 import { letterMark } from "@/components/catalog/letter-mark";
 import {
-  catalogRailClass,
   letterTileClass,
 } from "@/components/catalog/catalog-ui";
 import { SecureImage } from "@/components/ui/secure-image";
@@ -59,14 +58,13 @@ export function BatchReceipt({
     <aside
       className={cn(
         "overflow-hidden rounded-md border border-border bg-card",
-        catalogRailClass.batch,
       )}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Fee challan
         </p>
-        <p className="font-mono text-[10px] font-medium uppercase tracking-wide text-primary">
+        <p className="text-xs font-semibold text-primary">
           {statusCopy(status)}
         </p>
       </div>
@@ -85,7 +83,7 @@ export function BatchReceipt({
         )}
         <div className="min-w-0 flex-1">
           {batch.targetExam ? (
-            <p className="truncate font-mono text-[11px] font-medium uppercase tracking-wide text-primary">
+            <p className="truncate text-xs font-semibold text-primary">
               {batch.targetExam}
             </p>
           ) : null}
@@ -99,7 +97,7 @@ export function BatchReceipt({
         {faculty ? (
           <p className="truncate text-xs text-muted-foreground">{faculty}</p>
         ) : null}
-        <p className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <CalendarDays className="size-3 shrink-0" aria-hidden />
           <span className="truncate">
             {formatSchedule(batch.startDate, batch.endDate)}
@@ -125,7 +123,7 @@ export function BatchReceipt({
           </div>
         ) : null}
         <div className="flex items-end justify-between gap-3 pt-1">
-          <dt className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <dt className="text-xs font-semibold text-muted-foreground">
             {statusCopy(status)}
           </dt>
           <dd className="text-right">
@@ -142,7 +140,7 @@ export function BatchReceipt({
       </dl>
 
       {paymentId ? (
-        <p className="border-t border-border px-3 py-1.5 font-mono text-[10px] text-muted-foreground">
+        <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
           Ref {paymentId.slice(0, 8).toUpperCase()}
         </p>
       ) : null}
@@ -151,12 +149,12 @@ export function BatchReceipt({
         <div className="border-t border-border p-3">{action}</div>
       ) : status === "due" ? (
         <div className="border-t border-border">
-          <p className="bg-primary px-3 py-2.5 text-center font-mono text-[11px] font-medium text-primary-foreground">
+          <p className="bg-primary px-3 py-2.5 text-center text-xs font-medium text-primary-foreground">
             Pay {formatMoney(dueAmount, batch.currency)} exactly
           </p>
         </div>
       ) : status === "review" ? (
-        <p className="flex items-center gap-2 border-t border-border px-3 py-2.5 font-mono text-[11px] text-amber-800 dark:text-amber-300">
+        <p className="flex items-center gap-2 border-t border-border px-3 py-2.5 text-xs text-amber-800 dark:text-amber-300">
           <Loader2 className="size-3.5 animate-spin" aria-hidden />
           Waiting on admin review
         </p>

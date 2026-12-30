@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
                 <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <CheckCircle2 className="size-6" />
                 </div>
-                <h1 className="font-display mt-5 text-3xl font-medium leading-tight tracking-tight text-foreground">
+                <h1 className="h-display mt-5 text-4xl text-foreground md:text-5xl">
                   Check your email.
                 </h1>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -75,10 +75,10 @@ export default function ForgotPasswordPage() {
               </div>
             ) : (
               <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   Reset your password
                 </p>
-                <h1 className="font-display mt-3 text-4xl font-medium leading-tight tracking-tight text-foreground">
+                <h1 className="h-display mt-3 text-4xl text-foreground md:text-5xl">
                   Forgot it?
                 </h1>
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -92,7 +92,7 @@ export default function ForgotPasswordPage() {
                   <div>
                     <label
                       htmlFor="forgot-email"
-                      className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                      className="mb-2 block text-xs font-semibold text-muted-foreground"
                     >
                       Email
                     </label>

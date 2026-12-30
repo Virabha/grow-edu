@@ -39,8 +39,8 @@ export default async function BlogPage({
           chrome.blogSubtitle ||
           "Study method, exam strategy, and what we are changing in the product."
         }
-        imageSrc="/images/landing/books.jpg"
-        imagePosition="center"
+        tone="ink"
+        art={["book", "spark", "layers"]}
         headingId="blog-hero-heading"
       />
       <BlogListing posts={posts} categories={categories} search={search} />

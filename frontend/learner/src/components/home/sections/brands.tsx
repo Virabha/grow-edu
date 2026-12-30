@@ -1,6 +1,6 @@
-import Image from "next/image";
 import type { HomeSectionProps } from "../home-data";
 import { HomeSection } from "../primitives";
+import { QuietImage } from "../quiet-image";
 
 type Logo = { id: string; name: string; logoUrl: string; websiteUrl: string | null };
 
@@ -8,19 +8,17 @@ const MARQUEE_THRESHOLD = 6;
 
 function LogoImage({ logo, decorative }: { logo: Logo; decorative: boolean }) {
   return (
-    <Image
+    <QuietImage
       src={logo.logoUrl}
       alt={decorative ? "" : logo.name}
-      width={120}
-      height={40}
-      className="h-7 w-auto object-contain opacity-60 transition-opacity group-hover:opacity-100 motion-reduce:transition-none"
+      className="h-7 w-auto max-w-40 object-contain opacity-60 transition-opacity group-hover:opacity-100 motion-reduce:transition-none"
     />
   );
 }
 
 function LogoItem({ logo, decorative }: { logo: Logo; decorative: boolean }) {
   return (
-    <li className="flex items-center">
+    <li className="flex items-center not-has-[img]:hidden">
       {logo.websiteUrl && !decorative ? (
         <a
           href={logo.websiteUrl}
@@ -56,7 +54,7 @@ export function HomeBrands({ data, copy }: HomeSectionProps) {
     <HomeSection
       tone="paper"
       labelledBy={heading ? "brands-heading" : undefined}
-      className="py-10 md:py-10"
+      className="py-7 not-has-[img]:hidden md:py-8"
     >
       {heading ? (
         <h2 id="brands-heading" className="mb-6 text-center text-sm font-semibold text-muted-foreground">

@@ -8,7 +8,7 @@ export function HomeStats({ data, copy }: HomeSectionProps) {
   return (
     <HomeSection
       label={copy.title || copy.kicker || undefined}
-      className="overflow-clip bg-(--h-accent) text-[#0b1220] md:py-20"
+      className="overflow-clip bg-(--h-accent) text-[#0b1220]"
     >
       <dl className="grid gap-x-12 gap-y-6 md:grid-cols-2 md:gap-y-12">
         {data.stats.map(({ value, suffix, label }, index) => (

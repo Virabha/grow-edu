@@ -1,64 +1,35 @@
 import Link from "next/link";
 import { SecureImage } from "@/components/ui/secure-image";
-import { cn } from "@/lib/utils";
-import {
-  catalogActionClass,
-  catalogRailClass,
-  catalogRowClass,
-  catalogThumbClass,
-  letterTileClass,
-  pressClass,
-} from "@/components/catalog/catalog-ui";
+import { tileStyle } from "@/components/home/sections/color-tile";
 import { letterMark } from "@/components/catalog/letter-mark";
-
-export function instructorInitials(name: string) {
-  return letterMark(name);
-}
 
 interface CatalogInstructorCardProps {
   href: string;
   name: string;
+  index: number;
   specialty?: string;
   avatarUrl?: string | null;
-  actionLabel?: string;
 }
 
-export function CatalogInstructorCard({
-  href,
-  name,
-  specialty,
-  avatarUrl,
-  actionLabel,
-}: CatalogInstructorCardProps) {
+export function CatalogInstructorCard({ href, name, index, specialty, avatarUrl }: CatalogInstructorCardProps) {
   return (
-    <Link
-      href={href}
-      className={cn(
-        catalogRowClass,
-        catalogRailClass.instructor,
-        pressClass,
-      )}
-    >
-      {avatarUrl ? (
-        <div className={catalogThumbClass}>
+    <Link href={href} className="group block min-w-0 rounded-[18px] outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <div style={tileStyle(index)} className="relative aspect-[4/5] overflow-hidden rounded-[18px]">
+        {avatarUrl ? (
           <SecureImage
             src={avatarUrl}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover"
+            fallbackInitials={letterMark(name)}
+            className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
           />
-        </div>
-      ) : (
-        <span className={letterTileClass}>{letterMark(name)}</span>
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">{name}</p>
-        {specialty ? (
-          <p className="truncate font-mono text-[11px] text-muted-foreground">
-            {specialty}
-          </p>
-        ) : null}
+        ) : (
+          <span className="h-display absolute inset-0 grid place-items-center text-6xl" aria-hidden>
+            {letterMark(name)}
+          </span>
+        )}
       </div>
-      {actionLabel ? <span className={catalogActionClass}>{actionLabel}</span> : null}
+      <p className="mt-3 text-base font-semibold text-foreground group-hover:underline md:text-lg">{name}</p>
+      {specialty ? <p className="mt-0.5 text-sm text-muted-foreground">{specialty}</p> : null}
     </Link>
   );
 }

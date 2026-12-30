@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpen, Mail, Phone, Tag } from "lucide-react";
+import { MarketingHero } from "@/components/landing/marketing-hero";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -29,36 +30,27 @@ const highlights = [
 export default function PricingPage() {
   return (
     <main className="bg-background">
-      <section className="border-b border-border bg-card py-16 md:py-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              — Pricing —
-            </p>
-            <h1 className="font-display mt-4 text-4xl font-medium leading-tight tracking-tight text-foreground sm:text-5xl md:text-6xl">
-              Simple, <em className="text-primary">transparent</em> pricing.
-            </h1>
-            <p className="mt-5 text-base leading-relaxed text-muted-foreground">
-              Pay per course or batch — no subscription, no hidden fees. The
-              price is shown on every enrolment page before you commit.
-            </p>
-          </div>
-        </div>
-      </section>
+      <MarketingHero
+        tone="lime"
+        art={["pie", "bars", "math"]}
+        eyebrow="Pricing"
+        title="Simple, transparent pricing"
+        subtitle="Pay per course or batch — no subscription, no hidden fees. The price is shown on every enrolment page before you commit."
+      />
 
-      <section className="py-10 md:py-14">
-        <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div className="space-y-6">
+      <section className="py-6 md:py-9">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-3 md:grid-cols-3">
             {highlights.map((item) => (
-              <div key={item.title} className="flex items-start gap-3">
+              <div key={item.title} className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                   <item.icon className="size-4 text-primary" />
                 </div>
                 <div className="flex-1">
-                  <h2 className="font-display text-xl font-medium leading-snug text-foreground sm:text-2xl">
+                  <h2 className="h-display text-xl text-foreground md:text-2xl">
                     {item.title}
                   </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-base leading-relaxed text-muted-foreground">
                     {item.body}
                   </p>
                 </div>
@@ -66,9 +58,9 @@ export default function PricingPage() {
             ))}
           </div>
 
-          <div className="mt-12 rounded-2xl border border-border bg-card p-7">
-            <h3 className="font-display text-lg font-medium">Browse the catalogue</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          <div className="mt-3 rounded-2xl border border-border bg-card p-5 md:p-5">
+            <h3 className="h-display text-2xl">Browse the catalogue</h3>
+            <p className="mt-1 text-base leading-relaxed text-muted-foreground">
               The best way to see what grotutor costs is to browse our live
               batches and courses. Prices are listed on each enrolment page.
             </p>
@@ -88,9 +80,9 @@ export default function PricingPage() {
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-border bg-card p-7">
-            <h3 className="font-display text-lg font-medium">Need a custom quote?</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          <div className="mt-3 rounded-2xl border border-border bg-card p-5 md:p-5">
+            <h3 className="h-display text-2xl">Need a custom quote?</h3>
+            <p className="mt-1 text-base leading-relaxed text-muted-foreground">
               For group enrolments, institutional licensing, or any other
               pricing questions, reach out and we will get back to you within
               two business days.

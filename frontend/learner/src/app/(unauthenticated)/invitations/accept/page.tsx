@@ -305,7 +305,7 @@ function AcceptInvitation() {
   return (
     <Shell>
       <div className="rounded-lg border border-border bg-muted/30 p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Invited to join grotutor
         </p>
         <p className="mt-1 text-sm font-semibold text-foreground">

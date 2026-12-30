@@ -46,7 +46,6 @@ type PriceFilter = "all" | "free" | "paid";
 type SortBy = "default" | "price-asc" | "price-desc";
 
 const PAGE_SIZE = 12;
-const HERO_IMAGE = "/images/landing/study-1.jpg";
 const DEFAULT_SUBTITLE = "Self-paced lectures, practice, and doubt support.";
 
 export function CoursesView({ chrome }: { chrome: PageChrome }) {
@@ -130,13 +129,13 @@ export function CoursesView({ chrome }: { chrome: PageChrome }) {
         eyebrow={chrome.coursesKicker || "Catalog"}
         title={heroTitle}
         subtitle={heroSubtitle}
-        imageSrc={HERO_IMAGE}
-        imagePosition="center"
+        tone="yellow"
+        art={["laptop", "spark", "orbit"]}
         headingId="courses-hero-heading"
       />
 
       <MarketingSection>
-        <div className={catalogToolbarRowClass}>
+        <div className={cn(catalogToolbarRowClass, "lg:flex-wrap")}>
           <form
             className={catalogToolbarSearchClass}
             onSubmit={(e) => e.preventDefault()}
@@ -166,7 +165,7 @@ export function CoursesView({ chrome }: { chrome: PageChrome }) {
             ) : null}
           </form>
 
-          <div className={cn(catalogChipScrollerClass, "flex-1")}>
+          <div className={cn(catalogChipScrollerClass, "lg:order-last lg:basis-full")}>
             <Link
               href="/courses"
               className={
@@ -191,7 +190,7 @@ export function CoursesView({ chrome }: { chrome: PageChrome }) {
           </div>
 
           <div
-            className="flex h-9 shrink-0 items-center gap-1.5"
+            className="flex h-10 shrink-0 items-center gap-1.5 lg:ml-auto"
             role="group"
             aria-label="Price filter"
           >
@@ -321,14 +320,13 @@ function CourseCard({ batch }: { batch: Batch }) {
 
   return (
     <CatalogListingCard
-      tone="course"
       href={`/courses/${batch.slug}`}
       title={batch.title}
       thumbnail={batch.thumbnail}
       eyebrow={batch.language || undefined}
       meta={
         batch.targetExam ? (
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <p className="text-xs font-semibold text-primary/90">
             {batch.targetExam}
           </p>
         ) : null

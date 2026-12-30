@@ -85,9 +85,7 @@ function InvalidInvite({ reason }: { reason: string }) {
         <div className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4">
           <XCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
           <div>
-            <p className="text-sm font-medium text-foreground">
-              Invalid invite
-            </p>
+            <h1 className="text-lg font-semibold text-foreground">Invalid invite</h1>
             <p className="mt-1 text-sm text-muted-foreground">{reason}</p>
           </div>
         </div>
@@ -221,10 +219,10 @@ function SignedInView({ token }: { token: string }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+        <p className="text-xs font-semibold text-primary">
           Organisation invite
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+        <h1 className="h-display mt-2 text-4xl text-foreground md:text-5xl">
           Claim your seat
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -401,10 +399,10 @@ function CreateAccountView({ token }: { token: string }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+        <p className="text-xs font-semibold text-primary">
           Organisation invite
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+        <h1 className="h-display mt-2 text-4xl text-foreground md:text-5xl">
           Create your account
         </h1>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -429,7 +427,7 @@ function CreateAccountView({ token }: { token: string }) {
             <div>
               <label
                 htmlFor="join-first-name"
-                className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                className="mb-2 block text-xs font-semibold text-muted-foreground"
               >
                 First name
               </label>
@@ -449,7 +447,7 @@ function CreateAccountView({ token }: { token: string }) {
             <div>
               <label
                 htmlFor="join-last-name"
-                className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                className="mb-2 block text-xs font-semibold text-muted-foreground"
               >
                 Last name
               </label>
@@ -471,7 +469,7 @@ function CreateAccountView({ token }: { token: string }) {
           <div>
             <label
               htmlFor="join-email"
-              className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+              className="mb-2 block text-xs font-semibold text-muted-foreground"
             >
               Email
             </label>
@@ -493,7 +491,7 @@ function CreateAccountView({ token }: { token: string }) {
           <div>
             <label
               htmlFor="join-password"
-              className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+              className="mb-2 block text-xs font-semibold text-muted-foreground"
             >
               Password
             </label>

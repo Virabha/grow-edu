@@ -30,13 +30,13 @@ export function MarketingSection({
   return (
     <section
       id={id}
-      className={cn(catalogSectionClass, "border-b border-border", className)}
+      className={cn(catalogSectionClass, className)}
     >
       <div className={cn(catalogContainerClass, bodyClassName)}>
         {showHeader ? (
           <div
             className={cn(
-              "mb-4 border-b border-border pb-3",
+              "mb-5",
               showAside
                 ? "flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4"
                 : undefined,
@@ -44,12 +44,12 @@ export function MarketingSection({
           >
             <div className="min-w-0">
               {eyebrow ? (
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                <p className="mb-1 text-sm font-semibold text-primary">
                   {eyebrow}
                 </p>
               ) : null}
               {title ? (
-                <h2 className="mt-1 font-display text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                <h2 className="h-display text-3xl text-foreground md:text-5xl">
                   {title}
                 </h2>
               ) : null}
@@ -59,7 +59,7 @@ export function MarketingSection({
                 {actions}
               </div>
             ) : description ? (
-              <p className="max-w-sm text-sm text-muted-foreground">
+              <p className="max-w-sm text-base text-muted-foreground">
                 {description}
               </p>
             ) : null}

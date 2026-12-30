@@ -62,7 +62,7 @@ function FooterColumn({ heading, items }: { heading: string; items: SiteMenuItem
   return (
     <div className="min-w-0 lg:col-span-2">
       {heading ? (
-        <h4 className="text-xs font-bold uppercase tracking-widest text-white">
+        <h4 className="text-sm font-semibold text-white">
           {heading}
         </h4>
       ) : null}
@@ -99,7 +99,7 @@ function FooterHoursColumn({
   return (
     <div className="min-w-0 lg:col-span-2">
       {heading ? (
-        <h4 className="text-xs font-bold uppercase tracking-widest text-white">
+        <h4 className="text-sm font-semibold text-white">
           {heading}
         </h4>
       ) : null}
@@ -168,9 +168,9 @@ export async function Footer() {
   return (
     <footer
       id="site-footer"
-      className="scroll-mt-20 bg-[#0A0A0A] pb-[calc(var(--learner-tabbar-offset)+0.75rem)] text-white lg:pb-4"
+      className="scroll-mt-20 bg-[#0b1220] pb-[calc(var(--learner-tabbar-offset)+0.75rem)] text-white lg:pb-4"
     >
-      <div className={`${catalogContainerClass} py-12 sm:py-16`}>
+      <div className={`${catalogContainerClass} py-8 md:py-10`}>
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:grid-cols-12">
           {hasBrand ? (
             <div className="col-span-2 min-w-0 sm:col-span-4 lg:col-span-4">
@@ -254,7 +254,7 @@ export async function Footer() {
           )}
         </div>
         {footerSettings.copyrightText || footerSettings.footerNote ? (
-          <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/50 sm:flex-row">
+          <div className="mt-7 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-4 text-xs text-white/65 sm:flex-row">
             {footerSettings.copyrightText ? <p>{footerSettings.copyrightText}</p> : null}
             {footerSettings.footerNote ? <p>{footerSettings.footerNote}</p> : null}
           </div>

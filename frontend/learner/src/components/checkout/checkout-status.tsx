@@ -66,7 +66,7 @@ export function CheckoutComplete({ slug }: { slug: string }) {
 
 export function CheckoutReviewBanner() {
   return (
-    <div className="mb-3 flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 font-mono text-[11px] text-amber-800 dark:text-amber-300">
+    <div className="mb-3 flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
       <Loader2 className="size-3.5 animate-spin" aria-hidden />
       Proof submitted — we&apos;ll enroll you once an admin reviews it.
     </div>

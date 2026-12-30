@@ -109,7 +109,7 @@ function OrdersView() {
                   setPage(1);
                 }}
               >
-                <SelectTrigger className="h-9 w-full text-xs sm:w-[180px]">
+                <SelectTrigger className="h-9 w-full border-(--h-button-line) text-xs sm:w-[180px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

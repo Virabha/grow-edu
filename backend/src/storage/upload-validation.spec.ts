@@ -46,6 +46,17 @@ const JPEG_CONTENT = Buffer.concat([
   Buffer.alloc(8, 0x00),
 ]);
 
+const MP4_CONTENT = Buffer.concat([
+  Buffer.from([0x00, 0x00, 0x00, 0x18]),
+  Buffer.from("ftypisom"),
+  Buffer.alloc(8, 0x00),
+]);
+
+const WEBM_CONTENT = Buffer.concat([
+  Buffer.from([0x1a, 0x45, 0xdf, 0xa3]),
+  Buffer.alloc(12, 0x00),
+]);
+
 describe("assertPdfUpload", () => {
   it("accepts a valid PDF with correct MIME, extension, and magic bytes", () => {
     expect(() =>
@@ -431,6 +442,46 @@ describe("resolveFilesUpload", () => {
   it("rejects executables in assignment submissions", () => {
     expect(() =>
       resolveFilesUpload(undefined, "application/octet-stream", "a.exe", Buffer.from("MZ")),
+    ).toThrow(BadRequestException);
+  });
+
+  it("accepts valid mp4 and webm landing videos in cms-video", () => {
+    expect(resolveFilesUpload("cms-video", "video/mp4", "hero.mp4", MP4_CONTENT)).toEqual({
+      folder: "cms-video",
+      extension: "mp4",
+      contentType: "video/mp4",
+    });
+    expect(resolveFilesUpload("cms-video", "video/webm", "hero.webm", WEBM_CONTENT)).toEqual({
+      folder: "cms-video",
+      extension: "webm",
+      contentType: "video/webm",
+    });
+  });
+
+  it("rejects a landing video with the wrong mimetype", () => {
+    expect(() =>
+      resolveFilesUpload("cms-video", "video/webm", "hero.mp4", MP4_CONTENT),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      resolveFilesUpload("cms-video", "application/octet-stream", "hero.webm", WEBM_CONTENT),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects a landing video with the wrong magic bytes", () => {
+    expect(() =>
+      resolveFilesUpload("cms-video", "video/mp4", "hero.mp4", WEBM_CONTENT),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      resolveFilesUpload("cms-video", "video/webm", "hero.webm", MP4_CONTENT),
+    ).toThrow(BadRequestException);
+  });
+
+  it("rejects an image in cms-video and a video in cms", () => {
+    expect(() =>
+      resolveFilesUpload("cms-video", "image/png", "a.png", PNG_CONTENT),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      resolveFilesUpload("cms", "video/mp4", "hero.mp4", MP4_CONTENT),
     ).toThrow(BadRequestException);
   });
 });

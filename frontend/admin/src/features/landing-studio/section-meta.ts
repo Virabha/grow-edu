@@ -78,10 +78,50 @@ export type CopyDraft = {
   kicker: string;
   actionLabel: string;
   actionHref: string;
+  secondaryLabel: string;
+  secondaryHref: string;
   cardStyle: string;
   layout: string;
-  imageUrl: string;
+  media: Record<string, string>;
   featured: FeaturedPick[];
   categoryIds: string[];
   extras: Record<string, string>;
 };
+
+export type MediaFieldKind = "image" | "video" | "text";
+
+export type MediaFieldSpec = {
+  field: string;
+  label: string;
+  kind: MediaFieldKind;
+  aspectClassName?: string;
+  cropAspect?: number;
+};
+
+export const MEDIA_FIELDS: Record<string, MediaFieldSpec[]> = {
+  hero: [
+    { field: "imageUrl", label: "Still image", kind: "image", aspectClassName: "aspect-video", cropAspect: 16 / 9 },
+    { field: "mobileImageUrl", label: "Phone image (portrait)", kind: "image", aspectClassName: "aspect-[4/5]", cropAspect: 4 / 5 },
+    { field: "videoUrl", label: "Background video", kind: "video" },
+    { field: "mediaAlt", label: "Image description", kind: "text" },
+    { field: "popularLabel", label: "Label before category chips", kind: "text" },
+  ],
+  why: [
+    { field: "imageUrl", label: "Side image", kind: "image", aspectClassName: "aspect-[4/3]", cropAspect: 4 / 3 },
+    { field: "videoUrl", label: "Side video", kind: "video" },
+    { field: "mediaAlt", label: "Image description", kind: "text" },
+  ],
+  about: [
+    { field: "imageUrl", label: "Image", kind: "image", aspectClassName: "aspect-[4/5]", cropAspect: 4 / 5 },
+    { field: "videoUrl", label: "Video", kind: "video" },
+    { field: "mediaAlt", label: "Image description", kind: "text" },
+  ],
+  workshop: [
+    { field: "learnerImageUrl", label: "Learner card image", kind: "image", aspectClassName: "aspect-[16/10]", cropAspect: 16 / 10 },
+    { field: "instructorImageUrl", label: "Instructor card image", kind: "image", aspectClassName: "aspect-[16/10]", cropAspect: 16 / 10 },
+  ],
+};
+
+export const MEDIA_FIELD_NAMES = [
+  ...new Set(Object.values(MEDIA_FIELDS).flatMap((specs) => specs.map((spec) => spec.field))),
+];

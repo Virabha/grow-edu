@@ -1,3 +1,6 @@
+import { cache } from "react";
+import type { BatchesListResponse } from "./api/services/batches";
+import type { Category } from "./api/services/categories";
 import { getPublicJson } from "./public-http";
 
 export const TESTIMONIALS_TAG = "cms-testimonials";
@@ -120,8 +123,23 @@ export interface AboutTeaser {
   missionIcon: string;
 }
 
+const loadPublic = cache((path: string) => getPublicJson<unknown>(path, undefined));
+
 async function fetchPublic<T>(path: string, _tag: string, fallback: T): Promise<T> {
-  return getPublicJson(path, fallback);
+  const data = await loadPublic(path);
+  return data === undefined || data === null ? fallback : (data as T);
+}
+
+export function getPublicCategories(): Promise<Category[]> {
+  return fetchPublicList<Category>("/categories", "categories");
+}
+
+export function getPublicBatches(): Promise<BatchesListResponse | null> {
+  return fetchPublic<BatchesListResponse | null>(
+    "/batches?limit=20",
+    "batches",
+    null,
+  );
 }
 
 async function fetchPublicList<T>(path: string, tag: string): Promise<T[]> {

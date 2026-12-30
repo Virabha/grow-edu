@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,13 @@ import { categoriesApi } from "@/lib/api/services/categories";
 import { batchesApi } from "@/features/batches/api/batches.api";
 import { useUpdateResource, type ResourceRow } from "@/lib/hooks/use-resource";
 import { getApiError } from "@/lib/api/errors";
-import type { CopyDraft, FeaturedPick } from "./section-meta";
+import {
+  MEDIA_FIELDS,
+  MEDIA_FIELD_NAMES,
+  type CopyDraft,
+  type FeaturedPick,
+  type MediaFieldSpec,
+} from "./section-meta";
 import { errorFor, fieldErrors, sectionCopySchema } from "./landing-schema";
 
 const COURSE_EXTRAS = [
@@ -29,6 +35,10 @@ const COURSE_EXTRAS = [
   ["libraryTitle", "Second rail title"],
   ["libraryActionLabel", "Second rail link label"],
 ] as const;
+
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+
+const OWN_TEXT_SECTIONS = new Set(["hero", "workshop"]);
 
 const CODING_EXTRAS = [
   ["guestTitle", "Guest title"],
@@ -74,19 +84,23 @@ function featuredFrom(value: unknown): FeaturedPick[] {
 function fromRow(row: ResourceRow): CopyDraft {
   const config = asConfig(row.config);
   const extras: Record<string, string> = {};
-  for (const [key] of [...COURSE_EXTRAS, ...CODING_EXTRAS, ["libraryActionHref", ""]]) {
+  for (const [key] of [...COURSE_EXTRAS, ...CODING_EXTRAS, ["libraryActionHref", ""], ["emptyText", ""]]) {
     extras[key] = str(config[key]);
   }
   extras.guestHref = str(config.guestHref);
+  const media: Record<string, string> = {};
+  for (const field of MEDIA_FIELD_NAMES) media[field] = str(config[field]);
   return {
     name: str(row.name),
     subtitle: str(row.subtitle),
     kicker: str(config.kicker),
     actionLabel: str(config.actionLabel),
     actionHref: str(config.actionHref),
+    secondaryLabel: str(config.secondaryLabel),
+    secondaryHref: str(config.secondaryHref),
     cardStyle: str(config.cardStyle),
     layout: str(config.layout),
-    imageUrl: str(config.imageUrl),
+    media,
     featured: featuredFrom(config.featuredCourses),
     categoryIds: idList(config.categoryIds),
     extras,
@@ -116,6 +130,7 @@ export function SectionCopyForm({
   const key = String(row.key);
   const update = useUpdateResource("home-sections");
   const [draft, setDraft] = useState(() => fromRow(row));
+  const latest = useRef(draft);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
   const { data: categories = [] } = useQuery({
@@ -124,9 +139,13 @@ export function SectionCopyForm({
     enabled: key === "courses" || key === "categories",
   });
 
+  const mediaSpecs = MEDIA_FIELDS[key] ?? [];
+  const ownText = OWN_TEXT_SECTIONS.has(key);
+
   const savedAt = String(row.updatedAt ?? "");
   useEffect(() => {
     const next = fromRow(row);
+    latest.current = next;
     setDraft(next);
     setErrors({});
     setChecked(false);
@@ -135,17 +154,16 @@ export function SectionCopyForm({
 
   useEffect(() => {
     if (!checked) return;
-    const parsed = sectionCopySchema.safeParse(draft);
+    const parsed = sectionCopySchema(!ownText).safeParse(draft);
     setErrors(parsed.success ? {} : fieldErrors(parsed.error));
-  }, [checked, draft]);
+  }, [checked, draft, ownText]);
 
   function patch(partial: Partial<CopyDraft>) {
     onTouch();
-    setDraft((current) => {
-      const next = { ...current, ...partial };
-      onDraft(next);
-      return next;
-    });
+    const next = { ...latest.current, ...partial };
+    latest.current = next;
+    setDraft(next);
+    onDraft(next);
   }
 
   const loadCourses = useMemo(
@@ -189,7 +207,7 @@ export function SectionCopyForm({
   }));
 
   function save() {
-    const parsed = sectionCopySchema.safeParse(draft);
+    const parsed = sectionCopySchema(!ownText).safeParse(draft);
     if (!parsed.success) {
       setChecked(true);
       setErrors(fieldErrors(parsed.error));
@@ -202,6 +220,8 @@ export function SectionCopyForm({
     config.kicker = draft.kicker;
     config.actionLabel = draft.actionLabel;
     config.actionHref = draft.actionHref;
+    config.secondaryLabel = draft.secondaryLabel;
+    config.secondaryHref = draft.secondaryHref;
     if (key === "courses") {
       config.cardStyle = draft.cardStyle || "portrait";
       config.layout = draft.layout || "showcase";
@@ -209,12 +229,13 @@ export function SectionCopyForm({
       config.categoryIds = draft.categoryIds;
       for (const [field] of COURSE_EXTRAS) config[field] = draft.extras[field] ?? "";
       config.libraryActionHref = draft.extras.libraryActionHref ?? "";
+      config.emptyText = draft.extras.emptyText ?? "";
     }
     if (key === "categories") {
       config.cardStyle = draft.cardStyle || "tile";
       config.categoryIds = draft.categoryIds;
     }
-    if (key === "why") config.imageUrl = draft.imageUrl;
+    for (const { field } of mediaSpecs) config[field] = draft.media[field] ?? "";
     if (key === "coding") {
       for (const [field] of CODING_EXTRAS) config[field] = draft.extras[field] ?? "";
       config.guestHref = draft.extras.guestHref ?? "";
@@ -234,21 +255,46 @@ export function SectionCopyForm({
   return (
     <div className="space-y-3 rounded-md border border-border bg-card p-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Kicker" error={errors.kicker}>
-          <Input value={draft.kicker} onChange={(e) => patch({ kicker: e.target.value })} />
-        </Field>
-        <Field label="Title" error={errors.name}>
-          <Input value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
-        </Field>
-        <Field label="Subtitle" className="sm:col-span-2" error={errors.subtitle}>
-          <Textarea value={draft.subtitle} onChange={(e) => patch({ subtitle: e.target.value })} />
-        </Field>
-        <Field label="Link label" error={errors.actionLabel}>
-          <Input value={draft.actionLabel} onChange={(e) => patch({ actionLabel: e.target.value })} />
-        </Field>
-        <Field label="Link" error={errors.actionHref}>
-          <LinkTargetField value={draft.actionHref} onChange={(actionHref) => patch({ actionHref })} />
-        </Field>
+        {ownText ? null : (
+          <>
+            <Field label="Kicker" error={errors.kicker}>
+              <Input value={draft.kicker} onChange={(e) => patch({ kicker: e.target.value })} />
+            </Field>
+            <Field label="Title" error={errors.name}>
+              <Input value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
+            </Field>
+            <Field label="Subtitle" className="sm:col-span-2" error={errors.subtitle}>
+              <Textarea value={draft.subtitle} onChange={(e) => patch({ subtitle: e.target.value })} />
+            </Field>
+          </>
+        )}
+        {key === "workshop" ? null : (
+          <>
+            <Field label="Link label" error={errors.actionLabel}>
+              <Input value={draft.actionLabel} onChange={(e) => patch({ actionLabel: e.target.value })} />
+            </Field>
+            <Field label="Link" error={errors.actionHref}>
+              <LinkTargetField value={draft.actionHref} onChange={(actionHref) => patch({ actionHref })} />
+            </Field>
+            <Field label="Second button label" error={errors.secondaryLabel}>
+              <Input
+                value={draft.secondaryLabel}
+                onChange={(e) => patch({ secondaryLabel: e.target.value })}
+              />
+            </Field>
+            <Field label="Second button link" error={errors.secondaryHref}>
+              <LinkTargetField
+                value={draft.secondaryHref}
+                onChange={(secondaryHref) => patch({ secondaryHref })}
+              />
+            </Field>
+            {key === "hero" ? (
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                Hero slides have their own buttons. These two show when there are no slides.
+              </p>
+            ) : null}
+          </>
+        )}
       </div>
 
       {key === "courses" ? (
@@ -288,6 +334,17 @@ export function SectionCopyForm({
               loadOptions={loadCategories}
               placeholder="All categories"
               searchPlaceholder="Search categories"
+            />
+          </Field>
+          <Field
+            label="Message when a filter has no courses"
+            className="sm:col-span-2"
+            error={errors["extras.emptyText"]}
+          >
+            <Input
+              value={draft.extras.emptyText ?? ""}
+              placeholder="No courses found."
+              onChange={(e) => patch({ extras: { ...draft.extras, emptyText: e.target.value } })}
             />
           </Field>
           {draft.layout === "split"
@@ -338,18 +395,26 @@ export function SectionCopyForm({
         </div>
       ) : null}
 
-      {key === "why" ? (
-        <Field label="Side image" error={errors.imageUrl}>
-          <FileUpload
-            value={draft.imageUrl || null}
-            preview={draft.imageUrl || undefined}
-            folder="cms"
-            cropAspect={4 / 3}
-            aspectClassName="aspect-[4/3]"
-            onUploadComplete={(_key, url) => patch({ imageUrl: url })}
-            onRemove={() => patch({ imageUrl: "" })}
-          />
-        </Field>
+      {mediaSpecs.length > 0 ? (
+        <div className="space-y-3 rounded-md border border-dashed border-border p-3">
+          <div>
+            <p className="text-sm font-medium">New design media</p>
+            <p className="text-xs text-muted-foreground">
+              These fields are used by the new design preview.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {mediaSpecs.map((spec) => (
+              <MediaField
+                key={spec.field}
+                spec={spec}
+                value={draft.media[spec.field] ?? ""}
+                error={errors[`media.${spec.field}`]}
+                onChange={(value) => patch({ media: { ...latest.current.media, [spec.field]: value } })}
+              />
+            ))}
+          </div>
+        </div>
       ) : null}
 
       {key === "coding" ? (
@@ -419,6 +484,49 @@ function Field({
       {children}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
+  );
+}
+
+function MediaField({
+  spec,
+  value,
+  error,
+  onChange,
+}: {
+  spec: MediaFieldSpec;
+  value: string;
+  error?: string;
+  onChange: (value: string) => void;
+}) {
+  if (spec.kind === "text") {
+    return (
+      <Field label={spec.label} error={error}>
+        <Input value={value} onChange={(e) => onChange(e.target.value)} />
+      </Field>
+    );
+  }
+  const video = spec.kind === "video";
+  return (
+    <Field label={spec.label} className="sm:col-span-2" error={error}>
+      <FileUpload
+        value={value || null}
+        preview={value || undefined}
+        folder={video ? "cms-video" : "cms"}
+        accept={video ? "video/mp4,video/webm" : "image/*"}
+        maxBytes={video ? MAX_VIDEO_BYTES : undefined}
+        mediaKind={spec.kind}
+        label={video ? "Upload MP4 or WebM" : "Upload image"}
+        cropAspect={spec.cropAspect}
+        aspectClassName={spec.aspectClassName ?? "aspect-video"}
+        onUploadComplete={(_key, url) => onChange(url)}
+        onRemove={() => onChange("")}
+      />
+      <Input
+        value={value}
+        placeholder={video ? "Or paste a video link" : "Or paste an image link"}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </Field>
   );
 }
 

@@ -41,53 +41,72 @@ function requirePair(
   }
 }
 
-export const sectionCopySchema = z
-  .object({
-    name: limited(300).min(1, "Title is required"),
-    subtitle: limited(2000),
-    kicker: limited(80),
-    actionLabel: limited(60),
-    actionHref: siteLink,
-    cardStyle: limited(40),
-    layout: limited(40),
-    imageUrl: mediaUrl,
-    featured: z
-      .array(
-        z.object({
-          slug: z.string().trim().min(1, "Choose a published course"),
-          title: z.string().trim().min(1, "Choose a published course"),
-        }),
-      )
-      .max(12, "Feature at most 12 courses"),
-    categoryIds: z.array(z.string().trim().min(1)).max(24, "Choose at most 24 categories"),
-    extras: z.object({
-      libraryKicker: limited(80).optional(),
-      libraryTitle: limited(120).optional(),
-      libraryActionLabel: limited(60).optional(),
-      libraryActionHref: siteLink.optional(),
-      guestTitle: limited(120).optional(),
-      guestBody: limited(500).optional(),
-      guestCta: limited(60).optional(),
-      guestHref: siteLink.optional(),
-    }),
-  })
-  .superRefine((value, ctx) => {
-    requirePair(ctx, value.actionLabel, value.actionHref, ["actionLabel"], ["actionHref"]);
-    requirePair(
-      ctx,
-      value.extras.libraryActionLabel ?? "",
-      value.extras.libraryActionHref ?? "",
-      ["extras", "libraryActionLabel"],
-      ["extras", "libraryActionHref"],
-    );
-    requirePair(
-      ctx,
-      value.extras.guestCta ?? "",
-      value.extras.guestHref ?? "",
-      ["extras", "guestCta"],
-      ["extras", "guestHref"],
-    );
-  });
+export const sectionCopySchema = (titleRequired: boolean) =>
+  z
+    .object({
+      name: titleRequired ? limited(300).min(1, "Title is required") : limited(300),
+      subtitle: limited(2000),
+      kicker: limited(80),
+      actionLabel: limited(60),
+      actionHref: siteLink,
+      secondaryLabel: limited(60),
+      secondaryHref: siteLink,
+      cardStyle: limited(40),
+      layout: limited(40),
+      media: z.object({
+        imageUrl: mediaUrl.optional(),
+        mobileImageUrl: mediaUrl.optional(),
+        videoUrl: mediaUrl.optional(),
+        learnerImageUrl: mediaUrl.optional(),
+        instructorImageUrl: mediaUrl.optional(),
+        mediaAlt: limited(200).optional(),
+        popularLabel: limited(60).optional(),
+      }),
+      featured: z
+        .array(
+          z.object({
+            slug: z.string().trim().min(1, "Choose a published course"),
+            title: z.string().trim().min(1, "Choose a published course"),
+          }),
+        )
+        .max(12, "Feature at most 12 courses"),
+      categoryIds: z.array(z.string().trim().min(1)).max(24, "Choose at most 24 categories"),
+      extras: z.object({
+        libraryKicker: limited(80).optional(),
+        libraryTitle: limited(120).optional(),
+        libraryActionLabel: limited(60).optional(),
+        libraryActionHref: siteLink.optional(),
+        emptyText: limited(160).optional(),
+        guestTitle: limited(120).optional(),
+        guestBody: limited(500).optional(),
+        guestCta: limited(60).optional(),
+        guestHref: siteLink.optional(),
+      }),
+    })
+    .superRefine((value, ctx) => {
+      requirePair(ctx, value.actionLabel, value.actionHref, ["actionLabel"], ["actionHref"]);
+      requirePair(
+        ctx,
+        value.secondaryLabel,
+        value.secondaryHref,
+        ["secondaryLabel"],
+        ["secondaryHref"],
+      );
+      requirePair(
+        ctx,
+        value.extras.libraryActionLabel ?? "",
+        value.extras.libraryActionHref ?? "",
+        ["extras", "libraryActionLabel"],
+        ["extras", "libraryActionHref"],
+      );
+      requirePair(
+        ctx,
+        value.extras.guestCta ?? "",
+        value.extras.guestHref ?? "",
+        ["extras", "guestCta"],
+        ["extras", "guestHref"],
+      );
+    });
 
 export const heroSettingsSchema = z
   .object({

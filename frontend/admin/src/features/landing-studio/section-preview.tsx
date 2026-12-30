@@ -16,6 +16,13 @@ const DEVICES = [
 
 type DeviceId = (typeof DEVICES)[number]["id"];
 
+const DESIGNS = [
+  { id: "current", label: "Current" },
+  { id: "new", label: "New design" },
+] as const;
+
+type DesignId = (typeof DESIGNS)[number]["id"];
+
 const STYLE_LABEL: Record<string, string> = {
   portrait: "Large image cards",
   compact: "Compact cards",
@@ -31,8 +38,9 @@ function learnerOrigin() {
   return new URL(env.NEXT_PUBLIC_LEARNER_URL).origin;
 }
 
-function previewPath(sectionKey: string) {
-  return sectionKey === "page-chrome" ? "/about-us" : "/";
+function previewPath(sectionKey: string, design: DesignId) {
+  if (sectionKey === "page-chrome") return "/about-us";
+  return design === "new" ? "/preview/home" : "/";
 }
 
 function previewAnchor(sectionKey: string) {
@@ -55,9 +63,10 @@ export function SectionPreview({
   const title = draft?.name.trim() || sectionLabel(sectionKey);
   const [deviceId, setDeviceId] = useState<DeviceId>("desktop");
   const [fit, setFit] = useState(true);
+  const [designId, setDesignId] = useState<DesignId>("current");
   const [previewReady, setPreviewReady] = useState(false);
   const device = DEVICES.find((item) => item.id === deviceId) ?? DEVICES[2];
-  const path = previewPath(sectionKey);
+  const path = previewPath(sectionKey, designId);
   const anchor = previewAnchor(sectionKey);
   const origin = learnerOrigin();
   const src = `${origin}${path}?preview=${refreshKey}`;
@@ -67,21 +76,25 @@ export function SectionPreview({
     try {
       const raw = localStorage.getItem(PREVIEW_STORAGE);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as { device?: string; fit?: boolean };
+      const parsed = JSON.parse(raw) as { device?: string; fit?: boolean; design?: string };
       if (DEVICES.some((item) => item.id === parsed.device)) {
         setDeviceId(parsed.device as DeviceId);
       }
       if (typeof parsed.fit === "boolean") setFit(parsed.fit);
+      if (DESIGNS.some((item) => item.id === parsed.design)) {
+        setDesignId(parsed.design as DesignId);
+      }
     } catch {
       /* ignore a bad saved preference */
+    } finally {
+      setPreviewReady(true);
     }
-    setPreviewReady(true);
   }, []);
 
   useEffect(() => {
     if (!previewReady) return;
-    localStorage.setItem(PREVIEW_STORAGE, JSON.stringify({ device: deviceId, fit }));
-  }, [deviceId, fit, previewReady]);
+    localStorage.setItem(PREVIEW_STORAGE, JSON.stringify({ device: deviceId, fit, design: designId }));
+  }, [deviceId, fit, designId, previewReady]);
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-md border border-border bg-card">
@@ -92,6 +105,24 @@ export function SectionPreview({
             {title} · {device.width}px
           </p>
         </div>
+        {sectionKey === "page-chrome" ? null : (
+          <div className="flex items-center rounded-md border border-border p-0.5">
+            {DESIGNS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={item.id === designId}
+                onClick={() => setDesignId(item.id)}
+                className={cn(
+                  "h-7 rounded-[5px] px-2 text-[11px] font-medium text-muted-foreground",
+                  item.id === designId && "bg-primary text-primary-foreground",
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-center rounded-md border border-border p-0.5">
           {DEVICES.map((item) => {
             const Icon = item.icon;

@@ -9,6 +9,7 @@ import {
   CatalogStatusBadge,
   catalogDiscountPercent,
 } from "@/components/catalog/catalog-listing-card";
+import { catalogChipScrollerClass } from "@/components/catalog/catalog-ui";
 import { batchesApi, type Batch, type BatchesListResponse } from "@/lib/api/services/batches";
 import { categoriesApi, type Category } from "@/lib/api/services/categories";
 import { extraStr, featuredCourses, idList, type FeaturedCourse, type SectionCopy } from "@/lib/home-copy";
@@ -173,7 +174,7 @@ function FilterPills({
 }) {
   if (filters.length < 2) return null;
   return (
-    <div className="mb-8 flex flex-wrap gap-2">
+    <div className={cn(catalogChipScrollerClass, "-mx-1 mb-6 h-auto gap-2 p-1")}>
       {filters.map((filter) => (
         <button
           key={filter.label}
@@ -181,7 +182,7 @@ function FilterPills({
           aria-pressed={active === filter.id}
           onClick={() => onChange(filter.id)}
           className={cn(
-            "min-h-11 rounded-full px-5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none",
+            "min-h-11 shrink-0 rounded-full px-5 text-sm whitespace-nowrap font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none",
             active === filter.id
               ? "bg-(--h-ink) text-(--h-on-ink) dark:bg-white dark:text-[#0b1220]"
               : "bg-(--h-card) hover:bg-(--h-blue) hover:text-white",

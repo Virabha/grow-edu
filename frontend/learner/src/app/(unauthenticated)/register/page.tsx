@@ -85,8 +85,8 @@ export default function RegisterPage() {
       extras={
         <ul className="mt-6 space-y-2">
           {perks.map((p) => (
-            <li key={p} className="flex items-center gap-2.5 text-sm text-foreground">
-              <CheckCircle2 className="size-4 shrink-0 text-signal" />
+            <li key={p} className="flex items-center gap-2.5 text-sm font-medium text-white">
+              <CheckCircle2 className="size-4 shrink-0 text-(--h-accent)" />
               {p}
             </li>
           ))}

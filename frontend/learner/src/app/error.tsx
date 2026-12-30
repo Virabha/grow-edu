@@ -27,7 +27,7 @@ export default function RouteError({
   }
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-16 text-center">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-8 text-center">
       <PageSlip />
       <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
         This page didn&apos;t load
@@ -37,7 +37,7 @@ export default function RouteError({
         fixes it.
       </p>
       {error.digest ? (
-        <p className="mt-3 font-mono text-[11px] text-muted-foreground/70">
+        <p className="mt-3 text-xs text-muted-foreground/70">
           Reference: {error.digest}
         </p>
       ) : null}

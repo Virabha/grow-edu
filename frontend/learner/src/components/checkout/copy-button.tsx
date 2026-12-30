@@ -12,7 +12,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
         navigator.clipboard.writeText(value);
         toast.success(`${label} copied`);
       }}
-      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground hover:border-primary hover:text-foreground"
+      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground"
       aria-label={`Copy ${label}`}
     >
       <Copy className="size-3" />
@@ -34,7 +34,7 @@ export function DetailRow({
 }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-border py-2 last:border-b-0">
-      <span className="shrink-0 font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="shrink-0 text-xs font-semibold text-muted-foreground">
         {label}
       </span>
       <span className="flex min-w-0 items-center justify-end gap-2 text-right">

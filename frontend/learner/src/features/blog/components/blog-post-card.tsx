@@ -8,6 +8,7 @@ import {
   catalogOverlayMetaClass,
   pressClass,
 } from "@/components/catalog/catalog-ui";
+import { CourseCover } from "@/components/home/course-cover";
 import { SecureImage } from "@/components/ui/secure-image";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,7 @@ export function BlogPostCard({ post }: { post: BlogPostSummary }) {
     <Link
       href={`/blog/${post.slug}`}
       className={cn(
-        "flex min-w-0 flex-col overflow-hidden rounded-md border border-border bg-card outline-none transition-shadow hover:bg-muted/70 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary/40",
+        "flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-border bg-card outline-none transition-shadow hover:bg-muted/70 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary/40",
         pressClass,
       )}
     >
@@ -44,16 +45,16 @@ export function BlogPostCard({ post }: { post: BlogPostSummary }) {
             onError={() => setFailed(true)}
           />
         ) : (
-          <span className="absolute inset-0 bg-[url('/images/landing/books.jpg')] bg-cover bg-center" />
+          <CourseCover title={post.title} className="absolute inset-0" />
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-3 py-3.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-4">
         {post.categoryName ? (
-          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-primary">
+          <span className="text-xs font-semibold text-primary">
             {post.categoryName.trim()}
           </span>
         ) : null}
-        <h3 className="line-clamp-2 font-display text-base font-semibold leading-snug text-foreground">
+        <h3 className="line-clamp-3 text-lg font-semibold leading-snug text-foreground">
           {post.title}
         </h3>
         <p className={catalogOverlayMetaClass}>{blogPostMeta(post)}</p>

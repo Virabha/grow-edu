@@ -55,7 +55,7 @@ export function ProofFileField({
         ) : null}
       </div>
       {file && !error ? (
-        <p className="break-all font-mono text-[11px] text-muted-foreground">
+        <p className="break-all text-xs text-muted-foreground">
           {file.name}
         </p>
       ) : null}

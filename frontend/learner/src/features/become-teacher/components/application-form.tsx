@@ -49,7 +49,7 @@ function Field({
     <div className="space-y-1.5">
       <Label
         htmlFor={id}
-        className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+        className="text-xs font-semibold text-muted-foreground"
       >
         {label}
       </Label>
@@ -137,7 +137,7 @@ export function ApplicationForm({
   return (
     <div className="rounded-md border border-border bg-card p-4 sm:p-5">
       <div className="mb-4 border-b border-border pb-3">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Instructor intake
         </p>
         <p className="mt-1 text-sm text-foreground">

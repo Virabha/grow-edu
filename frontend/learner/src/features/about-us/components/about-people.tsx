@@ -65,7 +65,7 @@ export function AboutPeople({
                       </h3>
                     ) : null}
                     {dir.designation ? (
-                      <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.12em] text-primary">
+                      <p className="mt-0.5 text-xs font-semibold text-primary">
                         {dir.designation}
                       </p>
                     ) : null}
@@ -99,7 +99,7 @@ export function AboutPeople({
               className="rounded-md border border-border bg-card px-3 py-2.5"
             >
               {person.designation ? (
-                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {person.designation}
                 </p>
               ) : null}

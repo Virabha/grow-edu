@@ -261,7 +261,7 @@ export default function CodingProblemPage(props: {
       <div className="flex min-h-0 flex-1 overflow-hidden max-md:flex-col">
         <div className="flex min-w-0 flex-col gap-5 overflow-y-auto border-border/60 px-4 py-4 max-md:max-h-[38%] max-md:border-b md:w-2/5 md:border-r md:px-5">
           <section>
-            <h2 className="mb-2.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-primary">
+            <h2 className="mb-2.5 text-xs font-semibold text-primary">
               Problem
             </h2>
             <ContentBlockList blocks={problem.statement} rich={problem.statementRich} />
@@ -269,7 +269,7 @@ export default function CodingProblemPage(props: {
 
           {problem.constraints.length > 0 && (
             <section>
-              <h2 className="mb-2.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-primary">
+              <h2 className="mb-2.5 text-xs font-semibold text-primary">
                 Constraints
               </h2>
               <ContentBlockList blocks={problem.constraints} rich={problem.constraintsRich} />
@@ -278,7 +278,7 @@ export default function CodingProblemPage(props: {
 
           {pastResults.length > 0 && (
             <section>
-              <h2 className="mb-2.5 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-primary">
+              <h2 className="mb-2.5 text-xs font-semibold text-primary">
                 Your submissions
               </h2>
               <div className="space-y-1.5">
@@ -315,7 +315,7 @@ export default function CodingProblemPage(props: {
               <button
                 type="button"
                 onClick={() => setEditorialOpen((v) => !v)}
-                className="flex w-full items-center justify-between py-1 font-mono text-[13px] font-semibold uppercase tracking-[0.14em] text-primary"
+                className="flex w-full items-center justify-between py-1 text-xs font-semibold text-primary"
               >
                 <span className="flex items-center gap-1.5">
                   <BookOpen className="size-3.5" />

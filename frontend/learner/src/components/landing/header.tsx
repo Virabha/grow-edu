@@ -186,7 +186,7 @@ export function Header() {
                   aria-haspopup="menu"
                   aria-expanded={userMenuOpen}
                 >
-                  <span className="flex size-8 items-center justify-center rounded-md bg-primary font-mono text-[11px] font-bold text-primary-foreground">
+                  <span className="flex size-8 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
                     {userInitials}
                   </span>
                 </button>

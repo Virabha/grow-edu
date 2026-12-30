@@ -18,8 +18,6 @@ import { AboutNav, type AboutNavItem } from "./about-nav";
 import { AboutPeople } from "./about-people";
 import { AboutTopics } from "./about-topics";
 
-const HERO_IMAGE = "/images/landing/classroom-2.jpg";
-
 export function AboutView({
   about,
   instructors,
@@ -68,8 +66,8 @@ export function AboutView({
           eyebrow={chrome.aboutKicker || "Institute"}
           title={about.hero.title || "About grotutor"}
           subtitle={about.hero.subtitle || undefined}
-          imageSrc={HERO_IMAGE}
-          imagePosition="68% center"
+          tone="ink"
+          art={["steps", "cap", "spark"]}
           headingId="about-hero-heading"
           primaryAction={ctaPrimary}
           secondaryAction={ctaSecondary}
@@ -110,9 +108,10 @@ export function AboutView({
           }
         >
           <div className={catalogGridClass}>
-            {preview.map((instructor) => (
+            {preview.map((instructor, index) => (
               <CatalogInstructorCard
                 key={instructor.profileId}
+                index={index}
                 href={`/instructors/${instructor.userId}`}
                 name={instructor.name}
                 specialty={
@@ -126,11 +125,11 @@ export function AboutView({
       ) : null}
 
       {showCta ? (
-        <section className={cn(catalogSectionClass, "pb-10")}>
+        <section className={catalogSectionClass}>
           <div className={catalogContainerClass}>
-            <div className="flex flex-col items-start justify-between gap-4 rounded-md border border-border bg-card p-5 sm:flex-row sm:items-center">
+            <div className="flex flex-col items-start justify-between gap-4 rounded-[22px] bg-(--h-tint) p-6 sm:flex-row md:p-8 sm:items-center">
               <div className="max-w-xl">
-                <h2 className="font-display text-lg font-semibold tracking-tight">
+                <h2 className="h-display text-2xl md:text-4xl">
                   {ctaTitle}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">{ctaBody}</p>

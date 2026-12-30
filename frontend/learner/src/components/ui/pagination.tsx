@@ -172,7 +172,7 @@ export function PaginationBar({
       )}
     >
       {showSummary ? (
-        <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
+        <p className="text-xs tabular-nums text-muted-foreground">
           <span className="text-foreground">{totalItems}</span> {itemLabel}
           {showControls ? (
             <>
@@ -183,7 +183,7 @@ export function PaginationBar({
           ) : null}
         </p>
       ) : (
-        <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
+        <p className="text-xs tabular-nums text-muted-foreground">
           Page <span className="text-foreground">{currentPage}</span> of{" "}
           <span className="text-foreground">{totalPages}</span>
         </p>

@@ -56,7 +56,7 @@ export function HomeBrands({ data, copy }: HomeSectionProps) {
     <HomeSection
       tone="paper"
       labelledBy={heading ? "brands-heading" : undefined}
-      className="py-10 md:py-10"
+      className="py-7 md:py-8"
     >
       {heading ? (
         <h2 id="brands-heading" className="mb-6 text-center text-sm font-semibold text-muted-foreground">

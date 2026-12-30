@@ -17,7 +17,7 @@ export function CheckoutBackLink({
   return (
     <Link
       href={href}
-      className="inline-flex w-fit max-w-full shrink-0 items-center gap-0.5 rounded-md font-mono text-[11px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="inline-flex w-fit max-w-full shrink-0 items-center gap-0.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
     >
       <ChevronLeft className="size-3.5" aria-hidden />
       {children}
@@ -49,7 +49,7 @@ export function CheckoutFrame({
         >
           {back}
           <span className="hidden h-3 w-px shrink-0 bg-border sm:block" aria-hidden />
-          <p className="hidden font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground sm:block">
+          <p className="hidden text-xs font-semibold text-muted-foreground sm:block">
             {kicker}
           </p>
           <h1 className="min-w-0 truncate text-sm font-semibold text-foreground">

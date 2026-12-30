@@ -56,7 +56,7 @@ function PageLayout({
         className={cn(
           catalogContainerClass,
           "shrink-0",
-          headerContent ? "py-3" : "pt-4 pb-3 sm:pt-5",
+          headerContent ? "py-3" : "pt-4 pb-1",
         )}
       >
         {headerContent ?? (

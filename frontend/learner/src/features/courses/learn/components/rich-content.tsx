@@ -59,7 +59,7 @@ export function RichContentViewer({
 
   if (isError || !data) {
     return (
-      <p className="px-4 py-16 text-center text-sm text-muted-foreground">
+      <p className="px-4 py-8 text-center text-sm text-muted-foreground">
         This article could not be loaded.
       </p>
     );
@@ -68,7 +68,7 @@ export function RichContentViewer({
   const document = articleDocument(data);
   if (isEmptyRichDocument(document)) {
     return (
-      <p className="px-4 py-16 text-center text-sm text-muted-foreground">
+      <p className="px-4 py-8 text-center text-sm text-muted-foreground">
         This article has no content yet.
       </p>
     );

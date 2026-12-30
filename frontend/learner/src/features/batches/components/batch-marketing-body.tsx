@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Award, ChevronDown } from "lucide-react";
+import { Award, Check, ChevronDown } from "lucide-react";
 import { SecureImage } from "@/components/ui/secure-image";
 import {
   catalogChipClass,
@@ -25,7 +25,7 @@ export function BatchMarketingBody({ batch }: { batch: BatchDetail }) {
   const teachers = leadTeachers(batch.teachers);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       <InclusionsSection mode={batch.deliveryMode} subjects={batch.subjects} />
       <AboutSection description={batch.description} />
       <CertificateSection awarded={batch.awardsCertificate} />
@@ -51,17 +51,17 @@ function InclusionsSection({
   return (
     <section>
       <p className={catalogEyebrowClass}>Included</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">What you get</h2>
-      <dl className="mt-3 divide-y divide-border border-y border-border">
+      <h2 className="h-display mt-1 text-2xl md:text-3xl">What you get</h2>
+      <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
         {items.map((item) => (
-          <div key={item} className="flex gap-3 py-2.5">
-            <dt className="w-16 shrink-0 font-mono text-[11px] font-medium uppercase tracking-wide text-signal">
-              Incl.
-            </dt>
-            <dd className="text-sm text-foreground">{item}</dd>
-          </div>
+          <li key={item} className="flex items-start gap-3 text-base text-foreground">
+            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-(--h-blue) text-white">
+              <Check className="size-3.5" strokeWidth={3} aria-hidden />
+            </span>
+            {item}
+          </li>
         ))}
-      </dl>
+      </ul>
       {subjects.length > 0 ? (
         <div className="mt-4">
           <p className={catalogEyebrowClass}>Subjects</p>
@@ -88,7 +88,7 @@ function AboutSection({ description }: { description: string | null }) {
   return (
     <section>
       <p className={catalogEyebrowClass}>About</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">This cohort</h2>
+      <h2 className="h-display mt-1 text-2xl md:text-3xl">This cohort</h2>
       <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
         {visible}
       </p>
@@ -125,7 +125,7 @@ function OutcomesSection({ outcomes }: { outcomes: string[] }) {
   return (
     <section>
       <p className={catalogEyebrowClass}>Outcomes</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">What you will learn</h2>
+      <h2 className="h-display mt-1 text-2xl md:text-3xl">What you will learn</h2>
       <ul className="mt-3 divide-y divide-border border-y border-border">
         {outcomes.map((item, i) => (
           <li key={i} className="py-2.5 text-sm text-foreground">
@@ -142,7 +142,7 @@ function RequirementsSection({ requirements }: { requirements: string[] }) {
   return (
     <section>
       <p className={catalogEyebrowClass}>Prerequisites</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">What you need</h2>
+      <h2 className="h-display mt-1 text-2xl md:text-3xl">What you need</h2>
       <ul className="mt-3 space-y-2">
         {requirements.map((item, i) => (
           <li key={i} className="text-sm text-muted-foreground">
@@ -159,7 +159,7 @@ function TargetAudienceSection({ targetAudience }: { targetAudience: string[] })
   return (
     <section>
       <p className={catalogEyebrowClass}>Who this is for</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">This course is for you if</h2>
+      <h2 className="h-display mt-1 text-2xl md:text-3xl">This course is for you if</h2>
       <ul className="mt-3 space-y-2">
         {targetAudience.map((item, i) => (
           <li key={i} className="text-sm text-muted-foreground">
@@ -177,7 +177,7 @@ function CourseFaqSection({ faq }: { faq: CourseFaqEntry[] }) {
   return (
     <section>
       <p className={catalogEyebrowClass}>FAQ</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">Frequently asked questions</h2>
+      <h2 className="h-display mt-1 text-2xl md:text-3xl">Frequently asked questions</h2>
       <div className="mt-3 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
         {faq.map((entry, i) => (
           <div key={i}>
@@ -219,7 +219,7 @@ function InstructorsSection({
   return (
     <section>
       <p className={catalogEyebrowClass}>Faculty</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">
+      <h2 className="h-display mt-1 text-2xl md:text-3xl">
         {teachers.length === 1 ? "Your instructor" : "Your instructors"}
       </h2>
       <div className="mt-3 grid gap-2 min-[900px]:grid-cols-2">
@@ -241,7 +241,7 @@ function InstructorsSection({
             )}
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{teacherDisplayName(t)}</p>
-              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 {teacherRoleLabel(t.role)}
               </p>
             </div>
@@ -254,7 +254,7 @@ function InstructorsSection({
 
 export function batchStatusChips(batch: BatchDetail) {
   return [
-    batch.status,
+    batch.status.charAt(0) + batch.status.slice(1).toLowerCase(),
     deliveryModeLabel(batch.deliveryMode),
     formatSchedule(batch.startDate, batch.endDate),
   ];

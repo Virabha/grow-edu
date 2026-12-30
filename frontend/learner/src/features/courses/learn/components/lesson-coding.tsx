@@ -52,7 +52,7 @@ const VERDICT_COPY: Record<Verdict, { label: string; tone: string }> = {
 function IoBlock({ label, value }: { label: string; value: string | null }) {
   return (
     <div>
-      <p className="mb-1 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+      <p className="mb-1 text-xs font-semibold text-muted-foreground">
         {label}
       </p>
       <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 px-2.5 py-2 font-mono text-sm">
@@ -327,7 +327,7 @@ function CodingWorkspace({
                 <ContentBlockList blocks={problem.statement} rich={problem.statementRich} />
                 {problem.constraints.length > 0 && (
                   <div>
-                    <h2 className="mb-1.5 font-mono text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    <h2 className="mb-1.5 text-xs font-semibold text-muted-foreground">
                       Constraints
                     </h2>
                     <ContentBlockList blocks={problem.constraints} rich={problem.constraintsRich} />
@@ -335,7 +335,7 @@ function CodingWorkspace({
                 )}
                 {visibleCases.length > 0 && (
                   <div className="space-y-3">
-                    <h2 className="font-mono text-[13px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    <h2 className="text-xs font-semibold text-muted-foreground">
                       Sample cases
                     </h2>
                     {visibleCases.map((tc) => (

@@ -213,7 +213,7 @@ export default function LearnerDoubtPage(props: {
         <h2 className="font-display text-sm font-medium text-foreground">
           Replies
         </h2>
-        <span className="rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+        <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
           {doubt.replies.length}
         </span>
       </div>
@@ -270,7 +270,7 @@ export default function LearnerDoubtPage(props: {
         <div className="mt-4 rounded-xl border border-border bg-card p-3">
           <div className="mb-2 flex items-center gap-2">
             <Send className="size-3.5 text-primary" />
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <h3 className="text-xs font-semibold text-muted-foreground">
               Add a reply
             </h3>
           </div>

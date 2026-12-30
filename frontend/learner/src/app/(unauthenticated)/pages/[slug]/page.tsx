@@ -4,6 +4,8 @@ import Image from "next/image";
 import { RichDocumentView } from "@/components/rich-document-view";
 import { getPublicJson } from "@/lib/public-http";
 import type { RichNode } from "@/lib/rich-document";
+import { MarketingHero } from "@/components/landing/marketing-hero";
+import { isExternalHref } from "@/components/home/media-url";
 
 /** Rich body authored in the page builder, when the block has one. */
 function richBody(config: Record<string, unknown>): RichNode[] | null {
@@ -96,31 +98,20 @@ function HeroBlock({ config }: { config: Record<string, unknown> }) {
   const ctaUrl = str(config, "ctaUrl", "ctaHref", "href");
 
   return (
-    <section className="border-b border-border bg-card py-10 md:py-12">
+    <>
+      {headline ? (
+        <MarketingHero
+          title={headline}
+          subtitle={subtitle || undefined}
+          primaryAction={
+            ctaLabel && ctaUrl ? { href: ctaUrl, label: ctaLabel, external: isExternalHref(ctaUrl) } : undefined
+          }
+        />
+      ) : null}
       <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        {headline && (
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {headline}
-          </h1>
-        )}
-        {subtitle && (
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {subtitle}
-          </p>
-        )}
-        {ctaLabel && ctaUrl && (
-          <div className="mt-8">
-            <a
-              href={ctaUrl}
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
-            >
-              {ctaLabel}
-            </a>
-          </div>
-        )}
         <RichBody config={config} />
       </div>
-    </section>
+    </>
   );
 }
 
@@ -130,12 +121,12 @@ function FeaturesBlock({ config }: { config: Record<string, unknown> }) {
   const featureItems = rows(config, "items", "features");
 
   return (
-    <section className="py-14 md:py-20">
+    <section className="py-7 md:py-10">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {(title || subtitle) && (
-          <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="text-center max-w-2xl mx-auto mb-6">
             {title && (
-              <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="h-display text-3xl md:text-5xl">
                 {title}
               </h2>
             )}
@@ -147,14 +138,14 @@ function FeaturesBlock({ config }: { config: Record<string, unknown> }) {
           </div>
         )}
         {featureItems.length > 0 && (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {featureItems.map((item, i) => {
               const featureTitle = str(item, "title", "name");
               const featureDesc = str(item, "description", "text", "body");
               return (
                 <li
                   key={i}
-                  className="rounded-2xl border border-border bg-card p-6 space-y-2"
+                  className="rounded-2xl border border-border bg-card p-5 space-y-2"
                 >
                   {featureTitle && (
                     <h3 className="font-display text-base font-semibold text-foreground">
@@ -182,15 +173,15 @@ function TestimonialsBlock({ config }: { config: Record<string, unknown> }) {
   const testimonialItems = rows(config, "items", "testimonials");
 
   return (
-    <section className="py-14 md:py-20 bg-muted/30">
+    <section className="py-7 md:py-10 bg-(--h-tint)">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {title && (
-          <h2 className="text-center font-display text-3xl font-semibold tracking-tight sm:text-4xl mb-10">
+          <h2 className="text-center h-display text-3xl md:text-5xl mb-6">
             {title}
           </h2>
         )}
         {testimonialItems.length > 0 && (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {testimonialItems.map((item, i) => {
               const quote = str(item, "quote", "text", "body");
               const name = str(item, "name", "author");
@@ -198,7 +189,7 @@ function TestimonialsBlock({ config }: { config: Record<string, unknown> }) {
               return (
                 <li
                   key={i}
-                  className="rounded-2xl border border-border bg-card p-6 flex flex-col gap-4"
+                  className="rounded-2xl border border-border bg-card p-5 flex flex-col gap-4"
                 >
                   {quote && (
                     <blockquote className="text-sm leading-relaxed text-foreground/80 italic flex-1">
@@ -234,12 +225,12 @@ function PricingBlock({ config }: { config: Record<string, unknown> }) {
   const planItems = rows(config, "plans", "items");
 
   return (
-    <section className="py-14 md:py-20">
+    <section className="py-7 md:py-10">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {(title || subtitle) && (
-          <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="text-center max-w-2xl mx-auto mb-6">
             {title && (
-              <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="h-display text-3xl md:text-5xl">
                 {title}
               </h2>
             )}
@@ -251,7 +242,7 @@ function PricingBlock({ config }: { config: Record<string, unknown> }) {
           </div>
         )}
         {planItems.length > 0 && (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
             {planItems.map((plan, i) => {
               const planName = str(plan, "name", "title");
               const price = str(plan, "price");
@@ -269,7 +260,7 @@ function PricingBlock({ config }: { config: Record<string, unknown> }) {
               return (
                 <li
                   key={i}
-                  className={`rounded-2xl border p-6 flex flex-col gap-4 ${
+                  className={`rounded-2xl border p-5 flex flex-col gap-4 ${
                     highlighted
                       ? "border-primary bg-primary/5 ring-1 ring-primary"
                       : "border-border bg-card"
@@ -335,10 +326,10 @@ function FaqBlock({ config }: { config: Record<string, unknown> }) {
   const faqItems = rows(config, "items", "faqs", "questions");
 
   return (
-    <section className="py-14 md:py-20 bg-muted/30">
+    <section className="py-7 md:py-10 bg-(--h-tint)">
       <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         {title && (
-          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl text-center mb-10">
+          <h2 className="h-display text-3xl md:text-5xl text-center mb-6">
             {title}
           </h2>
         )}
@@ -381,11 +372,11 @@ function CtaBlock({ config }: { config: Record<string, unknown> }) {
   const ctaUrl = str(config, "ctaUrl", "ctaHref", "href");
 
   return (
-    <section className="py-14 md:py-20">
+    <section className="py-7 md:py-10">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl bg-primary/10 border border-primary/20 px-8 py-12 text-center max-w-3xl mx-auto space-y-4">
+        <div className="rounded-2xl bg-primary/10 border border-primary/20 px-6 py-8 text-center max-w-3xl mx-auto space-y-4">
           {headline && (
-            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl text-foreground">
+            <h2 className="h-display text-3xl md:text-5xl text-foreground">
               {headline}
             </h2>
           )}
@@ -414,7 +405,7 @@ function TextBlock({ config }: { config: Record<string, unknown> }) {
   const content = str(config, "content", "text", "body");
 
   return (
-    <section className="py-10 md:py-14">
+    <section className="py-6 md:py-9">
       <div className="container mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 space-y-4">
         {title && (
           <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -440,7 +431,7 @@ function ImageBlock({ config }: { config: Record<string, unknown> }) {
   if (!src) return null;
 
   return (
-    <section className="py-8">
+    <section className="py-5">
       <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <figure className="overflow-hidden rounded-2xl border border-border">
           <div className="relative w-full aspect-video">

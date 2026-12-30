@@ -89,7 +89,7 @@ export function CourseArchiveSection({ batchId }: { batchId: string }) {
       <div className="space-y-6">
         {grouped.map((group) => (
           <div key={group.batchId}>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">
               {group.batchTitle}
             </p>
             <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">

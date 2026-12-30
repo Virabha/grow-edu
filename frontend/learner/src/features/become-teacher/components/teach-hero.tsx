@@ -2,8 +2,6 @@
 
 import { MarketingHero } from "@/components/landing/marketing-hero";
 
-const HERO_IMAGE = "/images/landing/mentor-headline.jpg";
-
 export function TeachHero({
   eyebrow,
   title,
@@ -18,7 +16,8 @@ export function TeachHero({
       eyebrow={eyebrow}
       title={title}
       subtitle={subtitle}
-      imageSrc={HERO_IMAGE}
+      tone="lime"
+      art={["book", "math", "talk"]}
       headingId="teach-hero-heading"
       primaryAction={{ href: "#apply", label: "Apply to teach" }}
       secondaryAction={{ href: "/instructors", label: "Meet the faculty" }}

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import {
   catalogContainerClass,
@@ -21,21 +20,15 @@ export function TeachApply({
   return (
     <section
       id="apply"
-      className={cn(catalogSectionClass, "scroll-mt-20 bg-muted/25 pb-10 md:pb-12")}
+      className={cn(catalogSectionClass, "scroll-mt-20 bg-(--h-tint)")}
     >
       <div className={catalogContainerClass}>
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4 }}
-            className="lg:col-span-5"
-          >
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <div className="lg:col-span-5">
+            <p className="text-sm font-semibold text-primary">
               The application
             </p>
-            <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            <h2 className="mt-1 h-display text-3xl text-foreground md:text-5xl">
               Apply to teach
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -52,17 +45,11 @@ export function TeachApply({
               Meet the faculty
               <ArrowUpRight className="size-3.5" />
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.45, delay: 0.06 }}
-            className="lg:col-span-7"
-          >
+          <div className="lg:col-span-7">
             <ApplicationForm serviceId={serviceId} isLoading={isLoading} />
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

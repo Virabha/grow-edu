@@ -21,7 +21,6 @@ import { useInstructors } from "@/lib/hooks/use-cms";
 import type { PageChrome } from "@/lib/public-content";
 import { cn } from "@/lib/utils";
 
-const HERO_IMAGE = "/images/landing/classroom-1.jpg";
 const DEFAULT_SEARCH_PLACEHOLDER = "Search by name, subject, or background.";
 
 export function InstructorsView({ chrome }: { chrome: PageChrome }) {
@@ -63,8 +62,8 @@ export function InstructorsView({ chrome }: { chrome: PageChrome }) {
           chrome.instructorsSubtitle ||
           "Meet the teachers who run live batches and recorded courses."
         }
-        imageSrc={HERO_IMAGE}
-        imagePosition="center"
+        tone="pink"
+        art={["talk", "book", "cap"]}
         headingId="instructors-hero-heading"
         search={
           <form
@@ -116,9 +115,10 @@ export function InstructorsView({ chrome }: { chrome: PageChrome }) {
           </div>
         ) : filtered.length > 0 ? (
           <div className={catalogGridClass}>
-            {filtered.map((instructor) => (
+            {filtered.map((instructor, index) => (
               <CatalogInstructorCard
                 key={instructor.profileId}
+                index={index}
                 href={`/instructors/${instructor.userId}`}
                 name={instructor.name}
                 specialty={
@@ -161,17 +161,17 @@ export function InstructorsView({ chrome }: { chrome: PageChrome }) {
       </MarketingSection>
 
       {showFooter ? (
-        <section className="border-b border-border pb-10 pt-2">
+        <section className="pb-8">
           <div className={catalogContainerClass}>
-            <div className="flex flex-col items-start justify-between gap-4 rounded-md border border-border bg-card p-5 sm:flex-row sm:items-center">
+            <div className="flex flex-col items-start justify-between gap-4 rounded-[22px] bg-(--h-tint) p-6 sm:flex-row md:p-8 sm:items-center">
               <div className="max-w-xl">
                 {chrome.instructorsTeachKicker ? (
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+                  <p className="text-sm font-semibold text-primary">
                     {chrome.instructorsTeachKicker}
                   </p>
                 ) : null}
                 {chrome.instructorsTeachHeading ? (
-                  <h2 className="mt-1 font-display text-lg font-semibold tracking-tight">
+                  <h2 className="mt-1 h-display text-2xl md:text-4xl">
                     {chrome.instructorsTeachHeading}
                   </h2>
                 ) : null}

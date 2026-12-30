@@ -366,7 +366,7 @@ function ProfileHero({ profile }: { profile: Profile | undefined }) {
         </div>
 
         <div className="min-w-0 flex-1 text-center sm:text-left">
-          <p className="mb-0.5 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="mb-0.5 inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
             <span className="inline-block h-px w-6 bg-border" />
             Your account
           </p>

@@ -2,25 +2,23 @@
 
 import { useMemo, useState } from "react";
 import { Briefcase } from "lucide-react";
-import { CatalogHero } from "@/components/catalog/catalog-hero";
+import { MarketingHero } from "@/components/landing/marketing-hero";
 import { CatalogEmpty } from "@/components/catalog/catalog-empty";
 import {
   catalogActionClass,
   catalogContainerClass,
-  catalogRailClass,
   catalogRowClass,
   catalogSectionClass,
-  catalogThumbClass,
-  letterTileClass,
   pressClass,
 } from "@/components/catalog/catalog-ui";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SecureImage } from "@/components/ui/secure-image";
+import { canOptimize } from "@/components/home/media-url";
+import { QuietImage } from "@/components/home/quiet-image";
+import { tileStyle } from "@/components/home/sections/color-tile";
 import { getLucideIcon } from "@/lib/lucide-icons";
 import { useServices } from "@/lib/hooks/use-cms";
 import type { Service } from "@/lib/api/services/cms";
 import type { PageChrome } from "@/lib/public-content";
-import { letterMark } from "@/components/catalog/letter-mark";
 import { ServiceApplicationDialog } from "./service-application-dialog";
 import { cn } from "@/lib/utils";
 
@@ -28,9 +26,6 @@ export function ServicesView({ chrome }: { chrome: PageChrome }) {
   const { data: services = [], isLoading, isError, refetch } = useServices();
   const [selected, setSelected] = useState<Service | null>(null);
   const applyLabel = chrome.servicesApplyLabel;
-  const showHero = Boolean(
-    chrome.servicesKicker || chrome.servicesTitle || chrome.servicesSubtitle,
-  );
 
   const rows = useMemo(
     () =>
@@ -44,13 +39,13 @@ export function ServicesView({ chrome }: { chrome: PageChrome }) {
 
   return (
     <div className="bg-background">
-      {showHero ? (
-        <CatalogHero
+              <MarketingHero
+          tone="lime"
+          art={["layers", "hex", "spark"]}
           eyebrow={chrome.servicesKicker || undefined}
-          title={chrome.servicesTitle || undefined}
+          title={chrome.servicesTitle || "Services"}
           subtitle={chrome.servicesSubtitle || undefined}
         />
-      ) : null}
 
       <section className={catalogSectionClass}>
         <div className={catalogContainerClass}>
@@ -73,45 +68,41 @@ export function ServicesView({ chrome }: { chrome: PageChrome }) {
               description="When services are published, they will appear here."
             />
           ) : (
-            <ul className="space-y-2">
-              {rows.map(({ service, Icon, image }) => (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {rows.map(({ service, Icon, image }, index) => (
                 <li key={service.serviceId}>
                   <button
                     type="button"
                     onClick={() => setSelected(service)}
                     className={cn(
                       catalogRowClass,
-                      catalogRailClass.course,
                       pressClass,
                       "w-full text-left",
                     )}
                   >
-                    {image ? (
-                      <div className={catalogThumbClass}>
-                        <SecureImage
+                    <span
+                      style={tileStyle(index)}
+                      className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-[14px]"
+                    >
+                      <Icon className="size-7" aria-hidden />
+                      {image ? (
+                        <QuietImage
                           src={image}
-                          alt=""
-                          className="size-full object-cover"
+                          sizes="4rem"
+                          optimized={canOptimize(image)}
+                          className="absolute inset-0 size-full object-cover"
                         />
-                      </div>
-                    ) : (
-                      <span className={letterTileClass}>
-                        {letterMark(service.title)}
-                      </span>
-                    )}
+                      ) : null}
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">
+                      <p className="text-base font-semibold text-foreground">
                         {service.title}
                       </p>
                       {service.description ? (
-                        <p className="line-clamp-2 font-mono text-[11px] text-muted-foreground">
+                        <p className="line-clamp-2 text-sm text-muted-foreground">
                           {service.description}
                         </p>
-                      ) : (
-                        <p className="font-mono text-[11px] text-muted-foreground">
-                          <Icon className="mr-1 inline size-3" />
-                        </p>
-                      )}
+                      ) : null}
                     </div>
                     {applyLabel ? (
                       <span className={catalogActionClass}>{applyLabel}</span>

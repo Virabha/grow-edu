@@ -2,20 +2,17 @@ import Link from "next/link";
 
 import {
   catalogContainerClass,
-  catalogMediaFrameClass,
   catalogPillIdleClass,
   catalogSectionClass,
 } from "@/components/catalog/catalog-ui";
+import { CourseCover } from "@/components/home/course-cover";
 import { MarketingSection } from "@/components/landing/marketing-section";
 import { BackLink } from "@/components/layout/back-link";
 import { RichDocumentView } from "@/components/rich-document-view";
-import { SecureImage } from "@/components/ui/secure-image";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { BlogPostDetail, BlogPostSummary } from "@/lib/blog";
 import { BlogPostCard } from "@/features/blog/components/blog-post-card";
-
-const COVER_FALLBACK = "/images/landing/books.jpg";
 
 function authorInitials(name: string): string {
   return name
@@ -34,19 +31,14 @@ export function BlogPostView({
   related: BlogPostSummary[];
 }) {
   const category = post.categories[0];
-  const cover = post.coverImageUrl || COVER_FALLBACK;
 
   return (
     <main className="bg-background">
-      <header className="relative overflow-hidden border-b border-border">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_12%,rgba(29,78,216,0.16),transparent_34%),radial-gradient(circle_at_8%_92%,rgba(168,85,247,0.12),transparent_32%)]"
-        />
-        <div className={cn(catalogContainerClass, "relative z-[1] py-6 sm:py-8")}>
+      <header>
+        <div className={cn(catalogContainerClass, "py-5 md:py-7")}>
           <nav
             aria-label="Breadcrumb"
-            className="font-mono text-[11px] text-muted-foreground"
+            className="text-xs text-muted-foreground"
           >
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
@@ -70,21 +62,21 @@ export function BlogPostView({
             </ol>
           </nav>
 
-          <p className="mt-4 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
+          <p className="mt-4 text-xs font-semibold text-primary">
             {(category?.name ?? "Writing").trim()}
           </p>
-          <h1 className="mt-1.5 max-w-3xl font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl lg:text-[2.15rem] lg:leading-[1.1]">
+          <h1 className="mt-1.5 h-display h-poster max-w-4xl text-[clamp(2.25rem,5vw,4.25rem)] text-foreground">
             {post.title}
           </h1>
           {post.excerpt ? (
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/80 sm:text-[0.9375rem]">
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-foreground/80 md:text-lg">
               {post.excerpt}
             </p>
           ) : null}
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {post.authorName ? (
-              <span className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
+              <span className="flex items-center gap-1.5 rounded-full bg-(--h-tint) px-3 py-1 font-semibold text-foreground">
                 <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-semibold text-primary">
                   {authorInitials(post.authorName)}
                 </span>
@@ -92,26 +84,25 @@ export function BlogPostView({
               </span>
             ) : null}
             {post.publishedAt ? (
-              <span className="rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
+              <span className="rounded-full bg-(--h-tint) px-3 py-1 font-semibold text-foreground">
                 {formatDate(post.publishedAt)}
               </span>
             ) : null}
-            <span className="rounded-md border border-border bg-card px-2.5 py-1 uppercase tracking-wide text-foreground">
+            <span className="rounded-full bg-(--h-tint) px-3 py-1 font-semibold text-foreground">
               {post.readMinutes} min
             </span>
           </div>
 
-          <div className={cn(catalogMediaFrameClass, "mt-6 shadow-md")}>
-            <SecureImage
-              src={cover}
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          </div>
+          <CourseCover
+            title={post.title}
+            image={post.coverImageUrl}
+            sizes="(min-width: 1280px) 80rem, 100vw"
+            className="mt-5 aspect-[2/1] w-full rounded-[22px] md:aspect-[3/1]"
+          />
         </div>
       </header>
 
-      <article className={cn(catalogSectionClass, "border-b border-border")}>
+      <article className={catalogSectionClass}>
         <div className={cn(catalogContainerClass, "max-w-3xl")}>
           {post.contentRich && post.contentRich.length > 0 ? (
             <RichDocumentView
@@ -135,10 +126,10 @@ export function BlogPostView({
           )}
 
           {(post.categories.length > 0 || (post.tags && post.tags.length > 0)) && (
-            <div className="mt-8 space-y-3 border-t border-border pt-5">
+            <div className="mt-6 space-y-3 border-t border-border pt-5">
               {post.categories.length > 0 ? (
                 <nav aria-label="Categories" className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     Filed under
                   </span>
                   {post.categories.map((item) => (
@@ -154,13 +145,13 @@ export function BlogPostView({
               ) : null}
               {post.tags && post.tags.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     Tags
                   </span>
                   {post.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex h-9 items-center rounded-md bg-muted px-2.5 font-mono text-[11px] text-muted-foreground"
+                      className="inline-flex h-9 items-center rounded-md bg-muted px-2.5 text-xs text-muted-foreground"
                     >
                       {tag}
                     </span>
@@ -170,7 +161,7 @@ export function BlogPostView({
             </div>
           )}
 
-          <div className="mt-8">
+          <div className="mt-6">
             <BackLink href="/blog">All articles</BackLink>
           </div>
         </div>

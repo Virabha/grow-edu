@@ -30,7 +30,7 @@ export function HomeSection({
 }) {
   return (
     <section
-      className={cn(toneClass[tone], "py-16 md:py-28", className)}
+      className={cn(toneClass[tone], "py-10 md:py-16", className)}
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : label}
     >
@@ -58,7 +58,7 @@ export function HomeHeading({
 
   return (
     <header
-      className={cn("mb-9 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between", className)}
+      className={cn("mb-6 flex flex-col gap-5 md:mb-9 md:flex-row md:items-end md:justify-between", className)}
     >
       <div className="max-w-5xl">
         {copy.kicker ? (

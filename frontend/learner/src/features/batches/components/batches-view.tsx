@@ -40,7 +40,6 @@ const STATUS_FILTERS: { label: string; value: BatchStatus | "all" }[] = [
   { label: "Ongoing", value: "ONGOING" },
 ];
 
-const HERO_IMAGE = "/images/landing/classroom-2.jpg";
 const DEFAULT_SUBTITLE = "Live classes, recordings, and practice in one cohort.";
 
 function formatSchedule(startDate: string | null, endDate: string | null): string {
@@ -88,8 +87,7 @@ export function BatchesView({ chrome }: { chrome: PageChrome }) {
         eyebrow={chrome.batchesKicker || "Catalog"}
         title={chrome.batchesTitle || "Batches"}
         subtitle={chrome.batchesSubtitle || DEFAULT_SUBTITLE}
-        imageSrc={HERO_IMAGE}
-        imagePosition="center"
+        art={["cap", "talk", "bars"]}
         headingId="batches-hero-heading"
       />
 
@@ -228,7 +226,6 @@ function BatchCard({ batch }: { batch: Batch }) {
 
   return (
     <CatalogListingCard
-      tone="batch"
       href={`/batches/${batch.slug}`}
       title={batch.title}
       thumbnail={batch.thumbnail}

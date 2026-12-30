@@ -31,7 +31,7 @@ function CitationList({
   if (citations.length === 0) return null;
   return (
     <div className="mt-4 space-y-1">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         Sources
       </p>
       <ul className="space-y-1">

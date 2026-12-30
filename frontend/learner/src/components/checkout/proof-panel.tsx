@@ -161,7 +161,7 @@ export function ProofPanel({
       <div className="space-y-1.5">
         <Label
           htmlFor="txn-id"
-          className="font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+          className="text-xs font-semibold text-muted-foreground"
         >
           Transaction ID / UTR <span className="text-destructive">*</span>
         </Label>
@@ -196,7 +196,7 @@ export function ProofPanel({
       <div className="space-y-1.5">
         <Label
           htmlFor="payer-name"
-          className="font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+          className="text-xs font-semibold text-muted-foreground"
         >
           Payer name (optional)
         </Label>

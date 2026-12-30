@@ -50,7 +50,7 @@ function Field({
     <div className="space-y-1.5">
       <Label
         htmlFor={id}
-        className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+        className="text-xs font-semibold text-muted-foreground"
       >
         {label}
       </Label>

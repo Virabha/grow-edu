@@ -20,11 +20,11 @@ export function PageHeader({
       <div className="min-w-0 max-w-2xl space-y-1">
         {back}
         {subtitle ? (
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <p className="text-sm font-semibold text-primary">
             {subtitle}
           </p>
         ) : null}
-        <h1 className="text-xl font-semibold leading-tight tracking-tight text-foreground sm:text-2xl">
+        <h1 className="h-display text-3xl text-foreground md:text-4xl">
           {title}
         </h1>
         {description ? (

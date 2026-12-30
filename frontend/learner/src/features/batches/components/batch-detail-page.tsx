@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { GraduationCap } from "lucide-react";
-import { CatalogHero } from "@/components/catalog/catalog-hero";
+import { MarketingHero } from "@/components/landing/marketing-hero";
 import { CatalogEmpty } from "@/components/catalog/catalog-empty";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,7 +32,7 @@ export function BatchDetailPage({
           <Skeleton className="mt-3 h-8 w-2/3" />
           <Skeleton className="mt-2 h-4 w-1/2" />
         </div>
-        <div className="grid gap-6 py-5 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
+        <div className="grid gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
           <Skeleton className="h-64 w-full rounded-lg" />
           <Skeleton className="h-56 w-full rounded-lg" />
         </div>
@@ -43,7 +43,8 @@ export function BatchDetailPage({
   if (!batch) {
     return (
       <>
-        <CatalogHero
+        <MarketingHero
+          art={["cap"]}
           eyebrow="Live cohort"
           title="Batch not found"
           subtitle="This cohort doesn’t exist or may have been removed."

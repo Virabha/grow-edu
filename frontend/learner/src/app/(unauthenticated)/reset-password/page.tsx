@@ -69,7 +69,7 @@ function ResetPasswordForm() {
         <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
           <Lock className="size-6" />
         </div>
-        <h1 className="font-display mt-5 text-3xl font-medium leading-tight tracking-tight text-foreground">
+        <h1 className="h-display mt-5 text-4xl text-foreground md:text-5xl">
           Invalid link.
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -91,7 +91,7 @@ function ResetPasswordForm() {
         <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
           <CheckCircle2 className="size-6" />
         </div>
-        <h1 className="font-display mt-5 text-3xl font-medium leading-tight tracking-tight text-foreground">
+        <h1 className="h-display mt-5 text-4xl text-foreground md:text-5xl">
           Password reset.
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -109,10 +109,10 @@ function ResetPasswordForm() {
 
   return (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <p className="text-xs font-semibold text-muted-foreground">
         Set a new password
       </p>
-      <h1 className="font-display mt-3 text-4xl font-medium leading-tight tracking-tight text-foreground">
+      <h1 className="h-display mt-3 text-4xl text-foreground md:text-5xl">
         Reset.
       </h1>
       <p className="mt-3 text-sm text-muted-foreground">
@@ -124,7 +124,7 @@ function ResetPasswordForm() {
         <div>
           <label
             htmlFor="reset-password"
-            className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+            className="mb-2 block text-xs font-semibold text-muted-foreground"
           >
             New password
           </label>
@@ -159,7 +159,7 @@ function ResetPasswordForm() {
         <div>
           <label
             htmlFor="reset-confirm"
-            className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+            className="mb-2 block text-xs font-semibold text-muted-foreground"
           >
             Confirm password
           </label>

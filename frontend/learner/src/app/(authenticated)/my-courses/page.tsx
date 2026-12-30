@@ -50,7 +50,6 @@ export default function MyCoursesPage() {
 function MyCourseCard({ course }: { course: MyBatch }) {
   return (
     <CatalogListingCard
-      tone="course"
       href={`/courses/${course.slug}/learn`}
       title={course.title}
       thumbnail={course.thumbnail}

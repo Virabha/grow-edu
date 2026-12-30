@@ -98,10 +98,10 @@ export default function RegisterPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               Create an account
             </p>
-            <h1 className="font-display mt-3 text-4xl font-medium leading-tight tracking-tight text-foreground">
+            <h1 className="h-display mt-3 text-4xl text-foreground md:text-5xl">
               Let&apos;s begin.
             </h1>
             <p className="mt-3 text-sm text-muted-foreground">
@@ -118,7 +118,7 @@ export default function RegisterPage() {
               <div>
                 <label
                   htmlFor="register-name"
-                  className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                  className="mb-2 block text-xs font-semibold text-muted-foreground"
                 >
                   Full name
                 </label>
@@ -138,7 +138,7 @@ export default function RegisterPage() {
               <div>
                 <label
                   htmlFor="register-email"
-                  className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                  className="mb-2 block text-xs font-semibold text-muted-foreground"
                 >
                   Email
                 </label>
@@ -159,7 +159,7 @@ export default function RegisterPage() {
               <div>
                 <label
                   htmlFor="register-password"
-                  className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                  className="mb-2 block text-xs font-semibold text-muted-foreground"
                 >
                   Password
                 </label>

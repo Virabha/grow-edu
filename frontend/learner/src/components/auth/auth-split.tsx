@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { SubjectArt } from "@/components/home/course-cover";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export function AuthSplit({
@@ -20,48 +21,31 @@ export function AuthSplit({
 }) {
   return (
     <div className="flex min-h-dvh bg-background">
-      <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden border-r border-border bg-card p-10 lg:flex">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(29,78,216,0.46),transparent_38%),radial-gradient(circle_at_88%_82%,rgba(168,85,247,0.34),transparent_42%),linear-gradient(160deg,transparent_46%,rgba(6,182,212,0.16))]"
+      <aside className="relative isolate hidden w-1/2 flex-col justify-between overflow-hidden bg-(--h-blue) p-8 text-white lg:flex xl:p-10">
+        <Image
+          src="/images/landing/student-cutout.webp"
+          alt=""
+          width={660}
+          height={1096}
+          sizes="30vw"
+          className="absolute right-0 bottom-0 -z-10 h-[62%] w-auto max-w-none translate-x-[12%]"
         />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-16 top-24 size-56 rounded-full bg-primary/25 blur-3xl"
-        />
-        <div className="relative z-[1] flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <Image
-              src="/logo.png"
-              alt="grotutor"
-              width={40}
-              height={40}
-              className="rounded-md"
-            />
-            <span className="text-lg font-semibold tracking-tight">grotutor</span>
-          </Link>
-          <Link
-            href="/"
-            className="font-mono text-xs text-muted-foreground hover:text-foreground"
-          >
-            Home
-          </Link>
+        <div className="absolute top-[14%] right-[38%] -z-10 w-28 -rotate-12" aria-hidden>
+          <SubjectArt kind="cap" sizes="7rem" className="h-bob h-auto w-full" />
         </div>
-        <div className="relative z-[1] max-w-md">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-primary">
-            {eyebrow}
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-tight">
-            {title}
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {subtitle}
-          </p>
+        <div className="absolute top-[9%] right-[6%] -z-10 w-24 rotate-12" aria-hidden>
+          <SubjectArt kind="spark" sizes="6rem" className="h-bob h-auto w-full" />
+        </div>
+        <Link href="/" className="inline-flex items-center gap-2.5 self-start">
+          <Image src="/logo.png" alt="" width={40} height={40} className="rounded-md" />
+          <span className="text-lg font-semibold tracking-tight">grotutor</span>
+        </Link>
+        <div className="max-w-[54%]">
+          <p className="text-sm font-semibold text-(--h-accent)">{eyebrow}</p>
+          <h2 className="h-display h-poster mt-3 text-[clamp(2.25rem,3.6vw,3.75rem)]">{title}</h2>
+          <p className="mt-4 text-base leading-relaxed text-white/90">{subtitle}</p>
           {extras}
         </div>
-        <p className="relative z-[1] font-mono text-[11px] text-muted-foreground">
-          grotutor control surface
-        </p>
       </aside>
 
       <main className="relative flex w-full flex-col lg:w-1/2">
@@ -78,7 +62,7 @@ export function AuthSplit({
           </Link>
           <ThemeToggle compact />
         </div>
-        <div className="relative flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-4 py-6 sm:items-center sm:px-8 sm:py-12">
+        <div className="relative flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-4 py-4 sm:items-center sm:px-8 sm:py-8">
           <div className="absolute right-4 top-4 hidden lg:block">
             <ThemeToggle compact />
           </div>

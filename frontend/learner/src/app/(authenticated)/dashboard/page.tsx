@@ -14,11 +14,12 @@ import { PageLayout } from "@/components/layout/page-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SecureImage } from "@/components/ui/secure-image";
+import { CourseCover } from "@/components/home/course-cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBatchDashboard } from "@/lib/hooks/use-batches";
 import { useContinueLearning } from "@/lib/hooks/use-study-plan";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { tileStyle } from "@/components/home/sections/color-tile";
 import { formatDate, formatRelative } from "@/lib/format";
 import { getApiError } from "@/lib/api/errors";
 
@@ -27,25 +28,25 @@ function StatCard({
   label,
   value,
   hint,
+  tile,
 }: {
   icon: typeof BookOpen;
   label: string;
   value: string;
   hint: string;
+  tile: number;
 }) {
   return (
-    <Card>
-      <CardContent className="flex items-start gap-3">
-        <span className="rounded-lg bg-primary/10 p-2 text-primary">
-          <Icon className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="font-display text-2xl font-medium">{value}</p>
-          <p className="truncate text-xs text-muted-foreground">{hint}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div style={tileStyle(tile)} className="flex flex-col justify-between gap-4 rounded-[18px] p-4 md:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="h-display text-4xl md:text-5xl">{value}</p>
+        <Icon className="size-6 shrink-0" aria-hidden />
+      </div>
+      <div>
+        <p className="text-base font-semibold">{label}</p>
+        <p className="text-sm">{hint}</p>
+      </div>
+    </div>
   );
 }
 
@@ -57,7 +58,7 @@ export default function DashboardPage() {
   if (isLoading) {
     return (
       <PageLayout header="Dashboard">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-24 rounded-xl" />
           ))}
@@ -93,26 +94,30 @@ export default function DashboardPage() {
       header={`Welcome back, ${firstName}`}
       description="Everything you have access to, in one place."
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
+          tile={0}
           icon={BookOpen}
           label="Batches"
           value={String(data.batches.length)}
           hint="you have access to"
         />
         <StatCard
+          tile={1}
           icon={PlayCircle}
           label="Upcoming classes"
           value={String(data.upcomingLive.length)}
           hint="scheduled next"
         />
         <StatCard
+          tile={2}
           icon={Target}
           label="Open tests"
           value={String(data.openQuizzes.length)}
           hint="available to attempt"
         />
         <StatCard
+          tile={3}
           icon={Award}
           label="Certificates"
           value={String(data.myCertificates.length)}
@@ -166,12 +171,7 @@ export default function DashboardPage() {
                           href={`/courses/${batch.slug}/learn`}
                           className="flex items-center gap-3 py-3 transition-colors hover:text-primary"
                         >
-                          <SecureImage
-                            src={batch.thumbnail ?? ""}
-                            alt={batch.title}
-                            fallbackIcon={BookOpen}
-                            className="h-10 w-16 shrink-0 rounded-md object-cover"
-                          />
+                          <CourseCover title={batch.title} image={batch.thumbnail} artSizes="4rem" className="h-11 w-16 rounded-[10px]" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">{batch.title}</p>
                             <p className="text-xs text-muted-foreground">
@@ -224,7 +224,7 @@ export default function DashboardPage() {
         <Card className="gap-0 py-3">
           <CardHeader className="flex-row items-center gap-1.5 px-3.5 pb-2.5">
             <Target className="size-3.5 text-primary/80" />
-            <CardTitle className="text-sm font-medium">Tests you can take</CardTitle>
+            <CardTitle>Tests you can take</CardTitle>
           </CardHeader>
           <CardContent className="px-3.5">
             {data.openQuizzes.length === 0 ? (
@@ -256,7 +256,7 @@ export default function DashboardPage() {
         <Card className="gap-0 py-3">
           <CardHeader className="flex-row items-center gap-1.5 px-3.5 pb-2.5">
             <Megaphone className="size-3.5 text-primary/80" />
-            <CardTitle className="text-sm font-medium">Recent announcements</CardTitle>
+            <CardTitle>Recent announcements</CardTitle>
           </CardHeader>
           <CardContent className="px-3.5">
             {data.recentAnnouncements.length === 0 ? (

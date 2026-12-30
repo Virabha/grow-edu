@@ -37,13 +37,13 @@ function StepLabel({
 }) {
   return (
     <span className="flex min-w-0 flex-1 items-baseline gap-3 text-left">
-      <span className="font-mono text-[11px] font-medium tabular-nums text-primary">
+      <span className="text-xs font-medium tabular-nums text-primary">
         {index}
       </span>
       <span className="min-w-0">
         <span className="block text-sm font-medium text-foreground">{title}</span>
         {hint ? (
-          <span className="mt-0.5 block font-mono text-[11px] font-normal text-muted-foreground">
+          <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
             {hint}
           </span>
         ) : null}
@@ -55,7 +55,7 @@ function StepLabel({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid grid-cols-[5.75rem_minmax(0,1fr)] gap-2 border-b border-border py-1.5 last:border-b-0">
-      <dt className="font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <dt className="text-xs font-semibold text-muted-foreground">
         {label}
       </dt>
       <dd className="min-w-0 text-sm text-foreground">{value}</dd>
@@ -99,7 +99,7 @@ export function CheckoutHowToPay({
       <ol className="space-y-2">
         {HOW_TO.map((step, i) => (
           <li key={step} className="flex gap-2.5 text-sm leading-snug text-foreground">
-            <span className="mt-px w-5 shrink-0 font-mono text-[11px] font-medium text-primary">
+            <span className="mt-px w-5 shrink-0 text-xs font-medium text-primary">
               {String(i + 1).padStart(2, "0")}
             </span>
             <span>{step}</span>
